@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coated Steel Manufacturer · Coating Line Intelligence | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting built coating line intelligence for a leading Indian coated-steel manufacturer: defect vision on the moving strip, coil maps and root cause, and zinc coating optimisation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#C8202A; --deep:#1E2329; --acc:#2F80A8; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(200,32,42,.15); --acc-15:rgba(47,128,168,.18);
+  --bg:#F3F4F5; --text:#1E2329; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(30,35,41,.06),0 8px 24px rgba(30,35,41,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FF9A8F}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FF9A8F}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FF9A8F;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FF9A8F;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#7A1C22 0%,#2A1F22 50%,#121417 100%)}
+.hero .eyebrow,.hero .pill span{color:#FF9A8F}
+.hero h1 em{color:#FF9A8F;font-style:italic}
+.badge{color:#FF9A8F}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#1E2329 0%,#C8202A 38%,#FF9A8F 50%,#C8202A 62%,#1E2329 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#FBE4E5;color:#9E1A22}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FF9A8F;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#C8202A,#2F80A8,#3B82C4,#23915F,#C8202A) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#FDF0F0}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#FDF0F0;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#FDF3F3}
+
+/* ---------- Coating page ---------- */
+.linec{padding:0;overflow:hidden;background:linear-gradient(180deg,#1E2329,#2A1F22)}
+.line-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.line-top .t{color:#E9E6E6;font-size:.82rem} .line-top .t b{color:#FF9A8F}
+.linec .seg{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18)} .linec .seg button{color:#D9D2D2} .linec .seg button[aria-pressed="true"]{background:#FF9A8F;color:#1E2329}
+#lineSvg text{font-family:var(--sans)}
+.flowdash{animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.flick{animation:flick 1.6s ease-in-out infinite} @keyframes flick{50%{opacity:.55}}
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;border-top:1px solid rgba(255,255,255,.1)}
+.lgrid>div{padding:14px 16px;min-width:0}
+.lgrid>div+div{border-left:1px solid rgba(255,255,255,.1)}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.ctl .rng{color:#D9D2D2} .ctl .rng b{color:#fff} .ctl .rng input{accent-color:#FF9A8F}
+.lk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.lk>div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;min-width:0}
+.lk .k{font-size:.56rem;letter-spacing:.08em;text-transform:uppercase;color:#B9B1B1;font-weight:800}
+.lk .v{font:400 1.3rem var(--serif);color:#fff;font-variant-numeric:tabular-nums}
+.lk .v.bad{color:#FF8A80} .lk .v.ok{color:#8FE3B0}
+.cam{position:relative;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.18);background:#111}
+.cam canvas{display:block;width:100%;height:200px}
+.cam .ov{position:absolute;left:8px;top:8px;font:500 .66rem var(--mono);color:#fff;background:rgba(0,0,0,.5);padding:2px 7px;border-radius:5px}
+.cam .ov i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#FF5252;margin-right:5px;animation:blink 1s infinite}
+.dlog{font:500 .68rem/1.5 var(--mono);color:#D9D2D2;max-height:132px;overflow:auto;margin-top:8px}
+.dlog div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(255,255,255,.08);padding:2px 0}
+.dlog b{color:#FF9A8F;font-weight:500}
+.tog2{display:flex;align-items:center;gap:8px;font-size:.78rem;color:#fff;cursor:pointer;background:rgba(255,154,143,.15);border:1px solid rgba(255,154,143,.4);border-radius:999px;padding:6px 12px}
+.tog2 input{accent-color:#FF9A8F}
+.coils{display:flex;flex-direction:column;gap:6px}
+.coil{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:inherit;text-align:left;width:100%}
+.coil b{font-size:.78rem;color:var(--deep)} .coil span{font-size:.68rem;color:var(--muted)} .coil .y{font:400 1.05rem var(--serif);grid-row:span 2;align-self:center}
+.coil.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-15);background:#FDF3F3}
+.gene{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.gn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 9px;font-size:.7rem;color:var(--muted);cursor:pointer;font-family:inherit;text-align:left}
+.gn b{display:block;color:var(--deep);font-size:.74rem} .gn.on{border-color:var(--pri);background:#FDF3F3}
+.gar{color:var(--muted);font-size:.8rem}
+.gal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dt{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;cursor:pointer;padding:0;font:inherit;text-align:left}
+.dt canvas{display:block;width:100%;aspect-ratio:4/3}
+.dt div{padding:5px 8px;font-size:.7rem;font-weight:700;color:var(--deep)}
+.dt.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-15)}
+.big{border-radius:12px;overflow:hidden;background:#111;position:relative}
+.big canvas,.big img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.conf{display:flex;flex-direction:column;gap:5px}
+.cf{display:grid;grid-template-columns:110px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:.74rem}
+.cf .tr{height:8px;border-radius:4px;background:var(--chip);overflow:hidden} .cf .tr i{display:block;height:100%;border-radius:4px;background:var(--pri);transition:width .6s}
+.cf b{font-family:var(--mono);font-size:.7rem;text-align:right}
+@media (max-width:980px){.lgrid,.gal{grid-template-columns:minmax(0,1fr)}.lgrid>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}.gal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.ctl{grid-template-columns:minmax(0,1fr)}.lk{grid-template-columns:repeat(2,minmax(0,1fr))}.cf{grid-template-columns:90px minmax(0,1fr) 36px}}
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F3F4F5}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#FDF0F0;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FF9A8F}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#2A1F22!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FF9A8F} .logos img.cl{height:52px} @media (max-width:640px){.logos img.cl{height:38px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Coating Line Intelligence</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Coated Steel Manufacturing × Havish M Consulting</div>
+    <h1>Every metre of coated steel, <em>seen and right first time</em></h1>
+    <p class="sub">Galvanised and colour-coated strip runs past at over 100 metres a minute, too fast for the human eye. Defects were found at the customer, and zinc was over-applied "to be safe". HMC built a vision and process-intelligence layer for a leading coated-steel manufacturer's coating lines. It spots defects on the moving strip, traces each one through the coil's history to a cause, and holds coating weight just above specification.</p>
+    <div class="pills">
+      <span class="pill"><span>Client</span>Leading coated-steel manufacturer, India</span>
+      <span class="pill"><span>Function</span>Manufacturing · Quality</span>
+      <span class="pill"><span>Theme</span>Coating Line Vision · Zinc Optimisation</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Prime yield</div><div class="val"><span class="count" data-to="96.4" data-dp="1">0</span><small>%</small></div><div class="delta">▲ from about 93.2%</div></div>
+      <div class="card kpi reveal"><div class="label">Customer quality claims</div><div class="val">−<span class="count" data-to="68">0</span><small>%</small></div><div class="delta">▼ defects caught on the line</div></div>
+      <div class="card kpi reveal"><div class="label">Zinc saved a year</div><div class="val">₹<span class="count" data-to="14">0</span><small>crore</small></div><div class="delta">▼ coating aimed closer to spec</div></div>
+      <div class="card kpi reveal"><div class="label">Time to root cause</div><div class="val"><span class="count" data-to="2">0</span><small>hours</small></div><div class="delta">▼ from about 3 days</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>Fast lines, late answers</h2>
+      <p class="lead">Galvanising and colour-coating lines run around the clock across many products, thicknesses, coatings and colours.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/></svg></div><h3>Inspection by eye</h3><p>Inspectors at the exit could not see small defects at line speed, and missed most of the bottom surface.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18h.01"/></svg></div><h3>Found at the customer</h3><p>Dross, bare spots and shade variation surfaced at roll-formers and dealers as claims and returns.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16l4-8 4 5 4-9"/></svg></div><h3>Zinc "to be safe"</h3><p>Coating weight was aimed well above specification to cover variation. Every extra gram per square metre cost crores a year.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/></svg></div><h3>Coil history in silos</h3><p>Hot-rolled coil, pickling, cold rolling and coating data sat in different systems. Root cause took days.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>From a camera to a closed loop</h2>
+      <p class="lead">Built with the coating line managers, quality assurance, process engineering and the customer service team.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">8 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">1 line</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All lines</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · Follow a claim back</h3><p>Traced a year of customer claims back to coils, lines and shifts.</p><ul><li>Which defects cost the most, and where they started.</li><li>How coating weight was set and measured.</li><li>What data each line already logged.</li></ul><p class="deliv"><b>Deliverable:</b> Defect cost Pareto and data map.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · A coil passport</h3><p>One ID from hot-rolled coil to customer order, with every process trace attached.</p><ul><li>Defect catalogue agreed with QA and customers.</li><li>Camera positions for top and bottom surfaces.</li><li>Rules for downgrade, cut and hold.</li></ul><p class="deliv"><b>Deliverable:</b> Coil genealogy model and defect catalogue.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Vision plus process</h3><p>Defect detection on the moving strip, root cause and coating-weight control.</p><ul><li>Defect classifier trained on labelled strip images.</li><li>Coil maps aligned with line-speed, bath and air-knife traces.</li><li>Coating-weight optimiser and shift reports.</li></ul><p class="deliv"><b>Deliverable:</b> Coating line intelligence.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · On the pulpit screen</h3><p>Operators see defects and coating weight live; QA signs off from the coil map.</p><ul><li>Hold-and-cut decisions made before packing.</li><li>Air-knife set-points suggested every minute.</li><li>Shift report written automatically.</li></ul><p class="deliv"><b>Deliverable:</b> Pilot on one galvanising line.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Every coating line</h3><p>Galvanising, galvalume and colour coating.</p><ul><li>Shade control for colour-coated sheet.</li><li>Coil passport shared with key customers.</li><li>Zinc and paint savings tracked monthly.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution</div>
+      <h2>Step onto the coating line</h2>
+      <p class="lead">Synthetic line data, coils and defects for illustration. Run the line and watch the camera catch defects, trace a coil back to its cause, train your eye on the defect catalogue, and see what aiming zinc closer to specification is worth.</p>
+    </div>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the line</h3>
+        <p class="note">Optional. Every module runs on sample data and built-in rules. Add your OpenAI key to classify your own defect photos and to write the root-cause note and the shift report.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <!-- 01 LIVE LINE -->
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · The live line</div><h3>Run the line, watch the camera</h3><p>Strip runs from the pay-off reel through cleaning, the annealing furnace, the zinc pot and the air knives, then on to the coater and the inspection camera. Change the line speed, bath temperature and air-knife pressure, and see coating weight and defects respond. Then switch on closed-loop control.</p></div></div>
+      <div class="card linec">
+        <div class="line-top"><div class="t"><b>Coating line</b> · <span id="prodLbl">GI coil</span> · coil <span id="coilLbl">—</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="group" aria-label="Product"><button type="button" data-pd="gi" aria-pressed="true">Galvanised (GI)</button><button type="button" data-pd="ppgi" aria-pressed="false">Colour coated (PPGI)</button></div><label class="tog2"><input type="checkbox" id="ai"> Closed-loop control</label></div></div>
+        <div class="sx wide"><svg id="lineSvg" viewBox="0 0 1000 300" role="img" aria-label="Animated coating line"></svg></div>
+        <div class="lgrid">
+          <div>
+            <div class="ctl">
+              <div class="rng"><span>Line speed</span><b id="spV">—</b><input type="range" id="sp" min="60" max="160" step="5" value="125" aria-label="Line speed"></div>
+              <div class="rng"><span>Zinc bath temperature</span><b id="btV">—</b><input type="range" id="bt" min="440" max="478" step="1" value="468" aria-label="Zinc bath temperature"></div>
+              <div class="rng"><span>Air-knife pressure</span><b id="kpV">—</b><input type="range" id="kp" min="0.25" max="0.6" step="0.01" value="0.36" aria-label="Air-knife pressure"></div>
+              <div class="rng" id="pmtW"><span>Paint oven peak metal temp</span><b id="pmV">—</b><input type="range" id="pm" min="205" max="255" step="1" value="232" aria-label="Peak metal temperature"></div>
+            </div>
+            <div class="lk" id="lk"></div>
+          </div>
+          <div>
+            <div class="cam"><canvas id="camCv" aria-label="Simulated inspection camera view of the strip"></canvas><span class="ov"><i></i>CAM 2 · top surface</span></div>
+            <div class="dlog" id="dlog"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02 COIL MAP -->
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · Coil map &amp; root cause</div><h3>Every defect, placed on the coil and traced to a cause</h3><p>Pick a coil from the shift. The map lays out every defect along its length and width, aligned with the process traces recorded at that metre. The cut plan decides what ships as prime, and the genealogy follows the coil back to the hot-rolled coil it came from.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card split sm2">
+        <div class="side"><h4 class="lbl">Coils this shift</h4><div class="coils" id="coils"></div></div>
+        <div class="stack">
+          <div class="gene" id="gene"></div>
+          <div class="tile"><h5 id="mapTitle">Coil map</h5><p class="sub">Length runs left to right, width top to bottom · band above = cut plan</p><div class="sx wide"><div class="chart" id="cmap"></div></div><div class="ckey" id="cKey"></div></div>
+          <div class="mgrid" id="cKpi"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn ai" id="rcGo" type="button">✦ Write the root-cause note</button><span class="note">Explains the cause, the cut plan and what to change on the line.</span></div>
+          <div class="out" id="rcOut"><p class="note">The note will appear here.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03 DEFECT LAB -->
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · The defect lab</div><h3>Seven defects the camera knows</h3><p>Select a defect to see what the classifier sees, how confident it is, and what usually causes it. Upload your own strip or sheet photo to have GPT vision classify it.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card split d1">
+        <div class="stack"><div class="gal" id="gal"></div><label class="drop" id="dDrop"><input type="file" id="dIn" accept="image/*" hidden><b>Upload a defect photo</b>JPG or PNG · classified by GPT vision when a key is added</label></div>
+        <div class="stack"><div class="big" id="bigD"></div><h4 class="lbl">Classifier confidence</h4><div class="conf" id="conf"></div><div class="out" id="dOut"></div></div>
+      </div>
+    </div>
+
+    <!-- 04 ZINC -->
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · Zinc optimiser</div><h3>Aim closer to spec without going under it</h3><p>The minimum coating is fixed by the product grade. With wide variation, the line aims high to stay safe, and the extra zinc is giveaway. Closed-loop control narrows the spread, so the aim can come down. Move the sliders and see the zinc and rupees saved.</p></div></div>
+      <div class="card split sm2">
+        <div class="side">
+          <div class="rng"><span>Coating grade</span><b id="grV">Z120</b><select class="sel" id="gr" aria-label="Coating grade" style="grid-column:1/-1"><option value="90">Z90 · 90 g/m²</option><option value="120" selected>Z120 · 120 g/m²</option><option value="180">Z180 · 180 g/m²</option><option value="275">Z275 · 275 g/m²</option></select></div>
+          <div class="rng"><span>Spread before (σ)</span><b id="s0V">—</b><input type="range" id="s0" min="4" max="14" step="0.5" value="8" aria-label="Spread before"></div>
+          <div class="rng"><span>Spread with closed loop (σ)</span><b id="s1V">—</b><input type="range" id="s1" min="2" max="8" step="0.5" value="3.5" aria-label="Spread after"></div>
+          <div class="rng"><span>Coated tonnes a year</span><b id="tpV">—</b><input type="range" id="tp" min="100000" max="500000" step="10000" value="240000" aria-label="Coated tonnes a year"></div>
+          <div class="rng"><span>Average thickness</span><b id="thV">—</b><input type="range" id="th" min="0.3" max="1.2" step="0.05" value="0.6" aria-label="Average thickness"></div>
+          <div class="rng"><span>Zinc price (₹/kg, landed)</span><b id="znV">—</b><input type="range" id="zn" min="200" max="360" step="5" value="280" aria-label="Zinc price"></div>
+          <p class="note">Aims are set so that no more than 1 point in 10,000 falls below the grade minimum.</p>
+        </div>
+        <div class="stack">
+          <div class="mgrid" id="zKpi"></div>
+          <div class="tile"><h5>Coating weight distribution</h5><p class="sub">Grey = before, red = with closed-loop control · shaded = zinc above the minimum (giveaway)</p><div class="chart" id="zDist"></div></div>
+          <div class="tile"><h5>Across the strip width</h5><p class="sub">Edges collect extra zinc; the loop trims the air-knife gap at each edge</p><div class="chart" id="zWidth"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 05 REPORT -->
+    <div class="module reveal" id="m5">
+      <div class="mod-head"><div><div class="badge">05 · Shift report</div><h3>The shift writes its own report</h3><p>Pick the reader and generate the report from the live line, the coil maps and the zinc numbers.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card" style="padding:16px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="qa" id="aud"><button class="chipb on" type="button" data-a="sh">Shift in-charge</button><button class="chipb" type="button" data-a="ph">Plant head</button><button class="chipb" type="button" data-a="cu">Customer quality note</button></div><button class="btn ai" id="repGo" type="button">✦ Write the report</button><button class="btn sm" id="repDl" type="button">⬇ Download (.md)</button></div>
+        <div class="out" id="repOut" style="margin-top:12px;min-height:160px"><p class="note">The report will appear here.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Impact Dashboard</div>
+      <h2>Running in the window, shipping more prime</h2>
+      <p class="lead">Six months before closed-loop control compared with six months after, on the pilot galvanising line.</p>
+    </div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Where the line ran</h3><p class="sub">Contour map of defect rate by line speed and bath temperature · each dot = one shift's average</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-ct="before" aria-pressed="false">Before</button><button type="button" data-ct="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="contour"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>What each month shipped</h3><p class="sub">Ternary plot: share of output as prime, secondary and scrap, month by month · zoomed to the corner where prime is 92% or more</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-tn="before" aria-pressed="false">Before</button><button type="button" data-tn="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="tern"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How coated steel is made now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Inspection</th><td class="b">Inspector at the exit, top surface only</td><td class="a">Cameras on both surfaces, every metre</td></tr>
+          <tr><th scope="row">Defects found</th><td class="b">At the customer</td><td class="a">On the line, placed on the coil map</td></tr>
+          <tr><th scope="row">Root cause</th><td class="b">Days of pulling data from several systems</td><td class="a">Coil map aligned with process traces in hours</td></tr>
+          <tr><th scope="row">Coating weight</th><td class="b">Aimed high to cover the spread</td><td class="a">Closed loop narrows the spread; aim close to spec</td></tr>
+          <tr><th scope="row">Cut decisions</th><td class="b">Whole coils downgraded</td><td class="a">Only bad metres cut; rest ships prime</td></tr>
+          <tr><th scope="row">Shift report</th><td class="b">Handwritten log</td><td class="a">Written from line data for each reader</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The line intelligence stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Line-scan cameras <em>top and bottom surface</em></span>
+      <span class="chip"><i></i>Computer vision <em>defect detection and classification</em></span>
+      <span class="chip"><i></i>Python · pandas <em>coil genealogy and process traces</em></span>
+      <span class="chip"><i></i>Closed-loop control <em>air-knife set-points</em></span>
+      <span class="chip"><i></i>OpenAI GPT (vision) <em>photo classification, notes and reports</em></span>
+      <span class="chip"><i></i>Power BI <em>plant and customer views</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any metals plant can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Give every metre an address</h3><p>Defects placed on the coil and aligned with process traces turn days of searching into an hour of reading.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Cut metres, not coils</h3><p>Knowing exactly where defects are lets most of a coil ship as prime.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>Narrow the spread, then lower the aim</h3><p>Zinc giveaway is set by variation. Control the variation first and the savings follow.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_cls_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_cls_key', k); else localStorage.removeItem('hmc_cls_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Photo classification and reports now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_cls_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+const nrm = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const crs = v => '₹' + (v / 1e7).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + ' crore';
+
+/* ======================================================================
+   DEFECT CATALOGUE
+   ====================================================================== */
+const DEF = {
+  dross: { n: 'Dross', c: '#E0812B', what: 'Zinc–iron particles picked up from the bath and pressed into the coating.', cause: 'Bath temperature outside the window, low aluminium in the bath, debris from pot rolls.', act: 'Hold the bath at 455–460 °C, skim the pot, check bath aluminium.', prod: 'gi' },
+  bare: { n: 'Bare spot', c: '#C8202A', what: 'Small areas where zinc did not wet the steel.', cause: 'Poor cleaning, oxides from the furnace, coating weight pushed too low.', act: 'Check cleaning section and furnace dew point; raise the coating aim.', prod: 'gi' },
+  runs: { n: 'Zinc runs', c: '#8E5BD6', what: 'Wavy ridges where heavy zinc sagged before freezing, often near the edges.', cause: 'Heavy or uneven coating; air-knife gap or pressure uneven across width.', act: 'Trim the air-knife edge gap; lower the coating aim towards spec.', prod: 'gi' },
+  scratch: { n: 'Scratch', c: '#2F80A8', what: 'Thin lines along the strip from contact with rolls or guides.', cause: 'Damaged roll surface, speed changes, wrong strip tension.', act: 'Inspect rolls on the pass line; smooth speed ramps.', prod: 'both' },
+  shade: { n: 'Shade variation', c: '#0E8A7E', what: 'Colour differs from the customer standard (ΔE too high).', cause: 'Paint film thickness or oven peak metal temperature drifting.', act: 'Hold peak metal temperature at about 232 °C; check roll-coater speed ratio.', prod: 'ppgi' },
+  blister: { n: 'Blister', c: '#B5651D', what: 'Raised bubbles in the paint film.', cause: 'Under-cure or trapped moisture/solvent.', act: 'Raise oven temperature; check pre-treatment drying.', prod: 'ppgi' },
+  pin: { n: 'Pinholes', c: '#5B6470', what: 'Tiny holes in the paint film.', cause: 'Solvent boiling at high line speed or a hot oven entry zone.', act: 'Lower the first oven zone temperature or line speed.', prod: 'ppgi' }
+};
+const GI_T = ['dross', 'bare', 'runs', 'scratch'], PP_T = ['shade', 'blister', 'pin', 'scratch'];
+
+/* ======================================================================
+   01 · LIVE LINE
+   ====================================================================== */
+const LS = { sp: 125, bt: 468, kp: .36, pm: 232, prod: 'gi', ai: false, cwN: 0, metres: 0, defects: 0 };
+const cwOf = (sp, kp) => 60 + 355 * (.62 - kp) * Math.sqrt(sp / 120);
+const AIM = 128;
+function rates(){ const s = LS, cw = cwOf(s.sp, s.kp), r = {};
+  if (s.prod === 'gi'){ r.dross = .3 + .35 * Math.max(0, Math.abs(s.bt - 458) - 4); r.bare = .12 + .9 * Math.max(0, (122 - cw) / 6); r.runs = .1 + .6 * Math.max(0, (cw - 145) / 10); }
+  else { r.shade = .12 + .3 * Math.max(0, Math.abs(s.pm - 232) - 4); r.blister = s.pm < 220 ? (220 - s.pm) * .3 : .03; r.pin = .12 + (s.sp > 140 ? (s.sp - 140) * .06 : 0) + (s.pm > 245 ? (s.pm - 245) * .15 : 0); }
+  r.scratch = .18 + (s.sp > 140 ? (s.sp - 140) * .07 : 0); return r; }
+function lineKpi(){ const r = rates(), tot = sum(Object.values(r)), cw = cwOf(LS.sp, LS.kp) + LS.cwN, y = clamp(99.2 - tot * 1.15, 82, 99.3), zk = cw * 1000 / (7.85 * .6) / 1000;
+  const t = (k, v, c) => `<div><div class="k">${k}</div><div class="v ${c || ''}">${v}</div></div>`;
+  $('lk').innerHTML = t('Coating weight', cw.toFixed(0) + ' g/m²', cw < 120 ? 'bad' : cw > 145 ? 'bad' : 'ok') + t('Defects per km', tot.toFixed(1), tot > 2.5 ? 'bad' : 'ok') + t('Prime yield (est.)', y.toFixed(1) + '%', y < 95 ? 'bad' : 'ok') + t(LS.prod === 'gi' ? 'Zinc used' : 'Colour ΔE', LS.prod === 'gi' ? zk.toFixed(1) + ' kg/t' : (0.4 + Math.max(0, Math.abs(LS.pm - 232) - 3) * .12).toFixed(2), LS.prod === 'gi' ? (cw > 140 ? 'bad' : 'ok') : (Math.abs(LS.pm - 232) > 7 ? 'bad' : 'ok')) + t('Strip this run', (LS.metres / 1000).toFixed(2) + ' km') + t('Defects caught', LS.defects);
+  return { r, tot, cw, y }; }
+function syncCtl(){ const s = LS; if (s.ai){ s.kp = clamp(.62 - (AIM - 60) / (355 * Math.sqrt(s.sp / 120)), .25, .6); s.bt = 458; s.pm = 232; }
+  $('kp').value = s.kp; $('bt').value = s.bt; $('pm').value = s.pm; ['kp', 'bt', 'pm'].forEach(id => $(id).disabled = s.ai);
+  $('spV').textContent = s.sp + ' m/min'; $('btV').textContent = s.bt + ' °C'; $('kpV').textContent = (+s.kp).toFixed(2) + ' bar'; $('pmV').textContent = s.pm + ' °C';
+  $('pmtW').style.opacity = s.prod === 'ppgi' ? 1 : .4; $('prodLbl').textContent = s.prod === 'gi' ? 'GI coil · Z120 · 0.60 mm' : 'PPGI coil · RAL 5015 sky blue · 0.50 mm'; lineKpi(); if (hasD3) lineDraw(); }
+function lineDraw(){ const svg = d3.select('#lineSvg').html(''), ppgi = LS.prod === 'ppgi', dur = (120 / LS.sp).toFixed(2) + 's', defs = svg.append('defs');
+  const gz = defs.append('linearGradient').attr('id', 'zn').attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1); gz.append('stop').attr('offset', 0).attr('stop-color', '#E6E9EC'); gz.append('stop').attr('offset', 1).attr('stop-color', '#8D949B');
+  const gf = defs.append('linearGradient').attr('id', 'fu').attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1); gf.append('stop').attr('offset', 0).attr('stop-color', '#FF7A3D'); gf.append('stop').attr('offset', 1).attr('stop-color', '#B3261E');
+  const lbl = (x, y, t, s) => { svg.append('text').attr('x', x).attr('y', y).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 700).attr('fill', '#F1ECEC').text(t); if (s) svg.append('text').attr('x', x).attr('y', y + 13).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', '#B9B1B1').text(s); };
+  // stations
+  svg.append('rect').attr('x', 238).attr('y', 178).attr('width', 64).attr('height', 46).attr('rx', 6).attr('fill', '#3B6E8F').attr('opacity', .7); lbl(270, 160, 'Cleaning');
+  svg.append('rect').attr('x', 322).attr('y', 168).attr('width', 150).attr('height', 64).attr('rx', 8).attr('fill', 'url(#fu)').attr('class', 'flick'); lbl(397, 150, 'Annealing furnace', '~780 °C');
+  svg.append('rect').attr('x', 482).attr('y', 238).attr('width', 86).attr('height', 52).attr('rx', 6).attr('fill', 'url(#zn)'); lbl(525, 300 - 2, '');
+  svg.append('text').attr('x', 470).attr('y', 286).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 700).attr('fill', '#F1ECEC').text('Zinc pot ' + LS.bt + ' °C');
+  svg.append('circle').attr('cx', 522).attr('cy', 272).attr('r', 9).attr('fill', '#5B6470');
+  [[530, -1], [552, 1]].forEach(([x, d]) => { svg.append('path').attr('d', `M${x + d * 14},208 L${x + d * 3},214 L${x + d * 14},220z`).attr('fill', '#FF9A8F'); for (let k = 0; k < 3; k++) svg.append('line').attr('x1', x + d * 2).attr('x2', x + d * (2 - 6)).attr('y1', 210 + k * 3).attr('y2', 206 + k * 4).attr('stroke', 'rgba(255,154,143,.6)').attr('class', 'flick'); });
+  svg.append('text').attr('x', 575).attr('y', 218).attr('font-size', 11).attr('font-weight', 700).attr('fill', '#F1ECEC').text('Air knives'); svg.append('text').attr('x', 575).attr('y', 231).attr('font-size', 9.5).attr('fill', '#B9B1B1').text((+LS.kp).toFixed(2) + ' bar');
+  svg.append('rect').attr('x', 560).attr('y', 40).attr('width', 54).attr('height', 150).attr('rx', 6).attr('fill', 'rgba(143,200,255,.08)').attr('stroke', 'rgba(143,200,255,.25)'); lbl(587, 28, 'Cooling tower');
+  svg.append('rect').attr('x', 638).attr('y', 186).attr('width', 30).attr('height', 28).attr('rx', 5).attr('fill', '#59636B'); lbl(653, 168, 'Skin pass');
+  const op = ppgi ? 1 : .3; svg.append('circle').attr('cx', 700).attr('cy', 214).attr('r', 9).attr('fill', ppgi ? '#3D7DCA' : '#59636B').attr('opacity', op); svg.append('circle').attr('cx', 700).attr('cy', 186).attr('r', 9).attr('fill', '#59636B').attr('opacity', op);
+  svg.append('rect').attr('x', 722).attr('y', 172).attr('width', 130).attr('height', 56).attr('rx', 8).attr('fill', ppgi ? 'url(#fu)' : '#3A3F45').attr('opacity', ppgi ? .85 : .5).attr('class', ppgi ? 'flick' : null);
+  lbl(735, 150, ppgi ? 'Coater & curing oven' : 'Coater (bypassed)', ppgi ? 'PMT ' + LS.pm + ' °C' : 'GI product');
+  svg.append('rect').attr('x', 884).attr('y', 120).attr('width', 34).attr('height', 22).attr('rx', 4).attr('fill', '#11161B').attr('stroke', '#FF9A8F'); svg.append('path').attr('d', 'M890,142 L872,198 L930,198 L912,142z').attr('fill', 'rgba(255,154,143,.18)').attr('class', 'flick'); lbl(901, 108, 'Inspection camera');
+  // reels
+  [[52, 200, 'Pay-off'], [962, 200, 'Recoiler']].forEach(([x, y, t], i) => { const g = svg.append('g').attr('transform', `translate(${x},${y})`); g.append('circle').attr('r', i ? 30 : 34).attr('fill', '#9AA3AB').attr('stroke', '#C9CED4').attr('stroke-width', 3); for (let r = 8; r < 30; r += 5) g.append('circle').attr('r', r).attr('fill', 'none').attr('stroke', 'rgba(0,0,0,.18)'); g.append('circle').attr('r', 6).attr('fill', '#1E2329');
+    const sp = g.append('line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', -26).attr('stroke', '#1E2329').attr('stroke-width', 2); if (!reduce) sp.append('animateTransform').attr('attributeName', 'transform').attr('type', 'rotate').attr('from', '0').attr('to', i ? '360' : '-360').attr('dur', (240 / LS.sp).toFixed(2) + 's').attr('repeatCount', 'indefinite'); lbl(x, y + 52, t); });
+  lbl(183, 72, 'Entry accumulator');
+  const P = 'M86,200 L150,200 L150,92 L172,92 L172,200 L194,200 L194,92 L216,92 L216,200 L322,200 L472,200 L500,246 L522,272 L540,246 L540,48 L600,48 L600,200 L700,200 L852,200 L932,200';
+  svg.append('path').attr('d', P).attr('fill', 'none').attr('stroke', '#C9CED4').attr('stroke-width', 5).attr('stroke-linejoin', 'round');
+  const fl = svg.append('path').attr('d', P).attr('fill', 'none').attr('stroke', '#FFFFFF').attr('stroke-width', 2).attr('stroke-dasharray', '6 18').attr('opacity', .8); if (!reduce) fl.attr('class', 'flowdash').style('animation-duration', dur);
+  svg.append('path').attr('d', 'M540,240 L540,48 L600,48 L600,200 L932,200').attr('fill', 'none').attr('stroke', ppgi ? '#3D7DCA' : '#E6E9EC').attr('stroke-width', 1.5).attr('opacity', .9);
+  svg.append('circle').attr('id', 'camHit').attr('cx', 901).attr('cy', 200).attr('r', 0).attr('fill', 'none').attr('stroke', '#FF5252').attr('stroke-width', 2);
+  svg.append('text').attr('x', 990).attr('y', 292).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#8E8686').text('Schematic, not to scale'); }
+// camera
+const CAM = { list: [], off: 0, last: 0, R: mulberry32(11) };
+function camLoop(){ const cv = $('camCv'), g = cv.getContext('2d'); let W = 0, H = 0, run = false;
+  const size = () => { const dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const spR = mulberry32(4), spangle = range(90).map(() => ({ x: spR(), y: spR(), r: 10 + spR() * 26, s: .82 + spR() * .16 }));
+  function frame(t){ if (!run) return; requestAnimationFrame(frame); const dt = Math.min(.05, (t - (CAM.last || t)) / 1000); CAM.last = t; const v = LS.sp / 60 * 34; CAM.off = (CAM.off + v * dt) % 400; LS.metres += LS.sp / 60 * dt * 25;
+    if (LS.ai){ LS.cwN = LS.cwN * .95 + nrm(CAM.R) * .35; } else { LS.cwN = LS.cwN * .97 + nrm(CAM.R) * .9; }
+    const ppgi = LS.prod === 'ppgi'; g.fillStyle = ppgi ? '#4C7FB8' : '#AEB5BC'; g.fillRect(0, 0, W, H);
+    if (!ppgi){ spangle.forEach(s => { const y = ((s.y * 400 + CAM.off) % 400) / 400 * (H + 60) - 30; g.fillStyle = `rgba(${Math.round(255 * s.s)},${Math.round(255 * s.s)},${Math.round(255 * s.s)},.35)`; g.beginPath(); for (let k = 0; k < 6; k++){ const a = k / 6 * 6.283 + s.r; g.lineTo(s.x * W + Math.cos(a) * s.r, y + Math.sin(a) * s.r * .8); } g.fill(); }); }
+    else { g.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 40; i++) g.fillRect((i * 37) % W, ((i * 53 + CAM.off * 2) % (H + 10)) - 5, 2, 2); }
+    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 4; g.strokeRect(2, -4, W - 4, H + 8);
+    const r = rates(); Object.entries(r).forEach(([k, rate]) => { if (CAM.R() < rate * .32 * dt){ CAM.list.push({ k, x: k === 'runs' ? (CAM.R() < .5 ? .06 : .94) : .1 + CAM.R() * .8, y: -20, s: .6 + CAM.R() * .8, hit: false, rot: CAM.R() * 3 }); } });
+    for (let i = CAM.list.length - 1; i >= 0; i--){ const d = CAM.list[i]; d.y += v * dt * 1.2; if (d.y > H + 30){ CAM.list.splice(i, 1); continue; } drawDef(g, d.k, d.x * W, d.y, d.s, d.rot);
+      if (!d.hit && d.y > H * .45){ d.hit = true; LS.defects++; logDef(d); }
+      if (d.hit){ const bw = 44 * d.s + 14; g.strokeStyle = DEF[d.k].c; g.lineWidth = 2; g.strokeRect(d.x * W - bw / 2, d.y - bw / 2, bw, bw); g.fillStyle = DEF[d.k].c; g.font = '700 10px DM Sans, sans-serif'; const lb = DEF[d.k].n + ' ' + (88 + Math.round(d.s * 7)) + '%'; g.fillRect(d.x * W - bw / 2, d.y - bw / 2 - 14, g.measureText(lb).width + 8, 14); g.fillStyle = '#fff'; g.fillText(lb, d.x * W - bw / 2 + 4, d.y - bw / 2 - 3); } }
+    g.strokeStyle = 'rgba(255,82,82,.5)'; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(0, H * .45); g.lineTo(W, H * .45); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(W - 120, H - 20, 116, 16); g.fillStyle = '#fff'; g.font = '500 10px DM Mono, monospace'; g.fillText((LS.metres / 1000).toFixed(2) + ' km · ×25 speed', W - 116, H - 8);
+    if ((CAM.n = (CAM.n || 0) + 1) % 8 === 0) lineKpi(); }
+  size(); addEventListener('resize', size);
+  if (reduce){ run = false; drawStatic(); return; }
+  function drawStatic(){ g.fillStyle = '#AEB5BC'; g.fillRect(0, 0, W, H); drawDef(g, 'dross', W * .3, H * .5, 1, 0); }
+  new IntersectionObserver(es => { const on = es[0].isIntersecting; if (on && !run){ run = true; CAM.last = 0; requestAnimationFrame(frame); } else if (!on) run = false; }).observe(cv); }
+function logDef(d){ const el = $('dlog'), m = (LS.metres / 1000).toFixed(3); el.insertAdjacentHTML('afterbegin', `<div><span>${m} km · ${d.x < .2 ? 'drive side' : d.x > .8 ? 'operator side' : 'centre'}</span><b>${DEF[d.k].n}</b></div>`); while (el.children.length > 30) el.lastChild.remove();
+  const c = document.getElementById('camHit'); if (c && !reduce && hasD3){ d3.select(c).interrupt().attr('r', 4).attr('opacity', 1).transition().duration(700).attr('r', 26).attr('opacity', 0); } }
+function drawDef(g, k, x, y, s, rot){ g.save(); g.translate(x, y); g.rotate(rot * .2); const R = mulberry32(Math.round(x * 7 + rot * 1000));
+  if (k === 'dross'){ for (let i = 0; i < 9; i++){ g.fillStyle = `rgba(70,70,74,${.5 + R() * .4})`; g.beginPath(); g.arc((R() - .5) * 22 * s, (R() - .5) * 16 * s, 1.5 + R() * 3.5 * s, 0, 7); g.fill(); } }
+  if (k === 'bare'){ g.fillStyle = 'rgba(70,58,50,.85)'; g.beginPath(); for (let a = 0; a < 6.28; a += .5){ const r = (8 + R() * 7) * s; g.lineTo(Math.cos(a) * r, Math.sin(a) * r * .8); } g.fill(); }
+  if (k === 'runs'){ g.strokeStyle = 'rgba(240,240,245,.9)'; g.lineWidth = 2.5; for (let j = -1; j <= 1; j++){ g.beginPath(); for (let t = -22; t <= 22; t += 2) g.lineTo(j * 6 + Math.sin(t / 4 + j) * 3, t * s); g.stroke(); } }
+  if (k === 'scratch'){ g.strokeStyle = 'rgba(30,30,35,.8)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-2, -26 * s); g.lineTo(2, 26 * s); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.moveTo(0, -26 * s); g.lineTo(4, 26 * s); g.stroke(); }
+  if (k === 'shade'){ g.fillStyle = 'rgba(120,170,220,.55)'; g.fillRect(-26 * s, -14 * s, 52 * s, 28 * s); }
+  if (k === 'blister'){ for (let i = 0; i < 6; i++){ const bx = (R() - .5) * 26 * s, by = (R() - .5) * 18 * s, br = 2 + R() * 4 * s; g.fillStyle = 'rgba(30,60,100,.5)'; g.beginPath(); g.arc(bx, by, br, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(bx - br * .3, by - br * .3, br * .35, 0, 7); g.fill(); } }
+  if (k === 'pin'){ g.fillStyle = 'rgba(15,20,30,.9)'; for (let i = 0; i < 14; i++){ g.beginPath(); g.arc((R() - .5) * 28 * s, (R() - .5) * 20 * s, .9 + R() * .9, 0, 7); g.fill(); } }
+  g.restore(); }
+
+/* ======================================================================
+   02 · COIL MAP
+   ====================================================================== */
+const CUST = ['Roofing OEM · Kolkata', 'Dealer network · Patna', 'Appliance maker · Pune', 'Export · Middle East', 'Pre-engineered buildings · Chennai', 'Dealer network · Guwahati'];
+const SCEN = [
+  { prod: 'gi', inc: [[480, 760, 'bt', 18]], note: 'Bath temperature excursion' },
+  { prod: 'gi', inc: [[1150, 1480, 'kp', .1]], note: 'Air-knife pressure step' },
+  { prod: 'gi', inc: [[300, 560, 'sp', 42]], note: 'Speed push after a stop' },
+  { prod: 'gi', inc: [], note: 'Clean run' },
+  { prod: 'ppgi', inc: [[620, 1000, 'pm', -21]], note: 'Oven temperature dip' },
+  { prod: 'gi', inc: [[200, 500, 'kp', -.07], [900, 1100, 'bt', -12]], note: 'Heavy coating, cold bath' },
+  { prod: 'ppgi', inc: [[1300, 1600, 'sp', 32]], note: 'Speed push at end of coil' },
+  { prod: 'gi', inc: [[700, 820, 'bt', 14]], note: 'Short bath excursion' }
+];
+function makeCoil(i){ const R = mulberry32(900 + i * 29), sc = SCEN[i], L = 1500 + Math.round(R() * 6) * 100, step = 10, tr = [], defs = [];
+  for (let m = 0; m <= L; m += step){ let sp = 125 + nrm(R) * 1.5, bt = 458 + nrm(R) * 1.2, kp = .395 + nrm(R) * .004, pm = 232 + nrm(R) * 1;
+    sc.inc.forEach(([a, b, k, d]) => { if (m >= a && m <= b){ const f = Math.sin(Math.PI * (m - a) / (b - a)); if (k === 'bt') bt += d * f; if (k === 'kp') kp += d * Math.min(1, f * 2); if (k === 'sp') sp += d * f; if (k === 'pm') pm += d * f; } });
+    const cw = cwOf(sp, kp) + nrm(R) * 2; tr.push({ m, sp, bt, kp, pm, cw });
+    const save = Object.assign({}, LS); Object.assign(LS, { sp, bt, kp, pm, prod: sc.prod }); const r = rates(); Object.assign(LS, save);
+    Object.entries(r).forEach(([k, rate]) => { if (R() < rate * step / 1000 * 4) defs.push({ k, m: m + R() * step, w: k === 'runs' ? (R() < .5 ? R() * .08 : 1 - R() * .08) : R() }); }); }
+  const seg = []; for (let a = 0; a < L; a += 50){ const n = defs.filter(d => d.m >= a && d.m < a + 50).length; seg.push({ a, b: Math.min(L, a + 50), g: n >= 4 ? 'scrap' : (defs.filter(d => d.m >= a && d.m < a + 50 && ['bare', 'blister'].includes(d.k)).length >= 1 || defs.filter(d => d.m >= a && d.m < a + 50 && ['dross', 'shade', 'runs'].includes(d.k)).length >= 2) ? 'sec' : 'prime' }); }
+  const prime = sum(seg.filter(s => s.g === 'prime').map(s => s.b - s.a)) / L;
+  return { id: (sc.prod === 'gi' ? 'GI' : 'PP') + '-2611-' + String(4120 + i * 3), prod: sc.prod, L, tr, defs, seg, prime, cust: CUST[i % CUST.length], th: sc.prod === 'gi' ? .6 : .5, note: sc.note, heat: 'H' + (70000 + Math.round(R() * 9999)), wt: Math.round(L * 1.25 * (sc.prod === 'gi' ? .6 : .5) * 7.85 / 1000 * 10) / 10 }; }
+const COILS = range(8).map(makeCoil); let CI = 0;
+function renderCoils(){ $('coils').innerHTML = COILS.map((c, i) => `<button type="button" class="coil${i === CI ? ' on' : ''}" data-i="${i}"><b>${c.id}</b><span class="y" style="color:${c.prime > .95 ? 'var(--good)' : c.prime > .85 ? 'var(--amb)' : 'var(--bad)'}">${Math.round(c.prime * 100)}%</span><span>${c.prod === 'gi' ? 'GI' : 'PPGI'} · ${c.L.toLocaleString('en-IN')} m · ${c.defs.length} defects</span></button>`).join('');
+  $('coils').querySelectorAll('.coil').forEach(b => b.addEventListener('click', () => { CI = +b.dataset.i; renderCoils(); renderCoil(); })); }
+function rootCause(c){ if (!c.defs.length) return null; const cnt = {}; c.defs.forEach(d => cnt[d.k] = (cnt[d.k] || 0) + 1); const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0], dd = c.defs.filter(d => d.k === top).map(d => d.m).sort((a, b) => a - b);
+  let best = [0, 0, 0]; for (let i = 0; i < dd.length; i++){ let j = i; while (j < dd.length && dd[j] - dd[i] < 350) j++; if (j - i > best[0]) best = [j - i, dd[i], dd[j - 1]]; }
+  const [n, a, b] = best, inW = c.tr.filter(t => t.m >= a - 20 && t.m <= b + 20), out = c.tr.filter(t => t.m < a - 60 || t.m > b + 60), avg = (arr, k) => mean(arr.map(t => t[k]));
+  const P = [['bt', 'Bath temperature', '°C', 1], ['kp', 'Air-knife pressure', 'bar', .01], ['sp', 'Line speed', 'm/min', 2], ['pm', 'Peak metal temp', '°C', 1]].filter(p => c.prod === 'ppgi' ? p[0] !== 'bt' && p[0] !== 'kp' : p[0] !== 'pm');
+  const dev = P.map(([k, nm, u, sc]) => ({ k, nm, u, d: avg(inW, k) - avg(out.length ? out : c.tr, k), z: Math.abs(avg(inW, k) - avg(out.length ? out : c.tr, k)) / sc })).sort((x, y) => y.z - x.z)[0];
+  if (n < 3) return null; return { top, n, a, b, dev, share: n / c.defs.length }; }
+function renderCoil(){ const c = COILS[CI], rc = rootCause(c), cut = c.seg; $('mapTitle').textContent = `Coil map · ${c.id} · ${c.L.toLocaleString('en-IN')} m × 1,250 mm`;
+  $('gene').innerHTML = [['HR coil', c.heat + ' · 2.5 mm'], ['Pickling', 'PL-1 · day shift'], ['Cold rolling', '2.5 → ' + c.th.toFixed(2) + ' mm'], [c.prod === 'gi' ? 'Galvanising' : 'Colour coating', c.prod === 'gi' ? 'CGL-2 · Z120' : 'CCL-1 · RAL 5015'], ['Slitting', 'SL-3 · 2 mults'], ['Customer', c.cust]].map((g, i, a) => `<span class="gn${i === 3 ? ' on' : ''}" title="${esc(g[1])}"><b>${esc(g[0])}</b>${esc(g[1])}</span>${i < a.length - 1 ? '<span class="gar">→</span>' : ''}`).join('');
+  const sv = cut.filter(s => s.g === 'sec').reduce((a, s) => a + s.b - s.a, 0), sc = cut.filter(s => s.g === 'scrap').reduce((a, s) => a + s.b - s.a, 0);
+  $('cKpi').innerHTML = `<div class="ms"><div class="k">Ships as prime</div><div class="v ${c.prime > .95 ? 'pos' : 'neg'}">${Math.round(c.prime * 100)}%</div><div class="s">${Math.round(c.prime * c.L).toLocaleString('en-IN')} m of ${c.L.toLocaleString('en-IN')} m</div></div><div class="ms"><div class="k">Cut to secondary</div><div class="v">${sv} m</div><div class="s">instead of downgrading the coil</div></div><div class="ms"><div class="k">Scrap</div><div class="v">${sc} m</div><div class="s">${(sc * 1.25 * c.th * 7.85 / 1000).toFixed(2)} t</div></div><div class="ms"><div class="k">Likely cause</div><div class="v" style="font-size:1rem">${rc ? esc(rc.dev.nm) : 'None'}</div><div class="s">${rc ? `${rc.dev.d > 0 ? '+' : ''}${rc.dev.d.toFixed(rc.dev.u === 'bar' ? 2 : 0)} ${rc.dev.u} in the cluster` : 'clean run'}</div></div>`;
+  if (hasD3) drawCoil(c, rc); }
+function drawCoil(c, rc){ const w = 920, m = { l: 74, r: 14 }, mapH = 120, trH = 46, gap = 10, tr = c.prod === 'gi' ? [['sp', 'Speed', 'm/min'], ['bt', 'Bath', '°C'], ['cw', 'Coating', 'g/m²']] : [['sp', 'Speed', 'm/min'], ['pm', 'PMT', '°C'], ['cw', 'Film', '(rel.)']], h = 26 + mapH + gap + tr.length * (trH + gap) + 20,
+    x = d3.scaleLinear().domain([0, c.L]).range([m.l, w - m.r]), svg = d3.select('#cmap').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Coil defect map with process traces');
+  const GC = { prime: '#2FA36B', sec: '#F2B233', scrap: '#D64545' }; c.seg.forEach(s => svg.append('rect').attr('x', x(s.a)).attr('y', 4).attr('width', x(s.b) - x(s.a) - .5).attr('height', 12).attr('fill', GC[s.g]));
+  svg.append('text').attr('x', m.l - 8).attr('y', 14).attr('text-anchor', 'end').attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--deep)').text('Cut plan');
+  const y0 = 24; svg.append('rect').attr('x', m.l).attr('y', y0).attr('width', w - m.l - m.r).attr('height', mapH).attr('rx', 4).attr('fill', c.prod === 'gi' ? '#DDE1E5' : '#9DB9DB');
+  svg.append('text').attr('x', m.l - 8).attr('y', y0 + 12).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', 'var(--muted)').text('Drive side'); svg.append('text').attr('x', m.l - 8).attr('y', y0 + mapH).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', 'var(--muted)').text('Operator');
+  if (rc){ svg.append('rect').attr('x', x(rc.a - 20)).attr('y', y0).attr('width', Math.max(6, x(rc.b + 20) - x(rc.a - 20))).attr('height', h - y0 - 20).attr('fill', 'var(--pri)').attr('opacity', .08); }
+  c.defs.forEach((d, i) => { const cx = x(d.m), cy = y0 + 6 + d.w * (mapH - 12), col = DEF[d.k].c; const s = svg.append('path').attr('d', d3.symbol().type([d3.symbolCircle, d3.symbolSquare, d3.symbolTriangle, d3.symbolDiamond, d3.symbolStar, d3.symbolCross, d3.symbolWye][Object.keys(DEF).indexOf(d.k)]).size(46)()).attr('transform', `translate(${cx},${cy})`).attr('fill', col).attr('stroke', '#fff').attr('stroke-width', .6).attr('opacity', reduce ? 1 : 0).on('mousemove', ev => showTip(`<div class="t">${DEF[d.k].n}</div>at ${Math.round(d.m)} m · ${Math.round(d.w * 1250)} mm from drive side`, ev)).on('mouseleave', hideTip); if (!reduce) s.transition().delay(i * 6).duration(300).attr('opacity', 1); });
+  tr.forEach(([k, nm, u], i) => { const yy = y0 + mapH + gap + i * (trH + gap), ext = d3.extent(c.tr, t => t[k]), pad = (ext[1] - ext[0]) * .15 || 1, y = d3.scaleLinear().domain([ext[0] - pad, ext[1] + pad]).range([yy + trH, yy]);
+    svg.append('rect').attr('x', m.l).attr('y', yy).attr('width', w - m.l - m.r).attr('height', trH).attr('fill', '#F8F8F9');
+    svg.append('path').attr('d', d3.line().x(t => x(t.m)).y(t => y(t[k]))(c.tr)).attr('fill', 'none').attr('stroke', rc && rc.dev.k === k ? 'var(--pri)' : '#5B6470').attr('stroke-width', rc && rc.dev.k === k ? 2 : 1.3);
+    svg.append('text').attr('x', m.l - 8).attr('y', yy + trH / 2).attr('text-anchor', 'end').attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--deep)').text(nm); svg.append('text').attr('x', m.l - 8).attr('y', yy + trH / 2 + 12).attr('text-anchor', 'end').attr('font-size', 9).attr('fill', 'var(--muted)').text(u); });
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - 20})`).call(d3.axisBottom(x).ticks(8).tickFormat(d => d + ' m'));
+  const used = Array.from(new Set(c.defs.map(d => d.k))); $('cKey').innerHTML = used.map(k => `<span><i style="background:${DEF[k].c}"></i>${DEF[k].n}</span>`).join('') + '<span><i style="background:#2FA36B"></i>Prime</span><span><i style="background:#F2B233"></i>Secondary</span><span><i style="background:#D64545"></i>Scrap</span>'; }
+function rcRules(){ const c = COILS[CI], rc = rootCause(c); if (!rc) return `**${c.id} · clean run**\n- ${c.defs.length} isolated defects, none clustered. Ships ${Math.round(c.prime * 100)}% prime.\n- No process change needed.`;
+  const D = DEF[rc.top]; return `**Root cause · ${c.id}**\n**What happened** · ${rc.n} of ${c.defs.length} defects were **${D.n.toLowerCase()}**, clustered between ${Math.round(rc.a)} m and ${Math.round(rc.b)} m.\n**Why** · ${rc.dev.nm.toLowerCase()} moved by ${rc.dev.d > 0 ? '+' : ''}${rc.dev.d.toFixed(rc.dev.u === 'bar' ? 2 : 0)} ${rc.dev.u} in exactly that stretch. ${D.cause}\n**Cut plan** · ${Math.round(c.prime * 100)}% ships prime to ${c.cust}; affected metres cut to secondary or scrap rather than downgrading the whole coil.\n**Change on the line** · ${D.act}\n**Trace** · HR coil ${c.heat} and upstream steps show no anomaly, so the cause sits on this line.`; }
+
+/* ======================================================================
+   03 · DEFECT LAB
+   ====================================================================== */
+let DK = 'dross', DPHOTO = null;
+function tileDraw(cv, k, big){ const g = cv.getContext('2d'), W = cv.width = big ? 640 : 240, H = cv.height = big ? 400 : 180, pp = DEF[k].prod === 'ppgi', R = mulberry32(k.length * 31);
+  g.fillStyle = pp ? '#4C7FB8' : '#AEB5BC'; g.fillRect(0, 0, W, H);
+  if (!pp) for (let i = 0; i < (big ? 90 : 40); i++){ const x = R() * W, y = R() * H, r = (big ? 18 : 9) + R() * (big ? 30 : 14), s = .8 + R() * .18; g.fillStyle = `rgba(${255 * s | 0},${255 * s | 0},${255 * s | 0},.35)`; g.beginPath(); for (let j = 0; j < 6; j++){ const a = j / 6 * 6.283 + r; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * .8); } g.fill(); }
+  else { g.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 300; i++) g.fillRect(R() * W, R() * H, 1.5, 1.5); }
+  const sc = big ? 3.4 : 1.6; if (k === 'shade'){ g.fillStyle = 'rgba(120,170,220,.55)'; g.fillRect(W * .45, 0, W * .55, H); } else if (k === 'scratch'){ g.save(); g.translate(W / 2, H / 2); g.scale(1, H / (52 * sc) * 1.2); drawDef(g, k, 0, 0, sc, 0); g.restore(); } else drawDef(g, k, W / 2, H / 2, sc, .3); }
+function renderGal(){ const ks = Object.keys(DEF); $('gal').innerHTML = ks.map(k => `<button type="button" class="dt${k === DK && !DPHOTO ? ' on' : ''}" data-k="${k}"><canvas></canvas><div>${esc(DEF[k].n)} · ${DEF[k].prod === 'gi' ? 'GI' : DEF[k].prod === 'ppgi' ? 'PPGI' : 'both'}</div></button>`).join('');
+  $('gal').querySelectorAll('.dt').forEach(b => { tileDraw(b.querySelector('canvas'), b.dataset.k, false); b.addEventListener('click', () => { DK = b.dataset.k; DPHOTO = null; renderGal(); showDef(); }); }); }
+function confBars(top, p){ const ks = Object.keys(DEF), R = mulberry32(top.length * 7), rest = ks.filter(k => k !== top).map(k => [k, R() * (1 - p) * .6]); const all = [[top, p]].concat(rest).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  $('conf').innerHTML = all.map(([k, v]) => `<div class="cf"><span>${esc(DEF[k] ? DEF[k].n : k)}</span><span class="tr"><i style="width:0%" data-w="${Math.round(v * 100)}"></i></span><b>${Math.round(v * 100)}%</b></div>`).join(''); requestAnimationFrame(() => $('conf').querySelectorAll('i').forEach(i => i.style.width = i.dataset.w + '%')); }
+function showDef(){ const D = DEF[DK]; $('bigD').innerHTML = '<canvas></canvas>'; tileDraw($('bigD').querySelector('canvas'), DK, true); confBars(DK, .86 + (DK.length % 4) * .03);
+  $('dOut').innerHTML = md(`**${D.n}** · ${D.what}\n- **Usual causes:** ${D.cause}\n- **What the line does:** ${D.act}`); }
+async function classifyPhoto(){ if (!DPHOTO) return; $('bigD').innerHTML = `<img src="${DPHOTO}" alt="Uploaded defect photo">`; $('gal').querySelectorAll('.dt').forEach(b => b.classList.remove('on'));
+  if (!KEY){ $('conf').innerHTML = ''; $('dOut').innerHTML = md('**Uploaded photo**\nAdd an OpenAI key above to classify your own photo. The catalogue tiles show what the line\'s classifier sees.'); return; }
+  $('dOut').innerHTML = dots; $('conf').innerHTML = '';
+  try { const j = JSON.parse(await openai([{ role: 'system', content: 'You are a quality engineer for galvanised (GI) and pre-painted (PPGI) steel coil. Classify the surface defect in the photo. Return JSON {"defect":"dross|bare|runs|scratch|shade|blister|pin|other","confidence":0-1,"evidence":"what you see","likely_cause":"...","action":"..."}. If it is not a steel surface, use "other" and say so.' }, { role: 'user', content: [{ type: 'text', text: 'Classify this defect.' }, { type: 'image_url', image_url: { url: DPHOTO } }] }], { json: true }));
+    if (DEF[j.defect]) confBars(j.defect, clamp(+j.confidence || .6, .05, .99)); $('dOut').innerHTML = md(`**${DEF[j.defect] ? DEF[j.defect].n : 'Other / not recognised'}** · ${j.evidence || ''}\n- **Likely cause:** ${j.likely_cause || '—'}\n- **Action:** ${j.action || '—'}`); }
+  catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + ')'); $('dOut').innerHTML = md('**Uploaded photo**\nGPT vision could not be reached, so the photo was not classified.'); } }
+function loadPhoto(f){ if (!f || !/^image\//.test(f.type)){ toast('Choose an image file'); return; } const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'), s = Math.min(1, 1024 / Math.max(im.width, im.height)); cv.width = im.width * s; cv.height = im.height * s; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); DPHOTO = cv.toDataURL('image/jpeg', .85); classifyPhoto(); }; im.src = r.result; }; r.readAsDataURL(f); }
+
+/* ======================================================================
+   04 · ZINC OPTIMISER
+   ====================================================================== */
+const Z = { gr: 120, s0: 6.5, s1: 3.8, tp: 240000, th: .6, zn: 280 }, ZZ = 3.72;
+function zCalc(){ const a0 = Z.gr + ZZ * Z.s0, a1 = Z.gr + ZZ * Z.s1, d = a0 - a1, area = 1000 / (7.85 * Z.th), kg = d * area / 1000, t = kg * Z.tp / 1000, rs = t * 1000 * Z.zn; return { a0, a1, d, area, kg, t, rs }; }
+function renderZinc(){ const c = zCalc(); $('grV').textContent = 'Z' + Z.gr; $('s0V').textContent = Z.s0.toFixed(1) + ' g/m²'; $('s1V').textContent = Z.s1.toFixed(1) + ' g/m²'; $('tpV').textContent = (Z.tp / 1000).toFixed(0) + 'k t'; $('thV').textContent = Z.th.toFixed(2) + ' mm'; $('znV').textContent = '₹' + Z.zn;
+  $('zKpi').innerHTML = `<div class="ms"><div class="k">Aim before → after</div><div class="v">${c.a0.toFixed(0)} → ${c.a1.toFixed(0)}</div><div class="s">g/m² · minimum ${Z.gr}</div></div><div class="ms"><div class="k">Giveaway cut</div><div class="v pos">${c.d.toFixed(1)} g/m²</div><div class="s">${c.kg.toFixed(2)} kg zinc per tonne</div></div><div class="ms"><div class="k">Zinc saved</div><div class="v pos">${Math.round(c.t).toLocaleString('en-IN')} t</div><div class="s">a year</div></div><div class="ms"><div class="k">Worth</div><div class="v pos">${crs(c.rs)}</div><div class="s">a year at ₹${Z.zn}/kg</div></div>`;
+  if (hasD3){ drawDist(c); drawWidth(c); } }
+function drawDist(c){ const w = 600, h = 250, m = { l: 36, r: 14, t: 14, b: 30 }, x = d3.scaleLinear().domain([Z.gr - 15, c.a0 + 3.5 * Z.s0]).range([m.l, w - m.r]), pdf = (v, mu, s) => Math.exp(-.5 * Math.pow((v - mu) / s, 2)) / (s * Math.sqrt(2 * Math.PI)), ymax = pdf(0, 0, Z.s1), y = d3.scaleLinear().domain([0, ymax * 1.12]).range([h - m.b, m.t]), svg = d3.select('#zDist').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Coating weight distributions before and after');
+  const xs = d3.range(x.domain()[0], x.domain()[1], .25);
+  [[c.a0, Z.s0, '#9AA3AB'], [c.a1, Z.s1, '#C8202A']].forEach(([mu, s, col], i) => { const area = d3.area().x(v => x(v)).y0(h - m.b).y1(v => y(pdf(v, mu, s))), line = d3.line().x(v => x(v)).y(v => y(pdf(v, mu, s)));
+    svg.append('path').attr('d', area(xs.filter(v => v >= Z.gr))).attr('fill', col).attr('opacity', .16); const p = svg.append('path').attr('d', line(xs)).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 2.4);
+    if (!reduce){ const L = p.node().getTotalLength(); p.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(900).delay(i * 200).attr('stroke-dashoffset', 0); }
+    svg.append('line').attr('x1', x(mu)).attr('x2', x(mu)).attr('y1', y(pdf(mu, mu, s))).attr('y2', h - m.b).attr('stroke', col).attr('stroke-dasharray', '3 3'); svg.append('text').attr('x', x(mu)).attr('y', y(pdf(mu, mu, s)) - 6).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', col).text((i ? 'After · aim ' : 'Before · aim ') + mu.toFixed(0)); });
+  svg.append('line').attr('x1', x(Z.gr)).attr('x2', x(Z.gr)).attr('y1', m.t).attr('y2', h - m.b).attr('stroke', 'var(--deep)').attr('stroke-width', 2); svg.append('text').attr('x', x(Z.gr) - 5).attr('y', m.t + 10).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', 'var(--deep)').text('Minimum ' + Z.gr);
+  svg.append('path').attr('d', `M${x(c.a1)},${m.t + 30} L${x(c.a0)},${m.t + 30}`).attr('stroke', 'var(--good)').attr('stroke-width', 2).attr('marker-end', null); svg.append('text').attr('x', (x(c.a1) + x(c.a0)) / 2).attr('y', m.t + 26).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', 'var(--good)').text('−' + c.d.toFixed(1) + ' g/m²');
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(8)); svg.append('text').attr('x', w - m.r).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--muted)').text('Coating weight, g/m² (both sides)'); }
+function drawWidth(c){ const w = 600, h = 180, m = { l: 36, r: 14, t: 10, b: 28 }, x = d3.scaleLinear().domain([0, 1250]).range([m.l, w - m.r]), R = mulberry32(8), prof = (aim, edge, s) => d3.range(0, 1251, 25).map(v => [v, aim + edge * (Math.exp(-v / 70) + Math.exp(-(1250 - v) / 70)) + nrm(R) * s * .35]), A = prof(c.a0, 16, Z.s0), B = prof(c.a1, 3, Z.s1),
+    y = d3.scaleLinear().domain([Z.gr - 5, d3.max(A, p => p[1]) + 4]).range([h - m.b, m.t]), svg = d3.select('#zWidth').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Coating weight across strip width');
+  svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(Z.gr)).attr('y2', y(Z.gr)).attr('stroke', 'var(--deep)').attr('stroke-dasharray', '4 3');
+  [[A, '#9AA3AB'], [B, '#C8202A']].forEach(([d, col]) => svg.append('path').attr('d', d3.line().curve(d3.curveMonotoneX).x(p => x(p[0])).y(p => y(p[1]))(d)).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 2.2));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(d => d + ' mm')); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4)); }
+
+/* ======================================================================
+   05 · SHIFT REPORT
+   ====================================================================== */
+let AUD = 'sh', LASTREP = '';
+function facts(){ const L = lineKpi(), zc = zCalc(), tot = sum(COILS.map(c => c.L)), pr = sum(COILS.map(c => c.prime * c.L)) / tot, cnt = {}; COILS.forEach(c => c.defs.forEach(d => cnt[d.k] = (cnt[d.k] || 0) + 1));
+  return { coils: COILS.length, metres: tot, tonnes: +sum(COILS.map(c => c.wt)).toFixed(1), primePct: +(pr * 100).toFixed(1), topDefects: Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => [DEF[k].n, n]), worstCoil: COILS.slice().sort((a, b) => a.prime - b.prime)[0], causes: COILS.map(c => { const r = rootCause(c); return r ? { coil: c.id, defect: DEF[r.top].n, cause: r.dev.nm } : null; }).filter(Boolean).slice(0, 4), line: { speed: LS.sp, bathC: LS.bt, knifeBar: +(+LS.kp).toFixed(2), coatingGm2: +L.cw.toFixed(0), defectsPerKm: +L.tot.toFixed(1), closedLoop: LS.ai }, zinc: { aimBefore: +zc.a0.toFixed(0), aimAfter: +zc.a1.toFixed(0), tonnesYear: Math.round(zc.t), croreYear: +(zc.rs / 1e7).toFixed(1) } }; }
+function repRules(){ const F = facts(), wc = F.worstCoil;
+  if (AUD === 'cu') return `**Quality note · coil ${COILS[3].id}**\n- Coated to Z120 (minimum 120 g/m² both sides); measured average ${F.zinc.aimAfter} g/m² with closed-loop control.\n- 100% of top and bottom surface inspected by camera; ${COILS[3].defs.length} isolated marks, none clustered.\n- Ships ${Math.round(COILS[3].prime * 100)}% prime; coil map and process traces available on request.\n- Traceable to hot-rolled coil ${COILS[3].heat}.`;
+  if (AUD === 'ph') return `**Coating lines · plant head summary**\n- **Output:** ${F.coils} coils, ${F.tonnes} t this shift; **${F.primePct}% prime** by length.\n- **Top defects:** ${F.topDefects.map(d => d[0].toLowerCase() + ' (' + d[1] + ')').join(', ')}.\n- **Worst coil:** ${wc.id}, ${Math.round(wc.prime * 100)}% prime (${wc.note.toLowerCase()}).\n- **Zinc:** aim down from ${F.zinc.aimBefore} to ${F.zinc.aimAfter} g/m² with closed loop: about **${F.zinc.tonnesYear} t (₹${F.zinc.croreYear} crore) a year**.\n**Decision** · extend closed-loop control to the second galvanising line.`;
+  return `**Shift report · CGL-2 / CCL-1**\n**Line now** · ${F.line.speed} m/min, bath ${F.line.bathC} °C, knives ${F.line.knifeBar} bar, coating ${F.line.coatingGm2} g/m², ${F.line.defectsPerKm} defects/km${F.line.closedLoop ? ', closed loop on' : ', **closed loop off**'}.\n**Coils** · ${F.coils} coils, ${F.primePct}% prime.\n${F.causes.map(c => `- ${c.coil}: ${c.defect.toLowerCase()} linked to ${c.cause.toLowerCase()}`).join('\n')}\n**Hand-over** · watch bath temperature (two excursions this shift); check pot-roll condition at the next stop; keep speed ramps under 10 m/min per minute.`; }
+
+/* ======================================================================
+   IMPACT
+   ====================================================================== */
+let CTM = 'after', TNM = 'after';
+const dRate = (sp, bt) => .5 + .028 * Math.pow(Math.max(0, Math.abs(bt - 458) - 2.5), 1.6) + .0011 * Math.pow(Math.max(0, sp - 130), 2) + .0005 * Math.pow(Math.max(0, 100 - sp), 2);
+const SHIFTS = { before: (() => { const R = mulberry32(21); return range(70).map(() => [clamp(118 + nrm(R) * 15, 72, 158), clamp(464 + nrm(R) * 6, 442, 476)]); })(), after: (() => { const R = mulberry32(22); return range(70).map(() => [clamp(128 + nrm(R) * 5, 72, 158), clamp(458 + nrm(R) * 1.6, 442, 476)]); })() };
+function drawContour(){ const w = 560, h = 380, m = { l: 46, r: 14, t: 14, b: 40 }, x = d3.scaleLinear().domain([70, 160]).range([m.l, w - m.r]), y = d3.scaleLinear().domain([440, 478]).range([h - m.b, m.t]), nx = 90, ny = 76, vals = new Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) vals[j * nx + i] = dRate(70 + i / (nx - 1) * 90, 440 + j / (ny - 1) * 38);
+  const th = [.6, .8, 1, 1.4, 2, 2.8, 4, 6], cont = d3.contours().size([nx, ny]).thresholds(th)(vals), col = d3.scaleSequential(d3.interpolateRgb('#F5F2EF', '#B3261E')).domain([.5, 6]);
+  const tf = d3.geoTransform({ point(px, py){ this.stream.point(x(70 + px / (nx - 1) * 90), y(440 + py / (ny - 1) * 38)); } }), path = d3.geoPath(tf), svg = d3.select('#contour').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Contour map of defect rate by line speed and bath temperature');
+  svg.append('defs').append('clipPath').attr('id', 'cclip').append('rect').attr('x', m.l).attr('y', m.t).attr('width', w - m.l - m.r).attr('height', h - m.t - m.b);
+  const g = svg.append('g').attr('clip-path', 'url(#cclip)'); g.append('rect').attr('x', m.l).attr('y', m.t).attr('width', w - m.l - m.r).attr('height', h - m.t - m.b).attr('fill', col(.5));
+  g.selectAll('path').data(cont).join('path').attr('d', path).attr('fill', d => col(d.value)).attr('stroke', 'rgba(255,255,255,.6)').attr('stroke-width', .6);
+  cont.forEach(cn => { if (!cn.coordinates.length) return; });
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(6)); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6));
+  svg.append('text').attr('x', w - m.r).attr('y', h - 6).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--muted)').text('Line speed, m/min →'); svg.append('text').attr('transform', `translate(12,${m.t}) rotate(-90)`).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--muted)').text('Zinc bath, °C →');
+  svg.append('text').attr('x', x(96)).attr('y', y(458) + 4).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#2B6E4F').text('Process window');
+  ['before', 'after'].forEach(k => { const on = k === CTM, pts = SHIFTS[k]; pts.forEach(([s, b], i) => { const c = svg.append('circle').attr('cx', x(s)).attr('cy', y(b)).attr('r', on ? 4 : 2.5).attr('fill', k === 'after' ? '#1E2329' : '#fff').attr('stroke', k === 'after' ? '#fff' : '#1E2329').attr('stroke-width', 1).attr('opacity', on ? (reduce ? .9 : 0) : .18).on('mousemove', ev => showTip(`<div class="t">${k === 'after' ? 'With closed loop' : 'Before'} · shift ${i + 1}</div>${s.toFixed(0)} m/min · ${b.toFixed(0)} °C<br>about <b>${dRate(s, b).toFixed(1)}</b> defects/km`, ev)).on('mouseleave', hideTip); if (on && !reduce) c.transition().delay(i * 12).duration(300).attr('opacity', .9); }); });
+  const avg = mean(SHIFTS[CTM].map(p => dRate(p[0], p[1]))); svg.append('text').attr('x', m.l + 8).attr('y', m.t + 16).attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--deep)').text(`Average ${avg.toFixed(1)} defects/km`);
+  const lg = svg.append('g').attr('transform', `translate(${w - m.r - 170},${m.t + 6})`); [.6, 1, 2, 4, 6].forEach((v, i) => { lg.append('rect').attr('x', i * 32).attr('width', 32).attr('height', 8).attr('fill', col(v)); lg.append('text').attr('x', i * 32).attr('y', 20).attr('font-size', 9).attr('fill', 'var(--deep)').text(v); }); lg.append('text').attr('x', 0).attr('y', 32).attr('font-size', 9).attr('fill', 'var(--deep)').text('defects per km'); }
+const TMON = { before: [['Apr', .928, .053], ['May', .934, .048], ['Jun', .921, .058], ['Jul', .936, .046], ['Aug', .93, .051], ['Sep', .938, .045]], after: [['Oct', .952, .036], ['Nov', .958, .031], ['Dec', .961, .029], ['Jan', .966, .026], ['Feb', .964, .027], ['Mar', .968, .024]] };
+function drawTern(){ const w = 520, h = 440, Z0 = .92, top = [w / 2, 30], bl = [40, h - 50], br = [w - 40, h - 50], pos = (s, c) => { const sp = s / (1 - Z0), cp = c / (1 - Z0), pp = 1 - sp - cp; return [pp * top[0] + sp * bl[0] + cp * br[0], pp * top[1] + sp * bl[1] + cp * br[1]]; }, svg = d3.select('#tern').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Ternary plot of prime, secondary and scrap share');
+  svg.append('path').attr('d', `M${top}L${bl}L${br}Z`).attr('fill', '#FBF9F8').attr('stroke', 'var(--line)');
+  for (let v = .02; v < .079; v += .02){ const a = pos(v, 0), b = pos(v, .08 - v), a2 = pos(0, v), b2 = pos(.08 - v, v); svg.append('line').attr('x1', a[0]).attr('y1', a[1]).attr('x2', b[0]).attr('y2', b[1]).attr('stroke', 'var(--line)').attr('stroke-dasharray', '2 3'); svg.append('line').attr('x1', a2[0]).attr('y1', a2[1]).attr('x2', b2[0]).attr('y2', b2[1]).attr('stroke', 'var(--line)').attr('stroke-dasharray', '2 3');
+    svg.append('text').attr('x', a[0] - 6).attr('y', a[1] + 3).attr('text-anchor', 'end').attr('font-size', 9).attr('fill', 'var(--muted)').text(Math.round(v * 100) + '%'); svg.append('text').attr('x', a2[0] + 6).attr('y', a2[1] + 3).attr('font-size', 9).attr('fill', 'var(--muted)').text(Math.round(v * 100) + '%'); }
+  const lp = (p, t, anc, dy) => svg.append('text').attr('x', p[0]).attr('y', p[1] + dy).attr('text-anchor', anc).attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--deep)').text(t);
+  lp(top, '100% prime', 'middle', -10); lp(bl, '8% secondary', 'start', 22); lp(br, '8% scrap', 'end', 22);
+  svg.append('text').attr('x', (top[0] + bl[0]) / 2 - 40).attr('y', (top[1] + bl[1]) / 2).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', 'var(--muted)').text('secondary →'); svg.append('text').attr('x', (top[0] + br[0]) / 2 + 40).attr('y', (top[1] + br[1]) / 2).attr('font-size', 9.5).attr('fill', 'var(--muted)').text('← scrap');
+  ['before', 'after'].forEach(k => { const on = k === TNM, col = k === 'after' ? 'var(--pri)' : '#7B838B', pts = TMON[k].map(([mo, p, s]) => ({ mo, p, s, c: 1 - p - s, xy: pos(s, 1 - p - s) }));
+    const pth = svg.append('path').attr('d', d3.line()(pts.map(q => q.xy))).attr('fill', 'none').attr('stroke', col).attr('stroke-width', on ? 2 : 1).attr('opacity', on ? .8 : .2);
+    if (on && !reduce){ const L = pth.node().getTotalLength(); pth.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(900).attr('stroke-dashoffset', 0); }
+    pts.forEach((q, i) => { svg.append('circle').attr('cx', q.xy[0]).attr('cy', q.xy[1]).attr('r', on ? 6 : 3.5).attr('fill', col).attr('opacity', on ? 1 : .2).attr('stroke', '#fff').attr('stroke-width', 1.5).on('mousemove', ev => showTip(`<div class="t">${q.mo} · ${k === 'after' ? 'with the system' : 'before'}</div>Prime <b>${(q.p * 100).toFixed(1)}%</b> · secondary ${(q.s * 100).toFixed(1)}% · scrap ${(q.c * 100).toFixed(1)}%`, ev)).on('mouseleave', hideTip);
+      if (on) svg.append('text').attr('x', q.xy[0] + 9).attr('y', q.xy[1] + 4).attr('font-size', 10).attr('font-weight', 700).attr('fill', col).text(q.mo); }); });
+  const avg = mean(TMON[TNM].map(q => q[1])); svg.append('text').attr('x', 14).attr('y', 20).attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--deep)').text(`Average prime ${(avg * 100).toFixed(1)}%`); }
+
+/* ======================================================================
+   HERO · coil unrolling under a camera
+   ====================================================================== */
+(function hero(){ const cvh = $('heroCv'); if (!cvh) return; const c = cvh.getContext('2d'); let Wd = 0, Hd = 0, run = false; const Rh = mulberry32(6), marks = [];
+  function size(){ const dpr = Math.min(2, devicePixelRatio || 1); Wd = cvh.clientWidth; Hd = cvh.clientHeight; cvh.width = Wd * dpr; cvh.height = Hd * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function draw(t){ c.clearRect(0, 0, Wd, Hd); const nar = Wd < 700, cx = nar ? Wd * .8 : Wd * .84, cy = nar ? 120 : Hd * .5, R = nar ? 46 : Math.min(92, Hd * .17), x0 = nar ? Wd * .05 : Wd * .5, sy = cy + R - 14, off = (t * 90) % 60;
+    const gr = c.createLinearGradient(0, sy, 0, sy + 28); gr.addColorStop(0, 'rgba(230,233,236,.55)'); gr.addColorStop(1, 'rgba(140,148,155,.35)'); c.fillStyle = gr; c.fillRect(x0, sy, cx - x0, 28);
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; for (let x = cx - off; x > x0; x -= 60){ c.beginPath(); c.moveTo(x, sy + 3); c.lineTo(x, sy + 25); c.stroke(); }
+    c.save(); c.translate(cx, cy); c.rotate(t * 1.6); for (let r = R; r > 12; r -= 5){ c.strokeStyle = `rgba(230,233,236,${.25 + (R - r) / R * .4})`; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, r, 0, 6.283); c.stroke(); } c.restore(); c.fillStyle = 'rgba(0,0,0,.5)'; c.beginPath(); c.arc(cx, cy, 12, 0, 7); c.fill();
+    if (Rh() < .03) marks.push({ x: cx - R * .3, y: sy + 5 + Rh() * 18 }); marks.forEach(m => { m.x -= 1.5; }); while (marks.length && marks[0].x < x0) marks.shift();
+    const camX = x0 + (cx - x0) * .45; c.fillStyle = 'rgba(255,138,128,.16)'; c.beginPath(); c.moveTo(camX - 8, sy - 60); c.lineTo(camX - 40, sy); c.lineTo(camX + 40, sy); c.lineTo(camX + 8, sy - 60); c.fill(); c.fillStyle = '#FF8A80'; c.fillRect(camX - 12, sy - 74, 24, 14);
+    marks.forEach(m => { const seen = m.x < camX; c.fillStyle = seen ? '#FF8A80' : 'rgba(60,60,64,.8)'; c.beginPath(); c.arc(m.x, m.y, 2.5, 0, 7); c.fill(); if (seen){ c.strokeStyle = '#FF8A80'; c.lineWidth = 1.5; c.strokeRect(m.x - 7, m.y - 7, 14, 14); } });
+    if (!nar){ c.font = '700 11px DM Sans, sans-serif'; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText('Strip at 125 m/min · every defect boxed and logged', x0, sy + 50); } }
+  size(); draw(1); addEventListener('resize', () => { size(); draw(1); }); if (reduce) return; const t0 = performance.now(); function loop(now){ if (!run) return; draw((now - t0) / 1000); requestAnimationFrame(loop); }
+  if (io) new IntersectionObserver(es => { const on = es[0].isIntersecting; if (on && !run){ run = true; requestAnimationFrame(loop); } else if (!on) run = false; }).observe(cvh); })();
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+setMode();
+$('coilLbl').textContent = 'GI-2611-4141';
+[['sp', 'sp'], ['bt', 'bt'], ['kp', 'kp'], ['pm', 'pm']].forEach(([id, k]) => $(id).addEventListener('input', e => { LS[k] = +e.target.value; syncCtl(); }));
+$('ai').addEventListener('change', e => { LS.ai = e.target.checked; syncCtl(); toast(LS.ai ? 'Closed loop on: air knives and bath held to target' : 'Closed loop off: manual set-points'); });
+segBind('pd', v => { LS.prod = v; CAM.list = []; syncCtl(); });
+syncCtl(); camLoop();
+renderCoils(); renderCoil(); renderGal(); showDef();
+$('rcGo').addEventListener('click', () => { const c = COILS[CI], rc = rootCause(c); streamOrRules($('rcOut'), $('rcGo'), 'You are a process engineer on a galvanising / colour-coating line at an Indian steel company. Write a short root-cause note: what happened, why, cut plan, change on the line. Bold headings, short bullets, only the data given.', 'Coil data: ' + JSON.stringify({ id: c.id, product: c.prod, lengthM: c.L, defects: c.defs.length, primePct: Math.round(c.prime * 100), customer: c.cust, heat: c.heat, cluster: rc ? { defect: DEF[rc.top].n, count: rc.n, fromM: Math.round(rc.a), toM: Math.round(rc.b), parameter: rc.dev.nm, shift: +rc.dev.d.toFixed(2), unit: rc.dev.u } : null, knownCauses: rc ? DEF[rc.top].cause : '' }), rcRules()); });
+$('dIn').addEventListener('change', e => loadPhoto(e.target.files[0]));
+['dragover', 'dragenter'].forEach(ev => $('dDrop').addEventListener(ev, e => { e.preventDefault(); $('dDrop').classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => $('dDrop').addEventListener(ev, e => { e.preventDefault(); $('dDrop').classList.remove('over'); if (ev === 'drop' && e.dataTransfer.files[0]) loadPhoto(e.dataTransfer.files[0]); }));
+$('gr').addEventListener('change', e => { Z.gr = +e.target.value; renderZinc(); });
+[['s0', 's0'], ['s1', 's1'], ['tp', 'tp'], ['th', 'th'], ['zn', 'zn']].forEach(([id, k]) => $(id).addEventListener('input', e => { Z[k] = +e.target.value; renderZinc(); }));
+$('s0').value = Z.s0; $('s1').value = Z.s1; $('s1').step = .1;
+renderZinc();
+document.querySelectorAll('#aud .chipb').forEach(b => b.addEventListener('click', () => { AUD = b.dataset.a; document.querySelectorAll('#aud .chipb').forEach(x => x.classList.toggle('on', x === b)); }));
+const AUDN = { sh: 'the shift in-charge (line state, coils, causes, hand-over)', ph: 'the plant head (output, prime, worst coil, zinc money, decision)', cu: 'a customer quality note for one coil (coating, inspection, traceability)' };
+$('repGo').addEventListener('click', async () => { LASTREP = await streamOrRules($('repOut'), $('repGo'), 'You write shift reports for galvanising and colour-coating lines at an Indian steel company. Bold headings, short bullets, only the numbers given.', 'Audience: ' + AUDN[AUD] + '\nData: ' + JSON.stringify(facts()), repRules()); });
+$('repDl').addEventListener('click', () => { if (!LASTREP){ toast('Write the report first'); return; } download('coating-shift-report-' + AUD + '.md', LASTREP, 'text/markdown'); });
+segBind('ct', v => { CTM = v; if (hasD3) drawContour(); });
+segBind('tn', v => { TNM = v; if (hasD3) drawTern(); });
+if (hasD3){ whenVisible($('contour'), drawContour); whenVisible($('tern'), drawTern); }
+else ['lineSvg', 'cmap', 'zDist', 'zWidth', 'contour', 'tern'].forEach(id => { const el = $(id); if (el.tagName !== 'svg') el.innerHTML = '<p style="padding:20px;color:var(--muted)">Charts need an internet connection to load their library.</p>'; });
+if ($('apiKey').value) connect(true);
+window.__cls = { LS, COILS, zCalc, rates };
+})();
+
+</script>
+</body>
+</html>

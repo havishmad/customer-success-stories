@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Highway EPC · Bridge 4D Twin | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting gave a highway EPC contractor a 4D digital twin of a major highway bridge: schedule-linked 3D model, weekly drone survey, point-cloud checks, recovery simulator, earned value and AI progress reports.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#0F6E78; --deep:#14212B; --acc:#D99A1E; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(15,110,120,.15); --acc-15:rgba(217,154,30,.18);
+  --bg:#F2F4F3; --text:#14212B; --muted:#56636B; --card:#FFFFFF; --line:#DFE4E3; --chip:#EEF2F1;
+  --radius:12px; --shadow:0 1px 2px rgba(20,33,43,.06),0 8px 24px rgba(20,33,43,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#F6C552}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#F6C552}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#F6C552;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#F6C552;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#1D5A63 0%,#0F2A33 52%,#061217 100%)}
+.hero .eyebrow,.hero .pill span{color:#F6C552}
+.hero h1 em{color:#F6C552;font-style:italic}
+.badge{color:#F6C552}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#3E4A52}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#14212B 0%,#0F6E78 38%,#F6C552 50%,#0F6E78 62%,#14212B 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#56636B} .pill2.on{background:#DDF0F1;color:#0B5A62}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#56636B} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#F6C552;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#0F6E78,#D99A1E,#3B82C4,#23915F,#0F6E78) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#26333B}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8FAF9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF1F0;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#E6F2F3}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C3CCCB;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#E6F2F3;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F0F8F8}
+
+/* ---------- twin ---------- */
+.twin{padding:0;overflow:hidden}
+.viewport{position:relative;height:clamp(420px,68vh,700px);background:#CFDCE2;touch-action:none;overflow:hidden}
+.viewport canvas{display:block;width:100%;height:100%;cursor:grab}
+.viewport canvas:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.vlbl{position:absolute;transform:translate(-50%,-100%);font-family:var(--mono);font-size:11px;font-weight:500;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.92);color:var(--deep);border:1px solid var(--line);white-space:nowrap}
+.vlbl.span{background:var(--deep);color:#fff;border-color:transparent}
+.vp-top{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none;z-index:3}
+.vp-top>*{pointer-events:auto}
+.vseg{display:inline-flex;flex-wrap:wrap;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.vseg button{font:inherit;font-size:.74rem;font-weight:700;border:0;background:transparent;color:var(--muted);padding:6px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.vseg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.vseg button.dr[aria-pressed="true"]{background:var(--acc);color:#14212B}
+.vseg button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.vp-tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;z-index:3}
+.legend{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:9px;padding:7px 10px;display:flex;flex-wrap:wrap;gap:5px 11px;font-size:.7rem;max-width:min(470px,calc(100% - 20px));z-index:2}
+.legend i,.sw{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.legend .grad{display:inline-block;width:120px;height:9px;border-radius:5px;background:linear-gradient(90deg,#2B6FD6,#2FB67C,#F2C230,#E0483B);vertical-align:-1px;margin:0 6px}
+.vtip{position:absolute;pointer-events:none;background:var(--deep);color:#fff;font-size:.74rem;padding:6px 9px;border-radius:7px;white-space:nowrap;transform:translate(12px,12px);z-index:4}
+.vtip small{display:block;opacity:.75;font-size:.68rem}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);padding:30px;font-size:.9rem}
+/* drone HUD */
+.hud{position:absolute;inset:0;pointer-events:none;z-index:2;font-family:var(--mono);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);font-size:11.5px}
+.hud .corner{position:absolute;width:34px;height:34px;border:2px solid rgba(255,255,255,.75)}
+.hud .c1{left:18%;top:20%;border-right:0;border-bottom:0}.hud .c2{right:18%;top:20%;border-left:0;border-bottom:0}.hud .c3{left:18%;bottom:20%;border-right:0;border-top:0}.hud .c4{right:18%;bottom:20%;border-left:0;border-top:0}
+.hud .cross{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%)}
+.hud .cross::before,.hud .cross::after{content:"";position:absolute;background:rgba(255,255,255,.85)}
+.hud .cross::before{left:0;right:0;top:50%;height:1.5px;margin-top:-.75px}.hud .cross::after{top:0;bottom:0;left:50%;width:1.5px;margin-left:-.75px}
+.hud .tl,.hud .tr,.hud .bl{position:absolute;display:flex;flex-direction:column;gap:3px}
+.hud .tl{left:12px;top:58px}.hud .tr{right:12px;top:58px;align-items:flex-end}.hud .bl{left:12px;bottom:56px}
+.hud .chipd{background:rgba(10,18,24,.55);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:3px 7px;white-space:nowrap}
+.hud .rec{color:#FF6B6B;font-weight:500} .hud .rec i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#FF4040;margin-right:5px;animation:blink 1s infinite}
+.hud .bat{display:inline-block;width:34px;height:11px;border:1.5px solid #fff;border-radius:2px;vertical-align:-1px;margin-left:5px;position:relative}
+.hud .bat b{position:absolute;left:1px;top:1px;bottom:1px;background:#7CF29A;border-radius:1px}
+.hud .bot{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:calc(100% - 24px)}
+.hud .hz{position:absolute;left:30%;right:30%;top:50%;height:0;border-top:1px dashed rgba(255,255,255,.35)}
+#miniMap{position:absolute;right:12px;bottom:56px;width:150px;height:96px;border-radius:8px;background:rgba(10,18,24,.6);border:1px solid rgba(255,255,255,.2)}
+.dronebar{position:absolute;left:50%;top:54px;transform:translateX(-50%);display:flex;gap:6px;z-index:3;flex-wrap:wrap;justify-content:center}
+.dronebar .btn{background:rgba(20,33,43,.85);color:#fff;border-color:rgba(255,255,255,.25)}
+.dronebar .btn:hover{color:#F6C552;border-color:#F6C552}
+.dronebar .btn.cap{background:#F6C552;color:#14212B;border-color:#F6C552}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5;transition:opacity .35s}
+.flash.on{opacity:.75;transition:none}
+.timeline{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);background:#fff}
+input[type=range]{accent-color:var(--pri)}
+.slider-wrap{min-width:0;display:flex;flex-direction:column;gap:2px}
+.slider-wrap input{width:100%}
+.ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.when{font-family:var(--mono);font-size:.8rem;font-weight:500;text-align:right;white-space:nowrap}
+.when small{display:block;color:var(--muted);font-size:.66rem;font-weight:400}
+.mstrip{padding:12px 14px;border-top:1px solid var(--line);background:#F8FAF9}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;background:#F8FAF9;border-top:1px solid var(--line)}
+.detail-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.detail-head h5{font:400 1.15rem var(--serif);margin:2px 0 0;color:var(--deep)}
+.bdg{display:inline-flex;align-items:center;gap:6px;font-size:.7rem;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--chip);white-space:nowrap}
+.bdg i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dl{display:grid;grid-template-columns:auto 1fr 1fr;gap:5px 12px;font-size:.76rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.dl .h{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.dl .k{color:var(--muted)} .dl .m{font-family:var(--mono);font-size:.72rem}
+.vr{margin-top:10px;display:flex;align-items:baseline;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.vr .n{font-family:var(--serif);font-size:1.7rem;line-height:1}
+.neg{color:var(--bad)} .pos{color:var(--good)}
+.gbar{position:relative;height:22px;margin-top:10px}
+.gbar .row{position:absolute;left:0;right:0;height:8px;border-radius:4px;background:var(--chip)}
+.gbar .row.t{top:0}.gbar .row.a{top:12px}
+.gbar .s2{position:absolute;top:0;height:8px;border-radius:4px}
+canvas#scurve{width:100%;height:190px;display:block}
+.sleg{display:flex;gap:14px;font-size:.7rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.sleg span::before{content:"";display:inline-block;width:14px;height:2px;vertical-align:3px;margin-right:6px;background:var(--c)}
+.sleg span.d::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table.mx{border-collapse:separate;border-spacing:3px;width:100%;font-size:.7rem;font-variant-numeric:tabular-nums}
+.mx th{font-weight:700;color:var(--muted);font-size:.64rem;text-align:center;padding:2px}
+.mx th.r{text-align:left;font-weight:500;color:var(--deep);font-size:.7rem;white-space:nowrap;padding-right:6px}
+.mx td.c{text-align:center;border-radius:5px;padding:5px 2px;font-family:var(--mono);font-size:.66rem;cursor:pointer;color:#fff;min-width:38px}
+.mx td.c.none{background:var(--chip);color:var(--muted)}
+.mx td.c.ok{background:var(--ok)} .mx td.c.late{background:var(--late)} .mx td.c.bad{background:var(--bad)} .mx td.c.prog{background:var(--prog)}
+.mx td.c.sel{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--deep)}
+.mx tr.gap th{padding-top:8px}
+.mx td.c:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.delays{display:flex;flex-direction:column;gap:6px}
+.delay{display:grid;grid-template-columns:138px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:.74rem;cursor:pointer;border-radius:6px;padding:3px 4px}
+.delay:hover{background:var(--chip)}
+.delay .id{font-family:var(--mono);font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.delay .id b{font-family:var(--sans);font-weight:500;margin-left:5px} .delay .id i{font-style:normal;color:var(--muted)}
+.delay .track{height:8px;border-radius:4px;background:var(--chip);position:relative;overflow:hidden}
+.delay .fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.delay .d{font-family:var(--mono);text-align:right}
+/* flight log */
+.caps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cap{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;cursor:pointer;padding:0;font:inherit;text-align:left}
+.cap img{width:100%;aspect-ratio:16/10;object-fit:cover;background:#CFDCE2}
+.cap div{padding:5px 8px;font-size:.66rem;color:var(--muted);font-family:var(--mono)} .cap div b{color:var(--deep);font-family:var(--sans);display:block;font-size:.72rem}
+.cap.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-15)}
+.bigcap{position:relative;border-radius:12px;overflow:hidden;background:#0B1418}
+.bigcap img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.bigcap .ov{position:absolute;left:10px;top:10px;font:500 .7rem var(--mono);color:#fff;background:rgba(10,18,24,.6);padding:3px 8px;border-radius:6px}
+.empty{padding:28px 14px;text-align:center;color:var(--muted);font-size:.8rem;border:1.5px dashed var(--line);border-radius:10px}
+.lvl{display:grid;gap:8px}
+.costrow{display:flex;justify-content:space-between;font-size:.76rem;padding:6px 0;border-bottom:1px dashed var(--line)} .costrow b{font-variant-numeric:tabular-nums}
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F2F4F3}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#E6F2F3;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#F6C552}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#0F2A33!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Bridge 4D Digital Twin</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Highway Infrastructure (EPC) × Havish M Consulting</div>
+    <h1>A major bridge, <em>seen from the sky every week</em></h1>
+    <p class="sub">The project team knew what the schedule said. It took weeks to learn what the site had actually built. HMC linked the bridge schedule to a 3D model, added a weekly drone survey and a point-cloud check, and gave the project team a recovery simulator, earned value and AI-written progress reports. Slips now show up within days, not at the next monthly review.</p>
+    <div class="pills">
+      <span class="pill"><span>Sector</span>Highway Infrastructure (EPC)</span>
+      <span class="pill"><span>Function</span>Projects · Bridges &amp; Structures</span>
+      <span class="pill"><span>Theme</span>4D Digital Twin · Drone Progress</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Critical-path days recovered</div><div class="val"><span class="count" data-to="14">0</span><small>days</small></div><div class="delta">▲ by acting on the twin's forecast</div></div>
+      <div class="card kpi reveal"><div class="label">Slips spotted earlier</div><div class="val"><span class="count" data-to="19">0</span><small>days sooner</small></div><div class="delta">▲ weekly flight, not monthly review</div></div>
+      <div class="card kpi reveal"><div class="label">Survey time per structure</div><div class="val"><span class="count" data-to="25">0</span><small>min</small></div><div class="delta">▼ from about 2 days with a total station</div></div>
+      <div class="card kpi reveal"><div class="label">Gap between RA bill and measured work</div><div class="val">±<span class="count" data-to="1.5" data-dp="1">0</span><small>%</small></div><div class="delta">▼ from about ±7%</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>The schedule said one thing, the site another</h2>
+      <p class="lead">A 4-span PSC girder bridge on a highway package: 46 components, many crews and one critical path, all tracked in spreadsheets.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><h3>Progress on paper</h3><p>Daily progress reports in Excel were rolled up into a monthly S-curve that nobody could link to a pier or a span.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18h.01"/></svg></div><h3>Slips seen late</h3><p>Hard rock at the P2 footing cost three weeks. The S-curve showed it a month later, after the girder plan was already fixed.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 2v6M5 9h14l-2 13H7L5 9zM9 13h6"/></svg></div><h3>Surveys at height</h3><p>Levels and dimensions were checked with a total station and tape, crew by crew. Slow, risky, and done far too rarely.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11"/></svg></div><h3>Bills against estimates</h3><p>Running-account bills used estimated quantities, which led to long joint-measurement disputes with the Authority Engineer.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>From spreadsheet schedule to living model</h2>
+      <p class="lead">Built with the project manager, the planning engineer, the survey team and the quantity surveyor.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">5 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">Weekly flights</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Corridor</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · Walk the site, read the DPRs</h3><p>Traced how progress moved from the crew to the monthly report.</p><ul><li>Daily progress reports, baseline schedule and RA bills.</li><li>How long a delay took to reach the project director.</li><li>Where surveys and measurements were done by hand.</li></ul><p class="deliv"><b>Deliverable:</b> Information-lag map and component list.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · One ID per component</h3><p>Broke the bridge into 46 components, each with a weight, target dates and quantities.</p><ul><li>Six substructure stages for every support, four superstructure stages for every span.</li><li>The same ID in the schedule, the model, the drone survey and the bill.</li><li>A drone flight plan and tolerance rules agreed with QA.</li></ul><p class="deliv"><b>Deliverable:</b> Component breakdown and 4D data model.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Twin, drone and money</h3><p>A browser 3D twin driven by the schedule, with drone captures and earned value.</p><ul><li>3D model coloured by target against actual, with a replay of every day.</li><li>Drone frames and point-cloud checks attached to components.</li><li>Recovery simulator, earned value and AI progress reports.</li></ul><p class="deliv"><b>Deliverable:</b> Bridge digital twin.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · Fly on Monday, decide on Tuesday</h3><p>A weekly drone flight became the input to the site review.</p><ul><li>Review starts from the twin, not a slide.</li><li>RA bill quantities taken from measured components.</li><li>Recovery plans tested in the simulator before crews move.</li></ul><p class="deliv"><b>Deliverable:</b> Weekly operating rhythm.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Every structure on the corridor</h3><p>Bridges, ROBs, flyovers and culverts.</p><ul><li>Template model for standard spans.</li><li>One portfolio view for the head office.</li><li>Drone survey extended to earthwork and pavement layers.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution</div>
+      <h2>Fly over the bridge twin</h2>
+      <p class="lead">Synthetic schedule, quantities and survey data for illustration. Replay the build, ride along with the weekly drone flight, check the point cloud, then recover the slip, follow the money and write the report.</p>
+    </div>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the twin</h3>
+        <p class="note">Optional. Every module runs on sample data and built-in rules. Add your OpenAI key to read drone frames and your own site photos, and to write the recovery note and the weekly report.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <!-- 01 TWIN -->
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · 4D twin &amp; drone flight</div><h3>The whole site, built day by day and checked against target</h3><p>Drag to orbit, scroll to zoom and click any component. Switch to <b>Target vs actual</b> to colour every element by its slip. Replay the build from April. Switch to <b>Drone</b> to ride along on the weekly survey flight and capture frames, or show the <b>point cloud</b> to see how the survey compares with the design.</p></div></div>
+      <div class="card twin">
+        <div class="viewport" id="vp">
+          <canvas id="c" aria-label="3D model of the bridge and construction site"></canvas>
+          <div id="labels"></div>
+          <div class="hud" id="hud" hidden>
+            <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+            <div class="hz"></div><div class="cross"></div>
+            <div class="tl"><span class="chipd rec"><i></i>REC <span id="hRec">00:00</span></span><span class="chipd m-hide">MISSION · Weekly progress</span><span class="chipd" id="hWp">WP 1/8</span></div>
+            <div class="tr"><span class="chipd">BAT <span id="hBat">92%</span><span class="bat"><b id="hBatB" style="width:90%"></b></span></span><span class="chipd m-hide">GNSS 21 · RTK FIX</span><span class="chipd" id="hDate">—</span></div>
+            <div class="bl"><span class="chipd" id="hFocus">Looking at —</span></div>
+            <div class="bot"><span class="chipd">ALT <b id="hAlt">0</b> m</span><span class="chipd">H.SPD <b id="hSpd">0</b> m/s</span><span class="chipd">DIST <b id="hDist">0</b> m</span><span class="chipd">GIMBAL <b id="hGim">0</b>°</span><span class="chipd">ISO 100 · 1/1000</span></div>
+            <canvas id="miniMap" width="300" height="192"></canvas>
+          </div>
+          <div class="dronebar" id="droneBar" hidden><button class="btn sm" id="dPause" type="button">❚❚ Pause</button><button class="btn sm cap" id="dCap" type="button">◉ Capture frame</button><button class="btn sm" id="dExit" type="button">✕ Exit</button></div>
+          <div class="vp-top">
+            <div class="vseg" role="group" aria-label="Colour the model by">
+              <button type="button" id="m-variance" aria-pressed="false">Target vs actual</button>
+              <button type="button" id="m-actual" aria-pressed="true">Actual built</button>
+              <button type="button" id="m-target" aria-pressed="false">As per target</button>
+            </div>
+            <div class="vseg" role="group" aria-label="Camera">
+              <button type="button" id="v-iso" aria-pressed="true">3D</button>
+              <button type="button" id="v-elev" aria-pressed="false">Elevation</button>
+              <button type="button" id="v-plan" aria-pressed="false">Plan</button>
+              <button type="button" id="v-drone" class="dr" aria-pressed="false">✈ Drone</button>
+            </div>
+          </div>
+          <div class="legend" id="legend"></div>
+          <div class="vp-tools"><div class="vseg" role="group" aria-label="Layers"><button type="button" id="t-cloud" aria-pressed="false">Point cloud</button><button type="button" id="t-live" aria-pressed="true">Live site</button><button type="button" id="t-lbl" aria-pressed="true">Labels</button></div></div>
+          <div class="vtip" id="vtip" hidden></div>
+          <div class="flash" id="flash"></div>
+        </div>
+        <div class="timeline">
+          <button class="btn sm go" id="play" type="button" style="min-width:84px">▶ Replay</button>
+          <div class="slider-wrap"><input type="range" id="day" min="0" max="215" step="1" value="215" aria-label="Status as of date"><div class="ticks" id="ticks"></div></div>
+          <div class="when" id="when">—<small>status as of</small></div>
+          <button class="btn sm" id="today" type="button">Data date</button>
+        </div>
+        <div class="mstrip"><div class="mgrid">
+          <div class="ms"><div class="k">Planned progress</div><div class="v" id="kPlan">—</div><div class="s" id="kPlanS">—</div></div>
+          <div class="ms"><div class="k">Actual progress</div><div class="v" id="kAct">—</div><div class="s" id="kActS">—</div></div>
+          <div class="ms"><div class="k">Components behind target</div><div class="v" id="kBehind">—</div><div class="s" id="kBehindS">—</div></div>
+          <div class="ms"><div class="k">Forecast completion</div><div class="v neg" id="kFc">—</div><div class="s" id="kFcS">—</div></div>
+        </div></div>
+        <div class="panels">
+          <div class="tile" id="detail"></div>
+          <div class="tile"><h5>Target against actual by component</h5><p class="sub">Days late as of the slider date. Select a cell to find it in the model.</p><div class="sx"><table class="mx" id="mx"></table></div><div class="ckey" id="mxLegend"></div></div>
+          <div class="tile"><h5>Progress S-curve</h5><p class="sub">Weighted physical progress, target against actual</p><canvas id="scurve"></canvas><div class="sleg"><span style="--c:var(--blu)">Target</span><span style="--c:var(--bad)">Actual</span><span class="d" style="--c:var(--bad)">Forecast</span></div></div>
+          <div class="tile"><h5>Biggest slips</h5><p class="sub">Finish date against target, in days</p><div class="delays" id="delays"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02 DRONE LOG -->
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · Drone survey log</div><h3>Every frame tied to a component, every point checked</h3><p>Frames captured in the flight above land here. Select one and read the progress from it, or upload your own site or drone photo. The point-cloud check compares the survey with the design, and the quantity check compares what was billed with what was measured.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card split sm2">
+        <div class="side">
+          <div><h4 class="lbl">Flight log</h4><div class="caps" id="caps"></div></div>
+          <label class="drop" id="photoDrop"><input type="file" id="photoIn" accept="image/*" hidden><b>Upload a site or drone photo</b>JPG or PNG · read by GPT vision when a key is added</label>
+        </div>
+        <div class="stack">
+          <div class="bigcap" id="bigcap"><div class="empty" style="border:0;color:#9FB0B6">No frame selected yet.</div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn ai" id="readGo" type="button">✦ Read progress from this frame</button><span class="note" id="readNote">Without a key, the reading comes from the twin's own data for the components in view.</span></div>
+          <div class="out" id="readOut"><p class="note">The reading will appear here.</p></div>
+          <div class="g2">
+            <div class="tile"><h5>Point cloud against design</h5><p class="sub">Largest deviations from the last survey · tolerance ±15 mm</p><div class="sx"><table class="tab" id="devTab"></table></div></div>
+            <div class="tile"><h5>Measured against billed</h5><p class="sub">Concrete by support, from the survey and from the last RA bill</p><div class="chart" id="qtyChart"></div><div class="ckey"><span><i style="background:#9FB4BC"></i>Design</span><span><i style="background:var(--pri)"></i>Measured</span><span><i style="background:var(--acc)"></i>Billed</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03 RECOVERY -->
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · Recovery simulator</div><h3>Win back the 33 days before they cost money</h3><p>The twin forecasts completion 33 days after target, driven by the S4 crash barrier and wearing coat. Pick recovery measures and watch the line-of-balance chart, completion date and cost move.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card split sm2">
+        <div class="side">
+          <h4 class="lbl">Recovery measures</h4>
+          <div class="lvl" id="levers"></div>
+          <div class="rng"><span>Bitumen supply risk (delay before wearing coat)</span><b id="riskV">0 d</b><input type="range" id="risk" min="0" max="10" step="1" value="0" aria-label="Bitumen supply delay"></div>
+          <div class="rng"><span>Delay cost (LD exposure and overheads)</span><b id="ldV">₹2.4 lakh/day</b><input type="range" id="ld" min="1" max="5" step="0.1" value="2.4" aria-label="Delay cost per day"></div>
+          <button class="btn ai" id="recGo" type="button">✦ Write the recovery note</button>
+        </div>
+        <div class="stack">
+          <div class="mgrid" id="recKpi"></div>
+          <div class="tile"><h5>Line of balance · superstructure</h5><p class="sub">Each line is one activity moving span by span. Dashed = target, solid = forecast with the measures selected.</p><div class="sx"><div class="chart" id="lob"></div></div><div class="ckey" id="lobKey"></div></div>
+          <div class="out" id="recOut"><p class="note">Select measures, then write the note for the project director.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04 EVM -->
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · Earned value &amp; RA bills</div><h3>Progress in rupees, measured not estimated</h3><p>The same component weights drive earned value. Slide through the months to see planned value, earned value and actual cost, and check each running-account bill against the work the twin measured.</p></div></div>
+      <div class="card split d1">
+        <div class="stack">
+          <div class="mgrid" id="evKpi"></div>
+          <div class="tile"><h5>Planned value, earned value and actual cost</h5><p class="sub">₹ crore, cumulative · budget at completion ₹36 crore</p><div class="chart" id="evm"></div><div class="ckey"><span><i style="background:var(--blu)"></i>Planned value</span><span><i style="background:var(--good)"></i>Earned value</span><span><i style="background:var(--bad)"></i>Actual cost</span></div></div>
+          <div class="rng"><span>As of</span><b id="evDV">—</b><input type="range" id="evD" min="30" max="215" step="1" value="215" aria-label="Earned value as of date"></div>
+        </div>
+        <div class="stack">
+          <h4 class="lbl">Running-account bills against measured work</h4>
+          <div class="chart" id="raChart"></div>
+          <div class="sx"><table class="tab" id="raTab"></table></div>
+          <p class="note">Before the twin, bill quantities were estimated by the site team and settled in joint measurement weeks later. Now every bill line points to measured components.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 05 REPORT -->
+    <div class="module reveal" id="m5">
+      <div class="mod-head"><div><div class="badge">05 · Weekly report &amp; ask the twin</div><h3>The Monday report writes itself</h3><p>Pick who the report is for and generate it from the twin. Or ask the twin a question; it answers from the schedule, the survey and the money.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card split d1">
+        <div class="stack">
+          <h4 class="lbl">Report for</h4>
+          <div class="qa" id="aud"><button class="chipb on" type="button" data-a="pd">Project director</button><button class="chipb" type="button" data-a="ae">Authority Engineer</button><button class="chipb" type="button" data-a="ho">Head office</button></div>
+          <button class="btn ai" id="repGo" type="button" style="align-self:flex-start">✦ Write this week's report</button>
+          <div class="out" id="repOut" style="min-height:180px"><p class="note">The report will appear here.</p></div>
+          <button class="btn sm" id="repDl" type="button" style="align-self:flex-start">⬇ Download report (.md)</button>
+        </div>
+        <div class="stack">
+          <h4 class="lbl">Ask the twin</h4>
+          <div class="qa" id="qPre"><button class="chipb" type="button">What is driving the completion date?</button><button class="chipb" type="button">What did the P2 rock cost us?</button><button class="chipb" type="button">Which spans are ready for the wearing coat?</button><button class="chipb" type="button">Is the last RA bill safe to certify?</button></div>
+          <div style="display:flex;gap:8px"><input class="inp" id="qIn" placeholder="Ask about the bridge…" aria-label="Question for the twin"><button class="btn go" id="qGo" type="button">Ask</button></div>
+          <div class="out" id="qOut" style="min-height:160px"><p class="note">Pick a question or type your own.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Impact Dashboard</div>
+      <h2>Seen sooner, recovered sooner</h2>
+      <p class="lead">Compared with a similar bridge on the same package built before the twin.</p>
+    </div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Project health path</h3><p class="sub">Connected scatter: schedule (SPI) against cost (CPI), month by month · top right is healthy</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-hp="before" aria-pressed="false">Before</button><button type="button" data-hp="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="health"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>When progress was verified</h3><p class="sub">Barcode chart: each tick is one verified measurement, April to October</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-bc="before" aria-pressed="false">Before</button><button type="button" data-bc="after" aria-pressed="true">After</button></div></div>
+        <div class="sx"><div class="chart" id="barcode"></div></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the bridge is run now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Progress view</th><td class="b">Monthly S-curve from Excel DPRs</td><td class="a">3D twin coloured by target against actual, updated daily</td></tr>
+          <tr><th scope="row">Survey</th><td class="b">Total station and tape, crew by crew</td><td class="a">Weekly drone flight and point cloud against design</td></tr>
+          <tr><th scope="row">Slip detection</th><td class="b">At the monthly review</td><td class="a">Within days, with the component named</td></tr>
+          <tr><th scope="row">Recovery</th><td class="b">Crews moved on judgement</td><td class="a">Measures tested in the simulator, with cost and days</td></tr>
+          <tr><th scope="row">RA bills</th><td class="b">Estimated quantities, settled weeks later</td><td class="a">Quantities taken from measured components</td></tr>
+          <tr><th scope="row">Reporting</th><td class="b">Slides built by hand every Monday</td><td class="a">AI report from the twin for each audience</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The twin stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>three.js <em>browser 4D model</em></span>
+      <span class="chip"><i></i>Drone photogrammetry <em>weekly flight · point cloud</em></span>
+      <span class="chip"><i></i>Primavera P6 / MS Project <em>baseline and updates</em></span>
+      <span class="chip"><i></i>Python · pandas <em>DPR parsing, EVM, forecast</em></span>
+      <span class="chip"><i></i>OpenAI GPT (vision) <em>frame reading and reports</em></span>
+      <span class="chip"><i></i>Power BI <em>portfolio view</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any EPC contractor can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>One ID for every component</h3><p>When the schedule, model, survey and bill share an ID, every report lines up by itself.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Fly weekly, measure instead of estimating</h3><p>A 25-minute flight replaces days of survey and finds the slip while it is still small.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>Test the recovery before moving crews</h3><p>Days and rupees side by side make the recovery decision easy to defend.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_hgb_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_hgb_key', k); else localStorage.removeItem('hmc_hgb_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Frame reading and reports now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_hgb_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+/* ======================================================================
+   SCHEDULE (from the site twin)
+   ====================================================================== */
+const DAYMS = 864e5, START = Date.UTC(2026, 3, 1), DATA_DAY = 215;
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dt = d => new Date(START + Math.round(d) * DAYMS);
+const fmt = d => { const t = dt(d); return String(t.getUTCDate()).padStart(2, '0') + ' ' + MON[t.getUTCMonth()]; };
+const fmtY = d => { const t = dt(d); return fmt(d) + ' ' + t.getUTCFullYear(); };
+const sgn = n => n > 0 ? '+' + n : String(n);
+const SUPPORTS = [{ id:'A1', x:0, ab:1 }, { id:'P1', x:30 }, { id:'P2', x:60 }, { id:'P3', x:90 }, { id:'A2', x:120, ab:-1 }];
+const SUB = [{ k:'exc', n:'Excavation', d:10, w:3 }, { k:'pcc', n:'PCC', d:6, w:2 }, { k:'fdn', n:'Foundation', d:19, w:12 }, { k:'shaft', n:'Shaft / wall', d:25, w:12 }, { k:'cap', n:'Pier / abut. cap', d:15, w:6 }, { k:'brg', n:'Bearings', d:7, w:3 }];
+const SUP = [{ k:'gir', n:'Girders', d:20, w:18 }, { k:'deck', n:'Deck slab', d:25, w:14 }, { k:'cb', n:'Crash barrier', d:18, w:5 }, { k:'wc', n:'Wearing coat', d:15, w:5 }];
+const SLIP = [[0,0,0,1,3,3],[2,3,5,8,10,11],[4,5,21,26,30,31],[1,2,6,12,14,16],[3,3,7,11,15,18]];
+const EXTRA = { gir:[2,4,3,5], deck:[3,6,4,5], cb:[2,4,3,3], wc:[0,2,1,2] };
+const NOTES = {
+  'P2-fdn':'Hard rock at founding level. Chiselling and a revised footing design added about three weeks.',
+  'P2-shaft':'Carries the P2 foundation delay; the shaft pour itself took 5 extra days.',
+  'S2-gir':'Launching waited on P2 bearings.',
+  'S2-deck':'Deck shuttering shared with S3; second set mobilised late.',
+  'S4-cb':'In progress. Slip-form barrier crew moved here from S3.',
+  'S4-wc':'Last activity on the critical path. Its forecast drives project completion.'
+};
+const comps = [], byId = {};
+function addC(c){ comps.push(c); byId[c.id] = c; }
+SUPPORTS.forEach((s, i) => { let t = i * 12;
+  SUB.forEach((st, j) => { const tF = t + st.d, aF = tF + SLIP[i][j]; let nm = st.n;
+    if (st.k === 'shaft') nm = s.ab ? 'Abutment wall' : 'Pier shaft'; if (st.k === 'cap') nm = s.ab ? 'Abutment cap' : 'Pier cap';
+    addC({ id: s.id + '-' + st.k, loc: s.id, kind:'sub', stage: st.k, row: j, name: nm, w: st.w, tS: t, tF, aS: aF - st.d, aF }); t = tF; }); });
+for (let j = 0; j < 4; j++){ const a = byId[SUPPORTS[j].id + '-brg'], b = byId[SUPPORTS[j + 1].id + '-brg']; let tp = Math.max(a.tF, b.tF), ap = Math.max(a.aF, b.aF);
+  SUP.forEach((st, r) => { const c = { id: 'S' + (j + 1) + '-' + st.k, loc: 'S' + (j + 1), kind:'sup', stage: st.k, row: r, name: st.n, w: st.w, tS: tp, tF: tp + st.d, aS: ap, aF: ap + st.d + EXTRA[st.k][j] }; addC(c); tp = c.tF; ap = c.aF; }); }
+const TOTAL_W = sum(comps.map(c => c.w));
+const PLAN_END = Math.max(...comps.map(c => c.tF)), FC_END = Math.max(...comps.map(c => c.aF));
+function status(c, D){ if (c.aF <= D) return c.aF <= c.tF ? 'ok' : 'late'; if (D > c.tF) return 'bad'; if (c.aS <= D) return 'prog'; return 'none'; }
+const STAT_NAME = { ok:'Done on time', late:'Done late', bad:'Behind target', prog:'In progress', none:'Not yet due' };
+const COL = { ok:'var(--ok)', late:'var(--late)', bad:'var(--bad)', prog:'var(--prog)', none:'var(--none)' };
+const HEX = { ok:'#23915F', late:'#CF8F14', bad:'#D14343', prog:'#3B82C4', none:'#A9B4C2' };
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+function progress(D, which){ let s = 0; comps.forEach(c => { const S = which === 't' ? c.tS : c.aS, F = which === 't' ? c.tF : c.aF; s += c.w * clamp01((D - S) / (F - S)); }); return s / TOTAL_W * 100; }
+const fracBuilt = (c, D, which) => clamp01((D - (which === 't' ? c.tS : c.aS)) / ((which === 't' ? c.tF : c.aF) - (which === 't' ? c.tS : c.aS)));
+/* synthetic survey deviations (mm) per component, from the latest drone point cloud */
+const DEV = { 'P2-cap': 19, 'S4-cb': -16, 'P2-shaft': 11, 'S2-deck': 9, 'A2-cap': -8, 'P3-shaft': -7, 'S3-deck': 6, 'P1-cap': 5, 'S1-deck': -4, 'A1-shaft': 3 };
+const devOf = id => DEV[id] != null ? DEV[id] : ((id.charCodeAt(0) * 7 + id.charCodeAt(1) * 13 + id.length * 5) % 9) - 4;
+
+/* ======================================================================
+   01 · 3D TWIN
+   ====================================================================== */
+let D = DATA_DAY, mode = 'actual', selId = 'P2-fdn', viewK = 'iso', LIVE = !reduce, CLOUD = false, LABELS = true;
+const T3 = {}; // shared 3D handles
+function build3D(){
+  const vp = $('vp'), canvas = $('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 2400);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = 1.5; controls.minDistance = 10; controls.maxDistance = 420;
+  Object.assign(T3, { renderer, scene, camera, controls, vp, canvas });
+
+  /* sky + light */
+  const HOR = new THREE.Color(0xDCE6EA);
+  const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new THREE.Color(0x6E9CC4) }, hor: { value: HOR }, bot: { value: new THREE.Color(0xC4BCA8) } },
+    vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader: 'uniform vec3 top;uniform vec3 hor;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.0?mix(hor,top,pow(min(1.0,h*1.6),0.7)):mix(hor,bot,min(1.0,-h*5.0));gl_FragColor=vec4(c,1.0);}' });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), skyMat); sky.position.set(60, 0, 0); sky.raycast = () => {}; scene.add(sky);
+  scene.fog = new THREE.Fog(HOR, 190, 600); scene.background = HOR;
+  scene.add(new THREE.HemisphereLight(0xEAF2FF, 0x8A7A5A, 0.62));
+  const sun = new THREE.DirectionalLight(0xFFF1DC, 1.02);
+  sun.position.set(-40, 120, 85); sun.target.position.set(65, 0, 0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -150, right: 150, top: 105, bottom: -105, near: 10, far: 420 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
+  scene.add(sun, sun.target);
+
+  /* textures */
+  function tex(base, fn, size = 256, rep = [1, 1]){ const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, size, size); fn(g, size); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); t.anisotropy = 4; return t; }
+  const R = mulberry32(77);
+  const speck = (g, s, n, cols, rmax) => { for (let i = 0; i < n; i++){ g.fillStyle = cols[Math.floor(R() * cols.length)]; const r = .5 + R() * rmax; g.globalAlpha = .15 + R() * .35; g.fillRect(R() * s, R() * s, r, r); } g.globalAlpha = 1; };
+  const blot = (g, s, n, col, a) => { for (let i = 0; i < n; i++){ const x = R() * s, y = R() * s, r = 10 + R() * 40, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a * R(); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); } g.globalAlpha = 1; };
+  const tConc = tex('#C9CDCF', (g, s) => { blot(g, s, 26, '#9EA4A8', .35); blot(g, s, 14, '#E2E4E4', .4); speck(g, s, 2600, ['#8E9498', '#E7E9EA', '#A9AEB2'], 1.6); g.strokeStyle = 'rgba(90,96,100,.25)'; g.lineWidth = 1; for (let y = 64; y < s; y += 64){ g.beginPath(); g.moveTo(0, y + .5); g.lineTo(s, y + .5); g.stroke(); } g.fillStyle = 'rgba(70,74,78,.35)'; for (let x = 32; x < s; x += 64) for (let y = 32; y < s; y += 64){ g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); } }, 256, [2, 2]);
+  const tGir = tex('#D7DADC', (g, s) => { blot(g, s, 20, '#B4B9BC', .3); speck(g, s, 1800, ['#A9AEB2', '#EEF0F0'], 1.3); }, 256, [6, 1]);
+  const tAsph = tex('#3A3D41', (g, s) => { speck(g, s, 5200, ['#55595E', '#2A2C2F', '#6A6E72'], 1.3); blot(g, s, 10, '#2C2F33', .4); }, 256, [10, 4]);
+  const tSoil = tex('#B49B74', (g, s) => { blot(g, s, 40, '#A68E6A', .25); blot(g, s, 30, '#C2AC88', .25); speck(g, s, 3800, ['#8E7656', '#D2BE9C', '#A58D68', '#7C6A50'], 2); g.strokeStyle = 'rgba(110,90,62,.25)'; g.lineWidth = 3; for (let i = 0; i < 6; i++){ g.beginPath(); const y = R() * s; g.moveTo(0, y); g.bezierCurveTo(s * .3, y + 20 * (R() - .5), s * .6, y + 20 * (R() - .5), s, y); g.stroke(); } }, 256, [28, 14]);
+  const tGrav = tex('#A39886', (g, s) => { speck(g, s, 6000, ['#8A7F6E', '#C4BAA8', '#6F6658', '#B5AB98'], 2.4); }, 256, [40, 1.2]);
+  const tWater = tex('#4C7C86', (g, s) => { g.strokeStyle = 'rgba(210,235,240,.22)'; for (let i = 0; i < 70; i++){ g.lineWidth = .6 + R() * 1.4; g.beginPath(); const x = R() * s, y = R() * s, l = 8 + R() * 30; g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y - 2, x + l, y); g.stroke(); } blot(g, s, 14, '#3D6A73', .5); }, 256, [2, 24]);
+  const tRebar = tex('#7A4A2C', (g, s) => { speck(g, s, 1200, ['#5E3820', '#9A6440'], 1.4); }, 64, [1, 1]);
+
+  const std = (c, r = .85, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: 0 }, o));
+  const M = {
+    conc: std(0xFFFFFF, .92, { map: tConc }), pcc: std(0x9A9FA3, .95, { map: tConc }), ftg: std(0xD8DBDD, .9, { map: tConc }), girder: std(0xFFFFFF, .82, { map: tGir }),
+    brg: std(0x2A2C30, .55), asph: std(0xFFFFFF, .95, { map: tAsph }), mark: std(0xF4F2EA, .6), yel: std(0xF2C230, .6), barrier: std(0xEDEFF0, .85, { map: tConc }),
+    liner: std(0x8E7253, 1, { side: THREE.BackSide }), soil: std(0x9E8662, 1), soilTop: std(0xFFFFFF, 1, { map: tSoil }), embank: std(0xA48D69, 1), road: std(0xFFFFFF, .95, { map: tAsph }), grav: std(0xFFFFFF, 1, { map: tGrav }),
+    water: std(0xFFFFFF, .18, { map: tWater, metalness: .25, transparent: true, opacity: .92 }), steel: std(0x6B7076, .45, { metalness: .55 }), dark: std(0x1E1F21, .9), glass: std(0x7FA0B5, .12, { metalness: .5 }),
+    yellow: std(0xF2B705, .5), white: std(0xEEF0F1, .55), orange: std(0xE8641B, .6), red: std(0xC8102E, .6), blue: std(0x2457A6, .55), rust: std(0xFFFFFF, .9, { map: tRebar }), timber: std(0x9C7A4E, .9),
+    hivis: std(0xFF7A1A, .7), helmet: std(0xFFD400, .45), lamp: std(0x9AA3A8, .4, { metalness: .6 }), net: std(0x2E7D4F, .9, { transparent: true, opacity: .55, side: THREE.DoubleSide }), roof: std(0x3B6E9E, .6), cabin: std(0xF2F3F1, .7), grey: std(0x80878C, .7)
+  };
+  T3.M = M;
+  const SM = {};
+  ['ok', 'late', 'bad', 'prog'].forEach(k => { const col = new THREE.Color(HEX[k]); SM[k] = std(col, .6, { emissive: col.clone().multiplyScalar(.12) }); });
+  SM.wip = std(HEX.prog, .6, { transparent: true, opacity: .5, depthWrite: false });
+  const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9AA7B6, transparent: true, opacity: .06, depthWrite: false, side: THREE.DoubleSide });
+  const ghostLine = new THREE.LineBasicMaterial({ color: 0x5E6F86, transparent: true, opacity: .5 });
+
+  const add = (geo, mat, x, y, z, parent, cast = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; (parent || scene).add(m); return m; };
+  const box = (w, h, d, mat, x, y, z, p, cast) => add(new THREE.BoxGeometry(w, h, d), mat, x, y, z, p, cast);
+  const cyl = (r1, r2, h, s, mat, x, y, z, p) => add(new THREE.CylinderGeometry(r1, r2, h, s), mat, x, y, z, p);
+
+  /* ---------- ground platform (with pits and nallah) ---------- */
+  const PITW = 10, PITD = 15, PITH = 3, GX0 = -80, GX1 = 200, GZ = 70;
+  const pitX = SUPPORTS.map(s => s.ab ? s.x - s.ab * 0.6 : s.x);
+  const RV0 = 35, RV1 = 55, RVC = 45, RVD = 2.2, WATER_Y = -1.45;
+  const ground = new THREE.Group(); scene.add(ground);
+  function gbox(x0, x1, z0, z1){ if (x1 - x0 < .01) return; const g = new THREE.BoxGeometry(x1 - x0, 3.4, z1 - z0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 24, uv.getY(i) * (z1 - z0) / 24);
+    const m = new THREE.Mesh(g, [M.soil, M.soil, M.soilTop, M.soil, M.soil, M.soil]); m.position.set((x0 + x1) / 2, -1.7, (z0 + z1) / 2); m.receiveShadow = true; ground.add(m); }
+  M.soilTop.map.repeat.set(1, 1);
+  function channel(){ const sh = new THREE.Shape([new THREE.Vector2(RV0, 0), new THREE.Vector2(RV0 + 3, -RVD), new THREE.Vector2(RV1 - 3, -RVD), new THREE.Vector2(RV1, 0), new THREE.Vector2(RV1, -3.4), new THREE.Vector2(RV0, -3.4)]);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 2 * GZ, bevelEnabled: false }); g.translate(0, 0, -GZ); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 24, uv.getY(i) / 24);
+    const m = new THREE.Mesh(g, M.soilTop); m.receiveShadow = true; ground.add(m); }
+  { let x = GX0; pitX.forEach(px => { const a = px - PITW / 2, b = px + PITW / 2; if (Math.abs(x - RV0) < .01 && Math.abs(a - RV1) < .01) channel(); else gbox(x, a, -GZ, GZ); gbox(a, b, -GZ, -PITD / 2); gbox(a, b, PITD / 2, GZ); x = b; }); gbox(x, GX1, -GZ, GZ); }
+
+  /* ---------- outer terrain ---------- */
+  const rvx = z => RVC + (Math.abs(z) > GZ ? 13 * Math.sin((Math.abs(z) - GZ) * .014) * Math.sign(z) : 0);
+  const sstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  function hT(x, z){ const dx = Math.max(GX0 - x, 0, x - GX1), dz = Math.max(-GZ - z, 0, z - GZ), d = Math.hypot(dx, dz);
+    const n = 3.2 * Math.sin(x * .019 + 1.3) * Math.cos(z * .016) + 1.8 * Math.sin(x * .047 + z * .038) + .8 * Math.sin(x * .13 - z * .11) + 1.2 * Math.cos(z * .03 - x * .012);
+    let h = sstep(0, 70, d) * (n + 3.4) + sstep(60, 300, d) * 9;
+    if (x < 0 || x > 120) h *= sstep(16, 48, Math.abs(z));
+    const rd = Math.abs(x - rvx(z)); h = h * sstep(8, 22, rd) - RVD * (1 - sstep(7, 10, rd)); return h; }
+  T3.hT = hT;
+  { const g = new THREE.PlaneGeometry(800, 600, 80, 60); g.rotateX(-Math.PI / 2); g.translate(60, 0, 0); const p = g.attributes.position, cols = new Float32Array(p.count * 3), cA = new THREE.Color(0xA8A36C), cB = new THREE.Color(0x76874A), cC = new THREE.Color(0xB89F78), cW = new THREE.Color(0x8F8670), tmp = new THREE.Color();
+    for (let i = 0; i < p.count; i++){ const x = p.getX(i), z = p.getZ(i), inside = x > GX0 + .01 && x < GX1 - .01 && z > -GZ + .01 && z < GZ - .01; const h = inside ? -30 : hT(x, z); p.setY(i, h);
+      const dx = Math.max(GX0 - x, 0, x - GX1), dz = Math.max(-GZ - z, 0, z - GZ), d = Math.hypot(dx, dz), n = Math.sin(x * .09) * Math.cos(z * .07) * .5 + .5;
+      tmp.copy(cC).lerp(cA, sstep(4, 30, d)).lerp(cB, sstep(20, 120, d) * (.35 + .5 * n)); if (h < -.6) tmp.lerp(cW, .8); cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.computeVertexNormals();
+    const t = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); t.receiveShadow = true; t.raycast = () => {}; scene.add(t); T3.terrain = t; }
+
+  /* water (meandering) */
+  { const g = new THREE.PlaneGeometry(17, 600, 1, 120); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++){ const z = p.getZ(i); p.setX(i, p.getX(i) + rvx(z)); } g.computeVertexNormals();
+    const w = new THREE.Mesh(g, M.water); w.position.y = WATER_Y; w.receiveShadow = true; w.raycast = () => {}; scene.add(w); T3.water = w; }
+
+  /* trees (instanced) */
+  { const trunkG = new THREE.CylinderGeometry(.18, .26, 2.2, 6); trunkG.translate(0, 1.1, 0); const crownG = new THREE.IcosahedronGeometry(1.9, 1); crownG.scale(1, .82, 1); crownG.translate(0, 3.6, 0);
+    const N = 340, trunks = new THREE.InstancedMesh(trunkG, std(0x5E4A35, .9), N), crowns = new THREE.InstancedMesh(crownG, std(0x5F7A3A, .95, { flatShading: true }), N); const Rt = mulberry32(5), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), cc = new THREE.Color(); let k = 0, guard = 0;
+    while (k < N && guard++ < 6000){ const near = Rt() < .45; let x, z; if (near){ z = (Rt() - .5) * 560; x = rvx(z) + (Rt() < .5 ? -1 : 1) * (11 + Rt() * 22); } else { x = -300 + Rt() * 720; z = (Rt() - .5) * 560; }
+      if (x > GX0 - 6 && x < GX1 + 6 && z > -GZ - 6 && z < GZ + 6) continue; if ((x < 0 || x > 120) && Math.abs(z) < 30) continue; if (Math.abs(x - rvx(z)) < 10) continue;
+      const s = .7 + Rt() * .9; ps.set(x, hT(x, z) - .1, z); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Rt() * 6.28); sc.set(s, s * (.85 + Rt() * .4), s); m4.compose(ps, q, sc); trunks.setMatrixAt(k, m4); crowns.setMatrixAt(k, m4); cc.setHSL(.22 + Rt() * .07, .32 + Rt() * .18, .26 + Rt() * .12); crowns.setColorAt(k, cc); k++; }
+    trunks.count = crowns.count = k; crowns.castShadow = trunks.castShadow = true; trunks.raycast = crowns.raycast = () => {}; scene.add(trunks, crowns); }
+
+  /* approaches */
+  function approach(x0, x1){ const L = x1 - x0;
+    const sh = new THREE.Shape([new THREE.Vector2(-23, -1), new THREE.Vector2(23, -1), new THREE.Vector2(7, 10.9), new THREE.Vector2(-7, 10.9)]);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: false }); g.rotateY(Math.PI / 2); const m = new THREE.Mesh(g, M.embank); m.position.set(x0, 0, 0); m.receiveShadow = true; m.castShadow = true; m.raycast = () => {}; scene.add(m);
+    const r = box(L, 0.08, 11.6, M.road, (x0 + x1) / 2, 10.94, 0); r.material = M.road; r.raycast = () => {};
+    [-5.2, 5.2].forEach(z => box(L, 0.02, 0.15, M.mark, (x0 + x1) / 2, 10.99, z).raycast = () => {});
+    for (let x = x0 + 2; x < x1 - 3; x += 9) box(3, 0.02, 0.15, M.mark, x + 1.5, 10.99, 0).raycast = () => {};
+    [-6.1, 6.1].forEach(z => { const b = box(L, 0.8, 0.3, M.barrier, (x0 + x1) / 2, 11.3, z); b.raycast = () => {}; }); }
+  approach(-260, -7.5); approach(127.5, 380);
+
+  /* haul road + causeway */
+  { const r = box(GX1 - GX0, .06, 7, M.grav, (GX0 + GX1) / 2, .03, 27, null, false); r.raycast = () => {};
+    const cw = box(RV1 - RV0, 2.9, 8, M.grav, RVC, -1.42, 27, null, false); cw.raycast = () => {};
+    [-2.2, 0, 2.2].forEach(dx => { const pg = new THREE.CylinderGeometry(.62, .62, 8.4, 16, 1, true); pg.rotateX(Math.PI / 2); add(pg, M.conc, RVC + dx, -1.7, 27).raycast = () => {}; const hg = new THREE.CircleGeometry(.55, 16); [-4.21, 4.21].forEach(z => { const h = add(hg, M.dark, RVC + dx, -1.7, 27 + z); if (z < 0) h.rotation.y = Math.PI; h.raycast = () => {}; }); });
+    const sp = box(9, .06, 6, M.grav, -40, .03, 34, null, false); sp.rotation.y = .5; sp.raycast = () => {}; const sp2 = box(6, .06, 22, M.grav, 165, .03, 38, null, false); sp2.raycast = () => {}; const sp3 = box(140, .06, 6, M.grav, 130, .03, -27.5, null, false); sp3.raycast = () => {}; }
+
+  /* ---------- tracked components ---------- */
+  const pickables = []; T3.pickables = pickables;
+  comps.forEach(c => { c.group = new THREE.Group(); c.meshes = []; scene.add(c.group); });
+  function addMesh(c, geo, mat, x, y, z, opt){ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (opt && opt.scale) m.scale.set(...opt.scale); if (opt && opt.rot) m.rotation.set(...opt.rot);
+    m.castShadow = true; m.receiveShadow = true; m.userData = { cid: c.id, real: mat };
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), ghostLine); e.visible = false; e.raycast = () => {}; m.add(e); m.userData.edges = e;
+    c.group.add(m); c.meshes.push(m); pickables.push(m); return m; }
+  const GZ4 = [-4.5, -1.5, 1.5, 4.5];
+  function hammer(){ const sh = new THREE.Shape([new THREE.Vector2(-3.3, 0), new THREE.Vector2(3.3, 0), new THREE.Vector2(6.1, .75), new THREE.Vector2(6.1, 1.4), new THREE.Vector2(-6.1, 1.4), new THREE.Vector2(-6.1, .75)]);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 2.4, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(-1.2, 0, 0); return g; }
+  function iGirder(L){ const s = [[-.35, 0], [.35, 0], [.35, .2], [.1, .42], [.1, 1.42], [.55, 1.62], [.55, 1.8], [-.55, 1.8], [-.55, 1.62], [-.1, 1.42], [-.1, .42], [-.35, .2]].map(p => new THREE.Vector2(p[0], p[1]));
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape(s), { depth: L, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(-L / 2, 0, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 5, uv.getY(i) / 2); return g; }
+  T3.iGirder = iGirder;
+  const girG = iGirder(29.3);
+  SUPPORTS.forEach((s, i) => { const px = pitX[i], g = k => byId[s.id + '-' + k];
+    const ce = g('exc'); addMesh(ce, new THREE.BoxGeometry(PITW - .04, PITH - .02, PITD - .04), M.liner, px, -PITH / 2, 0).castShadow = false;
+    const plug = new THREE.Mesh(new THREE.PlaneGeometry(PITW, PITD), M.soilTop); plug.rotation.x = -Math.PI / 2; plug.position.set(px, .003, 0); plug.receiveShadow = true; plug.raycast = () => {}; scene.add(plug); ce.plug = plug;
+    const fw = s.ab ? 7 : 6, fd = s.ab ? 13.5 : 10;
+    addMesh(g('pcc'), new THREE.BoxGeometry(fw + .6, .15, fd + .6), M.pcc, px, -2.925, 0);
+    addMesh(g('fdn'), new THREE.BoxGeometry(fw, 1.5, fd), M.ftg, px, -2.1, 0);
+    if (s.ab){
+      addMesh(g('shaft'), new THREE.BoxGeometry(2, 8.55, 12.5), M.conc, px, 2.925, 0);
+      [-1, 1].forEach(sd => addMesh(g('shaft'), new THREE.BoxGeometry(6.5, 8.6, .6), M.conc, s.x - s.ab * 3.6, 4.3, sd * 6.5)); // return walls
+      const capC = s.x + s.ab * (-.15);
+      addMesh(g('cap'), new THREE.BoxGeometry(2.9, 1.4, 12.5), M.conc, capC, 7.9, 0);
+      addMesh(g('cap'), new THREE.BoxGeometry(.6, 2.3, 12.5), M.conc, s.x - s.ab * 1.3, 9.75, 0);
+      GZ4.forEach(z => { addMesh(g('brg'), new THREE.BoxGeometry(.8, .12, .8), M.conc, s.x + s.ab * .75, 8.66, z); addMesh(g('brg'), new THREE.BoxGeometry(.6, .13, .6), M.brg, s.x + s.ab * .75, 8.785, z); });
+    } else {
+      addMesh(g('shaft'), new THREE.CylinderGeometry(1, 1, 8.55, 40), M.conc, s.x, 2.925, 0, { scale: [1, 1, 3] });
+      addMesh(g('cap'), hammer(), M.conc, s.x, 7.2, 0);
+      [-1, 1].forEach(sd => GZ4.forEach(z => { addMesh(g('brg'), new THREE.BoxGeometry(.8, .12, .8), M.conc, s.x + sd * .75, 8.66, z); addMesh(g('brg'), new THREE.BoxGeometry(.6, .13, .6), M.brg, s.x + sd * .75, 8.785, z); }));
+    } });
+  function barrierGeo(L){ const sh = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(.45, 0), new THREE.Vector2(.45, .075), new THREE.Vector2(.27, .33), new THREE.Vector2(.2, 1), new THREE.Vector2(0, 1)]);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.translate(L, 0, 0); return g; }
+  const lampG = (() => { const g1 = new THREE.CylinderGeometry(.08, .11, 9, 8); g1.translate(0, 4.5, 0); return g1; })(), armG = new THREE.BoxGeometry(.08, .08, 2.2), headG = new THREE.BoxGeometry(.35, .12, .7);
+  for (let j = 0; j < 4; j++){ const g = k => byId['S' + (j + 1) + '-' + k], x0 = 30 * j, mid = x0 + 15;
+    GZ4.forEach(z => addMesh(g('gir'), girG, M.girder, mid, 8.85, z));
+    addMesh(g('deck'), new THREE.BoxGeometry(29.9, .25, 12.5), M.conc, mid, 10.775, 0);
+    [x0 + .9, x0 + 29.1].forEach(xx => addMesh(g('deck'), new THREE.BoxGeometry(.4, 1.3, 9.6), M.conc, xx, 9.95, 0));
+    [-6.35, 6.35].forEach(z => addMesh(g('deck'), new THREE.BoxGeometry(29.9, .18, .2), M.conc, mid, 10.6, z));
+    const bg = barrierGeo(29.9); addMesh(g('cb'), bg, M.barrier, x0 + .05, 10.9, -6.25); addMesh(g('cb'), bg, M.barrier, x0 + .05, 10.9, 6.25, { scale: [1, 1, -1] });
+    [x0 + 7.5, x0 + 22.5].forEach((lx, li) => { const sd = li % 2 ? 1 : -1; addMesh(g('cb'), lampG, M.lamp, lx, 11.9, sd * 6.05); const a = addMesh(g('cb'), armG, M.lamp, lx, 20.8, sd * 5.05); a.userData.small = true; addMesh(g('cb'), headG, M.lamp, lx, 20.72, sd * 4.0); });
+    for (let k = 0; k < 4; k++){ [-5.9, 5.9].forEach(z => addMesh(g('deck'), new THREE.CylinderGeometry(.08, .08, .9, 8), M.dark, x0 + 4 + k * 7, 10.3, z)); }
+    const w = g('wc'); addMesh(w, new THREE.BoxGeometry(29.9, .065, 11.6), M.asph, mid, 10.9325, 0);
+    [-5.2, 5.2].forEach(z => addMesh(w, new THREE.BoxGeometry(29.9, .012, .15), M.mark, mid, 10.972, z));
+    for (let k = 0; k < 5; k++) addMesh(w, new THREE.BoxGeometry(3, .012, .15), M.mark, x0 + 3 + k * 6, 10.972, 0);
+    addMesh(w, new THREE.BoxGeometry(.35, .02, 11.6), M.steel, x0 + 29.8, 10.97, 0);
+  }
+
+  /* ---------- labels ---------- */
+  const labelsEl = $('labels'), LBL = [];
+  const mk = (t, cls) => { const d = document.createElement('div'); d.className = 'vlbl ' + cls; d.textContent = t; labelsEl.appendChild(d); return d; };
+  SUPPORTS.forEach((s, i) => LBL.push({ el: mk(s.id, ''), p: new THREE.Vector3(pitX[i], 13, -7.6) }));
+  for (let j = 0; j < 4; j++) LBL.push({ el: mk('S' + (j + 1), 'span'), p: new THREE.Vector3(30 * j + 15, 13, -7.6) });
+  [['Casting yard', 168, 6, -46], ['Batching plant', 168, 14, 46], ['Site office', -40, 6, 46], ['Nallah', RVC, 2, 54]].forEach(([t, x, y, z]) => LBL.push({ el: mk(t, 'span'), p: new THREE.Vector3(x, y, z), ctx: true }));
+  const tmpV = new THREE.Vector3();
+  T3.placeLabels = (w, h) => { const show = LABELS && viewK !== 'drone' && !CLOUD; labelsEl.style.display = show ? '' : 'none'; if (!show) return;
+    LBL.forEach(l => { tmpV.copy(l.p).project(camera); if (tmpV.z > 1 || (l.ctx && viewK === 'elev')){ l.el.hidden = true; return; } l.el.hidden = false; l.el.style.left = ((tmpV.x + 1) / 2 * w) + 'px'; l.el.style.top = ((1 - tmpV.y) / 2 * h) + 'px'; }); };
+
+  /* ---------- site: yard, plant, office, fence ---------- */
+  const site = new THREE.Group(); scene.add(site); T3.site = site;
+  const noPick = o => o.traverse(x => { x.raycast = () => {}; });
+  // site office (porta cabins)
+  { const g = new THREE.Group(); [[-52, 44, 0], [-44.6, 44, 0], [-37.2, 44, 0], [-52, 52, 0], [-44.6, 52, 0]].forEach(([x, z]) => { box(7, 2.7, 2.6, M.cabin, x, 1.45, z, g); box(7.1, .18, 2.7, M.roof, x, 2.88, z, g); [-2, 0, 2].forEach(dx => box(1.1, .8, .05, M.glass, x + dx, 1.8, z - 1.32, g)); box(.9, 2, .05, M.blue, x + 3, 1.1, z - 1.32, g); box(.9, .9, .6, M.white, x - 3, 2.2, z + 1.5, g); });
+    // signboard
+    const sc = document.createElement('canvas'); sc.width = 512; sc.height = 256; const sg = sc.getContext('2d'); sg.fillStyle = '#0F3D7A'; sg.fillRect(0, 0, 512, 256); sg.fillStyle = '#F6C552'; sg.fillRect(0, 196, 512, 60); sg.fillStyle = '#fff'; sg.font = 'bold 34px DM Sans, Arial'; sg.fillText('HIGHWAY EPC CONTRACTOR', 22, 58); sg.font = '26px DM Sans, Arial'; sg.fillText('Major Bridge · 4 × 30 m PSC girder', 22, 106); sg.fillText('Highway package · Site office', 22, 148); sg.fillStyle = '#14212B'; sg.font = 'bold 30px DM Sans, Arial'; sg.fillText('SAFETY FIRST · HELMET ZONE', 22, 238);
+    const st = new THREE.CanvasTexture(sc); const sb = box(6, 3, .12, new THREE.MeshStandardMaterial({ map: st, roughness: .7 }), -30, 3.4, 37.5, g); sb.rotation.y = -.35; [-2.6, 2.6].forEach(dx => { const p = cyl(.08, .08, 4.9, 8, M.steel, -30 + dx * Math.cos(.35), 2.45, 37.5 + dx * Math.sin(.35), g); });
+    // parked cars
+    [[-58, 36, 0xC8102E], [-54, 36, 0xEEF0F1], [-50, 36, 0x2B2F33], [-46, 36, 0x7E8C99]].forEach(([x, z, c]) => { const m = std(c, .35, { metalness: .4 }); box(1.8, .75, 4.2, m, x, .7, z, g); box(1.6, .6, 2.2, M.glass, x, 1.35, z + .2, g); });
+    // flag + water tank
+    cyl(.06, .06, 9, 6, M.lamp, -34, 4.5, 56, g); box(2.2, 1.2, .02, std(0xFF9933, .8), -32.9, 8.3, 56, g);
+    cyl(1.4, 1.4, 2.2, 18, M.dark, -60, 4.6, 54, g); [[-61, 53], [-59, 53], [-61, 55], [-59, 55]].forEach(([x, z]) => box(.15, 3.5, .15, M.steel, x, 1.75, z, g));
+    noPick(g); site.add(g); }
+  // batching plant
+  { const g = new THREE.Group(), bx = 172, bz = 46;
+    [0, 4.2].forEach(dx => { cyl(1.7, 1.7, 9, 20, M.white, bx + dx, 9.5, bz + 6, g); const cn = new THREE.Mesh(new THREE.ConeGeometry(1.7, 2.4, 20), M.white); cn.rotation.x = Math.PI; cn.position.set(bx + dx, 3.8, bz + 6); cn.castShadow = true; g.add(cn); [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]].forEach(([a, b]) => box(.2, 5, .2, M.steel, bx + dx + a, 2.5, bz + 6 + b, g)); });
+    box(5, 7, 5, M.blue, bx - 7, 3.5, bz + 5, g); box(5.4, .3, 5.4, M.grey, bx - 7, 7.15, bz + 5, g); box(3, 2, 3, M.white, bx - 7, 8.3, bz + 5, g);
+    box(16, 3, 5, M.grey, bx - 2, 1.5, bz - 6, g); for (let k = 0; k < 4; k++){ const pile = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2, 14), std([0x9A9086, 0xB6AA97, 0x7D756C, 0xC7B79A][k], 1)); pile.position.set(bx - 8 + k * 4, 3.6, bz - 6); pile.castShadow = true; g.add(pile); }
+    const cv = box(15, .6, 1.2, M.steel, bx - 4.5, 4.6, bz, g); cv.rotation.z = .42;
+    cyl(2, 2, 3.4, 18, M.white, bx + 12, 1.7, bz - 4, g);
+    noPick(g); site.add(g); }
+  // casting yard with gantry + beds
+  { const g = new THREE.Group(); [152, 186].forEach(cx => { box(30.5, .35, 18, M.pcc, cx, .17, -45, g, false); });
+    const gx = 169, gzc = -45; [-11.5, 11.5].forEach(dz => { [-6, 6].forEach(dx => { const l = box(.5, 11, .5, M.yellow, gx + dx, 5.5, gzc + dz, g); }); box(13, .6, .6, M.yellow, gx, 11, gzc + dz, g); box(13, .5, .9, M.dark, gx, .3, gzc + dz, g); });
+    box(1, 1.2, 24, M.yellow, gx - 5.4, 11.8, gzc, g); box(1, 1.2, 24, M.yellow, gx + 5.4, 11.8, gzc, g); box(11, .8, 2, M.orange, gx, 12.6, gzc, g);
+    // rebar yard
+    for (let k = 0; k < 6; k++) box(12, .25, 1.4, M.rust, -30 + k * .2, .15 + k * .26, -46 + (k % 2) * .3, g);
+    box(14, .1, 9, std(0x55606A, .7), -26, 4.2, -54, g); [[-32, -58], [-20, -58], [-32, -50], [-20, -50]].forEach(([x, z]) => box(.2, 4.2, .2, M.steel, x, 2.1, z, g));
+    // spoil heaps
+    [[14, 0, -34], [78, 0, -38], [100, 0, 41]].forEach(([x, y, z]) => { const s = new THREE.Mesh(new THREE.ConeGeometry(4.5, 2.6, 12), std(0x9E8662, 1, { flatShading: true })); s.position.set(x, 1.3, z); s.castShadow = s.receiveShadow = true; g.add(s); });
+    noPick(g); site.add(g); }
+  // fence (posts + shade net)
+  { const segs = [[GX0 + 4, -GZ + 2, GX1 - 4, -GZ + 2], [GX0 + 4, GZ - 2, RV0 - 2, GZ - 2], [RV1 + 2, GZ - 2, GX1 - 4, GZ - 2], [GX0 + 4, -GZ + 2, GX0 + 4, -26], [GX0 + 4, 26, GX0 + 4, GZ - 2], [GX1 - 4, -GZ + 2, GX1 - 4, -26], [GX1 - 4, 26, GX1 - 4, GZ - 2]];
+    const fixSeg = []; segs.forEach(s => { if (s[1] === s[3] && s[0] < RV0 && s[2] > RV1 && s[1] < 0){ fixSeg.push([s[0], s[1], RV0 - 2, s[3]], [RV1 + 2, s[1], s[2], s[3]]); } else fixSeg.push(s); });
+    const posts = []; fixSeg.forEach(([x0, z0, x1, z1]) => { const L = Math.hypot(x1 - x0, z1 - z0); for (let t = 0; t <= L; t += 4) posts.push([x0 + (x1 - x0) * t / L, z0 + (z1 - z0) * t / L]);
+      const n = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.9), M.net); n.position.set((x0 + x1) / 2, 1.05, (z0 + z1) / 2); n.rotation.y = -Math.atan2(z1 - z0, x1 - x0); n.raycast = () => {}; site.add(n); });
+    const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(.1, 2.1, .1), M.steel, posts.length), m4 = new THREE.Matrix4(); posts.forEach((p, i) => { m4.makeTranslation(p[0], 1.05, p[1]); pm.setMatrixAt(i, m4); }); pm.raycast = () => {}; site.add(pm); }
+
+  /* ---------- dynamic equipment ---------- */
+  const W = { 'wheel': new THREE.CylinderGeometry(.55, .55, .45, 14).rotateX(Math.PI / 2) };
+  function truck(kind){ const g = new THREE.Group(); box(7.4, .45, 2.2, M.steel, 0, 1.05, 0, g); box(2.1, 2.1, 2.4, kind === 'mixer' ? M.white : M.yellow, 2.75, 2.25, 0, g); box(.06, .9, 2.1, M.glass, 3.82, 2.6, 0, g);
+    [-2.6, -1.4, 2.6].forEach(x => [-1.1, 1.1].forEach(z => add(W.wheel, M.dark, x, .55, z, g)));
+    if (kind === 'tipper'){ box(4.8, 1.5, 2.4, M.orange, -1.1, 2.05, 0, g); }
+    if (kind === 'mixer'){ const pts = [[0, 0], [.7, 0], [1.25, .9], [1.3, 2.4], [1.0, 3.6], [.45, 4.3], [.35, 4.4]].map(p => new THREE.Vector2(p[0], p[1])); const dg = new THREE.LatheGeometry(pts, 18); const drum = new THREE.Mesh(dg, M.white); drum.castShadow = true; const piv = new THREE.Group(); piv.position.set(1.2, 2.2, 0); piv.rotation.z = Math.PI / 2 - .22; drum.position.y = -.2; piv.add(drum); const st = new THREE.Mesh(new THREE.TorusGeometry(1.27, .07, 6, 22), M.red); st.rotation.x = Math.PI / 2; st.position.y = 2; drum.add(st); g.add(piv); g.userData.drum = drum; }
+    if (kind === 'pump'){ const b = new THREE.Group(); b.position.set(-1.5, 2.6, 0); const s1 = box(9, .45, .45, M.yellow, 4.5, 0, 0, b); const p2 = new THREE.Group(); p2.position.set(9, 0, 0); box(8, .38, .38, M.yellow, 4, 0, 0, p2); const p3 = new THREE.Group(); p3.position.set(8, 0, 0); box(6, .3, .3, M.yellow, 3, 0, 0, p3); const hose = cyl(.14, .14, 3, 6, M.dark, 6, -1.5, 0, p3); p2.add(p3); b.add(p2); g.add(b); b.rotation.z = 1.25; p2.rotation.z = -.75; p3.rotation.z = -1.2; [-1, 1].forEach(sd => box(.3, .3, 4.5, M.steel, -.5, .5, sd * 2, g)); g.userData.boom = b; g.userData.p2 = p2; g.userData.p3 = p3; }
+    g.traverse(o => { if (o.isMesh){ o.castShadow = true; } }); noPick(g); scene.add(g); return g; }
+  function excavator(){ const g = new THREE.Group(); [-1.15, 1.15].forEach(z => box(4.4, .9, .75, M.dark, 0, .45, z, g)); const up = new THREE.Group(); up.position.y = 1.0; g.add(up); box(3.2, 1.3, 2.5, M.yellow, -.3, .75, 0, up); box(1.3, 1.5, 1.2, M.yellow, .9, 1.65, -.6, up); box(.05, 1, 1.1, M.glass, 1.56, 1.8, -.6, up); box(1, 1, 2.5, M.grey, -1.9, .9, 0, up);
+    const bm = new THREE.Group(); bm.position.set(1.2, 1.1, .5); up.add(bm); box(5.4, .5, .5, M.yellow, 2.7, 0, 0, bm); bm.rotation.z = .55; const arm = new THREE.Group(); arm.position.set(5.4, 0, 0); bm.add(arm); box(3.4, .38, .38, M.yellow, 1.7, 0, 0, arm); arm.rotation.z = -1.9; const bk = box(.9, .8, 1, M.steel, 3.5, -.2, 0, arm);
+    g.userData.up = up; g.userData.arm = arm; g.userData.bm = bm; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); noPick(g); scene.add(g); return g; }
+  function crane(){ const g = new THREE.Group(); [-2.6, 2.6].forEach(z => box(8.5, 1.3, 1.3, M.dark, 0, .65, z, g)); const up = new THREE.Group(); up.position.y = 1.4; g.add(up); box(6.5, 2.6, 4.4, M.red, -.8, 1.3, 0, up); box(2.6, 2.5, 1.5, M.red, 2.2, 1.6, -1.6, up); box(.05, 1.2, 1.2, M.glass, 3.52, 2.1, -1.6, up); box(2.2, 2.2, 4.6, M.grey, -4.4, 1.6, 0, up); box(.4, 4, .4, M.steel, -2.6, 4.6, 0, up);
+    const L = 44, boom = new THREE.Group(); boom.position.set(2.6, 2.6, 0); up.add(boom); const ch = new THREE.BoxGeometry(L, .22, .22); ch.translate(L / 2, 0, 0);
+    [[-.55, -.55], [-.55, .55], [.55, -.55], [.55, .55]].forEach(([y, z]) => { const m = new THREE.Mesh(ch, M.red); m.position.set(0, y * (1 - 0), z); m.castShadow = true; boom.add(m); });
+    const lp = []; for (let x = 0; x < L - 1; x += 1.6){ [-.55, .55].forEach(z => { lp.push(x, -.55, z, x + 1.6, .55, z); }); [-.55, .55].forEach(y => { lp.push(x, y, -.55, x + 1.6, y, .55); }); }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); boom.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x8E1A22 })));
+    const rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, -10, 0)]), new THREE.LineBasicMaterial({ color: 0x222222 })); scene.add(rope);
+    const hook = new THREE.Mesh(new THREE.BoxGeometry(.7, 1, .5), M.yellow); hook.castShadow = true; scene.add(hook);
+    const load = new THREE.Mesh(iGirder(29.3), M.girder); load.castShadow = true; scene.add(load);
+    const sl = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x333333 })); scene.add(sl);
+    g.userData = { up, boom, L, rope, hook, load, sl }; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); noPick(g); [rope, hook, load, sl].forEach(noPick); scene.add(g); return g; }
+  function machine(color, w, h, d){ const g = new THREE.Group(); box(w, h, d, color, 0, h / 2 + .45, 0, g); [-w / 2 + .5, w / 2 - .5].forEach(x => [-d / 2, d / 2].forEach(z => add(new THREE.CylinderGeometry(.42, .42, .35, 12).rotateX(Math.PI / 2), M.dark, x, .42, z, g))); box(.9, 1, .9, M.dark, -w / 4, h + .95, 0, g); noPick(g); scene.add(g); return g; }
+  function roller(){ const g = new THREE.Group(); add(new THREE.CylinderGeometry(.6, .6, 1.8, 16).rotateX(Math.PI / 2), M.steel, 1.2, .6, 0, g); add(new THREE.CylinderGeometry(.6, .6, 1.8, 16).rotateX(Math.PI / 2), M.steel, -1.2, .6, 0, g); box(2.6, .9, 1.6, M.yellow, 0, 1.3, 0, g); box(1, 1, 1.2, M.glass, -.4, 2.2, 0, g); noPick(g); scene.add(g); return g; }
+  const EQ = { crane: crane(), exc: excavator(), pump: truck('pump'), mix: [truck('mixer'), truck('mixer'), truck('mixer')], tip: [truck('tipper'), truck('tipper')], paver: [machine(M.yellow, 3.2, 1.6, 3.2), machine(M.yellow, 3.2, 1.6, 3.2)], roll: [roller(), roller()], slip: machine(M.orange, 2.6, 1.8, 1.8) };
+  T3.EQ = EQ;
+  // stacked girders in casting yard (instanced, count depends on date)
+  const yardG = new THREE.InstancedMesh(girG, M.girder, 16); yardG.castShadow = true; yardG.receiveShadow = true; yardG.raycast = () => {}; scene.add(yardG);
+  { const m4 = new THREE.Matrix4(); for (let i = 0; i < 16; i++){ const row = i < 8 ? 0 : 1, k = i % 8; m4.makeTranslation(row ? 186 : 152, .35, -52 + k * 2); yardG.setMatrixAt(i, m4); } }
+  // workers (instanced)
+  const NW = 40, wBody = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22, .2, 1.25, 7).translate(0, .62, 0), M.hivis, NW), wHead = new THREE.InstancedMesh(new THREE.SphereGeometry(.17, 8, 6).translate(0, 1.42, 0), M.helmet, NW);
+  wBody.castShadow = true; wBody.raycast = wHead.raycast = () => {}; scene.add(wBody, wHead);
+  // scaffolding + rebar per support
+  const scafM = new THREE.LineBasicMaterial({ color: 0x59636B }), rebM = new THREE.LineBasicMaterial({ color: 0x8A4B2A });
+  const SCAF = SUPPORTS.map((s, i) => { const g = new THREE.Group(); const hx = s.ab ? 2.2 : 2.2, hz = s.ab ? 7.2 : 4.2, H = 9.6, lp = [];
+      for (let y = 0; y <= H; y += 1.6){ lp.push(-hx, y, -hz, hx, y, -hz, hx, y, -hz, hx, y, hz, hx, y, hz, -hx, y, hz, -hx, y, hz, -hx, y, -hz); }
+      [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].forEach(([x, z]) => lp.push(x, 0, z, x, H, z)); for (let z = -hz; z <= hz; z += 2.1) [-hx, hx].forEach(x => lp.push(x, 0, z, x, H, z));
+      for (let y = 0; y < H; y += 3.2) for (let z = -hz; z < hz - 1; z += 2.1) lp.push(-hx, y, z, -hx, y + 3.2, z + 2.1);
+      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); g.add(new THREE.LineSegments(lg, scafM));
+      [3.2, 6.4, 9.6].forEach(y => { const b = new THREE.Mesh(new THREE.BoxGeometry(.8, .06, 2 * hz), M.timber); b.position.set(-hx - .45, y, 0); g.add(b); const b2 = b.clone(); b2.position.x = hx + .45; g.add(b2); });
+      g.position.set(pitX[i], -1.35, 0); noPick(g); g.visible = false; scene.add(g);
+      const r = new THREE.Group(), rp = []; if (s.ab){ for (let z = -6; z <= 6; z += .4) [-.8, .8].forEach(x => rp.push(x, 0, z, x, 10.5, z)); } else { for (let a = 0; a < 6.28; a += .2){ const x = Math.cos(a) * .88, z = Math.sin(a) * .88 * 3; rp.push(x, 0, z, x, 10.4, z); } for (let y = .5; y < 10.4; y += .6){ for (let a = 0; a < 6.28; a += .2){ const a2 = a + .2; rp.push(Math.cos(a) * .88, y, Math.sin(a) * 2.64, Math.cos(a2) * .88, y, Math.sin(a2) * 2.64); } } }
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); r.add(new THREE.LineSegments(rg, rebM)); r.position.set(s.x, -1.35, 0); noPick(r); r.visible = false; scene.add(r);
+      return { scaf: g, reb: r }; });
+  // deck rebar mats
+  const DREB = range(4).map(j => { const rp = []; for (let x = 0; x <= 29.6; x += .5) rp.push(x, 0, -6, x, 0, 6); for (let z = -6; z <= 6; z += .5) rp.push(0, 0, z, 29.6, 0, z); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); const l = new THREE.LineSegments(g, rebM); l.position.set(30 * j + .2, 10.7, 0); l.visible = false; noPick(l); scene.add(l); return l; });
+
+  /* ---------- drone ---------- */
+  const drone = new THREE.Group(); { const s = 1.0; box(.9 * s, .28 * s, .9 * s, M.dark, 0, 0, 0, drone); box(.5, .18, .5, M.white, 0, .2, 0, drone); const rot = [];
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => { const arm = box(1.2, .07, .09, M.dark, a * .45, 0, b * .45, drone); arm.rotation.y = Math.atan2(b, a) * -1 + 0; arm.rotation.y = a * b > 0 ? -Math.PI / 4 : Math.PI / 4; const r = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .02, 16), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: .45 })); r.position.set(a * .85, .1, b * .85); drone.add(r); rot.push(r); box(.12, .14, .12, M.dark, a * .85, .04, b * .85, drone);
+      const led = new THREE.Mesh(new THREE.SphereGeometry(.06, 6, 4), new THREE.MeshBasicMaterial({ color: a > 0 ? 0x30FF60 : 0xFF3030 })); led.position.set(a * .85, -.06, b * .85); drone.add(led); });
+    box(.22, .22, .22, M.dark, .32, -.26, 0, drone); box(.06, .16, .16, M.glass, .45, -.26, 0, drone); drone.userData.rot = rot; drone.scale.setScalar(2.2); noPick(drone); scene.add(drone); }
+  const PATH = new THREE.CatmullRomCurve3([[-34, 30, 38], [10, 24, 46], [60, 22, 40], [112, 28, 36], [158, 38, 10], [150, 42, -36], [100, 30, -46], [60, 20, -38], [18, 26, -44], [-30, 34, -26], [-52, 32, 6]].map(p => new THREE.Vector3(...p)), true, 'catmullrom', .5);
+  const WPS = 8, FLIGHT_S = 80;
+  Object.assign(T3, { drone, PATH, WPS, FLIGHT_S, SCAF, DREB, yardG, wBody, wHead, NW, pitX, SM, ghostMat, ghostLine, RVC, GX0, GX1, GZ, rvx, WATER_Y });
+
+  /* ---------- selection ---------- */
+  const selBox = new THREE.BoxHelper(undefined, 0xFFC21A); selBox.material.depthTest = false; selBox.material.transparent = true; selBox.renderOrder = 10; scene.add(selBox); T3.selBox = selBox;
+}
+
+/* looks */
+function lookOf(c){
+  if (mode === 'actual'){ if (c.aF <= D) return 'real'; if (c.aS <= D) return 'wip'; return 'ghost'; }
+  if (mode === 'target'){ if (c.tF <= D) return 'real'; if (c.tS <= D) return 'wip'; return 'ghost'; }
+  const s = status(c, D); return s === 'none' ? 'ghost' : s; }
+function applyLooks(force){ if (!T3.scene) return;
+  comps.forEach(c => { const lk = lookOf(c); if (!force && c._lk === lk && c._cl === CLOUD) return; c._lk = lk; c._cl = CLOUD;
+    c.meshes.forEach(m => { m.material = lk === 'real' ? m.userData.real : lk === 'ghost' ? T3.ghostMat : T3.SM[lk]; m.userData.edges.visible = lk === 'ghost' && !CLOUD; m.visible = !CLOUD; m.castShadow = lk !== 'ghost' && lk !== 'wip' && c.stage !== 'exc'; });
+    if (c.plug) c.plug.visible = lk === 'ghost'; });
+  updateSite(); needs = true; }
+const inProg = c => mode === 'target' ? (c.tS <= D && D < c.tF) : (c.aS <= D && D < c.aF);
+const isDone = c => mode === 'target' ? c.tF <= D : c.aF <= D;
+const fracOf = c => mode === 'target' ? fracBuilt(c, D, 't') : fracBuilt(c, D, 'a');
+let siteT = 0;
+const ACT = {};
+function updateSite(){ const { EQ, SCAF, DREB, yardG, pitX } = T3; if (!EQ) return; const vis = !CLOUD;
+  // scaffold + rebar
+  SUPPORTS.forEach((s, i) => { const sh = byId[s.id + '-shaft'], cp = byId[s.id + '-cap']; SCAF[i].scaf.visible = vis && (inProg(sh) || inProg(cp)); SCAF[i].reb.visible = vis && inProg(sh); });
+  for (let j = 0; j < 4; j++) DREB[j].visible = vis && inProg(byId['S' + (j + 1) + '-deck']);
+  // yard girders remaining
+  let erected = 0; for (let j = 0; j < 4; j++){ const g = byId['S' + (j + 1) + '-gir']; erected += isDone(g) ? 4 : inProg(g) ? Math.floor(fracOf(g) * 4) : 0; }
+  yardG.count = Math.max(0, 16 - erected); yardG.visible = vis; yardG.instanceMatrix.needsUpdate = true;
+  // crane
+  const gA = range(4).map(j => byId['S' + (j + 1) + '-gir']).find(inProg), gN = range(4).map(j => byId['S' + (j + 1) + '-gir']).find(g => !isDone(g));
+  ACT.gir = gA; ACT.craneX = gA ? 30 * (+gA.loc[1] - 1) + 15 : gN ? 30 * (+gN.loc[1] - 1) + 15 : 150; ACT.craneParked = !gA && !gN;
+  // excavator
+  ACT.excS = SUPPORTS.findIndex(s => ['exc', 'pcc', 'fdn'].some(k => inProg(byId[s.id + '-' + k])));
+  ACT.deck = range(4).map(j => byId['S' + (j + 1) + '-deck']).find(inProg);
+  ACT.cb = range(4).map(j => byId['S' + (j + 1) + '-cb']).find(inProg);
+  ACT.wc = range(4).map(j => byId['S' + (j + 1) + '-wc']).filter(inProg);
+  ACT.shaft = SUPPORTS.map(s => byId[s.id + '-shaft']).concat(SUPPORTS.map(s => byId[s.id + '-cap'])).filter(inProg);
+  placeEquipment(true);
+  // workers
+  const fronts = []; if (ACT.excS >= 0) fronts.push([pitX[ACT.excS], 0, 9, 6]); ACT.shaft.forEach(c => fronts.push([SUPPORTS.find(s => s.id === c.loc).x, 0, 7, 5])); if (ACT.gir) fronts.push([ACT.craneX, 10.9, 3, 4]); if (ACT.deck) fronts.push([30 * (+ACT.deck.loc[1] - 1) + 15, 10.9, 10, 8]); if (ACT.cb) fronts.push([30 * (+ACT.cb.loc[1] - 1) + 15, 10.9, 8, 4]); ACT.wc.forEach(c => fronts.push([30 * (+c.loc[1] - 1) + 15, 10.95, 8, 4]));
+  fronts.push([169, .35, 10, 6], [-42, 0, 6, 4]); const Rw = mulberry32(9 + D), m4 = new THREE.Matrix4(); let k = 0;
+  const per = Math.floor(T3.NW / fronts.length); fronts.forEach(([x, y, sx, n]) => { for (let i = 0; i < Math.min(n, per + 2) && k < T3.NW; i++){ const zz = y > 5 ? (Rw() - .5) * 10 : (Rw() < .5 ? -1 : 1) * (6 + Rw() * 4); m4.makeTranslation(x + (Rw() - .5) * 2 * sx, y > 5 ? y : Math.max(y, 0), zz); T3.wBody.setMatrixAt(k, m4); T3.wHead.setMatrixAt(k, m4); k++; } });
+  T3.wBody.count = T3.wHead.count = vis ? k : 0; T3.wBody.instanceMatrix.needsUpdate = T3.wHead.instanceMatrix.needsUpdate = true; }
+function placeEquipment(staticOnly){ const { EQ, pitX, hT } = T3; const t = siteT, vis = !CLOUD, V = (o, b) => { o.visible = vis && b; };
+  // crane
+  { const c = EQ.crane, u = c.userData, cx = ACT.craneX, lifting = !!ACT.gir; c.position.set(ACT.craneParked ? 106 : cx, 0, ACT.craneParked ? -19 : -17.5); V(c, true);
+    const tgt = new THREE.Vector3(ACT.craneParked ? 106 : cx, 0, lifting ? -1.5 + 1.5 * Math.sin(t * .25) : -3), dx = tgt.x - c.position.x, dz = tgt.z - c.position.z, reach = Math.max(8, Math.hypot(dx, dz) - 2.6);
+    u.up.rotation.y = -Math.atan2(dz, dx); const a = Math.acos(clamp(reach / u.L, .05, .95)); u.boom.rotation.z = ACT.craneParked ? 1.25 : a; c.updateMatrixWorld(true);
+    const tip = new THREE.Vector3(u.L, 0, 0).applyMatrix4(u.boom.matrixWorld), hookY = lifting ? 13.2 + 1.2 * Math.sin(t * .4) : tip.y - 8;
+    u.rope.geometry.setFromPoints([tip, new THREE.Vector3(tip.x, hookY + .5, tip.z)]); u.hook.position.set(tip.x, hookY, tip.z); V(u.rope, true); V(u.hook, true);
+    V(u.load, lifting); V(u.sl, lifting); if (lifting){ u.load.position.set(tip.x, hookY - 3.4, tip.z); const ly = hookY - 3.4 + 1.8; u.sl.geometry.setFromPoints([new THREE.Vector3(tip.x, hookY - .4, tip.z), new THREE.Vector3(tip.x - 9, ly, tip.z), new THREE.Vector3(tip.x, hookY - .4, tip.z), new THREE.Vector3(tip.x + 9, ly, tip.z)]); } }
+  // excavator + tippers
+  { const e = EQ.exc, on = ACT.excS >= 0; const px = on ? pitX[ACT.excS] : -18; e.position.set(px + (on ? 7.5 : 0), 0, on ? -9.5 : -36); e.rotation.y = on ? 2.4 : 0; V(e, true); e.userData.up.rotation.y = on ? Math.sin(t * .6) * .6 : 0; e.userData.bm.rotation.z = .5 + (on ? .15 * Math.sin(t * .9) : 0);
+    EQ.tip.forEach((tr, i) => { if (on){ tr.position.set(px + 13 + i * 3, 0, -16 - i * 8); tr.rotation.y = .3; } else { tr.position.set(-62 + i * 9, 0, -40); tr.rotation.y = Math.PI / 2; } V(tr, true); }); }
+  // boom pump
+  { const p = EQ.pump, on = !!ACT.deck; const mx = on ? 30 * (+ACT.deck.loc[1] - 1) + 15 : 158; p.position.set(mx - 3, 0, on ? 17 : 30); p.rotation.y = on ? Math.PI / 2 + .1 : 0; V(p, true); p.userData.boom.rotation.z = on ? 1.25 : .1; p.userData.p2.rotation.z = on ? -.75 : 3.0; p.userData.p3.rotation.z = on ? -1.2 : -3.0; }
+  // transit mixers shuttle between batching plant and active pour
+  { const dest = ACT.deck ? 30 * (+ACT.deck.loc[1] - 1) + 12 : ACT.shaft.length ? SUPPORTS.find(s => s.id === ACT.shaft[0].loc).x : ACT.cb ? 30 * (+ACT.cb.loc[1] - 1) + 15 : null;
+    EQ.mix.forEach((m, i) => { V(m, true); if (dest == null || staticOnly && !LIVE){ m.position.set(160 + i * 3.4, 0, 34 + (i % 2) * 2); m.rotation.y = -Math.PI / 2; if (dest != null){ m.position.set(dest + 4 + i * 8.5, 0, 27); m.rotation.y = Math.PI; } } else { const ph = ((t * .018 + i / 3) % 1), go = ph < .5, f = go ? ph * 2 : (1 - ph) * 2, s = 165 + (dest + 4 - 165) * (f * f * (3 - 2 * f)); m.position.set(s, 0, 27 + (go ? -1.6 : 1.6)); m.rotation.y = go ? Math.PI : 0; }
+      m.userData.drum.rotation.y = t * 2.2 + i; }); }
+  // pavers + rollers on wearing coat spans
+  { EQ.paver.forEach((pv, i) => { const c = ACT.wc[i]; V(pv, !!c); if (c){ const x0 = 30 * (+c.loc[1] - 1), f = fracOf(c); pv.position.set(x0 + 2 + f * 26, 10.9, i ? 2.5 : -2.5); } });
+    EQ.roll.forEach((r, i) => { const c = ACT.wc[i]; V(r, !!c); if (c){ const x0 = 30 * (+c.loc[1] - 1), f = fracOf(c); r.position.set(x0 + 2 + Math.max(0, f * 26 - 6 + 2 * Math.sin(t * .5 + i)), 10.95, i ? -2.5 : 2.5); } }); }
+  // slip form barrier machine
+  { const c = ACT.cb, s = EQ.slip; V(s, !!c); if (c){ const x0 = 30 * (+c.loc[1] - 1); s.position.set(x0 + 2 + fracOf(c) * 26, 10.9, -4.9); } }
+  needs = true; }
+
+/* camera views */
+const VIEWS = { iso:{ p:[-46, 52, 92], t:[62, 3, 0] }, elev:{ p:[60, 7, 128], t:[60, 4, 0] }, plan:{ p:[60, 220, .1], t:[60, 0, 0] } };
+let camAnim = null, needs = true, VW = 0, VH = 0;
+function goView(k, instant){ if (!T3.camera) return; const { camera, controls } = T3; if (k === 'drone'){ startDrone(); return; } if (viewK === 'drone') stopDrone(true);
+  viewK = k; if (T3.scene.fog){ T3.scene.fog.near = k === 'plan' ? 380 : 190; T3.scene.fog.far = k === 'plan' ? 1100 : 600; } const v = VIEWS[k], narrow = VW < 560, sc = narrow && k !== 'plan' ? 1.55 : narrow ? 1.25 : 1;
+  const p1 = new THREE.Vector3(...v.p).sub(new THREE.Vector3(...v.t)).multiplyScalar(sc).add(new THREE.Vector3(...v.t)), t1 = new THREE.Vector3(...v.t);
+  ['iso', 'elev', 'plan', 'drone'].forEach(n => $('v-' + n).setAttribute('aria-pressed', n === k));
+  if (instant || reduce){ camera.position.copy(p1); controls.target.copy(t1); controls.update(); needs = true; return; }
+  camAnim = { p0: camera.position.clone(), t0: controls.target.clone(), p1, t1, t: performance.now() }; }
+
+/* ---------- render loop, picking ---------- */
+const FLY = { on: false, paused: false, u: .02, el: 0, look: null, home: null };
+let lastT = performance.now(), vpVisible = true;
+function resize3D(){ if (!T3.renderer) return; const r = T3.vp.getBoundingClientRect(); VW = r.width; VH = r.height; T3.renderer.setSize(VW, VH, false); T3.camera.aspect = VW / VH; T3.camera.fov = viewK === 'drone' ? 64 : VW < 560 ? 52 : 38; T3.camera.updateProjectionMatrix(); needs = true; }
+function dronePose(u){ const p = T3.PATH.getPointAt(((u % 1) + 1) % 1), tg = T3.PATH.getTangentAt(((u % 1) + 1) % 1); return { p, tg }; }
+function droneLookTarget(p, tg){ return new THREE.Vector3(clamp(p.x + tg.x * 26, -8, 128), 6.5, clamp(p.z * .1 + tg.z * 6, -6, 6)); }
+function tick(now){ requestAnimationFrame(tick); if (!T3.renderer) return; const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; if (!vpVisible) return;
+  const { camera, controls, drone } = T3, animate = (LIVE && !reduce) || FLY.on;
+  if (animate){ siteT += dt; if (!FLY.paused) FLY.u += dt / T3.FLIGHT_S; if (FLY.on && !FLY.paused) FLY.el += dt;
+    T3.water.material.map.offset.y = (siteT * .02) % 1; drone.userData.rot.forEach((r, i) => r.rotation.y += (i % 2 ? 1 : -1) * .9);
+    placeEquipment(false); needs = true; }
+  const { p, tg } = dronePose(FLY.u); drone.position.copy(p); drone.rotation.set(0, Math.atan2(-tg.z, tg.x), 0); drone.visible = !CLOUD && viewK !== 'drone';
+  if (FLY.on){ const lt = droneLookTarget(p, tg); if (!FLY.look) FLY.look = lt.clone(); FLY.look.lerp(lt, Math.min(1, dt * 1.6)); camera.position.copy(p).add(new THREE.Vector3(0, -.6, 0)); camera.lookAt(FLY.look); hud(p, tg); needs = true; }
+  if (camAnim){ const k = Math.min(1, (now - camAnim.t) / 800), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e); needs = true; if (k >= 1) camAnim = null; }
+  if (!FLY.on) controls.update();
+  if (!needs) return; needs = false; T3.renderer.render(T3.scene, camera); T3.placeLabels(VW, VH); }
+const ray = new (window.THREE ? THREE.Raycaster : Object)(), ptr = window.THREE ? new THREE.Vector2() : null;
+function pick(ev){ if (CLOUD || viewK === 'drone') return null; const r = T3.canvas.getBoundingClientRect(); ptr.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, T3.camera); const hit = ray.intersectObjects(T3.pickables, false).find(h => h.object.visible); return hit ? byId[hit.object.userData.cid] : null; }
+function bindPicking(){ const cv = T3.canvas, vt = $('vtip'); let down = null, lastMove = 0;
+  cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; camAnim = null; });
+  cv.addEventListener('pointerup', e => { if (!down) return; const d = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (d < 5){ const c = pick(e); if (c) select(c.id); } });
+  cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons){ vt.hidden = true; return; } const n = performance.now(); if (n - lastMove < 40) return; lastMove = n; const c = pick(e); if (!c){ vt.hidden = true; return; }
+    const r = T3.vp.getBoundingClientRect(); vt.hidden = false; vt.style.left = (e.clientX - r.left) + 'px'; vt.style.top = (e.clientY - r.top) + 'px'; vt.innerHTML = esc(c.loc + ' · ' + c.name) + '<small>' + STAT_NAME[status(c, D)] + ' · target ' + fmt(c.tF) + '</small>'; });
+  cv.addEventListener('pointerleave', () => { vt.hidden = true; });
+  T3.controls.addEventListener('change', () => { needs = true; });
+  new ResizeObserver(resize3D).observe(T3.vp);
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { vpVisible = es[0].isIntersecting; if (vpVisible){ lastT = performance.now(); needs = true; } }).observe(T3.vp); }
+function select(id){ selId = id; const c = byId[id]; if (T3.selBox){ T3.selBox.setFromObject(c.group); T3.selBox.visible = !CLOUD; } renderDetail(); renderMatrixSel(); needs = true; }
+
+/* ---------- drone flight + HUD ---------- */
+function startDrone(){ if (!T3.camera) return; if (CLOUD) setCloud(false); viewK = 'drone'; FLY.on = true; FLY.paused = false; FLY.el = 0; FLY.look = null; T3.controls.enabled = false; camAnim = null;
+  ['iso', 'elev', 'plan', 'drone'].forEach(n => $('v-' + n).setAttribute('aria-pressed', n === 'drone')); $('hud').hidden = false; $('droneBar').hidden = false; $('dPause').textContent = '❚❚ Pause'; $('legend').style.display = 'none'; resize3D(); toast('Weekly survey flight · 8 waypoints'); }
+function stopDrone(silent){ FLY.on = false; T3.controls.enabled = true; $('hud').hidden = true; $('droneBar').hidden = true; $('legend').style.display = ''; viewK = 'iso'; resize3D(); if (!silent) goView('iso'); }
+const HOME = window.THREE ? new THREE.Vector3(-40, 0, 40) : null;
+function focusName(v){ let best = '', bd = 1e9; SUPPORTS.forEach(s => { const d = Math.abs(v.x - s.x); if (d < bd){ bd = d; best = s.id; } }); const sp = clamp(Math.floor(v.x / 30), 0, 3) + 1; return 'S' + sp + ' · ' + best; }
+let hudN = 0;
+function hud(p, tg){ if (hudN++ % 6) return; const alt = p.y - Math.max(0, T3.hT(p.x, p.z) * 0), spd = T3.PATH.getLength() / T3.FLIGHT_S * (1 + .08 * Math.sin(siteT * .7)), look = FLY.look || p, horiz = Math.hypot(look.x - p.x, look.z - p.z), gim = -Math.atan2(p.y - look.y, horiz) * 180 / Math.PI;
+  const s = Math.floor(FLY.el), bat = Math.max(18, 92 - FLY.el * .06);
+  $('hRec').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); $('hAlt').textContent = alt.toFixed(1); $('hSpd').textContent = spd.toFixed(1); $('hDist').textContent = Math.round(p.distanceTo(HOME)); $('hGim').textContent = gim.toFixed(0);
+  $('hBat').textContent = Math.round(bat) + '%'; $('hBatB').style.width = (bat * .3) + 'px'; $('hWp').textContent = 'WP ' + (Math.floor((((FLY.u % 1) + 1) % 1) * T3.WPS) + 1) + '/' + T3.WPS; $('hDate').textContent = fmtY(D); $('hFocus').textContent = 'Looking at ' + focusName(look);
+  const mm = $('miniMap'), g = mm.getContext('2d'), Wm = mm.width, Hm = mm.height, X = x => (x + 70) / 270 * Wm, Z = z => (z + 62) / 124 * Hm; g.clearRect(0, 0, Wm, Hm);
+  g.fillStyle = 'rgba(76,124,134,.7)'; g.beginPath(); for (let z = -62; z <= 62; z += 4) g.lineTo(X(T3.rvx(z) - 7), Z(z)); for (let z = 62; z >= -62; z -= 4) g.lineTo(X(T3.rvx(z) + 7), Z(z)); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(X(-70), Z(-6), X(200) - X(-70), Z(6) - Z(-6)); g.fillStyle = '#F6C552'; g.fillRect(X(0), Z(-6.3), X(120) - X(0), Z(6.3) - Z(-6.3));
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.setLineDash([4, 3]); g.lineWidth = 1.2; g.beginPath(); T3.PATH.getSpacedPoints(80).forEach((q, i) => i ? g.lineTo(X(q.x), Z(q.z)) : g.moveTo(X(q.x), Z(q.z))); g.closePath(); g.stroke(); g.setLineDash([]);
+  const yaw = Math.atan2(look.z - p.z, look.x - p.x); g.fillStyle = 'rgba(124,242,154,.25)'; g.beginPath(); g.moveTo(X(p.x), Z(p.z)); g.arc(X(p.x), Z(p.z), 30, yaw - .5, yaw + .5); g.fill();
+  g.fillStyle = '#7CF29A'; g.beginPath(); g.arc(X(p.x), Z(p.z), 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '16px DM Mono, monospace'; g.fillText('H', X(-40) - 5, Z(40) + 5); }
+
+/* ---------- captures ---------- */
+const CAPS = []; let CSEL = -1;
+function grab(){ const src = T3.canvas, c = document.createElement('canvas'); c.width = 640; c.height = 400; const g = c.getContext('2d'), sw = src.width, sh = src.height, r = Math.max(640 / sw, 400 / sh), w = sw * r, h = sh * r; g.drawImage(src, (640 - w) / 2, (400 - h) / 2, w, h); return c.toDataURL('image/jpeg', .8); }
+function capture(name){ if (!T3.renderer) return; T3.renderer.render(T3.scene, T3.camera); const p = T3.camera.position, look = FLY.on && FLY.look ? FLY.look : T3.controls.target;
+  CAPS.unshift({ img: grab(), name: name || (FLY.on ? 'Drone · WP ' + (Math.floor((((FLY.u % 1) + 1) % 1) * T3.WPS) + 1) : 'Model view'), D, alt: p.y, focus: focusName(look), mode }); CSEL = 0;
+  const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); renderCaps(); showCap(0); toast('Frame saved to the flight log (02)'); }
+function captureAt(pose){ const { camera, controls } = T3, p0 = camera.position.clone(), t0 = controls.target.clone(), f0 = camera.fov;
+  camera.position.set(...pose.p); camera.fov = 58; camera.updateProjectionMatrix(); camera.lookAt(new THREE.Vector3(...pose.t)); T3.drone.visible = false; T3.placeLabels(VW, VH); T3.renderer.render(T3.scene, camera);
+  CAPS.push({ img: grab(), name: pose.name, D, alt: pose.p[1], focus: focusName(new THREE.Vector3(...pose.t)), mode });
+  camera.position.copy(p0); camera.fov = f0; camera.updateProjectionMatrix(); controls.target.copy(t0); controls.update(); needs = true; }
+function seedCaps(){ if (!T3.renderer || CAPS.length) return; resize3D(); const m0 = mode; if (mode !== 'actual'){ mode = 'actual'; applyLooks(true); }
+  [{ name: 'Oblique · north-west', p: [-26, 40, 52], t: [52, 6, 0] }, { name: 'S4 crash barrier · low pass', p: [112, 22, -34], t: [100, 10, 0] }, { name: 'Nadir over P2 and the nallah', p: [58, 78, 14], t: [58, 0, 0] }].forEach(captureAt);
+  if (m0 !== mode){ mode = m0; applyLooks(true); } CSEL = 0; renderCaps(); showCap(0); }
+function renderCaps(){ const el = $('caps'); if (!CAPS.length){ el.innerHTML = '<div class="empty" style="grid-column:1/-1">' + (T3.renderer ? 'Fly the drone in 01 and press Capture.' : 'The 3D twin needs WebGL; upload a photo instead.') + '</div>'; return; }
+  el.innerHTML = CAPS.slice(0, 8).map((c, i) => `<button type="button" class="cap${i === CSEL ? ' on' : ''}" data-i="${i}"><img src="${c.img}" alt="${esc(c.name)}"><div><b>${esc(c.name)}</b>${c.own ? 'Uploaded photo' : fmtY(c.D) + ' · ' + c.alt.toFixed(0) + ' m'}</div></button>`).join('');
+  el.querySelectorAll('.cap').forEach(b => b.addEventListener('click', () => { CSEL = +b.dataset.i; renderCaps(); showCap(CSEL); })); }
+function showCap(i){ const c = CAPS[i]; if (!c) return; $('bigcap').innerHTML = `<img src="${c.img}" alt="${esc(c.name)}"><span class="ov">${esc(c.name)} · ${c.own ? 'uploaded' : fmtY(c.D) + ' · ALT ' + c.alt.toFixed(0) + ' m'}</span>`;
+  $('readOut').innerHTML = '<p class="note">Press the button to read progress from this frame.</p>'; }
+function stateSummary(Dd){ const lines = []; const st = c => status(c, Dd);
+  const subDone = SUPPORTS.filter(s => SUB.every(k => byId[s.id + '-' + k.k].aF <= Dd)).map(s => s.id);
+  lines.push(subDone.length === 5 ? 'Substructure: all five supports complete, bearings placed.' : 'Substructure complete at ' + (subDone.join(', ') || 'none') + '; others in progress.');
+  for (let j = 1; j <= 4; j++){ const cs = SUP.map(k => byId['S' + j + '-' + k.k]), cur = cs.find(c => c.aS <= Dd && c.aF > Dd), done = cs.filter(c => c.aF <= Dd).map(c => c.name.toLowerCase());
+    lines.push('S' + j + ': ' + (cur ? cur.name.toLowerCase() + ' in progress (about ' + Math.round(fracBuilt(cur, Dd, 'a') * 100) + '%, ' + (Dd > cur.tF ? sgn(Dd - cur.tF) + ' d past target' : 'within target') + ')' : done.length === 4 ? 'complete' : done.length ? done[done.length - 1] + ' done, next not started' : 'girders not yet erected') + '.'); }
+  return lines; }
+function rulesRead(c){ const Dd = c.D, p = progress(Dd, 't'), a = progress(Dd, 'a'), dv = Object.entries(DEV).filter(([id]) => byId[id].aF <= Dd).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 2);
+  return `**${c.name}** · ${fmtY(Dd)} · altitude ${c.alt.toFixed(0)} m\n**What the frame shows (matched to the twin)**\n${stateSummary(Dd).map(l => '- ' + l).join('\n')}\n**Against target**\n- Actual ${a.toFixed(1)}% against planned ${p.toFixed(1)}% (${(a - p).toFixed(1)} pts).\n- ${comps.filter(x => status(x, Dd) === 'bad').length} components behind target; forecast completion ${fmtY(FC_END)}.\n**Survey flags**\n${dv.map(([id, v]) => `- ${byId[id].loc} ${byId[id].name.toLowerCase()}: ${v > 0 ? '+' : ''}${v} mm against design (${Math.abs(v) > 15 ? 'outside' : 'inside'} ±15 mm).`).join('\n')}\n**Next flight** · re-fly S4 at low altitude after the barrier pour; check wearing-coat thickness on S2 and S3.`; }
+async function readFrame(){ const c = CAPS[CSEL], btn = $('readGo'), out = $('readOut'); if (!c){ toast('Capture or upload a frame first'); return; }
+  if (c.own && !KEY){ out.innerHTML = md('**Uploaded photo**\nAdd an OpenAI key above to read your own photos. The sample frames are read from the twin\'s own data without a key.'); return; }
+  const rules = c.own ? 'Could not read the photo.' : rulesRead(c);
+  if (!KEY){ out.innerHTML = md(rules); return; }
+  btn.disabled = true; out.innerHTML = dots;
+  const ctx = c.own ? 'This is a site or drone photo uploaded by the user.' : 'This is a rendered drone frame of the bridge twin. Twin data for the frame date: ' + JSON.stringify({ date: fmtY(c.D), state: stateSummary(c.D), plannedPct: +progress(c.D, 't').toFixed(1), actualPct: +progress(c.D, 'a').toFixed(1), deviations_mm: DEV });
+  try { await openai([{ role: 'system', content: 'You are a bridge construction progress engineer reading drone or site photos for an Indian highway EPC contractor. Describe visible progress by element (foundations, piers, caps, bearings, girders, deck, crash barrier, wearing coat), equipment and safety observations, and what to check on the next flight. Be specific and brief; use short bullet points under bold headings. Do not invent measurements you cannot see.' }, { role: 'user', content: [{ type: 'text', text: ctx + '\nRead progress from this image.' }, { type: 'image_url', image_url: { url: c.img } }] }], { onDelta: t => out.innerHTML = md(t) }); }
+  catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); out.innerHTML = md(c.own ? '**Uploaded photo**\nGPT vision could not be reached, so this photo was not read.' : rules); }
+  btn.disabled = false; }
+function loadPhoto(f){ if (!f || !/^image\//.test(f.type)){ toast('Choose an image file'); return; } const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'), s = Math.min(1, 1024 / Math.max(im.width, im.height)); c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  CAPS.unshift({ img: c.toDataURL('image/jpeg', .85), name: f.name.slice(0, 40), D: DATA_DAY, alt: 0, own: true, focus: '' }); CSEL = 0; renderCaps(); showCap(0); toast('Photo added to the log'); }; im.src = r.result; }; r.readAsDataURL(f); }
+
+/* ---------- point cloud ---------- */
+function devColor(mm, col){ const t = clamp((mm + 25) / 50, 0, 1), stops = [[0, [43, 111, 214]], [.5, [47, 182, 124]], [.75, [242, 194, 48]], [1, [224, 72, 59]]]; let i = 0; while (i < stops.length - 2 && t > stops[i + 1][0]) i++; const [a, ca] = stops[i], [b, cb] = stops[i + 1], f = (t - a) / (b - a); col.setRGB((ca[0] + (cb[0] - ca[0]) * f) / 255, (ca[1] + (cb[1] - ca[1]) * f) / 255, (ca[2] + (cb[2] - ca[2]) * f) / 255); }
+function buildCloud(){ const pos = [], col = [], Rc = mulberry32(31 + D), nrm = () => (Rc() + Rc() + Rc() - 1.5) * 1.6, c3 = new THREE.Color(), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), cc = new THREE.Vector3();
+  comps.forEach(c => { const built = c.aF <= D ? 1 : c.aS <= D ? fracBuilt(c, D, 'a') : 0; if (!built || c.stage === 'exc') return; const dv = devOf(c.id);
+    c.meshes.forEach(m => { m.updateMatrixWorld(true); let ni = m.userData.ni; if (!ni){ const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = g.attributes.position, areas = []; let tot = 0; for (let i = 0; i < P.count; i += 3){ a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1); cc.fromBufferAttribute(P, i + 2); tot += b.clone().sub(a).cross(cc.clone().sub(a)).length() / 2; areas.push(tot); } ni = m.userData.ni = { P, areas, tot }; }
+      const sc = m.scale.x * m.scale.y * m.scale.z, n = Math.min(2600, Math.round(ni.tot * Math.abs(sc) * 3.2 * built)); for (let k = 0; k < n; k++){ const r = Rc() * ni.tot; let lo = 0, hi = ni.areas.length - 1; while (lo < hi){ const mid = (lo + hi) >> 1; if (ni.areas[mid] < r) lo = mid + 1; else hi = mid; } const i = lo * 3; let u = Rc(), w = Rc(); if (u + w > 1){ u = 1 - u; w = 1 - w; }
+        a.fromBufferAttribute(ni.P, i); b.fromBufferAttribute(ni.P, i + 1); cc.fromBufferAttribute(ni.P, i + 2); v.copy(a).addScaledVector(b.sub(a), u).addScaledVector(cc.sub(a), w).applyMatrix4(m.matrixWorld); if (c.kind === 'sup' && c.stage !== 'gir' && built < 1 && v.x > 30 * (+c.loc[1] - 1) + 30 * built) continue; pos.push(v.x, v.y, v.z); devColor(dv + nrm(), c3); col.push(c3.r, c3.g, c3.b); } }); });
+  for (let k = 0; k < 26000; k++){ const x = -70 + Rc() * 260, z = -62 + Rc() * 124; if (Math.abs(x - T3.RVC) < 8.2) continue; if (SUPPORTS.some((s, i) => Math.abs(x - T3.pitX[i]) < 5 && Math.abs(z) < 7.5 && byId[s.id + '-exc'].aS <= D)) continue; let y = 0; const rd = Math.abs(x - T3.RVC); if (rd < 10) y = -2.2 * (1 - clamp((rd - 7) / 3, 0, 1));
+    if ((x < -7.5 || x > 127.5) && Math.abs(z) < 23){ const zz = Math.abs(z); y = zz < 7 ? 10.95 : Math.max(0, (23 - zz) / 16 * 11.9 - 1); }
+    pos.push(x, y + (Rc() - .5) * .05, z); const sh = .85 + Rc() * .25, rdway = Math.abs(z - 27) < 3.5 || (y > 10.9); c3.setRGB((rdway ? .55 : .66) * sh, (rdway ? .52 : .56) * sh, (rdway ? .48 : .42) * sh); col.push(c3.r, c3.g, c3.b); }
+  if (T3.cloud){ T3.scene.remove(T3.cloud); T3.cloud.geometry.dispose(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  T3.cloud = new THREE.Points(g, new THREE.PointsMaterial({ size: .32, vertexColors: true, sizeAttenuation: true })); T3.cloud.raycast = () => {}; T3.scene.add(T3.cloud); T3.cloudN = pos.length / 3; }
+function setCloud(on){ if (!T3.scene) return; const { scene } = T3; CLOUD = on; $('t-cloud').setAttribute('aria-pressed', on);
+  if (on){ if (FLY.on) stopDrone(true); buildCloud(); T3.hidden = scene.children.filter(o => o !== T3.cloud && !o.isLight && o.visible); T3.hidden.forEach(o => o.visible = false); scene.background = new THREE.Color(0x0B1418); T3.fog = scene.fog; scene.fog = null; if (viewK === 'drone') goView('iso'); }
+  else { (T3.hidden || []).forEach(o => o.visible = true); T3.hidden = null; if (T3.cloud) T3.cloud.visible = false; scene.background = new THREE.Color(0xDCE6EA); if (T3.fog) scene.fog = T3.fog; }
+  if (on) T3.cloud.visible = true; applyLooks(true); if (T3.selBox) T3.selBox.visible = !on; renderLegend(); needs = true; }
+
+/* ---------- panels ---------- */
+function renderKpis(){ const p = progress(D, 't'), a = progress(D, 'a'), diff = a - p;
+  $('kPlan').textContent = p.toFixed(1) + '%'; $('kPlanS').textContent = 'as of ' + fmtY(D); $('kAct').textContent = a.toFixed(1) + '%'; $('kAct').className = 'v ' + (diff < -.05 ? 'neg' : '');
+  $('kActS').innerHTML = '<b class="' + (diff < -.05 ? 'neg' : 'pos') + '">' + (diff >= 0 ? '+' : '') + diff.toFixed(1) + ' pts</b> against plan';
+  const behind = comps.filter(c => status(c, D) === 'bad').length, done = comps.filter(c => c.aF <= D).length;
+  $('kBehind').textContent = behind + ' / ' + comps.length; $('kBehind').className = 'v ' + (behind ? 'neg' : ''); $('kBehindS').textContent = done + ' complete · ' + comps.filter(c => status(c, D) === 'prog').length + ' in progress on time'; }
+function renderStatic(){ $('kFc').textContent = fmt(FC_END); $('kFcS').innerHTML = 'Target ' + fmtY(PLAN_END) + ' · <b class="neg">' + sgn(FC_END - PLAN_END) + ' days</b>';
+  const tk = []; for (let m = 3; m <= 10; m++) tk.push('<span>' + MON[m] + '</span>'); $('ticks').innerHTML = tk.join(''); }
+function legendHTML(){ if (CLOUD) return `<span>Survey against design</span><span>−25 mm<i class="grad"></i>+25 mm</span><span style="color:var(--muted)">${(T3.cloudN || 0).toLocaleString('en-IN')} points · brown = ground</span>`;
+  if (mode === 'variance') return ['ok', 'late', 'prog', 'bad'].map(k => '<span><i style="background:' + COL[k] + '"></i>' + STAT_NAME[k] + '</span>').join('') + '<span><i style="background:transparent;border:1px solid var(--none)"></i>Not yet due</span>';
+  const lbl = mode === 'actual' ? ['Built', 'Under construction', 'Not started'] : ['Due by this date', 'Due in progress', 'Not yet due'];
+  return '<span><i style="background:#C9CDD1"></i>' + lbl[0] + '</span><span><i style="background:var(--prog);opacity:.6"></i>' + lbl[1] + '</span><span><i style="background:transparent;border:1px solid var(--none)"></i>' + lbl[2] + '</span>'; }
+function renderLegend(){ $('legend').innerHTML = legendHTML(); $('mxLegend').innerHTML = ['ok', 'late', 'prog', 'bad'].map(k => '<span><i style="background:' + COL[k] + '"></i>' + STAT_NAME[k] + '</span>').join('') + '<span><i style="background:var(--chip);border:1px solid var(--line)"></i>Not yet due</span>'; }
+function cellText(c){ const s = status(c, D); return s === 'ok' ? '✓' : s === 'late' ? sgn(c.aF - c.tF) : s === 'bad' ? sgn(D - c.tF) : s === 'prog' ? 'WIP' : '·'; }
+function buildMatrix(){ let h = '<tr><th></th>' + SUPPORTS.map(s => '<th>' + s.id + '</th>').join('') + '</tr>';
+  SUB.forEach(st => { h += '<tr><th class="r">' + st.n + '</th>' + SUPPORTS.map(s => '<td class="c" tabindex="0" data-id="' + s.id + '-' + st.k + '"></td>').join('') + '</tr>'; });
+  h += '<tr class="gap"><th></th>' + [1, 2, 3, 4].map(j => '<th>S' + j + '</th>').join('') + '<th></th></tr>';
+  SUP.forEach(st => { h += '<tr><th class="r">' + st.n + '</th>' + [1, 2, 3, 4].map(j => '<td class="c" tabindex="0" data-id="S' + j + '-' + st.k + '"></td>').join('') + '<td></td></tr>'; });
+  $('mx').innerHTML = h; $('mx').querySelectorAll('td.c').forEach(td => { const go = () => select(td.dataset.id); td.addEventListener('click', go); td.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } }); }); }
+function renderMatrix(){ $('mx').querySelectorAll('td.c').forEach(td => { const c = byId[td.dataset.id], s = status(c, D); td.className = 'c ' + s + (td.dataset.id === selId ? ' sel' : ''); td.textContent = cellText(c); td.title = c.loc + ' ' + c.name + ': ' + STAT_NAME[s] + ' (target ' + fmt(c.tF) + ')'; }); }
+function renderMatrixSel(){ $('mx').querySelectorAll('td.c').forEach(td => td.classList.toggle('sel', td.dataset.id === selId)); }
+function renderDetail(){ const c = byId[selId], s = status(c, D), finished = c.aF <= DATA_DAY, started = c.aS <= DATA_DAY, v = c.aF - c.tF, lo = Math.min(c.tS, c.aS), hi = Math.max(c.tF, c.aF), span = hi - lo || 1, pos = (a, b) => 'left:' + ((a - lo) / span * 100) + '%;width:' + Math.max(2, (b - a) / span * 100) + '%', dv = devOf(c.id);
+  $('detail').innerHTML = '<div class="detail-head"><div><h4 class="lbl" style="margin:0">' + (c.kind === 'sub' ? 'Substructure · ' + c.loc : 'Superstructure · span ' + c.loc) + '</h4><h5>' + c.loc + ' · ' + c.name + '</h5></div><span class="bdg"><i style="background:' + COL[s] + '"></i>' + STAT_NAME[s] + '</span></div>' +
+    '<div class="dl"><span></span><span class="h">Target</span><span class="h">' + (finished ? 'Actual' : started ? 'Actual / forecast' : 'Forecast') + '</span><span class="k">Start</span><span class="m">' + fmtY(c.tS) + '</span><span class="m">' + fmtY(c.aS) + (started ? '' : ' *') + '</span><span class="k">Finish</span><span class="m">' + fmtY(c.tF) + '</span><span class="m">' + fmtY(c.aF) + (finished ? '' : ' *') + '</span><span class="k">Duration</span><span class="m">' + (c.tF - c.tS) + ' d</span><span class="m">' + (c.aF - c.aS) + ' d</span>' +
+    (finished && c.stage !== 'exc' ? '<span class="k">Survey</span><span class="m" style="grid-column:span 2">' + (dv > 0 ? '+' : '') + dv + ' mm against design · <span class="tag ' + (Math.abs(dv) > 15 ? 'r' : Math.abs(dv) > 10 ? 'a' : 'g') + '">' + (Math.abs(dv) > 15 ? 'NCR' : Math.abs(dv) > 10 ? 'Watch' : 'OK') + '</span></span>' : '') + '</div>' +
+    '<div class="gbar" aria-hidden="true"><div class="row t"><div class="s2" style="' + pos(c.tS, c.tF) + ';background:var(--blu)"></div></div><div class="row a"><div class="s2" style="' + pos(c.aS, c.aF) + ';background:' + (v > 0 ? 'var(--bad)' : 'var(--ok)') + '"></div></div></div>' +
+    '<div class="vr"><span class="n ' + (v > 0 ? 'neg' : 'pos') + '">' + (v === 0 ? 'On time' : sgn(v) + ' d') + '</span><span style="color:var(--muted);font-size:.74rem">finish ' + (v > 0 ? 'later' : 'earlier') + ' than target' + (finished ? '' : ' (forecast)') + '</span></div>' +
+    (NOTES[c.id] ? '<p class="note" style="margin-top:8px">' + NOTES[c.id] + '</p>' : '') + (!finished ? '<p class="note" style="margin-top:4px">* Forecast from the current site rate.</p>' : ''); }
+function renderDelays(){ const list = comps.slice().sort((a, b) => (b.aF - b.tF) - (a.aF - a.tF)).filter(c => c.aF - c.tF > 0).slice(0, 7), max = Math.max(...list.map(c => c.aF - c.tF));
+  $('delays').innerHTML = list.map(c => { const v = c.aF - c.tF, fc = c.aF > DATA_DAY; return '<div class="delay" tabindex="0" data-id="' + c.id + '"><span class="id">' + c.loc + '<b>' + c.name + '</b>' + (fc ? '<i>*</i>' : '') + '</span><span class="track"><span class="fill" style="width:' + (v / max * 100) + '%;background:' + (v >= 20 ? 'var(--bad)' : 'var(--late)') + '"></span></span><span class="d">' + sgn(v) + ' d</span></div>'; }).join('') + '<p class="note">* Not finished yet; forecast finish.</p>';
+  $('delays').querySelectorAll('.delay').forEach(el => { const go = () => select(el.dataset.id); el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); }); }
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const XMAX = Math.ceil(FC_END / 10) * 10 + 5, PLAN_ARR = [], ACT_ARR = [];
+for (let d = 0; d <= XMAX; d++){ PLAN_ARR.push(progress(d, 't')); ACT_ARR.push(progress(d, 'a')); }
+function drawS(){ const sc = $('scurve'), r = sc.getBoundingClientRect(); if (!r.width) return; const dpr = Math.min(devicePixelRatio || 1, 2); sc.width = r.width * dpr; sc.height = r.height * dpr; const g = sc.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = r.width, h = r.height, L = 32, Rr = 8, T = 8, B = 22, X = d => L + d / XMAX * (w - L - Rr), Y = p => T + (1 - p / 100) * (h - T - B); g.clearRect(0, 0, w, h);
+  g.font = '10px ' + css('--mono'); g.fillStyle = css('--muted'); g.strokeStyle = css('--line'); g.lineWidth = 1;
+  [0, 25, 50, 75, 100].forEach(p => { g.beginPath(); g.moveTo(L, Y(p) + .5); g.lineTo(w - Rr, Y(p) + .5); g.stroke(); g.textAlign = 'right'; g.fillText(p + '%', L - 5, Y(p) + 3); });
+  g.textAlign = 'center'; for (let m = 3; m <= 11; m++){ const d = (Date.UTC(2026, m, 1) - START) / DAYMS; if (d > XMAX) break; g.fillText(MON[m], X(d), h - 6); }
+  const line = (arr, a, b, col, dash, wd) => { g.beginPath(); g.setLineDash(dash || []); g.strokeStyle = col; g.lineWidth = wd || 2; for (let d = a; d <= b; d++){ const x = X(d), y = Y(arr[d]); d === a ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); g.setLineDash([]); };
+  g.beginPath(); for (let d = 0; d <= DATA_DAY; d++) g.lineTo(X(d), Y(PLAN_ARR[d])); for (let d = DATA_DAY; d >= 0; d--) g.lineTo(X(d), Y(ACT_ARR[d])); g.closePath(); g.globalAlpha = .12; g.fillStyle = css('--bad'); g.fill(); g.globalAlpha = 1;
+  line(PLAN_ARR, 0, XMAX, css('--blu'), null, 2); line(ACT_ARR, 0, DATA_DAY, css('--bad'), null, 2.2); line(ACT_ARR, DATA_DAY, XMAX, css('--bad'), [4, 3], 1.6);
+  g.strokeStyle = css('--deep'); g.globalAlpha = .55; g.lineWidth = 1; g.beginPath(); g.moveTo(X(D) + .5, T); g.lineTo(X(D) + .5, h - B); g.stroke(); g.globalAlpha = 1;
+  [[PLAN_ARR, '--blu'], [ACT_ARR, '--bad']].forEach(([arr, c]) => { g.beginPath(); g.arc(X(D), Y(arr[D]), 3.5, 0, 7); g.fillStyle = css(c); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke(); }); }
+function setDay(d){ D = Math.max(0, Math.min(DATA_DAY, Math.round(d))); $('day').value = D; $('when').innerHTML = fmtY(D) + '<small>' + (D === DATA_DAY ? 'status as of data date' : 'status as of') + '</small>';
+  applyLooks(); renderKpis(); renderMatrix(); renderDetail(); drawS(); if (CLOUD && !playT) { buildCloud(); renderLegend(); } if (T3.selBox && selId) T3.selBox.setFromObject(byId[selId].group); }
+let playT = null;
+function stopPlay(){ if (playT){ clearInterval(playT); playT = null; $('play').textContent = '▶ Replay'; if (CLOUD){ buildCloud(); renderLegend(); } } }
+function bindTwinUI(){
+  $('day').addEventListener('input', e => { stopPlay(); setDay(+e.target.value); });
+  $('today').addEventListener('click', () => { stopPlay(); setDay(DATA_DAY); });
+  $('play').addEventListener('click', () => { if (playT){ stopPlay(); return; } let d = D >= DATA_DAY ? 0 : D; $('play').textContent = '❚❚ Pause'; playT = setInterval(() => { d += 2; setDay(d); if (d >= DATA_DAY) stopPlay(); }, 50); });
+  ['variance', 'actual', 'target'].forEach(m => $('m-' + m).addEventListener('click', () => { mode = m; ['variance', 'actual', 'target'].forEach(n => $('m-' + n).setAttribute('aria-pressed', n === m)); renderLegend(); applyLooks(true); }));
+  ['iso', 'elev', 'plan', 'drone'].forEach(k => $('v-' + k).addEventListener('click', () => { if (!T3.renderer) return; if (k === 'drone' && viewK === 'drone') return; goView(k); }));
+  $('t-cloud').addEventListener('click', () => { if (!T3.renderer) return; setCloud(!CLOUD); if (CLOUD) toast(T3.cloudN.toLocaleString('en-IN') + ' survey points, coloured by deviation from design'); });
+  $('t-live').addEventListener('click', () => { LIVE = !LIVE; $('t-live').setAttribute('aria-pressed', LIVE); needs = true; });
+  $('t-lbl').addEventListener('click', () => { LABELS = !LABELS; $('t-lbl').setAttribute('aria-pressed', LABELS); needs = true; });
+  $('dPause').addEventListener('click', () => { FLY.paused = !FLY.paused; $('dPause').textContent = FLY.paused ? '▶ Resume' : '❚❚ Pause'; });
+  $('dCap').addEventListener('click', () => capture());
+  $('dExit').addEventListener('click', () => stopDrone(false));
+  new ResizeObserver(drawS).observe($('scurve')); }
+
+/* ======================================================================
+   02 · DEVIATIONS + QUANTITIES
+   ====================================================================== */
+function renderDev(){ const rows = Object.entries(DEV).filter(([id]) => byId[id].aF <= DATA_DAY || id === 'S4-cb').sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 7);
+  $('devTab').innerHTML = '<thead><tr><th>Element</th><th class="r">Deviation</th><th>Status</th></tr></thead><tbody>' + rows.map(([id, v], i) => { const c = byId[id], a = Math.abs(v); return `<tr data-i="${i}" data-id="${id}"><td>${c.loc} · ${esc(c.name)}</td><td class="r">${v > 0 ? '+' : ''}${v} mm</td><td><span class="tag ${a > 15 ? 'r' : a > 10 ? 'a' : 'g'}">${a > 15 ? 'NCR raised' : a > 10 ? 'Watch' : 'Within'}</span></td></tr>`; }).join('') + '</tbody>';
+  $('devTab').querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('click', () => { select(tr.dataset.id); $('devTab').querySelectorAll('tr').forEach(x => x.classList.toggle('on', x === tr)); toast(byId[tr.dataset.id].loc + ' ' + byId[tr.dataset.id].name + ' selected in the twin (01)'); })); }
+const QTY = [['A1', 212, 214, 216], ['P1', 166, 167, 169], ['P2', 184, 186, 188], ['P3', 166, 165, 168], ['A2', 212, 213, 214], ['S1', 168, 169, 171], ['S2', 168, 170, 172], ['S3', 168, 167, 170], ['S4', 168, 151, 166]];
+function drawQty(){ const w = 420, rh = 22, h = 18 + QTY.length * rh, l = 30, x = d3.scaleLinear().domain([0, 230]).range([l, w - 40]), svg = d3.select('#qtyChart').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Concrete quantities by element');
+  QTY.forEach(([id, des, mea, bil], i) => { const y = 8 + i * rh, g = svg.append('g'); g.append('text').attr('x', 0).attr('y', y + 12).attr('font-size', 10.5).attr('font-weight', 700).attr('fill', 'var(--deep)').text(id);
+    [[des, '#9FB4BC', 0], [mea, '#0F6E78', 6], [bil, '#D99A1E', 12]].forEach(([v, c, o]) => g.append('rect').attr('x', l).attr('y', y + o).attr('height', 5).attr('width', 0).attr('rx', 2).attr('fill', c).transition().duration(reduce ? 0 : 700).delay(i * 40).attr('width', x(v) - l));
+    const gap = (bil - mea) / mea * 100; g.append('text').attr('x', w - 2).attr('y', y + 12).attr('text-anchor', 'end').attr('font-size', 10).attr('font-weight', 700).attr('fill', Math.abs(gap) > 3 ? 'var(--bad)' : 'var(--muted)').text((gap > 0 ? '+' : '') + gap.toFixed(1) + '%');
+    g.append('rect').attr('x', 0).attr('y', y - 2).attr('width', w).attr('height', rh).attr('fill', 'transparent').on('mousemove', ev => showTip(`<div class="t">${id} · concrete m³</div>Design <b>${des}</b> · measured <b>${mea}</b> · billed <b>${bil}</b><br>${Math.abs(gap) > 3 ? 'Billed ahead of measured work' : 'Bill matches survey'}`, ev)).on('mouseleave', hideTip); }); }
+
+/* ======================================================================
+   03 · RECOVERY SIMULATOR
+   ====================================================================== */
+const LEVERS = [{ k: 'crew2', n: 'Second slip-form crew on S4 barrier', d: 'Cuts the remaining barrier work on S4 by 45%.', cost: 4.2, on: true }, { k: 'night', n: 'Night shift on wearing coat', d: 'Wearing coat runs about 30% faster on every span.', cost: 6.8, on: true }, { k: 'overlap', n: 'Start S4 wearing coat behind the barrier', d: 'Pave once 60% of the barrier is cast, with a protected work zone.', cost: 1.6, on: true }, { k: 'paver2', n: 'Second paver for S2 and S3', d: 'Speeds the two spans already being surfaced.', cost: 3.1, on: false }];
+let RISK = 0, LD = 2.4;
+function forecast(opt){ const out = {}; for (let j = 0; j < 4; j++){ const id = k => 'S' + (j + 1) + '-' + k, cb = byId[id('cb')], wc = byId[id('wc')], gi = byId[id('gir')], dk = byId[id('deck')];
+    out[id('gir')] = [gi.aS, gi.aF]; out[id('deck')] = [dk.aS, dk.aF];
+    let cbF = cb.aF; if (cb.aS <= DATA_DAY && cb.aF > DATA_DAY) cbF = DATA_DAY + (cb.aF - DATA_DAY) * (opt.crew2 && j === 3 ? .55 : 1); out[id('cb')] = [cb.aS, cbF];
+    const wf = (opt.night ? .7 : 1) * (opt.paver2 && (j === 1 || j === 2) ? .65 : 1); let wS = wc.aS, wF;
+    if (wc.aF <= DATA_DAY) wF = wc.aF; else if (wc.aS <= DATA_DAY) wF = DATA_DAY + (wc.aF - DATA_DAY) * wf; else { wS = opt.overlap ? Math.max(DATA_DAY, cb.aS + .6 * (cbF - cb.aS)) : cbF; wS += RISK; wF = wS + (wc.aF - wc.aS) * wf; }
+    out[id('wc')] = [wS, wF]; }
+  out.end = Math.max(...Object.values(out).map(v => v[1])); return out; }
+function optNow(){ const o = {}; LEVERS.forEach(l => o[l.k] = l.on); return o; }
+function renderLevers(){ $('levers').innerHTML = LEVERS.map((l, i) => `<label class="chk${l.on ? ' on' : ''}"><input type="checkbox" data-i="${i}"${l.on ? ' checked' : ''}><div><b>${esc(l.n)}</b><span>${esc(l.d)} · ₹${l.cost.toFixed(1)} lakh</span></div></label>`).join('');
+  $('levers').querySelectorAll('input').forEach(cb => cb.addEventListener('change', () => { LEVERS[+cb.dataset.i].on = cb.checked; cb.closest('.chk').classList.toggle('on', cb.checked); runRec(); })); }
+let REC = null;
+function runRec(){ const f = forecast(optNow()), base = forecast({}), endR = Math.round(f.end), rec = Math.round(base.end) - endR, cost = sum(LEVERS.filter(l => l.on).map(l => l.cost)), save = rec * LD, net = save - cost; REC = { f, base, endR, rec, cost, save, net };
+  $('recKpi').innerHTML = `<div class="ms"><div class="k">Forecast completion</div><div class="v ${endR > PLAN_END ? 'neg' : 'pos'}">${fmt(endR)}</div><div class="s">${sgn(endR - PLAN_END)} d against target ${fmt(PLAN_END)}</div></div><div class="ms"><div class="k">Days recovered</div><div class="v ${rec > 0 ? 'pos' : ''}">${rec}</div><div class="s">from ${fmt(Math.round(base.end))} with no action</div></div><div class="ms"><div class="k">Cost of measures</div><div class="v">₹${cost.toFixed(1)}L</div><div class="s">${LEVERS.filter(l => l.on).length} measures selected</div></div><div class="ms"><div class="k">Net benefit</div><div class="v ${net >= 0 ? 'pos' : 'neg'}">₹${net.toFixed(1)}L</div><div class="s">₹${save.toFixed(1)} lakh delay cost avoided</div></div>`;
+  if (hasD3) drawLob(); }
+const STC = { gir: '#7E8C99', deck: '#0F6E78', cb: '#D99A1E', wc: '#3A3D41' };
+function drawLob(){ const w = 640, h = 270, m = { l: 38, r: 70, t: 14, b: 30 }, x = d3.scaleLinear().domain([84, 250]).range([m.l, w - m.r]), y = d3.scaleLinear().domain([0, 4]).range([h - m.b, m.t]), svg = d3.select('#lob').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Line of balance chart for superstructure activities');
+  for (let mo = 4; mo <= 8; mo++) if ((Date.UTC(2026, mo + 3, 1) - START) / DAYMS > 84){ const d = (Date.UTC(2026, mo + 3, 1) - START) / DAYMS; svg.append('line').attr('x1', x(d)).attr('x2', x(d)).attr('y1', m.t).attr('y2', h - m.b).attr('stroke', 'var(--line)').attr('stroke-dasharray', '2 3'); svg.append('text').attr('x', x(d) + 3).attr('y', h - m.b + 16).attr('font-size', 10).attr('fill', 'var(--muted)').text(MON[mo + 3]); }
+  for (let j = 0; j < 4; j++){ svg.append('rect').attr('x', m.l).attr('y', y(j + 1)).attr('width', w - m.l - m.r).attr('height', y(j) - y(j + 1)).attr('fill', j % 2 ? '#F6F8F7' : '#fff'); svg.append('text').attr('x', m.l - 6).attr('y', (y(j) + y(j + 1)) / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', 'var(--deep)').text('S' + (j + 1)); }
+  [[DATA_DAY, 'Data date', 'var(--deep)'], [PLAN_END, 'Target', 'var(--blu)']].forEach(([d, t, c]) => { svg.append('line').attr('x1', x(d)).attr('x2', x(d)).attr('y1', m.t).attr('y2', h - m.b).attr('stroke', c).attr('stroke-width', 1.2).attr('stroke-dasharray', t === 'Target' ? '5 3' : null); svg.append('text').attr('x', x(d) + (t === 'Target' ? -4 : 4)).attr('y', h - m.b - 5).attr('text-anchor', t === 'Target' ? 'end' : 'start').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', c).text(t); });
+  const f = REC.f, ln = d3.line().x(p => x(p[0])).y(p => y(p[1])); SUP.forEach(st => { for (let j = 0; j < 4; j++){ const c = byId['S' + (j + 1) + '-' + st.k], fr = f['S' + (j + 1) + '-' + st.k];
+      svg.append('path').attr('d', ln([[c.tS, j + .12], [c.tF, j + .88]])).attr('stroke', STC[st.k]).attr('stroke-width', 1.4).attr('stroke-dasharray', '4 3').attr('fill', 'none').attr('opacity', .65);
+      svg.append('path').attr('d', ln([[fr[0], j + .12], [fr[1], j + .88]])).attr('stroke', STC[st.k]).attr('stroke-width', 2.6).attr('fill', 'none').attr('stroke-linecap', 'round');
+      svg.append('path').attr('d', ln([[fr[0], j + .12], [fr[1], j + .88]])).attr('stroke', 'transparent').attr('stroke-width', 12).attr('fill', 'none').on('mousemove', ev => showTip(`<div class="t">S${j + 1} · ${st.n}</div>Target ${fmt(c.tS)} → ${fmt(c.tF)}<br>Forecast ${fmt(Math.round(fr[0]))} → <b>${fmt(Math.round(fr[1]))}</b>`, ev)).on('mouseleave', hideTip); } });
+  const ex = x(REC.endR); svg.append('circle').attr('cx', ex).attr('cy', y(3.85)).attr('r', 5).attr('fill', 'var(--bad)'); svg.append('text').attr('x', ex + 8).attr('y', y(3.85) + 4).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', 'var(--bad)').text(fmt(REC.endR));
+  const bx = x(Math.round(REC.base.end)); if (REC.rec > 0){ svg.append('circle').attr('cx', bx).attr('cy', y(3.85)).attr('r', 4).attr('fill', 'none').attr('stroke', 'var(--muted)').attr('stroke-dasharray', '2 2'); svg.append('text').attr('x', bx + 6).attr('y', y(3.6) + 4).attr('font-size', 9.5).attr('fill', 'var(--muted)').text('no action ' + fmt(Math.round(REC.base.end))); }
+  $('lobKey').innerHTML = SUP.map(s => `<span><i style="background:${STC[s.k]}"></i>${s.n}</span>`).join('') + '<span style="margin-left:auto">dashed = target</span>'; }
+function recRules(){ const on = LEVERS.filter(l => l.on); return `**Recovery note · ${fmtY(DATA_DAY)}**\nThe twin forecasts completion on **${fmtY(Math.round(REC.base.end))}**, ${Math.round(REC.base.end) - PLAN_END} days after the target of ${fmtY(PLAN_END)}. The critical path runs through the S4 crash barrier and the S4 wearing coat; the root cause was the P2 hard-rock footing, which pushed P2 bearings and every later activity on S2 and S3.\n**Proposed measures**\n${on.length ? on.map(l => `- ${l.n} (₹${l.cost.toFixed(1)} lakh): ${l.d}`).join('\n') : '- None selected.'}\n**Result**\n- Forecast completion **${fmtY(REC.endR)}**, recovering **${REC.rec} days**.\n- Cost ₹${REC.cost.toFixed(1)} lakh against ₹${REC.save.toFixed(1)} lakh of delay cost avoided at ₹${LD.toFixed(1)} lakh a day: net **₹${REC.net.toFixed(1)} lakh**.\n${RISK ? `- Includes ${RISK} days of bitumen supply risk; book the supply now.\n` : ''}**Decision needed** · approve the measures by Thursday so the second crew mobilises next week. Re-fly S4 after the first barrier pour to confirm the rate.`; }
+
+/* ======================================================================
+   04 · EARNED VALUE
+   ====================================================================== */
+const BAC = 36, cpiAt = d => .985 - .058 * Math.exp(-Math.pow((d - 95) / 32, 2)) - .014 * d / 215;
+const PV = d => BAC * progress(d, 't') / 100, EV = d => BAC * progress(Math.min(d, DATA_DAY), 'a') / 100, AC = d => EV(d) / cpiAt(d);
+const RA = [[29, 6.5, 'Disputed'], [60, -4.8, 'Disputed'], [90, 7.2, 'Disputed'], [121, 1.2, 'Reconciled'], [152, -.9, 'Certified'], [182, 1.4, 'Certified'], [213, .6, 'Pending']].map(([d, gap, st], i) => { const ev = EV(d), prev = i ? EV([29, 60, 90, 121, 152, 182, 213][i - 1]) : 0, meas = ev - prev; return { no: 'RA-' + (i + 1), d, meas, billed: meas * (1 + gap / 100), gap, st, twin: i >= 3 }; });
+let EVD = DATA_DAY;
+function renderEv(){ const pv = PV(EVD), ev = EV(EVD), ac = AC(EVD), spi = ev / pv, cpi = ev / ac, eac = BAC / cpi;
+  $('evDV').textContent = fmtY(EVD);
+  $('evKpi').innerHTML = `<div class="ms"><div class="k">Earned value</div><div class="v">₹${ev.toFixed(1)}cr</div><div class="s">planned ₹${pv.toFixed(1)} cr</div></div><div class="ms"><div class="k">SPI</div><div class="v ${spi < .95 ? 'neg' : 'pos'}">${spi.toFixed(2)}</div><div class="s">${spi < 1 ? 'behind schedule' : 'on schedule'}</div></div><div class="ms"><div class="k">CPI</div><div class="v ${cpi < .95 ? 'neg' : 'pos'}">${cpi.toFixed(2)}</div><div class="s">actual cost ₹${ac.toFixed(1)} cr</div></div><div class="ms"><div class="k">Estimate at completion</div><div class="v ${eac > BAC ? 'neg' : 'pos'}">₹${eac.toFixed(1)}cr</div><div class="s">${eac > BAC ? '₹' + (eac - BAC).toFixed(1) + ' cr over budget' : 'within budget'}</div></div>`;
+  if (hasD3) drawEvm(); }
+function drawEvm(){ const w = 560, h = 260, m = { l: 36, r: 12, t: 12, b: 28 }, x = d3.scaleLinear().domain([0, 245]).range([m.l, w - m.r]), y = d3.scaleLinear().domain([0, 38]).range([h - m.b, m.t]), svg = d3.select('#evm').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Earned value chart');
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d => '₹' + d));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickValues(range(8).map(i => (Date.UTC(2026, 3 + i, 1) - START) / DAYMS)).tickFormat(d => MON[dt(d).getUTCMonth()]));
+  svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(BAC)).attr('y2', y(BAC)).attr('stroke', 'var(--muted)').attr('stroke-dasharray', '3 3'); svg.append('text').attr('x', m.l + 4).attr('y', y(BAC) - 4).attr('font-size', 9.5).attr('fill', 'var(--muted)').text('Budget ₹36 cr');
+  const ln = (f, a, b) => d3.line().x(d => x(d)).y(d => y(f(d)))(range(Math.floor(b - a) + 1).map(i => a + i));
+  svg.append('path').attr('d', ln(PV, 0, 240)).attr('stroke', 'var(--blu)').attr('stroke-width', 2).attr('fill', 'none');
+  svg.append('path').attr('d', ln(EV, 0, EVD)).attr('stroke', 'var(--good)').attr('stroke-width', 2.4).attr('fill', 'none');
+  svg.append('path').attr('d', ln(AC, 0, EVD)).attr('stroke', 'var(--bad)').attr('stroke-width', 2).attr('fill', 'none');
+  svg.append('line').attr('x1', x(EVD)).attr('x2', x(EVD)).attr('y1', m.t).attr('y2', h - m.b).attr('stroke', 'var(--deep)').attr('opacity', .5);
+  [[PV, 'var(--blu)'], [EV, 'var(--good)'], [AC, 'var(--bad)']].forEach(([f, c]) => svg.append('circle').attr('cx', x(EVD)).attr('cy', y(f(EVD))).attr('r', 4).attr('fill', c).attr('stroke', '#fff').attr('stroke-width', 1.5));
+  const sv = PV(EVD) - EV(EVD); if (sv > .3){ svg.append('line').attr('x1', x(EVD) + 6).attr('x2', x(EVD) + 6).attr('y1', y(PV(EVD))).attr('y2', y(EV(EVD))).attr('stroke', 'var(--deep)').attr('stroke-width', 1.2); svg.append('text').attr('x', x(EVD) + 10).attr('y', y((PV(EVD) + EV(EVD)) / 2) + 4).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', 'var(--deep)').text('SV −₹' + sv.toFixed(1) + ' cr'); }
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', w - m.l - m.r).attr('height', h - m.t - m.b).attr('fill', 'transparent').on('mousemove', function(ev){ const d = clamp(Math.round(x.invert(d3.pointer(ev, this)[0])), 0, 240); showTip(`<div class="t">${fmtY(d)}</div>Planned <b>₹${PV(d).toFixed(1)} cr</b>${d <= DATA_DAY ? `<br>Earned <b>₹${EV(d).toFixed(1)} cr</b><br>Actual cost <b>₹${AC(d).toFixed(1)} cr</b>` : ''}`, ev); }).on('mouseleave', hideTip); }
+function renderRa(){ $('raTab').innerHTML = '<thead><tr><th>Bill</th><th>Date</th><th class="r">Measured</th><th class="r">Billed</th><th class="r">Gap</th><th>Status</th></tr></thead><tbody>' + RA.map(r => `<tr><td><b>${r.no}</b>${r.twin ? ' <span class="tag b">twin</span>' : ''}</td><td>${fmt(r.d)}</td><td class="r">₹${r.meas.toFixed(2)} cr</td><td class="r">₹${r.billed.toFixed(2)} cr</td><td class="r" style="color:${Math.abs(r.gap) > 2 ? 'var(--bad)' : 'var(--good)'};font-weight:700">${r.gap > 0 ? '+' : ''}${r.gap.toFixed(1)}%</td><td><span class="tag ${r.st === 'Disputed' ? 'r' : r.st === 'Pending' ? 'n' : 'g'}">${r.st}</span></td></tr>`).join('') + '</tbody>';
+  if (!hasD3) return; const w = 520, h = 150, m = { l: 34, r: 10, t: 16, b: 24 }, x = d3.scaleBand().domain(RA.map(r => r.no)).range([m.l, w - m.r]).padding(.35), y = d3.scaleLinear().domain([-8, 8]).range([h - m.b, m.t]), svg = d3.select('#raChart').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Gap between billed and measured work by bill');
+  svg.append('rect').attr('x', m.l).attr('width', w - m.l - m.r).attr('y', y(2)).attr('height', y(-2) - y(2)).attr('fill', 'var(--good)').attr('opacity', .1); svg.append('text').attr('x', w - m.r - 2).attr('y', y(2) - 3).attr('text-anchor', 'end').attr('font-size', 9).attr('fill', 'var(--good)').attr('font-weight', 700).text('±2% band');
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d => d + '%'));
+  svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--muted)');
+  RA.forEach((r, i) => { svg.append('rect').attr('x', x(r.no)).attr('width', x.bandwidth()).attr('y', y(0)).attr('height', 0).attr('rx', 3).attr('fill', Math.abs(r.gap) > 2 ? 'var(--bad)' : 'var(--pri)').on('mousemove', ev => showTip(`<div class="t">${r.no} · ${fmtY(r.d)}</div>Billed ${r.gap > 0 ? 'ahead of' : 'behind'} measured work by <b>${Math.abs(r.gap).toFixed(1)}%</b><br>${r.twin ? 'Quantities from the twin' : 'Estimated quantities'}`, ev)).on('mouseleave', hideTip)
+    .transition().duration(reduce ? 0 : 700).delay(i * 60).attr('y', y(Math.max(0, r.gap))).attr('height', Math.abs(y(r.gap) - y(0)));
+    svg.append('text').attr('x', x(r.no) + x.bandwidth() / 2).attr('y', h - 8).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', 'var(--muted)').text(r.no); });
+  const tx = x('RA-4') - 6; svg.append('line').attr('x1', tx).attr('x2', tx).attr('y1', m.t - 6).attr('y2', h - m.b).attr('stroke', 'var(--deep)').attr('stroke-dasharray', '3 2'); svg.append('text').attr('x', tx + 4).attr('y', m.t - 4).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', 'var(--deep)').text('Twin live →'); }
+
+/* ======================================================================
+   05 · REPORT + ASK
+   ====================================================================== */
+let AUD = 'pd', LASTREP = '';
+function twinFacts(){ const p = progress(DATA_DAY, 't'), a = progress(DATA_DAY, 'a'), ev = EV(DATA_DAY), pv = PV(DATA_DAY), ac = AC(DATA_DAY);
+  return { date: fmtY(DATA_DAY), plannedPct: +p.toFixed(1), actualPct: +a.toFixed(1), targetCompletion: fmtY(PLAN_END), forecastCompletion: fmtY(FC_END), daysLate: FC_END - PLAN_END, criticalPath: 'S4 crash barrier → S4 wearing coat', state: stateSummary(DATA_DAY), biggestSlips: comps.slice().sort((x, y) => (y.aF - y.tF) - (x.aF - x.tF)).slice(0, 4).map(c => c.loc + ' ' + c.name + ' ' + sgn(c.aF - c.tF) + 'd'), surveyDeviations_mm: DEV, SPI: +(ev / pv).toFixed(2), CPI: +(ev / ac).toFixed(2), EAC_cr: +(BAC / (ev / ac)).toFixed(1), lastRA: RA[RA.length - 1], recovery: REC ? { measures: LEVERS.filter(l => l.on).map(l => l.n), forecast: fmtY(REC.endR), daysRecovered: REC.rec, cost_lakh: REC.cost, net_lakh: +REC.net.toFixed(1) } : null }; }
+function repRules(){ const F = twinFacts(), R = REC;
+  if (AUD === 'ae') return `**Weekly progress statement · ${F.date}**\n**Physical progress** · ${F.actualPct}% against ${F.plannedPct}% planned (weighted by component).\n${F.state.map(l => '- ' + l).join('\n')}\n**Quality** · drone survey of ${F.date}: ${Object.values(DEV).filter(v => Math.abs(v) <= 15).length} of ${Object.keys(DEV).length} checked elements within ±15 mm. NCR raised on P2 pier cap (+19 mm) and S4 crash barrier (−16 mm); corrective method statements attached.\n**Measurement** · ${F.lastRA.no} measured at ₹${F.lastRA.meas.toFixed(2)} crore from surveyed components; billed within ${Math.abs(F.lastRA.gap).toFixed(1)}%. Point cloud and frames available for joint inspection.\n**Next week** · S4 barrier completion, S2 and S3 wearing coat, S4 wearing coat to start ${R && R.f ? fmt(Math.round(R.f['S4-wc'][0])) : ''}.`;
+  if (AUD === 'ho') return `**Bridge · one-page update · ${F.date}**\n- **Schedule:** ${F.actualPct}% built against ${F.plannedPct}% planned. Completion forecast ${F.forecastCompletion}, ${F.daysLate} days late; with the recovery plan, **${R ? fmtY(R.endR) : '—'}** (${R ? R.rec : 0} days recovered).\n- **Money:** SPI ${F.SPI}, CPI ${F.CPI}; estimate at completion ₹${F.EAC_cr} crore against ₹${BAC} crore budget.\n- **Cause:** hard rock at the P2 footing (+21 days) rippled through P2 and spans S2–S3.\n- **Ask:** approve ₹${R ? R.cost.toFixed(1) : 0} lakh of recovery measures; net benefit ₹${R ? R.net.toFixed(1) : 0} lakh.\n- **Billing:** bills now drawn from measured work; last 4 bills within ±1.5%.`;
+  return `**Project director brief · ${F.date}**\n**Where we are**\n- ${F.actualPct}% built against ${F.plannedPct}% planned; ${comps.filter(c => status(c, DATA_DAY) === 'bad').length} components behind target.\n${F.state.map(l => '- ' + l).join('\n')}\n**Critical path** · ${F.criticalPath}. No-action forecast ${F.forecastCompletion} (${sgn(F.daysLate)} d).\n**Recovery** · ${R ? LEVERS.filter(l => l.on).map(l => l.n.toLowerCase()).join('; ') : '—'} → **${R ? fmtY(R.endR) : '—'}**, ${R ? R.rec : 0} days back for ₹${R ? R.cost.toFixed(1) : 0} lakh.\n**Quality** · P2 cap +19 mm and S4 barrier −16 mm outside tolerance; rest within ±11 mm.\n**Money** · SPI ${F.SPI}, CPI ${F.CPI}; ${F.lastRA.no} ready to certify (gap ${F.lastRA.gap.toFixed(1)}%).\n**This week** · mobilise the second barrier crew, lock bitumen supply, re-fly S4 on Monday.`; }
+function askRules(q){ const s = q.toLowerCase(), F = twinFacts(), R = REC;
+  if (/rock|p2|footing/.test(s)) return `**What the P2 rock cost**\n- P2 foundation finished **21 days** late after hard rock at founding level; the shaft and cap carried it forward (+26 and +30 days).\n- P2 bearings were 31 days late, which held back girders on **S2 and S3** and pushed their deck, barrier and wearing coat.\n- In money, the CPI dipped to about **${cpiAt(95).toFixed(2)}** in the rock months (chiselling, revised footing, idle crane).\n- Without it, the bridge would have finished close to target; it explains most of the ${F.daysLate}-day delay.`;
+  if (/wearing|ready|surfac/.test(s)) { const ready = range(4).map(j => 'S' + (j + 1)).map(sp => [sp, byId[sp + '-cb'], byId[sp + '-wc']]); return `**Wearing coat readiness · ${F.date}**\n${ready.map(([sp, cb, wc]) => `- ${sp}: ${wc.aF <= DATA_DAY ? 'done' : wc.aS <= DATA_DAY ? 'in progress, about ' + Math.round(fracBuilt(wc, DATA_DAY, 'a') * 100) + '%' : cb.aF <= DATA_DAY ? 'ready (barrier complete)' : 'not ready: barrier ' + Math.round(fracBuilt(cb, DATA_DAY, 'a') * 100) + '% cast'}`).join('\n')}\n- S4 can start behind the barrier once 60% is cast, with a protected zone (module 03).`; }
+  if (/bill|ra|certif|measure/.test(s)) { const r = F.lastRA; return `**${r.no} · ${fmtY(r.d)}**\n- Measured work ₹${r.meas.toFixed(2)} crore from surveyed components; billed ₹${r.billed.toFixed(2)} crore (**${r.gap > 0 ? '+' : ''}${r.gap.toFixed(1)}%**).\n- Inside the ±2% band, so it is safe to certify.\n- Watch S4: concrete billed for the full barrier while the survey measures about ${Math.round(fracBuilt(byId['S4-cb'], DATA_DAY, 'a') * 100)}% cast. Hold that line until the next flight.`; }
+  if (/cost|money|spi|cpi|budget|earn/.test(s)) return `**Earned value · ${F.date}**\n- SPI **${F.SPI}**: ₹${EV(DATA_DAY).toFixed(1)} crore earned against ₹${PV(DATA_DAY).toFixed(1)} crore planned.\n- CPI **${F.CPI}**: each rupee spent earned ₹${F.CPI}.\n- Estimate at completion ₹${F.EAC_cr} crore against the ₹${BAC} crore budget.`;
+  if (/girder|crane|launch/.test(s)) return `**Girders**\n- All 16 girders erected; the last span (S4) finished ${fmtY(byId['S4-gir'].aF)} (${sgn(byId['S4-gir'].aF - byId['S4-gir'].tF)} d).\n- The crane is parked under S4; the casting yard is empty.`;
+  return `**What drives completion**\n- Critical path: **${F.criticalPath}**. S4 barrier is about ${Math.round(fracBuilt(byId['S4-cb'], DATA_DAY, 'a') * 100)}% cast; the wearing coat can only follow it.\n- No-action forecast ${F.forecastCompletion}, ${F.daysLate} days after the ${F.targetCompletion} target.\n- With the measures in module 03: **${R ? fmtY(R.endR) : '—'}** (${R ? R.rec : 0} days recovered).\n- Root cause: P2 hard rock, which delayed S2 and S3 by about a month.`; }
+
+/* ======================================================================
+   IMPACT
+   ====================================================================== */
+const MEND = [29, 60, 90, 121, 152, 182, 213];
+const HP = { after: MEND.map((d, i) => ({ m: MON[3 + i], spi: Math.min(1.01, progress(d, 'a') / Math.max(.1, progress(d, 't'))), cpi: cpiAt(d) })), before: [[.99, .99], [.96, .97], [.91, .95], [.86, .92], [.82, .9], [.79, .88], [.77, .87]].map(([s, c], i) => ({ m: MON[3 + i], spi: s, cpi: c })) };
+let HPM = 'after';
+function drawHealth(){ const w = 560, h = 330, m = { l: 44, r: 16, t: 14, b: 36 }, x = d3.scaleLinear().domain([.72, 1.04]).range([m.l, w - m.r]), y = d3.scaleLinear().domain([.84, 1.01]).range([h - m.b, m.t]), svg = d3.select('#health').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Connected scatter of SPI against CPI by month');
+  svg.append('rect').attr('x', x(.95)).attr('y', y(1.01)).attr('width', x(1.04) - x(.95)).attr('height', y(.95) - y(1.01)).attr('fill', 'var(--good)').attr('opacity', .08);
+  svg.append('text').attr('x', x(1.035)).attr('y', y(1.0)).attr('text-anchor', 'end').attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--good)').text('Healthy');
+  svg.append('text').attr('x', x(.73)).attr('y', y(.85)).attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--bad)').text('Late and over cost');
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(6).tickSize(-(h - m.t - m.b)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(d3.format('.2f')));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(d3.format('.2f')));
+  svg.append('text').attr('x', w - m.r).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--muted)').text('Schedule performance (SPI) →');
+  svg.append('text').attr('transform', `translate(11,${m.t}) rotate(-90)`).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--muted)').text('Cost performance (CPI) →');
+  [[x(1), m.t, x(1), h - m.b], [m.l, y(1), w - m.r, y(1)]].forEach(([a, b, c, d]) => svg.append('line').attr('x1', a).attr('y1', b).attr('x2', c).attr('y2', d).attr('stroke', 'var(--muted)').attr('stroke-dasharray', '4 3'));
+  ['before', 'after'].forEach(k => { const on = k === HPM, pts = HP[k], col = k === 'after' ? 'var(--pri)' : 'var(--bad)', ln = d3.line().curve(d3.curveCatmullRom.alpha(.5)).x(p => x(p.spi)).y(p => y(p.cpi));
+    const path = svg.append('path').attr('d', ln(pts)).attr('fill', 'none').attr('stroke', col).attr('stroke-width', on ? 2.6 : 1.4).attr('opacity', on ? 1 : .25);
+    if (on && !reduce){ const L = path.node().getTotalLength(); path.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(1200).attr('stroke-dashoffset', 0); }
+    pts.forEach((p, i) => { const g = svg.append('g').attr('opacity', on ? 1 : .25); g.append('circle').attr('cx', x(p.spi)).attr('cy', y(p.cpi)).attr('r', on ? (i === pts.length - 1 ? 7 : 4.5) : 3).attr('fill', i === pts.length - 1 ? col : '#fff').attr('stroke', col).attr('stroke-width', 2);
+      if (on) g.append('text').attr('x', x(p.spi) + (i % 2 ? 8 : -8)).attr('y', y(p.cpi) + (i % 2 ? -7 : 13)).attr('text-anchor', i % 2 ? 'start' : 'end').attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--deep)').text(p.m);
+      g.append('circle').attr('cx', x(p.spi)).attr('cy', y(p.cpi)).attr('r', 12).attr('fill', 'transparent').on('mousemove', ev => showTip(`<div class="t">${k === 'after' ? 'This bridge (twin)' : 'Earlier bridge (no twin)'} · ${p.m}</div>SPI <b>${p.spi.toFixed(2)}</b> · CPI <b>${p.cpi.toFixed(2)}</b>`, ev)).on('mouseleave', hideTip); }); });
+  const note = HPM === 'after' ? 'Dip in May–June, flagged within days, then steady recovery.' : 'Slips seen only at monthly reviews: the path kept sliding.';
+  svg.append('text').attr('x', m.l + 6).attr('y', m.t + 30).attr('font-size', 10.5).attr('fill', 'var(--muted)').text(note); }
+const BCR = ['Substructure progress', 'Superstructure progress', 'Quantities for RA bill', 'Schedule update'];
+function bcData(k){ const R = mulberry32(k === 'after' ? 4 : 2), out = BCR.map(() => []);
+  if (k === 'before'){ for (let d = 12; d <= 213; d += 14 + Math.round(R() * 4)) { out[0].push([d, 'Fortnightly DPR check']); if (d > 110) out[1].push([d + 2, 'Fortnightly DPR check']); } MEND.forEach(d => { out[2].push([d + 11, 'Joint measurement']); out[3].push([d + 6, 'Monthly schedule update']); }); }
+  else { for (let d = 1; d <= 213; d++){ if (d % 7 === 6) { out[0].push([d, 'Weekly drone flight', 1]); if (d > 105) out[1].push([d, 'Weekly drone flight', 1]); out[2].push([d, 'Quantities from survey', 1]); } if (R() < .55) out[0].push([d, 'Geotagged photo check']); if (d > 105 && R() < .6) out[1].push([d, 'Geotagged photo check']); out[3].push([d, 'Daily twin update']); } }
+  return out; }
+let BCM = 'after';
+function drawBarcode(){ const w = 600, rh = 46, m = { l: 150, r: 64, t: 10, b: 26 }, h = m.t + BCR.length * rh + m.b, x = d3.scaleLinear().domain([0, 215]).range([m.l, w - m.r]), svg = d3.select('#barcode').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Barcode chart of verified progress measurements'), data = bcData(BCM), lag = BCM === 'after' ? [1.5, 2, 3.5, 1] : [9, 10, 14, 21];
+  for (let mo = 0; mo <= 7; mo++){ const d = (Date.UTC(2026, 3 + mo, 1) - START) / DAYMS; if (d > 215) break; svg.append('line').attr('x1', x(d)).attr('x2', x(d)).attr('y1', m.t).attr('y2', h - m.b).attr('stroke', 'var(--line)'); svg.append('text').attr('x', x(d) + 2).attr('y', h - 8).attr('font-size', 10).attr('fill', 'var(--muted)').text(MON[3 + mo]); }
+  BCR.forEach((nm, i) => { const y0 = m.t + i * rh; svg.append('rect').attr('x', m.l).attr('y', y0 + 6).attr('width', w - m.l - m.r).attr('height', rh - 12).attr('fill', i % 2 ? '#F6F8F7' : '#FBFCFC');
+    svg.append('text').attr('x', m.l - 8).attr('y', y0 + rh / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', 'var(--deep)').text(nm);
+    const g = svg.append('g'); data[i].forEach(([d, what, big], k) => g.append('line').attr('x1', x(d)).attr('x2', x(d)).attr('y1', y0 + rh / 2).attr('y2', y0 + rh / 2).attr('stroke', big ? 'var(--acc)' : 'var(--pri)').attr('stroke-width', big ? 2.4 : 1.2).attr('opacity', big ? 1 : .75)
+      .on('mousemove', ev => showTip(`<div class="t">${nm}</div>${what} · ${fmtY(d)}`, ev)).on('mouseleave', hideTip).transition().duration(reduce ? 0 : 500).delay(reduce ? 0 : k * 3).attr('y1', y0 + 9).attr('y2', y0 + rh - 9));
+    svg.append('text').attr('x', w - m.r + 6).attr('y', y0 + rh / 2 - 1).attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--deep)').text(data[i].length);
+    svg.append('text').attr('x', w - m.r + 6).attr('y', y0 + rh / 2 + 11).attr('font-size', 9).attr('fill', 'var(--muted)').text('lag ' + lag[i] + ' d'); }); }
+
+/* ======================================================================
+   HERO · bridge rising, drone scanning
+   ====================================================================== */
+(function hero(){ const cvh = $('heroCv'); if (!cvh) return; const c = cvh.getContext('2d'); let Wd = 0, Hd = 0, run = false; const Rh = mulberry32(21), pts = [];
+  function size(){ const dpr = Math.min(2, devicePixelRatio || 1); Wd = cvh.clientWidth; Hd = cvh.clientHeight; cvh.width = Wd * dpr; cvh.height = Hd * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function draw(t){ c.clearRect(0, 0, Wd, Hd); const nar = Wd < 700, x0 = nar ? Wd * .06 : Wd * .36, x1 = Wd * .96, gy = nar ? 190 : Hd * .78, sp = (x1 - x0) / 4, deckY = gy - (nar ? 70 : Hd * .32), cyc = (t % 14) / 14;
+    c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 1; for (let gx = x0; gx <= x1; gx += sp / 3){ c.beginPath(); c.moveTo(gx, deckY - 60); c.lineTo(gx, gy); c.stroke(); }
+    c.fillStyle = 'rgba(76,124,134,.35)'; c.fillRect(x0 + sp * 1.25, gy - 4, sp * .5, 10);
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.moveTo(x0 - 30, gy); c.lineTo(x1 + 20, gy); c.stroke();
+    for (let i = 0; i <= 4; i++){ const px = x0 + i * sp, f = Math.min(1, Math.max(0, cyc * 3 - i * .25)), ph = (gy - deckY - 6) * f; c.fillStyle = 'rgba(205,214,218,' + (.35 + .5 * f) + ')'; c.fillRect(px - (i % 4 ? 5 : 8), gy - ph, i % 4 ? 10 : 16, ph); if (f >= 1){ c.fillStyle = 'rgba(246,197,82,.85)'; c.fillRect(px - 14, deckY + 2, 28, 5); } }
+    for (let j = 0; j < 4; j++){ const f = Math.min(1, Math.max(0, cyc * 3 - 1.4 - j * .3)); if (f <= 0) continue; const a = x0 + j * sp, b = a + sp * f; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(a + 2, deckY - 6, b - a - 4, 7); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(a + 2, deckY - 10, b - a - 4, 3); }
+    const dx = x0 + (x1 - x0) * (.5 + .48 * Math.sin(t * .35)), dy = deckY - (nar ? 60 : Hd * .2) + 8 * Math.sin(t * 1.3);
+    const beam = c.createLinearGradient(0, dy, 0, gy); beam.addColorStop(0, 'rgba(124,242,154,.35)'); beam.addColorStop(1, 'rgba(124,242,154,0)'); c.fillStyle = beam; c.beginPath(); c.moveTo(dx, dy); c.lineTo(dx - 46, gy); c.lineTo(dx + 46, gy); c.closePath(); c.fill();
+    if (Rh() < .7) pts.push({ x: dx + (Rh() - .5) * 80, y: deckY - 4 + (Rh() < .4 ? Rh() * (gy - deckY) : 0), a: 1 }); while (pts.length > 260) pts.shift(); pts.forEach(p => { p.a *= .985; c.fillStyle = 'rgba(124,242,154,' + p.a * .8 + ')'; c.fillRect(p.x, p.y, 2, 2); });
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(dx - 14, dy); c.lineTo(dx + 14, dy); c.stroke(); [-14, 14].forEach(o => { c.beginPath(); c.ellipse(dx + o, dy - 3, 8, 2, 0, 0, 7); c.stroke(); }); c.fillStyle = '#F6C552'; c.fillRect(dx - 4, dy - 2, 8, 5);
+    if (!nar){ c.font = '700 11px DM Sans, sans-serif'; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText('Weekly flight · ' + Math.round(cyc * 100) + '% of span scanned', x0, gy + 22); } }
+  size(); draw(9); addEventListener('resize', () => { size(); draw(9); }); if (reduce) return; const t0 = performance.now(); function loop(now){ if (!run) return; draw((now - t0) / 1000 + 4); requestAnimationFrame(loop); }
+  if (io) new IntersectionObserver(es => { const on = es[0].isIntersecting; if (on && !run){ run = true; requestAnimationFrame(loop); } else if (!on) run = false; }).observe(cvh); })();
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+setMode(); buildMatrix(); renderStatic(); renderLegend(); renderDelays(); renderLevers(); runRec(); renderEv(); renderRa(); renderDev(); renderCaps();
+let ok3 = false;
+if (has3){ try { build3D(); bindPicking(); ok3 = true; } catch (e){ console.warn(e); } }
+if (!ok3){ $('vp').insertAdjacentHTML('beforeend', '<div class="nogl">The 3D twin needs WebGL and an internet connection to load three.js. The schedule panels below still work.</div>'); $('c').style.display = 'none'; ['vp-top', 'vp-tools'].forEach(c => document.querySelectorAll('.' + c).forEach(e => e.style.display = 'none')); $('legend').style.display = 'none'; T3.renderer = null; }
+bindTwinUI(); $('t-live').setAttribute('aria-pressed', LIVE);
+if (ok3){ resize3D(); goView('iso', true); }
+setDay(DATA_DAY); select(selId); renderCaps();
+if (ok3) requestAnimationFrame(tick);
+if (ok3) setTimeout(seedCaps, 300);
+$('readGo').addEventListener('click', readFrame);
+$('photoIn').addEventListener('change', e => loadPhoto(e.target.files[0]));
+['dragover', 'dragenter'].forEach(ev => $('photoDrop').addEventListener(ev, e => { e.preventDefault(); $('photoDrop').classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => $('photoDrop').addEventListener(ev, e => { e.preventDefault(); $('photoDrop').classList.remove('over'); if (ev === 'drop' && e.dataTransfer.files[0]) loadPhoto(e.dataTransfer.files[0]); }));
+$('risk').addEventListener('input', e => { RISK = +e.target.value; $('riskV').textContent = RISK + ' d'; runRec(); });
+$('ld').addEventListener('input', e => { LD = +e.target.value; $('ldV').textContent = '₹' + LD.toFixed(1) + ' lakh/day'; runRec(); });
+$('recGo').addEventListener('click', () => streamOrRules($('recOut'), $('recGo'), 'You are a planning manager at an Indian highway EPC contractor writing a short recovery note for the project director. Use bold headings and short bullets. Use only the numbers given.', 'Twin data: ' + JSON.stringify(twinFacts()) + '\nSelected measures and result: ' + JSON.stringify({ measures: LEVERS.filter(l => l.on), forecast: fmtY(REC.endR), daysRecovered: REC.rec, cost_lakh: REC.cost, delayCostPerDay_lakh: LD, bitumenRiskDays: RISK, net_lakh: +REC.net.toFixed(1) }) + '\nWrite the recovery note with: situation, measures, result, decision needed.', recRules()));
+$('evD').addEventListener('input', e => { EVD = +e.target.value; renderEv(); });
+document.querySelectorAll('#aud .chipb').forEach(b => b.addEventListener('click', () => { AUD = b.dataset.a; document.querySelectorAll('#aud .chipb').forEach(x => x.classList.toggle('on', x === b)); }));
+const AUDN = { pd: 'the project director (site decisions, crews, this week)', ae: 'the NHAI Authority Engineer (formal, physical progress, quality, measurement)', ho: 'head office leadership (one page: schedule, money, ask)' };
+$('repGo').addEventListener('click', async () => { LASTREP = await streamOrRules($('repOut'), $('repGo'), 'You write weekly progress reports for a major bridge on an Indian highway project, built by an EPC contractor. Use bold headings and short bullets. Use only the numbers given; do not invent any.', 'Audience: ' + AUDN[AUD] + '\nTwin data: ' + JSON.stringify(twinFacts()) + '\nWrite this week\'s report.', repRules()); });
+$('repDl').addEventListener('click', () => { const t = LASTREP || $('repOut').innerText; if (!t || /will appear/.test(t)){ toast('Write the report first'); return; } download('bridge-weekly-report-' + AUD + '.md', t, 'text/markdown'); });
+async function ask(q){ if (!q.trim()) return; $('qIn').value = q; await streamOrRules($('qOut'), $('qGo'), 'You are the bridge digital twin assistant for an Indian EPC contractor. Answer from the twin data only, briefly, with a bold heading and bullets.', 'Twin data: ' + JSON.stringify(twinFacts()) + '\nQuestion: ' + q, askRules(q)); }
+document.querySelectorAll('#qPre .chipb').forEach(b => b.addEventListener('click', () => ask(b.textContent)));
+$('qGo').addEventListener('click', () => ask($('qIn').value)); $('qIn').addEventListener('keydown', e => { if (e.key === 'Enter') ask($('qIn').value); });
+segBind('hp', v => { HPM = v; if (hasD3) drawHealth(); });
+segBind('bc', v => { BCM = v; if (hasD3) drawBarcode(); });
+if (hasD3){ whenVisible($('qtyChart'), drawQty); whenVisible($('health'), drawHealth); whenVisible($('barcode'), drawBarcode); }
+else ['qtyChart', 'lob', 'evm', 'raChart', 'health', 'barcode'].forEach(id => $(id).innerHTML = '<p style="padding:20px;color:var(--muted)">Charts need an internet connection to load their library.</p>');
+if ($('apiKey').value) connect(true);
+window.__hgb = { T3, comps, byId, forecast, REC: () => REC, CAPS, setCloud, startDrone, capture, FLY, setDay, HP };
+})();
+
+</script>
+</body>
+</html>

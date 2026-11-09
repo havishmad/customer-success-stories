@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annual Budget Desk | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting is running a client's annual budget with GenAI across Consumer Health, Pharma India and International: guardrails and bids, bias-checked assumptions, framing questions, what-if courses of action and an AI round-table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#6A2C70; --deep:#1F1530; --acc:#E8833A; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(106,44,112,.15); --acc-15:rgba(232,131,58,.18);
+  --bg:#F8F5F2; --text:#1F1530; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(31,21,48,.06),0 8px 24px rgba(31,21,48,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FFC07A}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FFC07A}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FFC07A;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FFC07A;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#5A2D66 0%,#2A1838 50%,#130B1C 100%)}
+.hero .eyebrow,.hero .pill span{color:#FFC07A}
+.hero h1 em{color:#FFC07A;font-style:italic}
+.badge{color:#FFC07A}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#1F1530 0%,#6A2C70 38%,#FFC07A 50%,#6A2C70 62%,#1F1530 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#F1E6F2;color:#6A2C70}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FFC07A;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#6A2C70,#E8833A,#3B82C4,#23915F,#6A2C70) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F5EEF5}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F5EEF5;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F8F3F8}
+
+/* ---------- budget page ---------- */
+.calg text{font-family:var(--sans)} .calrow{cursor:pointer} .calrow:hover rect.hit{fill:rgba(106,44,112,.05)} .calrow.on rect.hit{fill:rgba(106,44,112,.09)}
+.calinfo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+.calinfo h5{font:400 1.2rem var(--serif);color:var(--deep);margin:0 0 4px}
+.wtp{display:grid;grid-template-columns:130px repeat(6,minmax(0,1fr));gap:4px;font-size:.72rem}
+.wtp .h{font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;padding:4px 2px;align-self:end}
+.wtp .bu{font-weight:800;color:var(--deep);align-self:center}
+.wtp button{font:inherit;text-align:left;border:1px solid var(--line);border-radius:9px;padding:6px 7px;min-height:58px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:2px;color:var(--deep)}
+.wtp button b{font-size:.62rem;letter-spacing:.08em;text-transform:uppercase}
+.wtp button span{font-size:.66rem;color:var(--muted);line-height:1.3}
+.wtp button.play{background:#EEF6F0;border-color:#9BCBA8} .wtp button.play b{color:#24774A}
+.wtp button.new{background:#FFF3E8;border-color:#F2B98A} .wtp button.new b{color:#B85A16}
+.wtp button.exit{background:#FCEEEE;border-color:#E3A3A3} .wtp button.exit b{color:#B23A3A}
+.wtp button.hold b{color:var(--muted)}
+.flags{display:flex;gap:4px;flex-wrap:wrap}
+.chk{display:flex;flex-wrap:wrap;gap:5px}
+.chk span{font-size:.66rem;font-weight:700;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);background:#fff}
+.chk span.on{background:#EEF6F0;border-color:#9BCBA8;color:#24774A}
+.ans{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.76rem;line-height:1.5;background:#fff;min-width:0}
+.ans.weak{background:#FAF7F5} .ans h6{margin:0 0 6px;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800}
+.ans.weak h6{color:#B23A3A} .ans.strong h6{color:#24774A} .ans p{margin:0 0 6px} .ans ul{margin:0;padding-left:16px}
+.compc{display:flex;flex-wrap:wrap;gap:6px}
+.compc button{font:600 .7rem var(--sans);border:1px dashed var(--line);border-radius:99px;padding:5px 10px;background:#fff;color:var(--deep);cursor:pointer}
+.compc button[aria-pressed="true"]{border-style:solid;border-color:#B23A3A;background:#FCEEEE;color:#B23A3A}
+.rtgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.seat{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;font-size:.74rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;cursor:pointer;text-align:left;font-family:inherit;width:100%}
+.seat b{color:var(--deep)} .seat .r{grid-column:1/-1;color:var(--text);line-height:1.45} .seat .q{grid-column:1/-1;color:var(--muted);font-style:italic}
+#rt svg .st{cursor:pointer}
+@media (max-width:980px){.calinfo,.rtgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.wtp{grid-template-columns:96px repeat(6,minmax(84px,1fr))}}
+#aTab{min-width:760px} #m3 .scroll{overflow:auto}
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F8F5F2}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F5EEF5;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FFC07A}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#2A1838!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FFC07A} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Story · <b>GenAI for Budget Planning</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Havish M Consulting · this year's budget</div>
+    <h1>One budget, three businesses, <em>one leadership view</em></h1>
+    <p class="sub">The client, a leading Indian pharma company, runs three businesses: Consumer Health, Pharma India and International. Last year each built its marketing plan and budget on its own, and the cycle took three months. This year HMC is running the budget with the leadership team on one desk. Guardrails and aspirations come first, then assumptions are checked for bias, courses of action are tested in a what-if model, and an AI round-table shows where leaders disagree before the CXO review.</p>
+    <div class="pills">
+      <span class="pill"><span>Client</span>Indian pharma company</span>
+      <span class="pill"><span>Function</span>Leadership · Strategy · Finance</span>
+      <span class="pill"><span>Theme</span>GenAI for Annual Budget Planning</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Budget cycle, start to sign-off</div><div class="val"><span class="count" data-to="7">0</span><small>weeks</small></div><div class="delta">▼ target, from about 13 last year</div></div>
+      <div class="card kpi reveal"><div class="label">Drill-down rounds after the CXO review</div><div class="val"><span class="count" data-to="1">0</span><small>round</small></div><div class="delta">▼ target, from 4 last year</div></div>
+      <div class="card kpi reveal"><div class="label">Courses of action tested before the CXO review</div><div class="val"><span class="count" data-to="40">0</span><small>+</small></div><div class="delta">▲ target, from a handful</div></div>
+      <div class="card kpi reveal"><div class="label">Assumptions logged and bias-checked</div><div class="val"><span class="count" data-to="100">0</span><small>%</small></div><div class="delta">▲ target, from none written down</div></div>
+    </div>
+    <p class="footnote">Targets for this year's cycle (January to February); figures indicative.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>A budget built in three silos, agreed in the fourth round</h2>
+      <p class="lead">Each business has its own marketing plan, budget and strategy. They meet only when the numbers reach the CXO table.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Three months on one budget</h3><p>Last year's cycle ran from mid-November to mid-February, leaving marketing little time before its mid-March roll-out.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h6v14H4zM14 5h6v14h-6z"/></svg></div><h3>Views in silos</h3><p>Consumer Health, Pharma India and International each built their own view, with different rupee rates, growth rates and spend logic.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg></div><h3>Assumptions nobody saw</h3><p>Most numbers started as last year plus a bit. Few assumptions were written down, so bias went unchallenged.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 12h5l2-5 2 10 2-5h5"/></svg></div><h3>Disagreement found late</h3><p>CXOs set direction, businesses proposed, and the gaps surfaced in the room. Each gap meant another drill-down round.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>Improve this year's process, not build a new one</h2>
+      <p class="lead">The aim is to keep the steps the leadership team already uses (lightning talks, expert inputs, guardrails, the CXO-1 review) and make each one faster and sharper with GenAI.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">Done</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">November</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">December</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">Jan – Feb</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Through the year</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happens.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · What leaders know they don't know</h3><p>GenAI sessions with leaders from all three businesses, and a review of last year's budget cycle.</p><ul><li>Where the three months went, stage by stage.</li><li>What GenAI can and cannot do in budgeting, shown on their own documents.</li><li>Why generic prompts get generic, regurgitated answers.</li></ul><p class="deliv"><b>Output:</b> A map of the budget process with the hours spent at each stage.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · Questions before numbers</h3><p>The guardrails, framing questions and assumption register that the cycle runs on.</p><ul><li>Top-down guardrails and aspirations for each business.</li><li>Framing questions for each business, written with the leaders themselves.</li><li>One assumption register for all three businesses.</li></ul><p class="deliv"><b>Output:</b> Budget playbook and question bank.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · The budget desk</h3><p>Calendar, guardrail board, assumption checker, what-if model and AI round-table.</p><ul><li>An EBIT model for each business, driven by a few clear levers.</li><li>Competitor moves that can be switched on and off.</li><li>AI stand-ins for each leader's view.</li></ul><p class="deliv"><b>Output:</b> Budget desk, tested on last year's numbers.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · Run this year's cycle</h3><p>Starts in January, signs off in February, and marketing rolls out by mid-March.</p><ul><li>Lightning talks recorded and turned into a shared fact base.</li><li>Bids checked against the guardrails as they come in.</li><li>Round-table run before the CXO-1 review.</li></ul><p class="deliv"><b>Output:</b> A signed-off budget with one leadership view.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · A living model</h3><p>The same model stays live after sign-off.</p><ul><li>Quarterly re-forecast on the same levers.</li><li>Assumptions checked against actuals each month.</li><li>Finance and marketing work from one set of drivers.</li></ul><p class="deliv"><b>Output:</b> Rolling plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">How we're running it</div>
+      <h2>Open the budget desk</h2>
+      <p class="lead">Synthetic numbers for illustration. Follow the cycle: the calendar, guardrails and bids, assumptions and questions, what-if courses of action, and the AI round-table.</p>
+    </div>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the desk</h3>
+        <p class="note">Optional. Every module runs on sample data and built-in rules. Add your OpenAI key to check your own assumptions, rewrite your own questions and run a live round-table.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <!-- 01 CALENDAR -->
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · Budget calendar</div><h3>Seven weeks, not thirteen</h3><p>Last year's cycle compared with this year's, stage by stage. Guardrails move to the start, stages run side by side, and disagreement is settled before the CXO review rather than in four drill-down rounds. Select a stage to see what GenAI does there.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card" style="padding:16px">
+        <div class="map-top" style="padding:0 0 10px;border:0"><div class="seg" role="group" aria-label="Show"><button type="button" data-cv="both" aria-pressed="true">Both years</button><button type="button" data-cv="ly" aria-pressed="false">Last year</button><button type="button" data-cv="ty" aria-pressed="false">This year</button></div><div class="ckey" id="calKey" style="margin:0"></div></div>
+        <div class="sx wide"><div class="chart calg" id="cal"></div></div>
+        <div class="mgrid" id="calKpi" style="margin-top:12px"></div>
+        <div class="card calinfo" id="calInfo" style="margin-top:12px;padding:14px;box-shadow:none"></div>
+      </div>
+    </div>
+
+    <!-- 02 GUARDRAILS -->
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · Aspirations &amp; guardrails</div><h3>Every bid against the guardrails, as it comes in</h3><p>CXOs set the guardrails for each business up front: growth, EBIT margin and marketing spend. Each business then bids its aspiration. Move a business's bid and see at once which numbers sit outside the guardrails and what that does to the group.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card split sm2">
+        <div class="side">
+          <div class="seg" role="group" aria-label="Business"><button type="button" data-bu="ch" aria-pressed="true">Consumer Health</button><button type="button" data-bu="pi" aria-pressed="false">Pharma India</button><button type="button" data-bu="in" aria-pressed="false">International</button></div>
+          <div class="rng"><span>Revenue growth bid</span><b id="bgV">—</b><input type="range" id="bg" min="0" max="30" step="0.5" aria-label="Revenue growth bid"></div>
+          <div class="rng"><span>EBIT margin bid</span><b id="beV">—</b><input type="range" id="be" min="5" max="35" step="0.5" aria-label="EBIT margin bid"></div>
+          <div class="rng"><span>Marketing spend, % of sales</span><b id="baV">—</b><input type="range" id="ba" min="2" max="30" step="0.5" aria-label="Marketing spend bid"></div>
+          <p class="note">Band = guardrail · dot = bid · tick = last year. Red dots sit outside the guardrail.</p>
+          <button class="btn ai" id="cbGo" type="button">✦ Write the conceptual budget</button>
+        </div>
+        <div class="stack">
+          <div class="mgrid" id="gKpi"></div>
+          <div class="tile"><h5>Bids against guardrails</h5><p class="sub">Three businesses and the group, on the three numbers CXOs care about</p><div class="sx wide"><div class="chart" id="grd"></div></div></div>
+          <div class="out" id="cbOut"><p class="note">The conceptual budget (where to play, what's new, what to exit, and the gaps to close) will appear here.</p></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px;padding:16px">
+        <div class="map-top" style="padding:0 0 10px;border:0"><h4 class="lbl" style="margin:0">Where to play across the value chain · select a cell to change it</h4><div class="ckey" id="wtpKey" style="margin:0"></div></div>
+        <div class="sx wide"><div class="wtp" id="wtp"></div></div>
+      </div>
+    </div>
+
+    <!-- 03 ASSUMPTIONS -->
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · Assumptions &amp; framing questions</div><h3>Check the assumptions, sharpen the question</h3><p>Every assumption goes into one register, whether a person or AI made it, and each is checked for bias: anchored on last year, above the best year on record, in conflict with another business, or with no evidence attached. Then the question coach turns a vague prompt into a framing question that gets a useful answer.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card" style="padding:16px">
+        <div class="map-top" style="padding:0 0 10px;border:0"><h4 class="lbl" style="margin:0">Assumption register</h4><div class="mgrid" id="aKpi" style="grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;flex:1;max-width:520px"></div></div>
+        <div class="scroll" style="max-height:380px"><table class="tab" id="aTab"></table></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><input class="inp" id="aTxt" style="flex:2;min-width:200px" placeholder="Add an assumption, e.g. Consumer Health category growth 14%" aria-label="New assumption"><select class="sel" id="aBy" style="width:auto" aria-label="Made by"><option>Human</option><option>AI</option></select><input class="inp" id="aEv" style="flex:1;min-width:140px" placeholder="Evidence (optional)" aria-label="Evidence"><button class="btn ai" id="aGo" type="button">✦ Add and check</button></div>
+      </div>
+      <div class="card" style="margin-top:14px;padding:16px">
+        <div class="split d1" style="gap:14px">
+          <div class="stack"><h4 class="lbl">Your question to GenAI</h4><textarea class="ta" id="qcIn" style="min-height:90px" aria-label="Your question"></textarea><div class="chk" id="qcChk"></div><button class="btn ai" id="qcGo" type="button" style="align-self:flex-start">✦ Turn it into a framing question</button></div>
+          <div class="stack"><h4 class="lbl">Framing question</h4><div class="out" id="qcOut"><p class="note">The rewritten question will appear here.</p></div></div>
+        </div>
+        <div class="split d1" style="gap:14px;margin-top:12px"><div class="ans weak" id="ansW"></div><div class="ans strong" id="ansS"></div></div>
+      </div>
+    </div>
+
+    <!-- 04 WHAT-IF -->
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · What-if</div><h3>Test courses of action on EBIT</h3><p>Choose a business and move its levers: price, volume, marketing spend, new launches and exits. Switch on competitor moves. The model shows the EBIT margin for each business and the group against the guardrails. Save a scenario to compare it with the others.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card split sm2">
+        <div class="side">
+          <div class="seg" role="group" aria-label="Business"><button type="button" data-sb="ch" aria-pressed="true">Consumer Health</button><button type="button" data-sb="pi" aria-pressed="false">Pharma India</button><button type="button" data-sb="in" aria-pressed="false">International</button></div>
+          <div class="rng"><span>Price</span><b id="lpV">—</b><input type="range" id="lp" min="-5" max="8" step="0.5" value="0" aria-label="Price change"></div>
+          <div class="rng"><span>Volume, beyond market growth</span><b id="lvV">—</b><input type="range" id="lv" min="-8" max="12" step="0.5" value="0" aria-label="Volume change"></div>
+          <div class="rng"><span>Marketing spend</span><b id="laV">—</b><input type="range" id="la" min="-30" max="40" step="1" value="0" aria-label="Marketing spend change"></div>
+          <div class="rng"><span>New launches</span><b id="lnV">—</b><input type="range" id="ln" min="0" max="15" step="1" value="0" aria-label="New launches"></div>
+          <div class="rng"><span>Exit low-margin brands, % of sales</span><b id="lxV">—</b><input type="range" id="lx" min="0" max="12" step="0.5" value="0" aria-label="Exit share"></div>
+          <h4 class="lbl" style="margin-top:4px">Competitor and market moves</h4>
+          <div class="compc" id="comp"></div>
+        </div>
+        <div class="stack">
+          <div class="mgrid" id="sKpi"></div>
+          <div class="tile"><h5>EBIT margin · base plan to this scenario</h5><p class="sub">Hollow = base plan · filled = scenario · band = guardrail · ₹ crore labels</p><div class="sx wide"><div class="chart" id="sim"></div></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm go" id="svGo" type="button">Save this scenario</button><button class="btn sm" id="svRs" type="button">Reset levers</button><button class="btn ai" id="coGo" type="button">✦ Compare courses of action</button></div>
+          <div class="scroll"><table class="tab" id="svTab"></table></div>
+          <div class="out" id="coOut"><p class="note">Save two or more scenarios, then compare them.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 05 ROUND-TABLE -->
+    <div class="module reveal" id="m5">
+      <div class="mod-head"><div><div class="badge">05 · AI round-table</div><h3>Find the disagreement before the CXO room does</h3><p>Pick a course of action. AI stand-ins for the CFO, the three business heads, the main competitor and the customer each give a view, a confidence level and the question they would ask. The table combines them into one leadership view and shows how far apart the views are. Disagree with a seat? Select it to change its view.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card" style="padding:16px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center"><select class="sel" id="coa" style="width:auto;max-width:100%" aria-label="Course of action"></select><button class="btn ai" id="rtGo" type="button">✦ Run the round-table</button></div>
+        <div class="rtgrid">
+          <div class="stack"><div class="chart" id="rt"></div><div class="mgrid" id="rtKpi" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div></div>
+          <div class="stack"><h4 class="lbl">Views around the table</h4><div id="rtList" style="display:flex;flex-direction:column;gap:6px"></div></div>
+        </div>
+        <div class="out" id="rtOut" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">What we're tracking</div>
+      <h2>Closer views, money where the plan is</h2>
+      <p class="lead">Last year's cycle compared with this year's targets. We measure both at the CXO-1 review and at sign-off.</p>
+    </div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>How far apart leaders' estimates are</h3><p class="sub">Ridgeline: spread of 12 leaders' estimates at the first CXO review · narrower = closer views</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-rd="ly" aria-pressed="false">Last year</button><button type="button" data-rd="ty" aria-pressed="true">This year</button></div></div>
+        <div class="chart" id="ridge"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Where marketing money goes</h3><p class="sub">Alluvial: discretionary spend from each business to what it buys · ₹ crore</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-av="ly" aria-pressed="false">Last year</button><button type="button" data-av="ty" aria-pressed="true">This year</button></div></div>
+        <div class="sx"><div class="chart" id="alv"></div></div>
+      </div>
+    </div>
+    <p class="footnote">This year shows targets for the cycle; figures indicative.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Last year vs This year</div><h2>How the budget is run</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Last year</button><button type="button" data-hl="after" aria-pressed="true">This year</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Last year</th><th scope="col" class="a">This year</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Cycle</th><td class="b">About 13 weeks, mid-November to mid-February</td><td class="a">About 7 weeks, January to February</td></tr>
+          <tr><th scope="row">Starting point</th><td class="b">Last year's numbers plus a bit</td><td class="a">Guardrails and aspirations set by CXOs first</td></tr>
+          <tr><th scope="row">Assumptions</th><td class="b">Inside spreadsheets, rarely written down</td><td class="a">One register, each assumption bias-checked</td></tr>
+          <tr><th scope="row">Questions to AI</th><td class="b">Generic prompts, regurgitated answers</td><td class="a">Framing questions with options, limits and evidence</td></tr>
+          <tr><th scope="row">Courses of action</th><td class="b">A few, tested late</td><td class="a">Dozens, tested on EBIT before the CXO review</td></tr>
+          <tr><th scope="row">Leadership view</th><td class="b">Three silo views, reconciled in the room</td><td class="a">One view, with disagreement surfaced by the round-table</td></tr>
+          <tr><th scope="row">Drill-downs</th><td class="b">Four rounds after the CXO review</td><td class="a">One round, on questions already known</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The budget desk stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>framing questions, bias checks, round-table</em></span>
+      <span class="chip"><i></i>Meeting transcripts <em>lightning talks into a fact base</em></span>
+      <span class="chip"><i></i>Excel <em>budget templates finance already uses</em></span>
+      <span class="chip"><i></i>Python <em>EBIT model and scenarios</em></span>
+      <span class="chip"><i></i>D3.js <em>calendar, guardrails and charts</em></span>
+      <span class="chip"><i></i>Power BI <em>CXO view</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any leadership team can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Guardrails first, spreadsheets second</h3><p>When CXOs set the limits up front, every business bid is checked as it arrives rather than argued over at the end.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>A better question beats a better model</h3><p>A framing question with options, limits and evidence gets an answer leaders can use; a vague prompt gets a textbook.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>Disagree early, and cheaply</h3><p>An AI round-table surfaces the dissonance before the CXO review, so the drill-down happens once, on the right questions.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_usb_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_usb_key', k); else localStorage.removeItem('hmc_usb_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Bias checks, framing questions, scenario notes and the round-table now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_usb_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+const crs = v => (v < 0 ? '−' : '') + '₹' + Math.abs(Math.round(v)).toLocaleString('en-IN') + ' cr';
+const pct = (v, d = 1) => (+v).toFixed(d).replace(/\.0$/, '') + '%';
+const sg = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(+v).toFixed(d).replace(/\.0$/, '');
+const PRI = '#6A2C70', ACC = '#E8833A', DEEP = '#1F1530', GOOD = '#2E8B57', BAD = '#C43D3D', GREY = '#B9B2BE';
+const BUS = [{ k: 'ch', n: 'Consumer Health', c: '#E8833A' }, { k: 'pi', n: 'Pharma India', c: '#6A2C70' }, { k: 'in', n: 'International', c: '#2F8F9D' }];
+const BN = k => BUS.find(b => b.k === k).n, BC = k => BUS.find(b => b.k === k).c;
+
+/* ======================================================================
+   01 · CALENDAR   (day 0 = 1 November)
+   ====================================================================== */
+const STG = [
+  { n: 'Lightning talks', ly: [[16, 30]], ty: [[65, 72]], who: 'Each business head and their team', ai: 'Each business gets ten minutes. Talks are recorded and GenAI turns the transcripts into one shared fact base and a list of open questions, so no one repeats the same slide twice.', out: 'Fact base and question list' },
+  { n: 'Expert & market inputs', ly: [[24, 50]], ty: [[68, 80]], who: 'Strategy, market research, medical', ai: 'Competitor mapping by business: launches, prices, spend and channel moves, gathered by GenAI and checked by the experts.', out: 'Competitor map for each business' },
+  { n: 'Guardrails & aspirations', ly: [[56, 70]], ty: [[65, 70]], who: 'CXOs', ai: 'Set up front this year. Growth, EBIT margin and marketing spend limits for each business, plus the group aspiration, written down before anyone builds a number.', out: 'Guardrail sheet' },
+  { n: 'Assumptions', ly: [[36, 64]], ty: [[70, 84]], who: 'Business finance, with AI', ai: 'One register for all three businesses. Human and AI assumptions side by side, each checked for anchoring, optimism, conflicts and missing evidence.', out: 'Assumption register' },
+  { n: 'Business bids', ly: [[62, 86]], ty: [[80, 92]], who: 'Business heads and marketing', ai: 'Each business bids its aspiration and its conceptual budget: where to play, what is new, what to exit. Gaps to the guardrails show the moment a bid is entered.', out: 'Bid and conceptual budget per business' },
+  { n: 'What-if & round-table', ly: [], ty: [[86, 99]], who: 'Strategy and finance, with AI', ai: 'New this year. Courses of action are tested on EBIT, and the AI round-table shows where leaders will disagree, so the CXO review starts from known questions.', out: 'Scenario pack and round-table summary' },
+  { n: 'CXO-1 review', ly: [[86, 91]], ty: [[100, 103]], who: 'CXOs and business heads', ai: 'One review on one leadership view. GenAI writes the pre-read from the scenario pack and round-table, in plain language.', out: 'Decisions and the few open questions' },
+  { n: 'Drill-down rounds', ly: [[91, 94], [96, 99], [101, 104], [106, 109]], ty: [[104, 109]], who: 'Business finance', ai: 'One round on questions already known from the round-table, instead of four rounds on questions raised in the room.', out: 'Answers to the open questions' },
+  { n: 'Consolidation & sign-off', ly: [[100, 107]], ty: [[108, 114]], who: 'Group finance', ai: 'Finance consolidates once, from the same drivers the businesses used. The plan note is drafted for the board.', out: 'Signed-off budget and plan note' }
+];
+const DAY0 = new Date(2026, 10, 1); const dlab = d => { const t = new Date(DAY0.getTime() + d * 864e5); return t.getDate() + ' ' + t.toLocaleString('en-GB', { month: 'short' }); };
+const span = segs => segs.length ? [Math.min(...segs.map(s => s[0])), Math.max(...segs.map(s => s[1]))] : null;
+let CV = 'both', CSEL = 5;
+function drawCal(){ const w = 860, L = 170, R = 16, rh = 34, top = 30, h = top + STG.length * rh + 26, x = d3.scaleLinear().domain([0, 140]).range([L, w - R]), svg = d3.select('#cal').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Budget calendar, last year against this year');
+  [['Nov', 0], ['Dec', 30], ['Jan', 61], ['Feb', 92], ['Mar', 120]].forEach(([m, d], i) => { svg.append('rect').attr('x', x(d)).attr('y', top - 6).attr('width', x(Math.min(140, [30, 61, 92, 120, 140][i])) - x(d)).attr('height', h - top - 14).attr('fill', i % 2 ? 'rgba(31,21,48,.025)' : 'none'); svg.append('text').attr('x', x(d) + 4).attr('y', top - 12).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', 'var(--muted)').text(m); });
+  const mk = (d, t, c, dy) => { svg.append('line').attr('x1', x(d)).attr('x2', x(d)).attr('y1', top - 6).attr('y2', h - 18).attr('stroke', c).attr('stroke-dasharray', '3 3'); svg.append('text').attr('x', x(d) - 4).attr('y', h - 6 + (dy || 0)).attr('text-anchor', 'end').attr('font-size', 10).attr('font-weight', 700).attr('fill', c).text(t); };
+  mk(134, 'Marketing roll-out · mid-March', ACC);
+  STG.forEach((s, i) => { const y = top + i * rh, g = svg.append('g').attr('class', 'calrow' + (i === CSEL ? ' on' : '')).on('click', () => { CSEL = i; drawCal(); calInfo(); });
+    g.append('rect').attr('class', 'hit').attr('x', 0).attr('y', y).attr('width', w).attr('height', rh).attr('fill', 'transparent').attr('rx', 6);
+    g.append('text').attr('x', 8).attr('y', y + rh / 2 + 4).attr('font-size', 11.5).attr('font-weight', i === CSEL ? 800 : 600).attr('fill', DEEP).text(s.n);
+    if (CV !== 'ty') s.ly.forEach(([a, b]) => g.append('rect').attr('x', x(a)).attr('y', y + (CV === 'both' ? 7 : 11)).attr('width', 0).attr('height', CV === 'both' ? 8 : 12).attr('rx', 3).attr('fill', GREY).transition().duration(reduce ? 0 : 600).attr('width', x(b) - x(a)));
+    if (CV !== 'ly') s.ty.forEach(([a, b]) => g.append('rect').attr('x', x(a)).attr('y', y + (CV === 'both' ? 17 : 11)).attr('width', 0).attr('height', CV === 'both' ? 10 : 12).attr('rx', 3).attr('fill', i === 5 ? ACC : PRI).transition().delay(reduce ? 0 : 150).duration(reduce ? 0 : 600).attr('width', x(b) - x(a)));
+    if (!s.ly.length && CV !== 'ty') g.append('text').attr('x', x(52)).attr('y', y + 15).attr('font-size', 9.5).attr('fill', 'var(--muted)').attr('font-style', 'italic').text('not done last year'); });
+  $('calKey').innerHTML = `<span><i style="background:${GREY}"></i>Last year</span><span><i style="background:${PRI}"></i>This year</span><span><i style="background:${ACC}"></i>New stage</span>`;
+  const ly = span(STG.flatMap(s => s.ly)), ty = span(STG.flatMap(s => s.ty));
+  $('calKpi').innerHTML = `<div class="ms"><div class="k">Cycle length</div><div class="v">${((ty[1] - ty[0]) / 7).toFixed(1)} wks</div><div class="s">last year ${((ly[1] - ly[0]) / 7).toFixed(1)} wks</div></div><div class="ms"><div class="k">Starts</div><div class="v">${dlab(ty[0])}</div><div class="s">last year ${dlab(ly[0])}</div></div><div class="ms"><div class="k">Sign-off</div><div class="v">${dlab(ty[1])}</div><div class="s">${134 - ty[1]} days before roll-out</div></div><div class="ms"><div class="k">Drill-down rounds</div><div class="v pos">1</div><div class="s">last year 4</div></div>`; }
+function calInfo(){ const s = STG[CSEL], d = sp => sp ? `${dlab(sp[0])} – ${dlab(sp[1])}` : 'not done', l = span(s.ly), t = span(s.ty);
+  $('calInfo').innerHTML = `<div><h4 class="lbl" style="margin:0">Stage ${CSEL + 1} of ${STG.length} · ${esc(s.who)}</h4><h5>${esc(s.n)}</h5><p style="margin:0;font-size:.82rem;line-height:1.55">${esc(s.ai)}</p></div><div class="stack" style="gap:6px"><div class="ms"><div class="k">Last year</div><div class="v" style="font-size:1rem">${d(l)}</div><div class="s">${l ? Math.round((l[1] - l[0]) / 7 * 10) / 10 + ' weeks' + (s.ly.length > 1 ? ' over ' + s.ly.length + ' rounds' : '') : '—'}</div></div><div class="ms"><div class="k">This year</div><div class="v" style="font-size:1rem">${d(t)}</div><div class="s">${Math.round((t[1] - t[0]) / 7 * 10) / 10} weeks</div></div><div class="ms"><div class="k">Output</div><div class="v" style="font-size:.9rem;font-family:var(--sans);font-weight:700">${esc(s.out)}</div></div></div>`; }
+
+/* ======================================================================
+   02 · GUARDRAILS
+   ====================================================================== */
+const BASE = { ch: 900, pi: 2600, in: 1300 };
+const LYV = { ch: { g: 12, e: 10.5, a: 21 }, pi: { g: 9.5, e: 21.5, a: 9.5 }, in: { g: 11, e: 17, a: 5.5 } };
+const GR = { ch: { g: [10, 16], e: [11, 16], a: [16, 21] }, pi: { g: [8, 12], e: [20, 25], a: [7, 10] }, in: { g: [9, 14], e: [16, 21], a: [4, 7] }, grp: { g: [10, 14], e: [18, 24], a: [8, 12] } };
+const BID = { ch: { g: 18, e: 10, a: 24 }, pi: { g: 11, e: 23, a: 9 }, in: { g: 16, e: 15, a: 6 } };
+let GB = 'ch';
+function group(){ const rev = k => BASE[k] * (1 + BID[k].g / 100), R = sum(BUS.map(b => rev(b.k))); return { g: (R / sum(Object.values(BASE)) - 1) * 100, e: sum(BUS.map(b => rev(b.k) * BID[b.k].e)) / R, a: sum(BUS.map(b => rev(b.k) * BID[b.k].a)) / R, R, ebit: sum(BUS.map(b => rev(b.k) * BID[b.k].e / 100)) }; }
+const out = (v, r) => v < r[0] || v > r[1];
+function renderGR(){ const b = BID[GB]; $('bg').value = b.g; $('be').value = b.e; $('ba').value = b.a; $('bgV').textContent = pct(b.g); $('beV').textContent = pct(b.e); $('baV').textContent = pct(b.a);
+  const G = group(), n = sum(BUS.map(x => ['g', 'e', 'a'].filter(m => out(BID[x.k][m], GR[x.k][m])).length));
+  $('gKpi').innerHTML = `<div class="ms"><div class="k">Group growth</div><div class="v ${out(G.g, GR.grp.g) ? 'neg' : 'pos'}">${pct(G.g)}</div><div class="s">guardrail ${GR.grp.g.join('–')}%</div></div><div class="ms"><div class="k">Group EBIT margin</div><div class="v ${out(G.e, GR.grp.e) ? 'neg' : 'pos'}">${pct(G.e)}</div><div class="s">${crs(G.ebit)} · at least ${GR.grp.e[0]}%</div></div><div class="ms"><div class="k">Group marketing spend</div><div class="v ${out(G.a, GR.grp.a) ? 'neg' : 'pos'}">${pct(G.a)}</div><div class="s">of sales · ${GR.grp.a.join('–')}%</div></div><div class="ms"><div class="k">Bids outside guardrails</div><div class="v ${n ? 'neg' : 'pos'}">${n} of 9</div><div class="s">${n ? 'to settle before CXO-1' : 'all bids inside'}</div></div>`;
+  if (hasD3) drawGR(G); }
+function drawGR(G){ const w = 760, L = 128, gap = 22, pw = (w - L - 2 * gap - 10) / 3, rh = 34, top = 34, rows = BUS.map(b => ({ k: b.k, n: b.n, c: b.c, v: BID[b.k], r: GR[b.k], ly: LYV[b.k] })).concat([{ k: 'grp', n: 'Group', c: DEEP, v: G, r: GR.grp, ly: null }]), h = top + rows.length * rh + 22, svg = d3.select('#grd').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Bids against guardrails');
+  const M = [['g', 'Revenue growth', [0, 30]], ['e', 'EBIT margin', [5, 35]], ['a', 'Marketing spend, % of sales', [0, 30]]];
+  rows.forEach((r, i) => { const y = top + i * rh + rh / 2; if (r.k === 'grp') svg.append('line').attr('x1', 0).attr('x2', w).attr('y1', y - rh / 2).attr('y2', y - rh / 2).attr('stroke', 'var(--line)'); svg.append('text').attr('x', 0).attr('y', y + 4).attr('font-size', 11.5).attr('font-weight', r.k === GB || r.k === 'grp' ? 800 : 600).attr('fill', r.k === 'grp' ? DEEP : r.c).text(r.n); });
+  M.forEach(([m, t, dom], j) => { const x0 = L + j * (pw + gap), x = d3.scaleLinear().domain(dom).range([x0, x0 + pw]); svg.append('text').attr('x', x0).attr('y', 14).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', DEEP).text(t);
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - 20})`).call(d3.axisBottom(x).ticks(4).tickFormat(d => d + '%'));
+    rows.forEach((r, i) => { const y = top + i * rh + rh / 2, v = r.v[m], bad = out(v, r.r[m]);
+      svg.append('line').attr('x1', x0).attr('x2', x0 + pw).attr('y1', y).attr('y2', y).attr('stroke', 'var(--line)');
+      svg.append('rect').attr('x', x(r.r[m][0])).attr('width', x(r.r[m][1]) - x(r.r[m][0])).attr('y', y - 8).attr('height', 16).attr('rx', 8).attr('fill', 'rgba(46,139,87,.16)').attr('stroke', 'rgba(46,139,87,.4)');
+      if (r.ly) svg.append('line').attr('x1', x(r.ly[m])).attr('x2', x(r.ly[m])).attr('y1', y - 10).attr('y2', y + 10).attr('stroke', 'var(--muted)').attr('stroke-width', 1.5);
+      const gap2 = bad ? (v < r.r[m][0] ? r.r[m][0] : r.r[m][1]) : null; if (bad) svg.append('line').attr('x1', x(gap2)).attr('x2', x(v)).attr('y1', y).attr('y2', y).attr('stroke', BAD).attr('stroke-width', 2).attr('stroke-dasharray', '2 2');
+      svg.append('circle').attr('cx', x(clamp(v, dom[0], dom[1]))).attr('cy', y).attr('r', r.k === 'grp' ? 6.5 : 6).attr('fill', bad ? BAD : r.k === 'grp' ? DEEP : r.c).attr('stroke', '#fff').attr('stroke-width', 1.5).on('mousemove', ev => showTip(`<div class="t">${esc(r.n)} · ${t}</div>Bid <b>${pct(v)}</b> · guardrail ${r.r[m].join('–')}%${r.ly ? ' · last year ' + pct(r.ly[m]) : ''}`, ev)).on('mouseleave', hideTip);
+      svg.append('text').attr('x', x(clamp(v, dom[0], dom[1]))).attr('y', y - 10).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 800).attr('fill', bad ? BAD : DEEP).text(pct(v)); }); }); }
+const VC = ['Portfolio & R&D', 'Sourcing & manufacturing', 'Brands & marketing', 'Field force & channel', 'Digital & direct', 'New markets'];
+const WTP = { ch: [['play', 'Power brands in pain relief and nutrition'], ['hold', ''], ['play', 'Brand building on the top five'], ['play', 'Chemist reach in smaller towns'], ['new', 'Direct-to-consumer and quick commerce'], ['hold', '']],
+  pi: [['exit', 'Exit low-margin acute brands'], ['play', 'Secure key APIs in-house'], ['play', 'Lead in cardio-diabetes'], ['play', 'Focus reps on top prescribers'], ['new', 'Digital doctor engagement'], ['hold', '']],
+  in: [['new', 'Biosimilars for regulated markets'], ['play', 'Shared plants with Pharma India'], ['hold', ''], ['exit', 'Exit sub-scale distributor markets'], ['hold', ''], ['new', 'Two new markets in Latin America']] };
+const WN = { play: 'Play', new: 'New', exit: 'Exit', hold: 'Hold' }, WO = ['play', 'new', 'exit', 'hold'];
+function renderWTP(){ let h = '<div></div>' + VC.map(v => `<div class="h">${v}</div>`).join(''); BUS.forEach(b => { h += `<div class="bu" style="color:${b.c}">${b.n}</div>` + WTP[b.k].map(([s, t], j) => `<button type="button" class="${s}" data-w="${b.k}:${j}" aria-label="${esc(b.n + ', ' + VC[j] + ': ' + WN[s])}"><b>${WN[s]}</b><span>${esc(t || '—')}</span></button>`).join(''); });
+  $('wtp').innerHTML = h; $('wtp').querySelectorAll('button').forEach(bt => bt.addEventListener('click', () => { const [k, j] = bt.dataset.w.split(':'), c = WTP[k][+j]; c[0] = WO[(WO.indexOf(c[0]) + 1) % 4]; if (!c[1] || /^(Added|Marked)/.test(c[1])) c[1] = c[0] === 'hold' ? '' : (c[0] === 'exit' ? 'Marked for exit' : 'Added in this round'); renderWTP(); }));
+  const cnt = s => sum(BUS.map(b => WTP[b.k].filter(c => c[0] === s).length)); $('wtpKey').innerHTML = WO.map(s => `<span><i style="background:${{ play: '#9BCBA8', new: '#F2B98A', exit: '#E3A3A3', hold: '#DDD6E0' }[s]}"></i>${WN[s]} · ${cnt(s)}</span>`).join(''); }
+function cbRules(){ const G = group(), lines = [`**Conceptual budget · ${new Date().getFullYear() + 1}–${String(new Date().getFullYear() + 2).slice(2)}**`, `**Group** · growth ${pct(G.g)}, EBIT margin ${pct(G.e)} (${crs(G.ebit)}), marketing spend ${pct(G.a)} of sales.`];
+  BUS.forEach(b => { const o = ['g', 'e', 'a'].filter(m => out(BID[b.k][m], GR[b.k][m])).map(m => ({ g: 'growth', e: 'EBIT margin', a: 'marketing spend' }[m] + ' ' + pct(BID[b.k][m]) + ' vs ' + GR[b.k][m].join('–') + '%')), pl = s => WTP[b.k].map((c, j) => c[0] === s ? VC[j].toLowerCase() + (c[1] ? ' (' + c[1].toLowerCase() + ')' : '') : null).filter(Boolean);
+    lines.push(`**${b.n}**`); lines.push(`- Bid: growth ${pct(BID[b.k].g)}, EBIT ${pct(BID[b.k].e)}, marketing ${pct(BID[b.k].a)} of sales.`); if (pl('play').length) lines.push('- Play: ' + pl('play').join('; ') + '.'); if (pl('new').length) lines.push('- New: ' + pl('new').join('; ') + '.'); if (pl('exit').length) lines.push('- Exit: ' + pl('exit').join('; ') + '.'); lines.push(o.length ? '- Outside guardrails: ' + o.join('; ') + '.' : '- Inside all guardrails.'); });
+  lines.push(`**Gaps to close before CXO-1**`); const gaps = BUS.flatMap(b => ['g', 'e', 'a'].filter(m => out(BID[b.k][m], GR[b.k][m])).map(m => `${b.n}: show how ${({ g: 'growth', e: 'EBIT margin', a: 'marketing spend' })[m]} gets inside ${GR[b.k][m].join('–')}%, or make the case to move the guardrail.`)); lines.push(...(gaps.length ? gaps.map(g => '- ' + g) : ['- None. Move to the what-if and round-table.'])); return lines.join('\n'); }
+
+/* ======================================================================
+   03 · ASSUMPTIONS & QUESTIONS
+   ====================================================================== */
+const ASM = [
+  { t: 'Pharma India market growth', bu: 'Pharma India', by: 'Human', v: 11, ly: 10.5, best: 10.5, u: '%', ev: 'Market audit, 12 months' },
+  { t: 'Consumer Health category growth', bu: 'Consumer Health', by: 'AI', v: 9, ly: 8.8, best: 11, u: '%', ev: 'Category reports and retail data, 14 sources' },
+  { t: 'Rupee per US$ (export revenue)', bu: 'International', by: 'Human', v: 86, ly: 84.5, best: null, u: '₹', ev: 'Treasury view', key: 'fx' },
+  { t: 'Rupee per US$ (API imports)', bu: 'Pharma India', by: 'Human', v: 84, ly: 84.5, best: null, u: '₹', ev: '', key: 'fx' },
+  { t: 'Price increase on price-controlled products', bu: 'Pharma India', by: 'Human', v: 3.5, ly: 3.5, best: null, u: '%', ev: '' },
+  { t: 'Competitor launches in diabetes', bu: 'Pharma India', by: 'AI', v: 6, ly: 4, best: null, u: '', ev: 'Patent expiries and trade news' },
+  { t: 'Sales lift from 10% more marketing spend', bu: 'Consumer Health', by: 'Human', v: 1.2, ly: 1.2, best: null, u: '%', ev: '' },
+  { t: 'New-market approvals in the year', bu: 'International', by: 'Human', v: 5, ly: 2, best: 3, u: '', ev: 'Regulatory tracker' }
+];
+function flags(a){ const f = []; if (a.ly != null && Math.abs(a.v - a.ly) / Math.abs(a.ly || 1) < .03 && !a.ev) f.push(['a', 'Anchored on last year']); if (a.best != null && a.v > a.best) f.push(['r', 'Above best year on record']);
+  if (a.key){ const o = ASM.find(b => b !== a && b.key === a.key && Math.abs(b.v - a.v) > .5); if (o) f.push(['r', 'Conflicts with ' + o.bu]); } if (!a.ev) f.push(['a', 'No evidence attached']); if (a.extra) a.extra.forEach(x => f.push(['a', x])); return f; }
+const fv = a => a.u === '₹' ? '₹' + a.v : a.v + a.u;
+function renderA(){ const F = ASM.map(flags); $('aTab').innerHTML = '<thead><tr><th>Assumption</th><th>Business</th><th>By</th><th class="r">Value</th><th class="r">Last year</th><th>Checks</th></tr></thead><tbody>' + ASM.map((a, i) => `<tr><td><b>${esc(a.t)}</b>${a.ev ? `<div class="note">${esc(a.ev)}</div>` : ''}</td><td>${esc(a.bu)}</td><td><span class="tag ${a.by === 'AI' ? 'b' : 'n'}">${a.by}</span></td><td class="r"><b>${esc(fv(a))}</b></td><td class="r">${a.ly == null ? '—' : esc(a.u === '₹' ? '₹' + a.ly : a.ly + a.u)}</td><td><div class="flags">${F[i].length ? F[i].map(([c, t]) => `<span class="tag ${c}">${esc(t)}</span>`).join('') : '<span class="tag g">Clear</span>'}</div></td></tr>`).join('') + '</tbody>';
+  const fl = F.filter(f => f.length).length; $('aKpi').innerHTML = `<div class="ms"><div class="k">Logged</div><div class="v">${ASM.length}</div></div><div class="ms"><div class="k">Flagged</div><div class="v ${fl ? 'neg' : 'pos'}">${fl}</div></div><div class="ms"><div class="k">By AI</div><div class="v">${ASM.filter(a => a.by === 'AI').length}</div></div>`; }
+async function addA(){ const t = $('aTxt').value.trim(); if (!t){ toast('Write an assumption first'); return; } const num = t.match(/(-?\d+(?:\.\d+)?)\s*(%)?/), a = { t: t.replace(/\s*(-?\d+(?:\.\d+)?)\s*%?\s*$/, '') || t, bu: /consumer/i.test(t) ? 'Consumer Health' : /international|export|market approval/i.test(t) ? 'International' : /pharma/i.test(t) ? 'Pharma India' : 'Group', by: $('aBy').value, v: num ? +num[1] : 0, ly: null, best: null, u: num && num[2] ? '%' : '', ev: $('aEv').value.trim(), extra: [] };
+  if (/growth/i.test(t) && a.v > 12) a.extra.push('High vs recent growth');
+  if (KEY){ const btn = $('aGo'); btn.disabled = true; try { const j = JSON.parse(await openai([{ role: 'system', content: 'You check budget assumptions at an Indian pharma and consumer health company for bias. Return JSON {"flags":["short flag, max 5 words"],"better":"one sentence on what evidence would make it robust"}. Use flags such as Anchored on last year, Optimistic, Conflicts with another business, No evidence, Not measurable. Return an empty array if sound.' }, { role: 'user', content: JSON.stringify({ assumption: t, by: a.by, evidence: a.ev || 'none', register: ASM.map(x => x.t + ': ' + fv(x)) }) }], { json: true })); a.extra = (j.flags || []).filter(f => !/^no evidence/i.test(f)).slice(0, 3); if (j.better) a.ev = a.ev || ('To make robust: ' + j.better); } catch (e){ toast('GenAI unavailable; used built-in checks'); } btn.disabled = false; }
+  ASM.push(a); $('aTxt').value = ''; $('aEv').value = ''; renderA(); toast('Assumption added and checked'); }
+const QPARTS = [['Business', /consumer|pharma|international|business|brand/i], ['Decision', /should|choose|decide|which|split|allocate/i], ['Options', /option|versus|vs\.?|or |compare|between/i], ['Limits', /guardrail|limit|within|at least|no more|cap|≤|<=|budget of/i], ['Evidence', /data|last year|history|evidence|based on|audit|trend/i], ['Answer format', /table|format|list|bullet|lines|one page/i], ['Unknowns', /don't know|do not know|unknown|uncertain|what would change/i]];
+function qcCheck(){ const s = $('qcIn').value, n = QPARTS.filter(p => p[1].test(s)).length; $('qcChk').innerHTML = QPARTS.map(([t, re]) => `<span class="${re.test(s) ? 'on' : ''}">${re.test(s) ? '✓ ' : ''}${t}</span>`).join('') + `<span style="border:0;background:none">${n} of 7</span>`; }
+const QC_RULES = `**Framing question**
+Consumer Health wants to grow **14–16%** next year with an EBIT margin of at least **11%** and marketing spend no more than **21% of sales**. Last year marketing was about ₹205 cr, category growth is about 9%, and two competitors are launching in pain relief.
+**Which split of marketing spend across our top five brands, new launches and digital gives the highest EBIT over two years?**
+- **Options to compare:** hold at 21% · raise to 24% on the two power brands · move 4 points from print to digital.
+- **Limits:** spend within the guardrail; no brand below break-even.
+- **Evidence to use:** brand-by-brand sales response to spend over the last three years; competitor activity.
+- **Answer format:** a table by option with sales, spend, EBIT and the main risk; then a three-line recommendation.
+- **Unknowns:** say what you don't know, and which data would change the answer.`;
+const WEAK = `<h6>Generic prompt · regurgitated answer</h6><p>"A good marketing budget is typically 10–20% of revenue for consumer brands. Focus on digital channels, track ROI closely, align spend with business objectives and review performance quarterly…"</p><p class="note">True everywhere, useful nowhere. Nothing on the company, the guardrails or the choice in front of the leaders.</p>`;
+const STRONG = `<h6>Framing question · answer leaders can use</h6><table class="tab"><thead><tr><th>Option</th><th class="r">Sales</th><th class="r">Spend</th><th class="r">EBIT</th></tr></thead><tbody><tr><td>Hold at 21%</td><td class="r">₹1,016 cr</td><td class="r">21%</td><td class="r">₹104 cr</td></tr><tr><td>24% on power brands</td><td class="r">₹1,046 cr</td><td class="r">24% <span class="tag r">over guardrail</span></td><td class="r">₹101 cr</td></tr><tr><td>4 points to digital</td><td class="r">₹1,035 cr</td><td class="r">21%</td><td class="r"><b>₹112 cr</b></td></tr></tbody></table><p style="margin-top:6px"><b>Recommend</b> moving 4 points to digital: highest EBIT inside the guardrail. <b>Unknown:</b> digital response beyond two brands; test before scaling.</p>`;
+
+/* ======================================================================
+   04 · WHAT-IF
+   ====================================================================== */
+const MOD = { ch: { base: 900, g: .09, gm: .62, ap: .20, fx: 300, lr: 12, el: .12 }, pi: { base: 2600, g: .09, gm: .66, ap: .09, fx: 1000, lr: 18, el: .05 }, in: { base: 1300, g: .10, gm: .55, ap: .05, fx: 450, lr: 15, el: .03 } };
+const ZERO = () => ({ p: 0, v: 0, a: 0, n: 0, x: 0 }); let LV = { ch: ZERO(), pi: ZERO(), in: ZERO() }, SB = 'ch';
+const COMP = [{ k: 'c1', n: 'Competitor cuts prices in pain relief', f: { ch: { v: -4 } } }, { k: 'c2', n: 'Two new diabetes generics', f: { pi: { v: -3, p: -1 } } }, { k: 'c3', n: 'Weaker currencies in Africa', f: { in: { v: -4 } } }, { k: 'c4', n: 'Raw-material costs up 5%', f: { ch: { gm: -1.5 }, pi: { gm: -1.5 }, in: { gm: -1.5 } } }];
+const CON = new Set();
+function ebitOf(k, lv){ const m = MOD[k], cf = { v: 0, p: 0, gm: 0 }; COMP.forEach(c => { if (CON.has(c.k) && c.f[k]) Object.entries(c.f[k]).forEach(([a, b]) => cf[a] += b); });
+  const price = (lv.p + cf.p) / 100, vol = lv.v / 100 + (lv.a / 100) * m.el - .6 * Math.max(0, price) + cf.v / 100, rev0 = m.base * (1 + m.g), all = rev0 * (1 + vol) * (1 + price), xr = rev0 * lv.x / 100, core = all - xr, L = lv.n * m.lr, gm = m.gm + cf.gm / 100;
+  const gross = all * (gm + price * .4 / (1 + price)) - xr * (gm - .45) + L * (gm - .08), ap = (core + L) * m.ap * (1 + lv.a / 100), fixed = m.fx * 1.06 - xr * .15 + lv.n * 2, rev = core + L, e = gross - ap - fixed; return { rev, e, mg: e / rev * 100 }; }
+function scen(lvs){ const r = {}; BUS.forEach(b => r[b.k] = ebitOf(b.k, lvs[b.k])); const R = sum(BUS.map(b => r[b.k].rev)), E = sum(BUS.map(b => r[b.k].e)); r.grp = { rev: R, e: E, mg: E / R * 100 }; return r; }
+const baseS = () => { const s = new Set(CON); CON.clear(); const r = scen({ ch: ZERO(), pi: ZERO(), in: ZERO() }); s.forEach(x => CON.add(x)); return r; };
+const SAVED = [];
+function renderSim(){ const l = LV[SB]; [['lp', 'p', '%'], ['lv', 'v', '%'], ['la', 'a', '%'], ['ln', 'n', ''], ['lx', 'x', '%']].forEach(([id, k, u]) => { $(id).value = l[k]; $(id + 'V').textContent = (k === 'n' ? l[k] : sg(l[k])) + u; });
+  const S = scen(LV), B = baseS(), d = S.grp.e - B.grp.e;
+  $('sKpi').innerHTML = `<div class="ms"><div class="k">Group revenue</div><div class="v">${crs(S.grp.rev)}</div><div class="s">base ${crs(B.grp.rev)}</div></div><div class="ms"><div class="k">Group EBIT</div><div class="v">${crs(S.grp.e)}</div><div class="s">${d >= 0 ? '+' : ''}${crs(d)} vs base</div></div><div class="ms"><div class="k">Group EBIT margin</div><div class="v ${S.grp.mg >= GR.grp.e[0] ? 'pos' : 'neg'}">${pct(S.grp.mg)}</div><div class="s">guardrail at least ${GR.grp.e[0]}%</div></div><div class="ms"><div class="k">Businesses inside</div><div class="v">${BUS.filter(b => !out(S[b.k].mg, GR[b.k].e)).length} of 3</div><div class="s">EBIT margin guardrails</div></div>`;
+  if (hasD3) drawSim(S, B); renderSaved(); }
+function drawSim(S, B){ const w = 620, L = 128, R = 70, rh = 44, top = 14, rows = BUS.map(b => ({ k: b.k, n: b.n, c: b.c })).concat([{ k: 'grp', n: 'Group', c: DEEP }]), h = top + rows.length * rh + 26, x = d3.scaleLinear().domain([0, 32]).range([L, w - R]), svg = d3.select('#sim').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'EBIT margin by business, base and scenario');
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(0,${h - 22})`).call(d3.axisBottom(x).ticks(8).tickSize(-(h - 22 - top)).tickFormat(''));
+  rows.forEach((r, i) => { const y = top + i * rh + rh / 2, b = B[r.k].mg, s = S[r.k].mg, gr = GR[r.k].e, ok = !out(s, gr);
+    if (r.k === 'grp') svg.append('line').attr('x1', 0).attr('x2', w).attr('y1', y - rh / 2).attr('y2', y - rh / 2).attr('stroke', 'var(--line)');
+    svg.append('text').attr('x', 0).attr('y', y + 4).attr('font-size', 11.5).attr('font-weight', r.k === SB || r.k === 'grp' ? 800 : 600).attr('fill', r.c).text(r.n);
+    svg.append('rect').attr('x', x(gr[0])).attr('width', x(gr[1]) - x(gr[0])).attr('y', y - 11).attr('height', 22).attr('rx', 11).attr('fill', 'rgba(46,139,87,.13)');
+    svg.append('line').attr('x1', x(b)).attr('x2', x(s)).attr('y1', y).attr('y2', y).attr('stroke', s >= b ? GOOD : BAD).attr('stroke-width', 3);
+    svg.append('circle').attr('cx', x(b)).attr('cy', y).attr('r', 6).attr('fill', '#fff').attr('stroke', GREY).attr('stroke-width', 2);
+    svg.append('circle').attr('cx', x(b)).attr('cy', y).attr('r', 7).attr('fill', ok ? r.c : BAD).attr('stroke', '#fff').attr('stroke-width', 1.5).transition().duration(reduce ? 0 : 450).attr('cx', x(s));
+    svg.append('text').attr('x', w - R + 8).attr('y', y - 2).attr('font-size', 11).attr('font-weight', 800).attr('fill', ok ? DEEP : BAD).text(pct(s)); svg.append('text').attr('x', w - R + 8).attr('y', y + 11).attr('font-size', 9.5).attr('fill', 'var(--muted)').text(crs(S[r.k].e)); });
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - 22})`).call(d3.axisBottom(x).ticks(8).tickFormat(d => d + '%')); }
+const lvTxt = lvs => BUS.map(b => { const l = lvs[b.k], p = []; if (l.p) p.push('price ' + sg(l.p) + '%'); if (l.v) p.push('volume ' + sg(l.v) + '%'); if (l.a) p.push('marketing ' + sg(l.a, 0) + '%'); if (l.n) p.push(l.n + ' launches'); if (l.x) p.push('exit ' + l.x + '%'); return p.length ? b.n + ': ' + p.join(', ') : null; }).filter(Boolean).join(' · ') || 'Base plan';
+function renderSaved(){ if (!SAVED.length){ $('svTab').innerHTML = ''; return; } const best = SAVED.reduce((a, b) => b.r.grp.e > a.r.grp.e ? b : a);
+  $('svTab').innerHTML = '<thead><tr><th>Scenario</th><th>Levers</th><th class="r">Group EBIT</th><th class="r">Margin</th><th class="r">Inside</th></tr></thead><tbody>' + SAVED.map(s => `<tr><td><b>${s.n}</b>${s === best && SAVED.length > 1 ? ' <span class="tag g">Highest EBIT</span>' : ''}</td><td style="font-size:.7rem">${esc(s.t)}${s.c.length ? '<div class="note">Moves: ' + esc(s.c.join(', ')) + '</div>' : ''}</td><td class="r"><b>${crs(s.r.grp.e)}</b></td><td class="r ${s.r.grp.mg >= GR.grp.e[0] ? '' : 'neg'}">${pct(s.r.grp.mg)}</td><td class="r">${BUS.filter(b => !out(s.r[b.k].mg, GR[b.k].e)).length}/3</td></tr>`).join('') + '</tbody>'; }
+function coRules(){ if (SAVED.length < 2) return '**Save at least two scenarios to compare.**'; const s = SAVED.slice().sort((a, b) => b.r.grp.e - a.r.grp.e), ok = s.filter(x => x.r.grp.mg >= GR.grp.e[0]), pick = ok[0] || s[0];
+  return [`**Courses of action · ${SAVED.length} compared**`, ...s.map((x, i) => `- **${x.n}** · group EBIT ${crs(x.r.grp.e)} (${pct(x.r.grp.mg)}), ${BUS.filter(b => !out(x.r[b.k].mg, GR[b.k].e)).length} of 3 businesses inside guardrails · ${x.t}`), `**Recommended for the round-table** · ${pick.n}${ok.length ? ', the highest EBIT that meets the group guardrail of ' + GR.grp.e[0] + '%.' : '. No scenario meets the group guardrail yet; test larger exits or marketing shifts.'}`, `**Ask before CXO-1** · which lever is least certain, and what happens to EBIT if it delivers half.`].join('\n'); }
+
+/* ======================================================================
+   05 · ROUND-TABLE
+   ====================================================================== */
+const SEATS = ['CFO', 'Head · Consumer Health', 'Head · Pharma India', 'Head · International', 'Main competitor', 'Doctors & consumers'];
+const SC = { s: GOOD, c: '#E0A030', o: BAD }, SN = { s: 'Support', c: 'Conditional', o: 'Oppose' }, SV = { s: 1, c: .3, o: -1 };
+const COA = [
+  { n: 'Raise Consumer Health marketing by 25% behind two power brands', v: [['c', 70, 'Only if the extra spend pays back within 18 months; today it takes EBIT below the guardrail.', 'What is the payback month by month?'], ['s', 90, 'Two brands are gaining share; this is the window to build them.', 'Which two brands, and what share target?'], ['o', 55, 'Group money moves away from the cardio-diabetes franchise, which earns more per rupee.', 'What does Pharma India give up?'], ['c', 40, 'No direct effect, but international consumer brands could reuse the creative.', 'Can the campaign travel to export markets?'], ['o', 65, 'We would match spend in pain relief; a spend war cuts both margins.', 'What if a competitor matches spend?'], ['s', 60, 'More awareness helps, if the message is about the product and not just the brand.', 'Does awareness turn into repeat purchase?']] },
+  { n: 'Exit low-margin acute brands in Pharma India (6% of sales)', v: [['s', 85, 'Lifts EBIT margin by about a point and frees field time.', 'Which costs actually go away?'], ['c', 35, 'Neutral for us, as long as shared distributors are not hurt.', 'Do chemists lose a reason to stock our range?'], ['c', 75, 'Yes for the bottom ten brands; keep the ones doctors link to our name.', 'Which brands carry relationships with doctors?'], ['s', 50, 'Frees plant capacity for export orders.', 'How fast can the capacity move?'], ['s', 70, 'We would take the share; for us it is cheap volume.', 'Do we sell the brands or simply stop them?'], ['o', 45, 'Some patients rely on these low-cost brands.', 'Is there an alternative for each patient group?']] },
+  { n: 'Enter two new markets in Latin America next year', v: [['o', 60, 'Two years of cost before any profit; this year EBIT is already tight.', 'What is the cash need before break-even?'], ['c', 30, 'Not our area; fine if it does not pull shared resources.', 'Which shared teams does it use?'], ['c', 40, 'Needs dossier and plant capacity we also need.', 'Which launches slip in India?'], ['s', 90, 'Registrations are filed; tenders open next year.', 'Which tenders, and what win rate is assumed?'], ['c', 55, 'We are present already; we would compete on price.', 'Can we win on price against existing players?'], ['s', 50, 'Access to affordable cardio-diabetes medicines is low.', 'What price can patients and payers afford?']] },
+  { n: 'Move 15% of field-force spend to digital doctor engagement', v: [['s', 65, 'Lower cost per contact, if prescriptions hold.', 'How do we measure prescription lift?'], ['s', 55, 'We can share the digital platform.', 'One platform or two?'], ['c', 70, 'Works for the top prescribers already in touch; risky in smaller towns.', 'Which territories move first?'], ['c', 45, 'Useful in markets where reps are expensive.', 'Which export markets allow digital promotion?'], ['c', 50, 'We would keep reps where you cut them.', 'Where would we lose share?'], ['c', 60, 'Doctors want short, useful content, not more messages.', 'What do doctors actually want to receive?']] }
+];
+let CI = 0, VIEWS = null;
+function loadCOA(){ VIEWS = COA[CI].v.map(([s, c, r, q], i) => ({ seat: SEATS[i], s, c, r, q })); renderRT(); }
+function agg(){ const W = sum(VIEWS.map(v => v.c)), sc = sum(VIEWS.map(v => SV[v.s] * v.c)) / W, sd = Math.sqrt(sum(VIEWS.map(v => v.c * Math.pow(SV[v.s] - sc, 2))) / W); return { sc, sd }; }
+function renderRT(){ const A = agg(), lean = A.sc > .25 ? 'Leaning support' : A.sc < -.15 ? 'Leaning against' : 'Split', dis = A.sd > .75 ? 'High' : A.sd > .45 ? 'Medium' : 'Low';
+  $('rtKpi').innerHTML = `<div class="ms"><div class="k">Leadership view</div><div class="v ${A.sc > .25 ? 'pos' : A.sc < -.15 ? 'neg' : ''}" style="font-size:1.05rem">${lean}</div><div class="s">score ${sg(A.sc, 2)} on −1 to +1</div></div><div class="ms"><div class="k">Disagreement</div><div class="v ${dis === 'High' ? 'neg' : ''}" style="font-size:1.05rem">${dis}</div><div class="s">spread ${A.sd.toFixed(2)}</div></div><div class="ms"><div class="k">Questions to settle</div><div class="v" style="font-size:1.05rem">${VIEWS.filter(v => v.s !== 's').length}</div><div class="s">before CXO-1</div></div>`;
+  $('rtList').innerHTML = VIEWS.map((v, i) => `<button type="button" class="seat" data-i="${i}" style="border-left:4px solid ${SC[v.s]}"><b>${esc(v.seat)}</b><span class="tag ${v.s === 's' ? 'g' : v.s === 'c' ? 'a' : 'r'}">${SN[v.s]} · ${v.c}%</span><span class="r">${esc(v.r)}</span><span class="q">“${esc(v.q)}”</span></button>`).join('');
+  $('rtList').querySelectorAll('.seat').forEach(b => b.addEventListener('click', () => cycleSeat(+b.dataset.i)));
+  $('rtOut').innerHTML = md(rtRules(A, lean, dis)); if (hasD3) drawRT(A, lean); }
+function cycleSeat(i){ const o = ['s', 'c', 'o']; VIEWS[i].s = o[(o.indexOf(VIEWS[i].s) + 1) % 3]; renderRT(); toast(VIEWS[i].seat + ' changed to ' + SN[VIEWS[i].s]); }
+function rtRules(A, lean, dis){ return [`**Round-table summary · ${COA[CI].n}**`, `**Combined view** · ${lean.toLowerCase()} (${sg(A.sc, 2)}), disagreement ${dis.toLowerCase()}.`, `**Where views split** · ${VIEWS.filter(v => v.s === 'o').map(v => v.seat).join(', ') || 'no seat opposes'}${VIEWS.some(v => v.s === 'c') ? '; conditional: ' + VIEWS.filter(v => v.s === 'c').map(v => v.seat).join(', ') : ''}.`, '**Questions to answer before the CXO review**', ...VIEWS.filter(v => v.s !== 's').sort((a, b) => b.c - a.c).map(v => `- ${v.q} (${v.seat})`)].join('\n'); }
+function drawRT(A, lean){ const w = 520, h = 380, cx = w / 2, cy = h / 2, R = 112, svg = d3.select('#rt').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'AI round-table');
+  svg.append('ellipse').attr('cx', cx).attr('cy', cy).attr('rx', 78).attr('ry', 78).attr('fill', '#F6F0F6').attr('stroke', 'rgba(106,44,112,.25)');
+  const pos = VIEWS.map((v, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / VIEWS.length; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R, a]; });
+  pos.forEach(([x, y], i) => pos.forEach(([x2, y2], j) => { if (j <= i) return; const same = VIEWS[i].s === VIEWS[j].s; svg.append('line').attr('x1', x).attr('y1', y).attr('x2', x2).attr('y2', y2).attr('stroke', same ? 'rgba(46,139,87,.25)' : 'rgba(196,61,61,.14)').attr('stroke-width', same ? 1.6 : 1).attr('stroke-dasharray', same ? null : '3 4'); }));
+  pos.forEach(([x, y, a], i) => { const v = VIEWS[i], g = svg.append('g').attr('class', 'st').on('click', () => cycleSeat(i)); g.append('circle').attr('cx', x).attr('cy', y).attr('r', 24).attr('fill', '#fff').attr('stroke', SC[v.s]).attr('stroke-width', 2 + v.c / 18);
+    g.append('text').attr('x', x).attr('y', y + 4).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', SC[v.s]).text(v.c + '%');
+    const lx = x + Math.cos(a) * 36, ly = y + Math.sin(a) * 36 + 4, anc = Math.abs(Math.cos(a)) < .3 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end'; const nm = v.seat.split(' · '); g.append('text').attr('x', lx).attr('y', ly - (nm.length > 1 ? 6 : 0) + (Math.sin(a) < -.9 ? -6 : Math.sin(a) > .9 ? 6 : 0)).attr('text-anchor', anc).attr('font-size', 10).attr('font-weight', 700).attr('fill', DEEP).selectAll('tspan').data(nm).join('tspan').attr('x', lx).attr('dy', (d, k) => k ? '1.15em' : 0).text(d => d); });
+  const col = A.sc > .25 ? GOOD : A.sc < -.15 ? BAD : '#B07A1A'; svg.append('text').attr('x', cx).attr('y', cy - 8).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', 'var(--muted)').text('ONE VIEW'); svg.append('text').attr('x', cx).attr('y', cy + 12).attr('text-anchor', 'middle').attr('font', '400 17px var(--serif)').attr('fill', col).text(lean); svg.append('text').attr('x', cx).attr('y', cy + 30).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', col).text(sg(A.sc, 2)); }
+async function rtLive(){ if (!KEY){ loadCOA(); toast('Built-in views loaded; add a key for a live round-table'); return; } const btn = $('rtGo'); btn.disabled = true; $('rtList').innerHTML = dots;
+  try { const j = JSON.parse(await openai([{ role: 'system', content: 'You run an AI round-table for the annual budget of an Indian company with three businesses: Consumer Health, Pharma India and International. Speak as each seat: ' + SEATS.join(', ') + '. Plain language, no jargon. Return JSON {"seats":[{"seat":"exact seat name","stance":"support|conditional|oppose","confidence":0-100,"reason":"one sentence","question":"the question this seat would ask in the CXO review"}]} with one entry per seat in the order given. Data are synthetic.' }, { role: 'user', content: 'Course of action: ' + COA[CI].n + '. Guardrails: ' + JSON.stringify(GR) + '. Current bids: ' + JSON.stringify(BID) }], { json: true }));
+    const m = { support: 's', conditional: 'c', oppose: 'o' }; VIEWS = SEATS.map((s, i) => { const x = (j.seats || [])[i] || {}; return { seat: s, s: m[String(x.stance).toLowerCase()] || 'c', c: clamp(+x.confidence || 50, 0, 100), r: x.reason || '—', q: x.question || '—' }; }); renderRT(); }
+  catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in views'); loadCOA(); } btn.disabled = false; }
+
+/* ======================================================================
+   IMPACT
+   ====================================================================== */
+const RQ = [['Consumer Health growth', 13, 6.5, 13.5, 1.6], ['Pharma India growth', 10, 4.5, 10.2, 1.1], ['International growth', 12, 6, 12.5, 1.4], ['Group EBIT margin', 18, 4, 18.6, 1], ['Marketing, % of sales', 11, 4.5, 10.5, 1]];
+const RSAMP = RQ.map(([n, m1, s1, m2, s2], i) => { const R = mulberry32(50 + i), nr = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }; return { n, ly: range(12).map(() => m1 + nr() * s1 * .55 + (R() < .3 ? s1 * .7 : 0)), ty: range(12).map(() => m2 + nr() * s2 * .6) }; });
+let RD = 'ty', AV = 'ty';
+function drawRidge(){ const w = 560, L = 150, R = 16, rh = 54, top = 20, h = top + RQ.length * rh + 34, x = d3.scaleLinear().domain([0, 30]).range([L, w - R]), svg = d3.select('#ridge').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Ridgeline of leaders estimates'), xs = d3.range(0, 30.1, .25), kde = (arr, bw) => xs.map(t => mean(arr.map(a => Math.exp(-.5 * Math.pow((t - a) / bw, 2)) / (bw * 2.5066))));
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(0,${h - 30})`).call(d3.axisBottom(x).ticks(6).tickSize(-(h - 30 - top + 10)).tickFormat(''));
+  RSAMP.forEach((q, i) => { const base = top + (i + 1) * rh, dL = kde(q.ly, 1.6), dT = kde(q.ty, 0.9), mx = .45, yk = v => base - Math.min(rh * 1.25, v / mx * rh * 1.1), on = RD === 'ty' ? dT : dL, off = RD === 'ty' ? dL : dT, arr = q[RD], rng = d3.max(arr) - d3.min(arr);
+    const ar = d3.area().x((d, j) => x(xs[j])).y0(base).y1(d => yk(d)).curve(d3.curveBasis), ln = d3.line().x((d, j) => x(xs[j])).y(d => yk(d)).curve(d3.curveBasis);
+    svg.append('path').attr('d', ln(off)).attr('fill', 'none').attr('stroke', GREY).attr('stroke-dasharray', '3 3');
+    const p = svg.append('path').attr('d', ar(on)).attr('fill', RD === 'ty' ? 'rgba(106,44,112,.55)' : 'rgba(185,178,190,.7)').attr('stroke', RD === 'ty' ? PRI : '#8E8494').attr('stroke-width', 1.4).attr('opacity', 0); p.transition().delay(reduce ? 0 : i * 90).duration(reduce ? 0 : 500).attr('opacity', 1);
+    arr.forEach(a => svg.append('line').attr('x1', x(a)).attr('x2', x(a)).attr('y1', base).attr('y2', base + 4).attr('stroke', DEEP).attr('opacity', .5));
+    svg.append('line').attr('x1', L).attr('x2', w - R).attr('y1', base).attr('y2', base).attr('stroke', 'var(--line)');
+    svg.append('text').attr('x', 0).attr('y', base - 8).attr('font-size', 11).attr('font-weight', 700).attr('fill', DEEP).text(q.n); svg.append('text').attr('x', 0).attr('y', base + 5).attr('font-size', 10).attr('fill', RD === 'ty' ? PRI : 'var(--muted)').attr('font-weight', 700).text(`spread ${rng.toFixed(1)} pts`); });
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - 30})`).call(d3.axisBottom(x).ticks(6).tickFormat(d => d + '%')); svg.append('text').attr('x', w - R).attr('y', h - 2).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--muted)').text(`Dashed = ${RD === 'ty' ? 'last year' : 'this year'}`); }
+const AREAS = ['Brand building', 'Field force', 'Digital', 'New launches', 'New markets', 'Legacy brands'], ARC = ['#6A2C70', '#9A5BA0', '#2F8F9D', '#E8833A', '#F2B36B', '#B9B2BE'];
+const FLOW = { ly: { ch: [150, 40, 10, 10, 0, 15], pi: [90, 160, 10, 25, 0, 45], in: [20, 35, 2, 10, 15, 18] }, ty: { ch: [150, 32, 30, 18, 0, 5], pi: [95, 140, 30, 40, 0, 20], in: [18, 28, 8, 16, 30, 5] } };
+function drawAlv(){ const w = 560, h = 360, x0 = 120, x1 = w - 130, nw = 12, pad = 10, F = FLOW[AV], tot = sum(BUS.map(b => sum(F[b.k]))), mxT = Math.max(...['ly', 'ty'].map(k => sum(BUS.map(b => sum(FLOW[k][b.k]))))), sc = (h - 44 - pad * 5) / mxT, svg = d3.select('#alv').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Alluvial of marketing spend');
+  let yL = 10; const LN = BUS.map(b => { const v = sum(F[b.k]), n = { k: b.k, y: yL, hh: v * sc, v, off: 0 }; yL += v * sc + pad * 2; return n; });
+  let yR = 10; const RN = AREAS.map((a, j) => { const v = sum(BUS.map(b => F[b.k][j])), n = { y: yR, hh: Math.max(1, v * sc), v, off: 0 }; yR += Math.max(1, v * sc) + pad; return n; });
+  const xm = (x0 + nw + x1) / 2;
+  BUS.forEach((b, i) => F[b.k].forEach((v, j) => { if (!v) return; const l = LN[i], r = RN[j], t = v * sc, a0 = l.y + l.off, a1 = a0 + t, b0 = r.y + r.off, b1 = b0 + t; l.off += t; r.off += t;
+    const p = svg.append('path').attr('d', `M${x0 + nw},${a0} C${xm},${a0} ${xm},${b0} ${x1},${b0} L${x1},${b1} C${xm},${b1} ${xm},${a1} ${x0 + nw},${a1} Z`).attr('fill', b.c).attr('opacity', 0).on('mousemove', ev => showTip(`<div class="t">${b.n} → ${AREAS[j]}</div><b>${crs(v)}</b> (last year ${crs(FLOW.ly[b.k][j])} · this year ${crs(FLOW.ty[b.k][j])})`, ev)).on('mouseleave', hideTip); p.transition().duration(reduce ? 0 : 600).attr('opacity', AREAS[j] === 'Legacy brands' ? .22 : .42); }));
+  LN.forEach((n, i) => { svg.append('rect').attr('x', x0).attr('y', n.y).attr('width', nw).attr('height', n.hh).attr('fill', BUS[i].c).attr('rx', 2); svg.append('text').attr('x', x0 - 6).attr('y', n.y + n.hh / 2 - 2).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 800).attr('fill', BUS[i].c).text(BUS[i].n); svg.append('text').attr('x', x0 - 6).attr('y', n.y + n.hh / 2 + 11).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--muted)').text(crs(n.v)); });
+  RN.forEach((n, j) => { svg.append('rect').attr('x', x1).attr('y', n.y).attr('width', nw).attr('height', n.hh).attr('fill', ARC[j]).attr('rx', 2); svg.append('text').attr('x', x1 + nw + 6).attr('y', n.y + n.hh / 2 + 1).attr('font-size', 10.5).attr('font-weight', 700).attr('fill', DEEP).text(AREAS[j]); const d = n.v - sum(BUS.map(b => FLOW[AV === 'ty' ? 'ly' : 'ty'][b.k][j])); svg.append('text').attr('x', x1 + nw + 6).attr('y', n.y + n.hh / 2 + 13).attr('font-size', 9.5).attr('fill', AV === 'ty' ? (d >= 0 ? GOOD : BAD) : 'var(--muted)').text(crs(n.v) + (AV === 'ty' ? ` (${d >= 0 ? '+' : '−'}${Math.abs(d)})` : '')); });
+  svg.append('text').attr('x', 0).attr('y', h - 6).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', DEEP).text(`${crs(tot)} in total · ${AV === 'ty' ? 'more to digital, launches and new markets; less to legacy brands' : 'last year, as built by each business on its own'}`); }
+
+/* ======================================================================
+   HERO · round-table of views converging
+   ====================================================================== */
+(function hero(){ const cvh = $('heroCv'); if (!cvh) return; const c = cvh.getContext('2d'); let Wd = 0, Hd = 0, run = false; const cols = ['#FFC07A', '#E8833A', '#C99BD0', '#7FD3DC', '#FFC07A', '#C99BD0'];
+  function size(){ const dpr = Math.min(2, devicePixelRatio || 1); Wd = cvh.clientWidth; Hd = cvh.clientHeight; cvh.width = Wd * dpr; cvh.height = Hd * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function draw(t){ c.clearRect(0, 0, Wd, Hd); const nar = Wd < 700, cx = nar ? Wd - 64 : Wd * .77, cy = nar ? 64 : Hd * .48, R = nar ? 42 : Math.min(Hd * .33, Wd * .16), conv = (Math.sin(t * .5) + 1) / 2;
+    c.strokeStyle = 'rgba(255,192,122,.18)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, R * .62, 0, 7); c.stroke();
+    const seats = range(6).map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; });
+    seats.forEach(([x, y], i) => seats.forEach(([x2, y2], j) => { if (j <= i) return; c.strokeStyle = `rgba(255,255,255,${.05 + .08 * conv})`; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke(); }));
+    seats.forEach(([x, y], i) => { const spread = (1 - conv) * 26, ph = t * 1.3 + i; for (let k = 0; k < 4; k++){ const f = ((t * .35 + k / 4 + i * .1) % 1), px = x + (cx + Math.cos(ph + k) * spread - x) * f, py = y + (cy + Math.sin(ph + k) * spread - y) * f; c.fillStyle = cols[i]; c.globalAlpha = .9 * (1 - f * .6); c.beginPath(); c.arc(px, py, 2.2, 0, 7); c.fill(); } c.globalAlpha = 1;
+      c.fillStyle = 'rgba(255,255,255,.08)'; c.strokeStyle = cols[i]; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 13, 0, 7); c.fill(); c.stroke(); });
+    c.globalAlpha = 1; const bars = [.55, .8, .62], bw = 10; bars.forEach((b, i) => { const hh = (18 + 22 * b) * (.6 + .4 * conv); c.fillStyle = ['#E8833A', '#C99BD0', '#7FD3DC'][i]; c.fillRect(cx - 18 + i * 13, cy + 14 - hh, bw, hh); });
+    if (!nar){ c.font = '700 11px DM Sans, sans-serif'; c.fillStyle = 'rgba(255,255,255,.7)'; c.textAlign = 'center'; c.fillText('Six views, one budget', cx, cy + R + 34); c.textAlign = 'start'; } }
+  size(); draw(2); addEventListener('resize', () => { size(); draw(2); }); if (reduce) return; const t0 = performance.now(); function loop(now){ if (!run) return; draw((now - t0) / 1000); requestAnimationFrame(loop); }
+  if (io) new IntersectionObserver(es => { const on = es[0].isIntersecting; if (on && !run){ run = true; requestAnimationFrame(loop); } else if (!on) run = false; }).observe(cvh); })();
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+setMode();
+segBind('cv', v => { CV = v; if (hasD3) drawCal(); });
+calInfo();
+segBind('bu', v => { GB = v; renderGR(); });
+[['bg', 'g'], ['be', 'e'], ['ba', 'a']].forEach(([id, k]) => $(id).addEventListener('input', e => { BID[GB][k] = +e.target.value; renderGR(); }));
+renderGR(); renderWTP();
+$('cbGo').addEventListener('click', () => streamOrRules($('cbOut'), $('cbGo'), 'You are the strategy lead writing a conceptual budget for the leadership of an Indian company with three businesses: Consumer Health, Pharma India and International. Plain language, no jargon. Bold headings; short bullets: group headline, each business (play, new, exit, gaps to guardrails), gaps to close before the CXO-1 review. Use only the numbers given; data are synthetic.', JSON.stringify({ guardrails: GR, bids: BID, whereToPlay: Object.fromEntries(BUS.map(b => [b.n, WTP[b.k].map((c, j) => VC[j] + ': ' + c[0] + (c[1] ? ' (' + c[1] + ')' : ''))])) }), cbRules()));
+renderA(); $('aGo').addEventListener('click', addA);
+$('qcIn').value = 'What should our marketing budget be next year?'; qcCheck(); $('qcIn').addEventListener('input', qcCheck); $('ansW').innerHTML = WEAK; $('ansS').innerHTML = STRONG;
+$('qcGo').addEventListener('click', () => streamOrRules($('qcOut'), $('qcGo'), 'You coach leaders at an Indian pharma and consumer health company to write framing questions for GenAI during the annual budget. Rewrite the user\'s question as one sharp framing question with: the business and context, the decision, options to compare, limits (guardrails), evidence to use, answer format, and a request to state unknowns. Plain language. Start with **Framing question**, then bullets. Invent no company facts beyond these guardrails: ' + JSON.stringify(GR), $('qcIn').value, QC_RULES));
+$('comp').innerHTML = COMP.map(c => `<button type="button" data-c="${c.k}" aria-pressed="false">${esc(c.n)}</button>`).join('');
+$('comp').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); on ? CON.add(b.dataset.c) : CON.delete(b.dataset.c); renderSim(); }));
+segBind('sb', v => { SB = v; renderSim(); });
+[['lp', 'p'], ['lv', 'v'], ['la', 'a'], ['ln', 'n'], ['lx', 'x']].forEach(([id, k]) => $(id).addEventListener('input', e => { LV[SB][k] = +e.target.value; renderSim(); }));
+$('svGo').addEventListener('click', () => { if (SAVED.length >= 6) SAVED.shift(); SAVED.push({ n: 'Scenario ' + 'ABCDEFGHIJ'[(SAVED.at(-1) ? 'ABCDEFGHIJ'.indexOf(SAVED.at(-1).n.slice(-1)) + 1 : 0) % 10], t: lvTxt(LV), c: COMP.filter(c => CON.has(c.k)).map(c => c.n.toLowerCase()), r: scen(LV) }); renderSaved(); toast('Scenario saved'); });
+$('svRs').addEventListener('click', () => { LV = { ch: ZERO(), pi: ZERO(), in: ZERO() }; CON.clear(); $('comp').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false')); renderSim(); });
+SAVED.push({ n: 'Scenario A', t: 'Base plan', c: [], r: scen(LV) });
+(() => { const L2 = { ch: { p: 2, v: 0, a: 0, n: 3, x: 0 }, pi: { p: 0, v: 0, a: 0, n: 4, x: 6 }, in: { p: 0, v: 2, a: 0, n: 2, x: 0 } }; SAVED.push({ n: 'Scenario B', t: lvTxt(L2), c: [], r: scen(L2) }); })();
+renderSim();
+$('coGo').addEventListener('click', () => streamOrRules($('coOut'), $('coGo'), 'You compare budget courses of action for the leadership of an Indian company with three businesses. Plain language. Bold headings, short bullets: each scenario in one line, the recommendation for the round-table, and the one question to ask before the CXO review. Use only the numbers given; data are synthetic.', JSON.stringify({ guardrailGroupEbit: GR.grp.e[0], scenarios: SAVED.map(s => ({ name: s.n, levers: s.t, moves: s.c, groupEbit: Math.round(s.r.grp.e), margin: +s.r.grp.mg.toFixed(1), byBusiness: Object.fromEntries(BUS.map(b => [b.n, +s.r[b.k].mg.toFixed(1)])) })) }), coRules()));
+$('coa').innerHTML = COA.map((c, i) => `<option value="${i}">${esc(c.n)}</option>`).join(''); $('coa').addEventListener('change', e => { CI = +e.target.value; loadCOA(); }); $('rtGo').addEventListener('click', rtLive);
+loadCOA();
+segBind('rd', v => { RD = v; if (hasD3) drawRidge(); });
+segBind('av', v => { AV = v; if (hasD3) drawAlv(); });
+if (hasD3){ whenVisible($('m1'), drawCal); whenVisible($('ridge'), drawRidge); whenVisible($('alv'), drawAlv); }
+else ['cal', 'grd', 'sim', 'rt', 'ridge', 'alv'].forEach(id => $(id).innerHTML = '<p style="padding:20px;color:var(--muted)">Charts need an internet connection to load their library.</p>');
+if ($('apiKey').value) connect(true);
+window.__usb = { scen, group, STG, ebitOf };
+})();
+
+</script>
+</body>
+</html>

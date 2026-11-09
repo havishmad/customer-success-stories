@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Highway EPC · Contract Intelligence | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting built a contract intelligence desk for a highway EPC contractor: contract lifecycle, clause ambiguity, dispute simulation, payment pipeline and notice deadlines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#7A1F3D; --deep:#1D1A2B; --acc:#B07D2B; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B6FB6;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B6FB6; --none:#A9B4C2;
+  --pri-15:rgba(122,31,61,.15); --acc-15:rgba(176,125,43,.18);
+  --bg:#F6F3EE; --text:#1D1A2B; --muted:#5E5866; --card:#FFFFFF; --line:#E6DFD6; --chip:#F1ECE5;
+  --radius:12px; --shadow:0 1px 2px rgba(29,26,43,.06),0 8px 24px rgba(29,26,43,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#E9C46A}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#E9C46A}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#E9C46A;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#E9C46A;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#6B1B37 0%,#2C1422 50%,#120C17 100%)}
+.hero .eyebrow,.hero .pill span{color:#E9C46A}
+.hero h1 em{color:#E9C46A;font-style:italic}
+.badge{color:#E9C46A}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#3E3A48}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#1D1A2B 0%,#7A1F3D 38%,#E9C46A 50%,#7A1F3D 62%,#1D1A2B 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5E5866} .pill2.on{background:#F6E3EA;color:#6B1B37}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5E5866} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#E9C46A;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#7A1F3D,#B07D2B,#3B6FB6,#23915F,#7A1F3D) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2533}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#FBF8F3;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #F1ECE5;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F6E9EE}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #CFC4BA;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F6E9EE;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#FBF4F6}
+
+/* ---------- contract page ---------- */
+.flowc{padding:0;overflow:hidden;background:linear-gradient(180deg,#1D1A2B,#2C1422)}
+.flow-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.flow-top .t{color:#EFE6EA;font-size:.82rem} .flow-top .t b{color:#E9C46A}
+.flowc .seg{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18)} .flowc .seg button{color:#DCCFD4} .flowc .seg button[aria-pressed="true"]{background:#E9C46A;color:#1D1A2B}
+#lifeSvg text{font-family:var(--sans)}
+.fnode{cursor:pointer} .fnode:hover rect.b{stroke:#E9C46A}
+.flow-info{display:grid;grid-template-columns:minmax(0,1fr) 320px;border-top:1px solid rgba(255,255,255,.1)}
+.flow-info>div{padding:14px 16px;color:#E8DDE1;font-size:.8rem;line-height:1.5;min-width:0}
+.flow-info>div+div{border-left:1px solid rgba(255,255,255,.1)}
+.flow-info b{color:#fff} .flow-info h5{margin:0 0 4px;font:400 1.25rem var(--serif);color:#E9C46A}
+.flow-info ul{margin:6px 0 0;padding-left:18px}
+.flow-info .tag{margin:2px 4px 2px 0}
+/* comma lab */
+.lab{padding:0;overflow:hidden}
+.ex-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.clause{font:400 1.32rem/2.5 var(--serif);color:var(--deep);padding:18px 20px;background:#FFFDF8;border:1px solid var(--line);border-radius:12px;position:relative}
+.clause .w{position:relative;border-radius:4px;padding:1px 2px;transition:background .3s,box-shadow .3s}
+.clause .w.mod{background:rgba(176,125,43,.18);box-shadow:inset 0 -2px 0 #B07D2B}
+.clause .w.ant{background:rgba(122,31,61,.12);box-shadow:inset 0 -2px 0 #7A1F3D}
+.clause .w.sw{cursor:pointer;border-bottom:2px dashed #7A1F3D;color:#7A1F3D;font-weight:700}
+.clause .w.sw:hover{background:#F6E9EE}
+.slot{display:inline-block;width:14px;height:24px;vertical-align:-4px;margin:0 1px;border-radius:4px;cursor:pointer;position:relative;text-align:center;font:700 1.4rem/20px var(--serif);color:#7A1F3D;transition:background .2s}
+.slot:hover{background:#F6E9EE} .slot.empty::after{content:"";position:absolute;left:5px;bottom:2px;width:4px;height:4px;border-radius:50%;background:#C9BDC2}
+.slot:focus-visible{outline:2px solid #B07D2B}
+.slot.pop{animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.8)}100%{transform:scale(1)}}
+#arcSvg{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:2}
+.readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rd{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;transition:all .35s;opacity:.55}
+.rd.on{opacity:1;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.rd h5{margin:0 0 4px;font-size:.82rem;color:var(--deep)} .rd p{font-size:.78rem;color:#3E3A48}
+.rd .amt{font:400 1.5rem var(--serif);margin-top:6px}
+.verdict{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:#1D1A2B;color:#EFE6EA;font-size:.82rem}
+.verdict b{color:#E9C46A} .verdict .big{font:400 1.8rem var(--serif);color:#E9C46A;white-space:nowrap}
+.famous{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fc{border-radius:12px;padding:12px 14px;background:linear-gradient(160deg,#2C1422,#1D1A2B);color:#E8DDE1;font-size:.74rem;line-height:1.45}
+.fc b{color:#fff;display:block;font-size:.82rem;margin-bottom:2px} .fc .n{font:400 1.6rem var(--serif);color:#E9C46A;display:block}
+.scan{font:400 .95rem/1.75 var(--serif);background:#FFFDF8;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:120px;color:var(--deep)}
+.scan mark{background:none;border-bottom:2px solid;padding:0 1px;cursor:help}
+.scan mark.t1{border-color:#C8102E;background:rgba(200,16,46,.08)} .scan mark.t2{border-color:#B07D2B;background:rgba(176,125,43,.12)} .scan mark.t3{border-color:#3B6FB6;background:rgba(59,111,182,.1)}
+textarea.ta{width:100%;min-height:118px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:400 .86rem/1.55 var(--serif);color:var(--deep);background:#fff;resize:vertical}
+.issues{display:flex;flex-direction:column;gap:6px}
+.iss{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;font-size:.76rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.iss>.tag{align-self:start} .iss b{color:var(--deep)} .iss em{font-style:normal;color:var(--good);display:block;margin-top:2px}
+/* dispute */
+.cases{display:flex;flex-direction:column;gap:6px}
+.case{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:inherit;text-align:left;width:100%}
+.case b{font-size:.8rem;color:var(--deep)} .case span{font-size:.7rem;color:var(--muted)} .case .amt{font:400 1.05rem var(--serif);color:var(--pri);grid-row:span 2;align-self:center}
+.case.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-15);background:#FBF4F6}
+.tog{display:flex;align-items:center;gap:8px;font-size:.76rem;cursor:pointer}
+.tog input{accent-color:var(--pri)}
+/* pipeline */
+.pipe{padding:0;overflow:hidden;background:#FFFDF8}
+.pipe-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.obl{display:flex;flex-direction:column;gap:6px}
+.ob{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:inherit;text-align:left;width:100%}
+.ob.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-15)}
+.ob .dd{font:400 1.35rem/1 var(--serif);text-align:center} .ob .dd small{display:block;font:700 .55rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ob b{font-size:.78rem;color:var(--deep);display:block} .ob span{font-size:.68rem;color:var(--muted)}
+.ob .bar{height:5px;border-radius:3px;background:var(--chip);margin-top:4px;overflow:hidden} .ob .bar i{display:block;height:100%;border-radius:3px}
+.letter{font:400 .84rem/1.6 var(--serif);background:#FFFDF8;border:1px solid var(--line);border-radius:10px;padding:14px 16px;color:#2A2533;min-height:200px;white-space:normal}
+.letter p{margin:0 0 8px}
+.hits{display:flex;flex-direction:column;gap:6px}
+.hit{border-left:3px solid var(--acc);background:#fff;border-radius:0 10px 10px 0;padding:8px 10px;font-size:.76rem}
+.hit b{color:var(--deep)} .hit mark{background:rgba(176,125,43,.22);padding:0 2px;border-radius:2px}
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F6F3EE}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F6E9EE;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#E9C46A}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#2C1422!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.flow-info .big{font:400 2rem var(--serif);color:#E9C46A;line-height:1}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Contract Intelligence</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Highway Infrastructure (EPC) × Havish M Consulting</div>
+    <h1>Where a comma <em>can cost crores</em></h1>
+    <p class="sub">Highway contracts run to hundreds of pages, and a single misplaced comma, a missed notice or a bill stuck at certification can lock up crores for years. HMC built a contract intelligence desk for a leading Indian EPC contractor's contracts and legal teams. It maps how each contract moves, reads clauses for ambiguity, tests a dispute before it is filed, and follows every bill from measurement to cash.</p>
+    <div class="pills">
+      <span class="pill"><span>Sector</span>Highway Infrastructure (EPC)</span>
+      <span class="pill"><span>Function</span>Contracts &amp; Legal</span>
+      <span class="pill"><span>Theme</span>Contract Intelligence · Claims &amp; Payments</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Bill to cash</div><div class="val"><span class="count" data-to="31">0</span><small>days</small></div><div class="delta">▼ from about 74 days</div></div>
+      <div class="card kpi reveal"><div class="label">Claims lost to missed notices</div><div class="val"><span class="count" data-to="0">0</span><small>this year</small></div><div class="delta">▼ from 7 the year before</div></div>
+      <div class="card kpi reveal"><div class="label">First review of a new contract</div><div class="val"><span class="count" data-to="4">0</span><small>hours</small></div><div class="delta">▼ from about 3 days</div></div>
+      <div class="card kpi reveal"><div class="label">Claim value recovered</div><div class="val"><span class="count" data-to="58">0</span><small>% of claimed</small></div><div class="delta">▲ from about 34%</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>Contracts signed in a day, argued over for years</h2>
+      <p class="lead">Dozens of live EPC and HAM contracts, each with its own clauses, notices, deadlines and payment chain.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></div><h3>Wording read too late</h3><p>Ambiguous clauses were found during a dispute, not at bid time, when nothing could be done about them.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></div><h3>Notices missed</h3><p>Claims need written notice within strict time limits. Seven valid claims were lost in one year to late letters.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6"/></svg></div><h3>Disputes on instinct</h3><p>Whether to settle or go to arbitration was decided without a view of the odds, the time or the interest cost.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11"/></svg></div><h3>Bills stuck in the pipe</h3><p>Nobody could say which bills were waiting where, or why, until working capital ran short.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>From a cupboard of contracts to a live desk</h2>
+      <p class="lead">Built with the contracts head, the legal team, project finance and the site billing engineers.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">6 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">3 projects</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All contracts</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · Read what went wrong</h3><p>Went through five years of claims, awards and payment records.</p><ul><li>Which clauses were argued over, and why.</li><li>Which claims failed on notice or evidence, not merits.</li><li>Where bills waited, and for how long.</li></ul><p class="deliv"><b>Deliverable:</b> Dispute and payment loss map.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · One clause library</h3><p>Every contract broken into tagged clauses, obligations and deadlines.</p><ul><li>Ambiguity rules agreed with the legal team.</li><li>Notice and time-bar calendar for every contract.</li><li>Dispute decision model: odds, time, interest.</li></ul><p class="deliv"><b>Deliverable:</b> Clause library and decision rules.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Contract intelligence desk</h3><p>One place for wording, notices, disputes and bills.</p><ul><li>Clause scanner and "comma lab" for bid reviews.</li><li>Settle-or-arbitrate simulator.</li><li>Payment pipeline with ageing and bottlenecks.</li></ul><p class="deliv"><b>Deliverable:</b> Contract intelligence desk.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · Into the weekly rhythm</h3><p>Contracts, legal and finance review the desk every Monday.</p><ul><li>No bid goes out without a clause scan.</li><li>No notice goes out late: the desk drafts it.</li><li>Every stuck bill has an owner and a date.</li></ul><p class="deliv"><b>Deliverable:</b> Pilot on three projects.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Every contract, every bill</h3><p>All EPC, HAM and subcontracts.</p><ul><li>Subcontractor agreements on the same library.</li><li>Board view of claims, awards and exposure.</li><li>Lessons fed back into bid wording.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution</div>
+      <h2>Step inside the contract intelligence desk</h2>
+      <p class="lead">Synthetic contracts, clauses, claims and bills for illustration; not legal advice. Follow a contract from tender to court, move a comma, test a dispute, push bills through the pipe and draft the notice before the deadline.</p>
+    </div>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the desk</h3>
+        <p class="note">Optional. Every module runs on sample data and built-in rules. Add your OpenAI key to scan your own clauses, write the dispute note, draft notices and ask questions of the contract.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <!-- 01 LIFECYCLE -->
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · How a contract lives</div><h3>From tender to payment, or to the Supreme Court</h3><p>Each lane is a party. The glowing document moves through the contract as it really does. Switch to the dispute path to see where claims go when talks fail. Select any step for the documents, deadlines and risks.</p></div></div>
+      <div class="card flowc">
+        <div class="flow-top"><div class="t"><b>EPC highway contract</b> · illustrative lifecycle</div><div class="seg" role="group" aria-label="Path"><button type="button" data-lp="normal" aria-pressed="true">Payment path</button><button type="button" data-lp="dispute" aria-pressed="false">Dispute path</button></div></div>
+        <div class="sx wide"><svg id="lifeSvg" viewBox="0 0 1000 430" role="img" aria-label="Swimlane diagram of the contract lifecycle"></svg></div>
+        <div class="flow-info"><div id="lifeInfo"></div><div id="lifeSide"></div></div>
+      </div>
+    </div>
+
+    <!-- 02 COMMA LAB -->
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · The comma lab</div><h3>Move one comma, move the money</h3><p>Tap the dots between words to add or remove a comma, or tap an underlined word to swap it. Watch which words the phrase now attaches to, and what that reading is worth.</p></div></div>
+      <div class="card split d1">
+        <div class="stack">
+          <div class="ex-tabs" id="exTabs"></div>
+          <div class="clause" id="clause"><svg id="arcSvg"></svg><div id="clauseTxt"></div></div>
+          <div class="readings" id="readings"></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+        <div class="stack side">
+          <h4 class="lbl">It has happened before</h4>
+          <div class="famous" style="grid-template-columns:minmax(0,1fr)">
+            <div class="fc"><span class="n">US$5m</span><b>The Oxford comma · Maine, US</b>A missing serial comma in an overtime exemption let delivery drivers win; the dairy settled in 2018.</div>
+            <div class="fc"><span class="n">C$2m+</span><b>The second comma · Canada</b>A comma in a utility-pole agreement was first read by the regulator as allowing early exit on one year's notice; the French text of the contract later reversed it.</div>
+            <div class="fc"><span class="n">₹ crores</span><b>"Within 30 days" · Indian infrastructure</b>Which act the time limit governs (approval, notice or payment) is one of the most argued points in highway claims.</div>
+          </div>
+          <p class="note">Public examples summarised for illustration. The clauses in this lab are synthetic.</p>
+        </div>
+      </div>
+      <div class="card split d1" style="margin-top:14px">
+        <div class="stack">
+          <h4 class="lbl">Clause scanner · paste any clause</h4>
+          <textarea class="ta" id="scanIn" aria-label="Clause to scan"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn ai" id="scanGo" type="button">✦ Scan for ambiguity</button><button class="btn sm" id="scanEx" type="button">Load another sample</button><span class="pill2 off aipill"><i></i>Rules</span></div>
+          <div class="scan" id="scanOut"><p class="note">Highlighted wording will appear here.</p></div>
+          <div class="ckey"><span><i style="background:#C8102E"></i>Risk to money or time</span><span><i style="background:#B07D2B"></i>Ambiguous wording</span><span><i style="background:#3B6FB6"></i>Vague standard</span></div>
+        </div>
+        <div class="stack">
+          <h4 class="lbl">What the scanner found</h4>
+          <div class="issues" id="issues"><p class="note">Run a scan to see issues and suggested wording.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03 DISPUTE -->
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · From claim to court</div><h3>Settle, or fight? Test it before you file</h3><p>Pick a claim and adjust the evidence, the notice record and the offer on the table. The decision tree shows each stage, its odds and how long it takes; the simulator runs 2,000 futures to compare the cash value of fighting with settling today.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card split sm2">
+        <div class="side">
+          <h4 class="lbl">Claims register</h4>
+          <div class="cases" id="cases"></div>
+          <div class="rng"><span>Strength of evidence</span><b id="evV">—</b><input type="range" id="ev" min="10" max="95" step="5" aria-label="Strength of evidence"></div>
+          <label class="tog"><input type="checkbox" id="notice" checked> Notice served within the contract time limit</label>
+          <div class="rng"><span>Settlement offer on the table</span><b id="offV">—</b><input type="range" id="off" min="0" max="90" step="5" value="35" aria-label="Settlement offer as share of claim"></div>
+          <div class="rng"><span>Cost of money (per year)</span><b id="rateV">11%</b><input type="range" id="rate" min="6" max="16" step="0.5" value="11" aria-label="Cost of money"></div>
+          <button class="btn ai" id="dispGo" type="button">✦ Write the dispute note</button>
+        </div>
+        <div class="stack">
+          <div class="mgrid" id="dKpi"></div>
+          <div class="tile"><h5>Decision tree</h5><p class="sub">Probability, time and cash value at each stage, discounted to today</p><div class="sx wide"><div class="chart" id="tree"></div></div></div>
+          <div class="tile"><h5>2,000 possible futures</h5><p class="sub">Present value of each simulated outcome, as % of the claim · each dot is 20 futures · line = offer on the table</p><div class="sx"><div class="chart" id="futures"></div></div></div>
+          <div class="out" id="dispOut"><p class="note">Adjust the claim, then write the note for the contracts head.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04 PAYMENTS -->
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · The payment pipeline</div><h3>Every bill, from measurement to cash</h3><p>Each dot is a running bill moving through measurement, submission, certification, approval and release. Dots turn red when they wait longer than the contract allows. Switch between before and after, adjust the bottleneck, and open any bill to see how gross becomes net.</p></div></div>
+      <div class="card pipe">
+        <div class="pipe-top"><div class="seg" role="group" aria-label="Period"><button type="button" data-pp="before" aria-pressed="false">Before</button><button type="button" data-pp="after" aria-pressed="true">After</button></div>
+          <div class="rng" style="min-width:240px;flex:1;max-width:380px"><span>Days the Engineer takes to certify</span><b id="aeV">—</b><input type="range" id="ae" min="3" max="30" step="1" aria-label="Certification days"></div></div>
+        <div class="sx wide"><svg id="pipeSvg" viewBox="0 0 1000 300" role="img" aria-label="Animated payment pipeline"></svg></div>
+        <div class="mstrip" style="padding:12px 14px;border-top:1px solid var(--line)"><div class="mgrid" id="pKpi"></div></div>
+      </div>
+      <div class="card split d1" style="margin-top:14px">
+        <div class="stack"><h4 class="lbl">Bills in the pipe</h4><div class="scroll"><table class="tab" id="billTab"></table></div></div>
+        <div class="stack"><h4 class="lbl" id="wfTitle">From gross to net</h4><div class="chart" id="wf"></div><p class="note" id="wfNote"></p></div>
+      </div>
+    </div>
+
+    <!-- 05 OBLIGATIONS -->
+    <div class="module reveal" id="m5">
+      <div class="mod-head"><div><div class="badge">05 · Deadlines, notices &amp; answers</div><h3>Never miss a time-bar again</h3><p>Every obligation and notice deadline across the contracts, counting down. Select one and the desk drafts the letter; add a key to have GPT polish it. Or ask the contract a question; it answers from the clause library and shows the clauses it used.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card split d1">
+        <div class="stack">
+          <h4 class="lbl">Due in the next 45 days</h4>
+          <div class="obl" id="obl"></div>
+          <button class="btn ai" id="letGo" type="button" style="align-self:flex-start">✦ Draft the letter</button>
+          <div class="letter" id="letter"></div>
+          <button class="btn sm" id="letDl" type="button" style="align-self:flex-start">⬇ Download letter (.txt)</button>
+        </div>
+        <div class="stack">
+          <h4 class="lbl">Ask the contract</h4>
+          <div class="qa" id="qPre"><button class="chipb" type="button">How long do we have to notify a claim?</button><button class="chipb" type="button">When must the Engineer certify a bill?</button><button class="chipb" type="button">Can the Authority withhold payment?</button><button class="chipb" type="button">What happens if conciliation fails?</button></div>
+          <div style="display:flex;gap:8px"><input class="inp" id="qIn" placeholder="Ask about the contract…" aria-label="Question about the contract"><button class="btn go" id="qGo" type="button">Ask</button></div>
+          <div class="out" id="qOut" style="min-height:120px"><p class="note">Pick a question or type your own.</p></div>
+          <h4 class="lbl" style="margin-top:4px">Clauses used</h4>
+          <div class="hits" id="hits"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">Impact Dashboard</div>
+      <h2>Faster cash, stronger claims</h2>
+      <p class="lead">Twelve months before the desk compared with twelve months after, across the pilot projects.</p>
+    </div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Share of each claim recovered</h3><p class="sub">Forest plot: average recovery by claim type with its likely range · dot size = number of claims</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-fp="before" aria-pressed="false">Before</button><button type="button" data-fp="after" aria-pressed="true">After</button></div></div>
+        <div class="sx"><div class="chart" id="forest"></div></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Where bills waited</h3><p class="sub">Punch card: average days at each stage, month by month · bigger and darker = longer wait</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-pc="before" aria-pressed="false">Before</button><button type="button" data-pc="after" aria-pressed="true">After</button></div></div>
+        <div class="sx"><div class="chart" id="punch"></div></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How contracts are run now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Bid review</th><td class="b">Lawyer reads the draft in the last week</td><td class="a">Clause scan in hours; ambiguities raised in pre-bid queries</td></tr>
+          <tr><th scope="row">Notices</th><td class="b">Remembered by the site team, if at all</td><td class="a">Countdown for every time-bar; letter drafted by the desk</td></tr>
+          <tr><th scope="row">Disputes</th><td class="b">Settle or fight on instinct</td><td class="a">Odds, time and interest tested before filing</td></tr>
+          <tr><th scope="row">Evidence</th><td class="b">Collected when the claim is filed</td><td class="a">Linked to the clause and event as it happens</td></tr>
+          <tr><th scope="row">Bills</th><td class="b">Status known by phone calls</td><td class="a">Every bill tracked by stage, with ageing and an owner</td></tr>
+          <tr><th scope="row">Questions</th><td class="b">Email the legal team and wait</td><td class="a">Ask the contract; answer with the clause quoted</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The desk stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>OpenAI GPT <em>clause scan, notes, letters</em></span>
+      <span class="chip"><i></i>Clause library <em>tagged clauses and obligations</em></span>
+      <span class="chip"><i></i>Python · pandas <em>claims history, Monte Carlo</em></span>
+      <span class="chip"><i></i>D3.js <em>interactive flows and charts</em></span>
+      <span class="chip"><i></i>ERP billing data <em>payment pipeline</em></span>
+      <span class="chip"><i></i>Power BI <em>board view of exposure</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any contractor can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Read the commas at bid time</h3><p>An ambiguity raised in a pre-bid query costs nothing; the same ambiguity in arbitration costs years.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>The notice is the claim</h3><p>A strong claim with a late notice is a weak claim. Put every time-bar on a clock.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>Price the fight</h3><p>Odds, time and interest turn "settle or fight" from a mood into a number.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_hgc_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_hgc_key', k); else localStorage.removeItem('hmc_hgc_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Clause scans, notes and letters now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_hgc_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+const cr = v => '₹' + (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-IN') : (+v).toFixed(1)) + ' cr';
+
+/* ======================================================================
+   01 · CONTRACT LIFECYCLE (swimlanes)
+   ====================================================================== */
+const LANES = [['auth', 'Authority', '(NHAI)'], ['eng', "Authority's", 'Engineer'], ['con', 'Contractor', '(EPC contractor)'], ['trib', 'Tribunal', '& courts']];
+const LANE_Y = { auth: 40, eng: 135, con: 230, trib: 325 }, LH = 92, NW = 104, NHh = 50;
+const LIFE = {
+  normal: [
+    { id: 'bid', lane: 'con', x: 175, t: 'Bid & pre-bid', s: 'Read every clause', d: 'The contractor studies the draft agreement, raises pre-bid queries on unclear clauses and prices the risks it cannot clear.', docs: ['RFP', 'Draft agreement', 'Pre-bid queries'], clock: 'Pre-bid query window, usually 2–3 weeks', risk: 'Ambiguity accepted silently becomes a dispute later.', desk: 'Clause scanner flags ambiguous wording; queries drafted the same day.', days: 21, r: .55 },
+    { id: 'loa', lane: 'auth', x: 285, t: 'Letter of Award', s: 'Bid accepted', d: 'The Authority accepts the bid and issues the Letter of Award. The contractor must accept and furnish performance security.', docs: ['LoA', 'Acceptance', 'Performance security'], clock: 'Performance security typically within 30 days', risk: 'Late security can forfeit the bid security.', desk: 'Countdown starts automatically from the LoA date.', days: 30, r: .2 },
+    { id: 'agr', lane: 'auth', x: 395, t: 'Agreement signed', s: 'Contract is live', d: 'Both parties sign the agreement. Its schedules fix the scope, milestones, payment stages and dispute route.', docs: ['Agreement', 'Schedules A–Q', 'Bank guarantees'], clock: 'Conditions precedent start running', risk: 'Schedules that conflict with the main clauses.', desk: 'Every clause tagged into the library with its obligations.', days: 15, r: .3 },
+    { id: 'ad', lane: 'auth', x: 505, t: 'Appointed Date', s: 'Clock starts', d: 'Once conditions precedent are met, including land handover, the Appointed Date is declared and the construction period starts.', docs: ['Land handover', 'Right-of-way', 'Appointed Date letter'], clock: 'Completion period counts from here', risk: 'Partial land handover: the main source of time and cost claims.', desk: 'Land and utility shortfalls logged as claim events on day one.', days: 60, r: .7 },
+    { id: 'work', lane: 'con', x: 615, t: 'Works & measure', s: 'Build and record', d: 'Works proceed; quantities are measured jointly and records kept for every stage or item.', docs: ['Daily reports', 'Joint measurement', 'Quality records'], clock: 'Monthly cycle', risk: 'Records that do not match the bill.', desk: 'Measurements linked to the bill line they support.', days: 30, r: .35 },
+    { id: 'sps', lane: 'con', x: 725, t: 'Payment statement', s: 'Contractor bills', d: 'The contractor submits a stage or interim payment statement with supporting measurements.', docs: ['Stage payment statement', 'Measurement sheets', 'Test reports'], clock: 'Monthly', risk: 'Incomplete documents send the bill back.', desk: 'Checklist completeness check before submission.', days: 4, r: .4 },
+    { id: 'ipc', lane: 'eng', x: 835, t: 'Engineer certifies', s: 'Interim certificate', d: "The Authority's Engineer checks the statement and certifies the amount due, with any deductions.", docs: ['Interim payment certificate', 'Deduction schedule'], clock: 'Illustrative: about 10 days', risk: 'Silent delays and partial certification.', desk: 'Ageing alert when the certificate passes its limit.', days: 10, r: .6 },
+    { id: 'pay', lane: 'auth', x: 945, t: 'Payment released', s: 'Cash in', d: 'The Authority releases payment, less retention, advance recovery, taxes and any damages.', docs: ['Payment advice', 'TDS certificates'], clock: 'Illustrative: about 15 days after certificate', risk: 'Withholding without a contractual basis.', desk: 'Payment matched to the certificate line by line.', days: 15, r: .5 }
+  ],
+  dispute: [
+    { id: 'evt', lane: 'con', x: 175, t: 'Claim event', s: 'Delay or change', d: 'Something happens that the contract treats as the Authority\'s risk: late land, a change of scope, a utility not shifted.', docs: ['Site records', 'Photos', 'Correspondence'], clock: 'Time-bar starts the day you become aware', risk: 'The event is noticed on site but not logged.', desk: 'Event logged with date, clause and evidence links.', days: 0, r: .4 },
+    { id: 'ntc', lane: 'con', x: 285, t: 'Notice of claim', s: 'Within the time limit', d: 'The contractor gives written notice of the claim, citing the clause, within the time the contract allows.', docs: ['Notice letter', 'Clause reference'], clock: 'Illustrative: within 30 days of the event', risk: 'A late notice can bar an otherwise strong claim.', desk: 'Countdown and a drafted notice (module 05).', days: 30, r: .9 },
+    { id: 'det', lane: 'eng', x: 395, t: 'Determination', s: 'Engineer decides', d: "The Authority's Engineer assesses the claim and determines extension of time or compensation.", docs: ['Detailed claim', 'Determination'], clock: 'Weeks to months', risk: 'Partial determinations accepted without reservation.', desk: 'Determination compared with the claim, line by line.', days: 60, r: .5 },
+    { id: 'con2', lane: 'auth', x: 505, t: 'Conciliation', s: 'Try to settle', d: 'Senior officers, or a conciliation committee, try to settle. Many highway disputes close here.', docs: ['Conciliation request', 'Settlement agreement'], clock: 'Usually a few months', risk: 'Settling below the claim\'s cash value.', desk: 'Settle-or-fight simulator (module 03) sets the walk-away number.', days: 120, r: .45 },
+    { id: 'arb', lane: 'trib', x: 615, t: 'Arbitration', s: 'Tribunal hears it', d: 'If talks fail, an arbitral tribunal hears the dispute under the Arbitration and Conciliation Act, 1996.', docs: ['Statement of claim', 'Evidence', 'Expert reports'], clock: 'Award due 12 months after pleadings close (Sec 29A), extendable', risk: 'Weak evidence and contemporaneous records.', desk: 'Evidence pack built from linked records.', days: 540, r: .55 },
+    { id: 'awd', lane: 'trib', x: 725, t: 'Award', s: 'Tribunal decides', d: 'The tribunal issues its award with interest. Government agencies often pay most of it against a bank guarantee if they challenge.', docs: ['Arbitral award', 'Bank guarantee'], clock: 'Enforceable unless challenged', risk: 'Interest and costs depend on how the claim was framed.', desk: 'Award tracked against claim and simulator forecast.', days: 30, r: .3 },
+    { id: 's34', lane: 'trib', x: 835, t: 'Sec 34 challenge', s: 'High Court', d: 'The losing party can ask the court to set the award aside on limited grounds, such as public policy or patent illegality.', docs: ['Section 34 petition'], clock: 'File within 3 months (+30 days); decide within a year', risk: 'Years of delay; interest keeps running.', desk: 'Probability and time built into the decision tree.', days: 420, r: .45 },
+    { id: 's37', lane: 'trib', x: 945, t: 'Appeal / SLP', s: 'Sec 37 · Supreme Court', d: 'An appeal lies against the Section 34 order, and a special leave petition can go to the Supreme Court.', docs: ['Appeal', 'Special leave petition'], clock: 'Often years more', risk: 'Cash locked up; bank guarantees rolled over.', desk: 'Exposure and guarantee costs on the board view.', days: 720, r: .35 }
+  ]
+};
+let LPATH = 'normal', LSEL = null, LTIMER = null;
+function lifeDraw(){ const svg = d3.select('#lifeSvg').html(''), nodes = LIFE[LPATH], defs = svg.append('defs');
+  const gl = defs.append('filter').attr('id', 'glow').attr('x', '-50%').attr('y', '-50%').attr('width', '200%').attr('height', '200%'); gl.append('feGaussianBlur').attr('stdDeviation', 4).attr('result', 'b'); const mg = gl.append('feMerge'); mg.append('feMergeNode').attr('in', 'b'); mg.append('feMergeNode').attr('in', 'SourceGraphic');
+  defs.append('marker').attr('id', 'arw').attr('viewBox', '0 0 10 10').attr('refX', 9).attr('refY', 5).attr('markerWidth', 6).attr('markerHeight', 6).attr('orient', 'auto').append('path').attr('d', 'M0,0L10,5L0,10z').attr('fill', '#E9C46A');
+  LANES.forEach(([k, a, b], i) => { const y = LANE_Y[k] - 32, used = nodes.some(n => n.lane === k); svg.append('rect').attr('x', 0).attr('y', y).attr('width', 1000).attr('height', LH).attr('fill', i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.0)');
+    svg.append('line').attr('x1', 0).attr('x2', 1000).attr('y1', y + LH).attr('y2', y + LH).attr('stroke', 'rgba(255,255,255,.08)');
+    svg.append('text').attr('x', 14).attr('y', LANE_Y[k] - 2).attr('fill', used ? '#E9C46A' : 'rgba(233,196,106,.35)').attr('font-size', 12).attr('font-weight', 800).text(a); svg.append('text').attr('x', 14).attr('y', LANE_Y[k] + 13).attr('fill', used ? 'rgba(239,230,234,.7)' : 'rgba(239,230,234,.25)').attr('font-size', 10.5).text(b); });
+  const cy = n => LANE_Y[n.lane] + 13, pts = nodes.map(n => [n.x, cy(n)]);
+  const link = (a, b) => { const x0 = a[0] + NW / 2, x1 = b[0] - NW / 2, mx = (x0 + x1) / 2; return `M${x0},${a[1]} C${mx},${a[1]} ${mx},${b[1]} ${x1},${b[1]}`; };
+  const paths = []; for (let i = 0; i < nodes.length - 1; i++){ const p = svg.append('path').attr('d', link(pts[i], pts[i + 1])).attr('fill', 'none').attr('stroke', 'rgba(233,196,106,.45)').attr('stroke-width', 1.6).attr('stroke-dasharray', '5 4').attr('marker-end', 'url(#arw)'); paths.push(p.node()); }
+  if (LPATH === 'dispute'){ // exits to settlement
+    [['con2', 'Settled'], ['awd', 'Paid against BG']].forEach(([id, lbl]) => { const n = nodes.find(q => q.id === id); svg.append('path').attr('d', `M${n.x},${cy(n) - NHh / 2} L${n.x},${cy(n) - NHh / 2 - 22}`).attr('stroke', '#7CC4A4').attr('stroke-width', 1.6).attr('marker-end', 'url(#arw)'); svg.append('text').attr('x', n.x + 6).attr('y', cy(n) - NHh / 2 - 14).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', '#7CC4A4').text(lbl); }); }
+  nodes.forEach((n, i) => { const g = svg.append('g').attr('class', 'fnode').attr('tabindex', 0).attr('role', 'button').attr('aria-label', n.t).attr('transform', `translate(${n.x - NW / 2},${cy(n) - NHh / 2})`);
+    const col = d3.interpolateRgb('#3B6FB6', '#C8102E')(n.r);
+    g.append('rect').attr('class', 'b').attr('width', NW).attr('height', NHh).attr('rx', 9).attr('fill', n.id === LSEL ? 'rgba(233,196,106,.2)' : 'rgba(255,255,255,.07)').attr('stroke', n.id === LSEL ? '#E9C46A' : 'rgba(255,255,255,.25)').attr('stroke-width', n.id === LSEL ? 2 : 1);
+    g.append('rect').attr('x', 6).attr('y', NHh - 7).attr('width', (NW - 12) * n.r).attr('height', 3).attr('rx', 1.5).attr('fill', col);
+    g.append('text').attr('x', 8).attr('y', 18).attr('fill', '#fff').attr('font-size', 11).attr('font-weight', 700).text(n.t);
+    g.append('text').attr('x', 8).attr('y', 33).attr('fill', 'rgba(239,230,234,.65)').attr('font-size', 9.5).text(n.s);
+    g.append('text').attr('x', NW - 6).attr('y', -5).attr('text-anchor', 'end').attr('fill', 'rgba(233,196,106,.8)').attr('font-size', 9).attr('font-weight', 700).text(String(i + 1).padStart(2, '0'));
+    const go = () => { LSEL = n.id; lifeDraw(); lifeInfo(); }; g.on('click', go).on('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } }); });
+  svg.append('text').attr('x', 990).attr('y', 422).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', 'rgba(239,230,234,.5)').text('Bar under each step = typical risk of loss · blue low → red high');
+  // moving document token
+  const tok = svg.append('g').attr('filter', 'url(#glow)'); tok.append('rect').attr('x', -8).attr('y', -10).attr('width', 16).attr('height', 20).attr('rx', 2).attr('fill', '#E9C46A'); [-4, 0, 4].forEach(dy => tok.append('line').attr('x1', -4).attr('x2', 4).attr('y1', dy).attr('y2', dy).attr('stroke', '#1D1A2B').attr('stroke-width', 1.2));
+  const lens = paths.map(p => p.getTotalLength()), tot = sum(lens);
+  if (LTIMER) LTIMER.stop(); if (reduce){ tok.attr('transform', `translate(${pts[0][0]},${pts[0][1]})`); return; }
+  LTIMER = d3.timer(el => { const per = 1600, k = (el / per) % (nodes.length), i = Math.floor(k), f = k - i; if (i >= paths.length){ tok.attr('transform', `translate(${pts[pts.length - 1][0]},${pts[pts.length - 1][1]})`).attr('opacity', 1 - f); return; } const e = f < .35 ? 0 : (f - .35) / .65, q = paths[i].getPointAtLength(lens[i] * (e * e * (3 - 2 * e))); tok.attr('opacity', 1).attr('transform', `translate(${e === 0 ? pts[i][0] : q.x},${e === 0 ? pts[i][1] : q.y})`); }); }
+function lifeInfo(){ const nodes = LIFE[LPATH], n = nodes.find(q => q.id === LSEL) || nodes[0]; LSEL = n.id;
+  $('lifeInfo').innerHTML = `<h5>${esc(n.t)}</h5><p>${esc(n.d)}</p><div style="margin-top:8px">${n.docs.map(d => `<span class="tag n" style="background:rgba(255,255,255,.1);color:#EFE6EA">${esc(d)}</span>`).join('')}</div><ul><li><b>Clock:</b> ${esc(n.clock)}</li><li><b>Where money is lost:</b> ${esc(n.risk)}</li><li><b>What the desk does:</b> ${esc(n.desk)}</li></ul>`;
+  const cum = []; let c = 0; nodes.forEach(q => { c += q.days; cum.push(c); }); const tot = c || 1, idx = nodes.indexOf(n);
+  $('lifeSide').innerHTML = `<div style="font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:rgba(239,230,234,.6);font-weight:800">${LPATH === 'dispute' ? 'Typical elapsed time on the dispute path' : 'Typical elapsed time to first payment'}</div><div class="big" style="margin-top:4px">${LPATH === 'dispute' ? (cum[idx] / 365).toFixed(1) + ' yrs' : cum[idx] + ' days'}</div><p style="margin-top:2px">to reach step ${idx + 1} of ${nodes.length}, out of about ${LPATH === 'dispute' ? (tot / 365).toFixed(1) + ' years' : tot + ' days'} end to end.</p>
+    <div style="display:flex;gap:2px;margin-top:10px;height:10px">${nodes.map((q, i) => `<span title="${esc(q.t)}" style="flex:${Math.max(q.days, 4)};background:${i <= idx ? '#E9C46A' : 'rgba(255,255,255,.15)'};border-radius:2px"></span>`).join('')}</div>
+    <p style="margin-top:10px;font-size:.72rem;color:rgba(239,230,234,.6)">Durations are illustrative. Time limits vary by contract; always check the clause.</p>`; }
+segBind('lp', v => { LPATH = v; LSEL = null; if (hasD3){ lifeDraw(); lifeInfo(); } });
+
+/* ======================================================================
+   02 · COMMA LAB
+   ====================================================================== */
+// token: string word | {slot:k} | {sw:k, opts:[..]}
+const EXS = [
+  { k: 'pay', n: 'Payment deadline', toks: ['The', 'Authority', 'shall', 'pay', 'the', 'Contractor', { slot: 'a' }, 'for', 'Change', 'of', 'Scope', 'works', 'approved', 'by', 'the', "Authority's", 'Engineer', { slot: 'b' }, 'within', '30', 'days', 'of', 'the', 'claim.'],
+    init: { a: 0, b: 0 },
+    read: st => st.b ? 'A' : 'B',
+    marks: { A: { mod: [18, 23], ant: [2, 3] }, B: { mod: [18, 23], ant: [12, 16] } },
+    R: { A: { t: 'Payment is due in 30 days', d: '"Within 30 days" now governs "shall pay". The Authority must pay within 30 days of the claim.', v: '+₹18.4 cr', vs: 'paid about 70 days sooner', good: 1 }, B: { t: 'Only approval is time-bound', d: '"Within 30 days" now governs "approved". The Engineer must approve in 30 days, but the clause sets no date for payment.', v: '₹18.4 cr', vs: 'with no payment date', good: 0 } },
+    why: 'A modifier tends to attach to the nearest phrase it can (the last-antecedent idea). The comma breaks that link and pushes "within 30 days" back to the verb.' },
+  { k: 'esc', n: 'Price adjustment', toks: ['Price', 'adjustment', 'shall', 'apply', 'to', 'steel', { slot: 'a' }, 'cement', { slot: 'o' }, 'and', 'bitumen', { slot: 'b' }, 'procured', 'after', 'the', 'Appointed', 'Date.'],
+    init: { a: 1, o: 0, b: 0 },
+    read: st => st.b ? 'B' : 'A',
+    marks: { A: { mod: [12, 16], ant: [10, 10] }, B: { mod: [12, 16], ant: [5, 10] } },
+    R: { A: { t: 'Limit applies to bitumen only', d: 'Without the comma, "procured after the Appointed Date" reads as describing only the last item. Steel and cement stocked before the Appointed Date still get price adjustment.', v: '+₹2.6 cr', vs: 'adjustment on stocked steel and cement', good: 1 }, B: { t: 'Limit applies to all three', d: 'With the comma, the phrase reads as qualifying the whole list. Steel and cement bought before the Appointed Date get no adjustment.', v: '−₹2.6 cr', vs: 'no adjustment on stocked material', good: 0 } },
+    why: 'The serial comma after "cement" does not settle it on its own: only the comma before "procured" changes what the phrase attaches to.' },
+  { k: 'eot', n: '"Shall", "may", "and", "or"', toks: ['The', 'Contractor', { sw: 'm', opts: ['shall', 'may'] }, 'be', 'entitled', 'to', 'an', 'extension', 'of', 'time', { sw: 'c', opts: ['and', 'or'] }, 'compensation', 'for', 'any', 'delay', 'caused', 'by', 'the', 'Authority.'],
+    init: { m: 0, c: 0 },
+    read: st => st.m ? 'C' : st.c ? 'B' : 'A',
+    marks: { A: { mod: [11, 11], ant: [7, 9] }, B: { mod: [11, 11], ant: [7, 9] }, C: { mod: [2, 2], ant: [3, 4] } },
+    R: { A: { t: 'Both remedies, as of right', d: '"Shall … and" gives the contractor both extra time and money for the Authority\'s delay.', v: '120 d + ₹9.2 cr', vs: 'time and money', good: 1 }, B: { t: 'One remedy only', d: '"Or" can be read as either time or money, often at the Authority\'s choice.', v: '120 d or ₹9.2 cr', vs: 'one, not both', good: 0 }, C: { t: 'At the Authority\'s discretion', d: '"May" turns an entitlement into a possibility. The Authority can argue it need not grant either.', v: '₹0 assured', vs: 'nothing as of right', good: 0 } },
+    why: 'Single words do the same work as commas: "shall" creates a duty, "may" a discretion; "and" adds, "or" chooses.' }
+];
+let EXI = 0, EST = {};
+function exTabs(){ $('exTabs').innerHTML = EXS.map((e, i) => `<button type="button" class="chipb${i === EXI ? ' on' : ''}" data-i="${i}">${String.fromCharCode(65 + i)} · ${esc(e.n)}</button>`).join(''); $('exTabs').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { EXI = +b.dataset.i; EST = Object.assign({}, EXS[EXI].init); exTabs(); renderClause(); })); }
+function renderClause(pop){ const e = EXS[EXI], r = e.read(EST), mk = e.marks[r]; let html = '', wi = -1;
+  e.toks.forEach((t, i) => { const inR = (rg) => i >= rg[0] && i <= rg[1];
+    if (typeof t === 'string'){ html += `<span class="w${inR(mk.mod) ? ' mod' : ''}${inR(mk.ant) ? ' ant' : ''}" data-t="${i}">${esc(t)}</span> `; }
+    else if (t.slot){ const on = !!EST[t.slot]; html = html.replace(/ $/, ''); html += `<span class="slot${on ? '' : ' empty'}${pop === t.slot ? ' pop' : ''}" tabindex="0" role="button" aria-label="${on ? 'Remove' : 'Add'} comma" data-s="${t.slot}">${on ? ',' : ''}</span> `; }
+    else if (t.sw){ html += `<span class="w sw${inR(mk.mod) ? ' mod' : ''}${inR(mk.ant) ? ' ant' : ''}" tabindex="0" role="button" data-t="${i}" data-w="${t.sw}" title="Tap to swap">${esc(t.opts[EST[t.sw]])}</span> `; } });
+  $('clauseTxt').innerHTML = html;
+  $('clauseTxt').querySelectorAll('.slot').forEach(s => { const go = () => { EST[s.dataset.s] = EST[s.dataset.s] ? 0 : 1; renderClause(s.dataset.s); }; s.addEventListener('click', go); s.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); go(); } }); });
+  $('clauseTxt').querySelectorAll('.sw').forEach(s => { const go = () => { const k = s.dataset.w; EST[k] = EST[k] ? 0 : 1; renderClause(); }; s.addEventListener('click', go); s.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); go(); } }); });
+  $('readings').style.gridTemplateColumns = `repeat(${Object.keys(e.R).length},minmax(0,1fr))`;
+  $('readings').innerHTML = Object.entries(e.R).map(([k, v]) => `<div class="rd${k === r ? ' on' : ''}"><h5>Reading ${k} · ${esc(v.t)}</h5><p>${esc(v.d)}</p><div class="amt" style="color:${v.good ? 'var(--good)' : 'var(--bad)'}">${esc(v.v)}</div><p class="note">${esc(v.vs)}</p></div>`).join('');
+  const R0 = e.R[r]; $('verdict').innerHTML = `<span class="big">${esc(R0.v)}</span><span><b>Now reads as: ${esc(R0.t)}.</b> ${esc(e.why)}</span>`;
+  requestAnimationFrame(drawArcs); }
+function drawArcs(){ const e = EXS[EXI], mk = e.marks[e.read(EST)], box = $('clause').getBoundingClientRect(), svg = d3.select('#arcSvg').attr('width', box.width).attr('height', box.height).html('');
+  const span = (a, b) => { const els = [...$('clauseTxt').querySelectorAll('[data-t]')].filter(x => +x.dataset.t >= a && +x.dataset.t <= b); if (!els.length) return null; const r0 = els[0].getBoundingClientRect(), r1 = els[els.length - 1].getBoundingClientRect(); return { x: (r0.left + (r0.top === r1.top ? r1.right : r0.right)) / 2 - box.left, y: r0.top - box.top }; };
+  const m = span(...mk.mod), a = span(...mk.ant); if (!m || !a || (mk.mod[0] === mk.ant[0])) return; const top = Math.min(m.y, a.y) - 30, d = `M${m.x},${m.y + 2} C${m.x},${top} ${a.x},${top} ${a.x},${a.y + 2}`;
+  svg.append('defs').append('marker').attr('id', 'ah').attr('viewBox', '0 0 10 10').attr('refX', 8).attr('refY', 5).attr('markerWidth', 7).attr('markerHeight', 7).attr('orient', 'auto').append('path').attr('d', 'M0,0L10,5L0,10z').attr('fill', '#B07D2B');
+  const p = svg.append('path').attr('d', d).attr('fill', 'none').attr('stroke', '#B07D2B').attr('stroke-width', 2.6).attr('marker-end', 'url(#ah)');
+  if (!reduce) p.style('animation', 'fadeUp .5s ease');
+  svg.append('text').attr('x', (m.x + a.x) / 2).attr('y', top + 18).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', '#B07D2B').attr('stroke', '#FFFDF8').attr('stroke-width', 4).attr('paint-order', 'stroke').attr('font-family', 'DM Sans, sans-serif').text('attaches to'); }
+addEventListener('resize', () => { if (hasD3) drawArcs(); });
+
+/* clause scanner */
+const SAMPLES = [
+  "The Contractor shall notify the Authority's Engineer of any claim as soon as practicable and in any event within 30 days, failing which the claim shall be deemed to have been waived. Subject to the approval of the Authority, the Engineer may grant a reasonable extension of time and/or additional cost.",
+  "Notwithstanding anything contained herein, the Authority shall be entitled to withhold any payment due to the Contractor where, in its sole discretion, the Works are not progressing satisfactorily, provided that such withholding shall not exceed the amount of Damages payable.",
+  "The Contractor shall procure insurance, including but not limited to third-party liability, from an insurer acceptable to the Authority, and the decision of the Authority's Engineer on the adequacy of cover shall be final and binding."
+];
+const RULES = [
+  [/\bdeemed to have been waived\b|\bshall be (?:barred|deemed waived)\b|\bdeemed waived\b/gi, 1, 'Time-bar with forfeiture', 'Missing the notice window loses the claim entirely, whatever its merit.', 'Diary the date from the event; serve a holding notice early.'],
+  [/\bsole discretion\b/gi, 1, 'One-sided discretion', 'Lets one party decide without an objective test, which is hard to challenge.', 'Ask for "acting reasonably and in accordance with Good Industry Practice".'],
+  [/\bfinal and binding\b/gi, 1, 'Decision with no appeal', 'Shuts out the dispute route for this decision.', 'Make it "subject to the dispute resolution procedure".'],
+  [/\bwithhold\w*\b/gi, 1, 'Right to withhold payment', 'Cash can stop without a certificate or notice.', 'Require written notice with reasons and a cap.'],
+  [/\band\/or\b/gi, 2, '"And/or"', 'Unclear whether both remedies are available or only one.', 'Write "and" for both, or "either … or" for one.'],
+  [/\bwithin \d+ days\b/gi, 2, 'Time limit without an anchor', 'Does not say clearly when the days start or which act they govern.', 'Write "within 30 days of the date on which the Contractor became aware of the event".'],
+  [/\bsubject to\b|\bnotwithstanding\b|\bprovided that\b/gi, 2, 'Override wording', 'Changes the order in which clauses apply; easy to misread in a dispute.', 'Name the clause it overrides or is subject to.'],
+  [/\bmay\b/gi, 2, '"May" (discretion)', 'Creates a discretion, not an obligation.', 'Use "shall" where you need an entitlement.'],
+  [/\bincluding but not limited to\b/gi, 2, 'Open list', 'Leaves the full scope open to argument.', 'List what matters; add a clear catch-all.'],
+  [/\bas soon as (?:practicable|possible)\b|\breasonabl[ey]\b|\bsatisfactor(?:y|ily)\b|\bacceptable to\b|\bpromptly\b|\badequa(?:te|cy)\b/gi, 3, 'Vague standard', 'No measurable test, so each side will read it its own way.', 'Replace with a number, a date or a named standard.']
+];
+let SMP = 0;
+function scanRules(txt){ const hits = []; RULES.forEach(([re, t, name, why, fix]) => { re.lastIndex = 0; let m; while ((m = re.exec(txt))) hits.push({ s: m.index, e: m.index + m[0].length, text: m[0], t, name, why, fix }); });
+  hits.sort((a, b) => a.s - b.s || b.e - a.e); const out = []; let last = -1; hits.forEach(h => { if (h.s >= last){ out.push(h); last = h.e; } }); return out; }
+function showScan(txt, hits){ let html = '', p = 0; hits.forEach((h, i) => { html += esc(txt.slice(p, h.s)) + `<mark class="t${h.t}" data-i="${i}">${esc(txt.slice(h.s, h.e))}</mark>`; p = h.e; }); html += esc(txt.slice(p)); $('scanOut').innerHTML = html;
+  $('scanOut').querySelectorAll('mark').forEach(m => { const h = hits[+m.dataset.i]; m.addEventListener('mousemove', ev => showTip(`<div class="t">${esc(h.name)}</div>${esc(h.why)}`, ev)); m.addEventListener('mouseleave', hideTip); });
+  const col = { 1: '#C8102E', 2: '#B07D2B', 3: '#3B6FB6' };
+  $('issues').innerHTML = hits.length ? hits.map(h => `<div class="iss"><span class="tag" style="background:${col[h.t]}22;color:${col[h.t]}">${h.t === 1 ? 'Risk' : h.t === 2 ? 'Ambiguous' : 'Vague'}</span><div><b>${esc(h.name)}</b> · "${esc(h.text)}"<br>${esc(h.why)}<em>Suggest: ${esc(h.fix)}</em></div></div>`).join('') + `<p class="note">${hits.length} issue${hits.length > 1 ? 's' : ''} found.</p>` : '<p class="note">No issues found.</p>'; }
+async function scan(){ const txt = $('scanIn').value.trim(); if (!txt){ toast('Paste a clause first'); return; } const btn = $('scanGo');
+  if (!KEY){ showScan(txt, scanRules(txt)); return; }
+  btn.disabled = true; $('issues').innerHTML = dots;
+  try { const j = JSON.parse(await openai([{ role: 'system', content: 'You review construction contract clauses (Indian highway EPC/HAM) for a contractor. Find wording that is ambiguous, vague, or risky to the contractor\'s money or time. Return JSON {"issues":[{"text":"exact substring from the clause","type":"risk|ambiguous|vague","name":"short label","why":"one sentence","fix":"suggested wording"}]}. Quote text exactly as it appears. Max 8 issues.' }, { role: 'user', content: txt }], { json: true }));
+    const hits = []; (j.issues || []).forEach(it => { const s = txt.indexOf(it.text); if (s < 0 || !it.text) return; hits.push({ s, e: s + it.text.length, text: it.text, t: it.type === 'risk' ? 1 : it.type === 'vague' ? 3 : 2, name: it.name || it.type, why: it.why || '', fix: it.fix || '' }); });
+    hits.sort((a, b) => a.s - b.s); const out = []; let last = -1; hits.forEach(h => { if (h.s >= last){ out.push(h); last = h.e; } }); showScan(txt, out); }
+  catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); showScan(txt, scanRules(txt)); }
+  btn.disabled = false; }
+
+/* ======================================================================
+   03 · DISPUTE SIMULATOR
+   ====================================================================== */
+const CASES = [
+  { n: 'Late land handover', s: 'Extension of time and compensation · Package 3', amt: 42, ev: 75, notice: true },
+  { n: 'Change of scope', s: 'Additional vehicular underpass · Package 1', amt: 18.4, ev: 80, notice: true },
+  { n: 'Utility shifting delay', s: 'HT line not shifted for 7 months · Package 2', amt: 9.2, ev: 55, notice: false },
+  { n: 'Bitumen price adjustment', s: 'Index dispute · Package 2', amt: 6.5, ev: 65, notice: true },
+  { n: 'Damages withheld', s: 'Delay damages deducted from bills · Package 1', amt: 12, ev: 60, notice: true }
+];
+let CI = 0, OFF = 35, RATE = 11, SIM = null;
+function nrm(R){ let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function simulate(){ const c = CASES[CI], ev = c.ev / 100, r = RATE / 100, R = mulberry32(17 + CI * 31 + c.ev + (c.notice ? 1 : 0)), N = 2000, pv = (x, t) => x / Math.pow(1 + r, t), out = [];
+  const pBar = c.notice ? .05 : .7;
+  for (let i = 0; i < N; i++){ let val = 0, t = 0, cat;
+    const tc = .4 + R() * .4; if (R() < .22 + .18 * ev){ const f = clamp(.35 + .3 * ev + nrm(R) * .08, .15, .9); val = pv(f, tc); t = tc; cat = 'settle'; }
+    else { const ta = tc + 1.4 + R() * 1.4, cost = .03 + .012 * (ta - tc); let won = R() > pBar && R() < .35 + .6 * ev;
+      if (!won){ val = -pv(cost, ta / 2); t = ta; cat = 'lose'; }
+      else { const af = clamp(.5 + .35 * ev + nrm(R) * .12, .2, 1.05), award = af * (1 + .08 * (ta - .5));
+        if (R() < .35){ val = pv(award, ta + .3) - pv(cost, ta / 2); t = ta + .3; cat = 'paid'; }
+        else { const t34 = ta + 1 + R() * 1.4, up34 = R() < .78, bgCost = .015 * (t34 - ta) * .75 * award, inter = .09 * (t34 - ta) * award;
+          if (R() < .4){ const t37 = t34 + 1.2 + R() * 2, up = R() < (up34 ? .85 : .35); if (up){ val = pv(.75 * award, ta + .3) + pv(.25 * award + .09 * (t37 - ta) * award, t37) - pv(bgCost * 2, t34) - pv(cost + .02, ta); cat = 'appeal_up'; } else { val = pv(.75 * award, ta + .3) - pv(.75 * award, t37) - pv(bgCost * 2, t34) - pv(cost + .02, ta); cat = 'aside'; } t = t37; }
+          else if (up34){ val = pv(.75 * award, ta + .3) + pv(.25 * award + inter, t34) - pv(bgCost, t34) - pv(cost, ta); t = t34; cat = 'upheld'; }
+          else { val = pv(.75 * award, ta + .3) - pv(.75 * award, t34) - pv(bgCost, t34) - pv(cost, ta); t = t34; cat = 'aside'; } } } }
+    out.push({ v: val, t, cat }); }
+  const by = k => out.filter(o => o.cat === k), stat = k => { const a = by(k); return { p: a.length / N, v: a.length ? mean(a.map(o => o.v)) : 0, t: a.length ? mean(a.map(o => o.t)) : 0 }; };
+  const offerPV = OFF / 100 / Math.pow(1 + r, .25);
+  SIM = { out, N, c, ev: mean(out.map(o => o.v)), t: mean(out.map(o => o.t)), p0: out.filter(o => o.v <= .02).length / N, offerPV, S: { settle: stat('settle'), lose: stat('lose'), paid: stat('paid'), upheld: stat('upheld'), appeal_up: stat('appeal_up'), aside: stat('aside') } };
+  const sorted = out.map(o => o.v).sort((a, b) => a - b); SIM.p10 = sorted[Math.floor(N * .1)]; SIM.p90 = sorted[Math.floor(N * .9)];
+  renderDisp(); }
+function renderCases(){ $('cases').innerHTML = CASES.map((c, i) => `<button type="button" class="case${i === CI ? ' on' : ''}" data-i="${i}"><b>${esc(c.n)}</b><span class="amt">₹${c.amt} cr</span><span>${esc(c.s)}${c.notice ? '' : ' · <b style="color:var(--bad);font-size:.7rem">late notice</b>'}</span></button>`).join('');
+  $('cases').querySelectorAll('.case').forEach(b => b.addEventListener('click', () => { CI = +b.dataset.i; const c = CASES[CI]; $('ev').value = c.ev; $('notice').checked = c.notice; $('evV').textContent = c.ev + '%'; renderCases(); simulate(); })); }
+function renderDisp(){ const S = SIM, c = S.c, amt = c.amt, fight = S.ev, gap = fight - S.offerPV, rec = gap > .03 ? 'Fight' : gap < -.03 ? 'Settle' : 'Counter-offer';
+  const walk = Math.round(fight * Math.pow(1 + RATE / 100, .25) * 100);
+  $('dKpi').innerHTML = `<div class="ms"><div class="k">Value of fighting</div><div class="v">${cr(fight * amt)}</div><div class="s">${Math.round(fight * 100)}% of claim, today's money</div></div><div class="ms"><div class="k">Offer on the table</div><div class="v">${cr(S.offerPV * amt)}</div><div class="s">${OFF}% of claim, paid in about 3 months</div></div><div class="ms"><div class="k">Average wait</div><div class="v">${S.t.toFixed(1)} yrs</div><div class="s">${Math.round(S.p0 * 100)}% chance of nothing</div></div><div class="ms"><div class="k">Recommendation</div><div class="v ${rec === 'Fight' ? 'pos' : rec === 'Settle' ? 'neg' : ''}">${rec}</div><div class="s">walk-away at about ${walk}% of claim</div></div>`;
+  if (hasD3){ drawTree(); drawFutures(); } }
+function drawTree(){ const S = SIM.S, w = 900, h = 330, svg = d3.select('#tree').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Dispute decision tree'), pc = v => Math.round(v * 100) + '%';
+  const pArb = 1 - S.settle.p, pAw = S.paid.p + S.upheld.p + S.appeal_up.p + S.aside.p, pCh = S.upheld.p + S.appeal_up.p + S.aside.p;
+  const N = [{ id: 'r', x: 60, y: 150, t: 'File claim', s: CASES[CI].n }, { id: 'a', x: 250, y: 190, t: 'Arbitration', s: pc(pArb) + ' get here' }, { id: 'w', x: 440, y: 225, t: 'Award', s: pc(pAw) + ' win some' }, { id: 'c', x: 630, y: 255, t: 'Challenged', s: 'Sec 34 / 37' }];
+  const T = [{ k: 'settle', x: 250, y: 50, t: 'Settled in conciliation' }, { k: 'lose', x: 440, y: 120, t: 'Lost or time-barred' }, { k: 'paid', x: 630, y: 150, t: 'Award paid' }, { k: 'upheld', x: 820, y: 180, t: 'Upheld by High Court' }, { k: 'appeal_up', x: 820, y: 236, t: 'Upheld on appeal' }, { k: 'aside', x: 820, y: 290, t: 'Set aside' }];
+  const par = { settle: 'r', a: 'r', lose: 'a', w: 'a', paid: 'w', c: 'w', upheld: 'c', appeal_up: 'c', aside: 'c' }, pos = {}; N.forEach(n => pos[n.id] = n); T.forEach(n => pos[n.k] = n);
+  const prob = { settle: S.settle.p, a: pArb, lose: S.lose.p, w: pAw, paid: S.paid.p, c: pCh, upheld: S.upheld.p, appeal_up: S.appeal_up.p, aside: S.aside.p };
+  Object.entries(par).forEach(([k, p], i) => { const a = pos[p], b = pos[k], x0 = a.x + 55, x1 = b.x - 70, mx = (x0 + x1) / 2, pp = prob[k];
+    const path = svg.append('path').attr('d', `M${x0},${a.y} C${mx},${a.y} ${mx},${b.y} ${x1},${b.y}`).attr('fill', 'none').attr('stroke', 'var(--pri)').attr('stroke-opacity', .25 + .6 * pp).attr('stroke-width', 1 + 9 * pp);
+    if (!reduce){ const L = path.node().getTotalLength(); path.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().delay(i * 90).duration(500).attr('stroke-dashoffset', 0); }
+    svg.append('text').attr('x', mx).attr('y', (a.y + b.y) / 2 - 5).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', 'var(--pri)').text(pc(pp)); });
+  N.forEach(n => { const g = svg.append('g').attr('transform', `translate(${n.x - 55},${n.y - 20})`); g.append('rect').attr('width', 110).attr('height', 40).attr('rx', 9).attr('fill', 'var(--deep)'); g.append('text').attr('x', 10).attr('y', 17).attr('fill', '#fff').attr('font-size', 11).attr('font-weight', 700).text(n.t); g.append('text').attr('x', 10).attr('y', 31).attr('fill', '#E9C46A').attr('font-size', 9.5).text(n.s.length > 18 ? n.s.slice(0, 17) + '…' : n.s); });
+  T.forEach(n => { const st = S[n.k], g = svg.append('g').attr('transform', `translate(${n.x - 70},${n.y - 21})`), good = st.v > .05; g.append('rect').attr('width', 140).attr('height', 42).attr('rx', 9).attr('fill', good ? '#EAF5EF' : '#FBE9EC').attr('stroke', good ? 'var(--good)' : 'var(--bad)');
+    g.append('text').attr('x', 8).attr('y', 16).attr('font-size', 10.5).attr('font-weight', 700).attr('fill', 'var(--deep)').text(n.t);
+    g.append('text').attr('x', 8).attr('y', 32).attr('font-size', 10).attr('fill', good ? 'var(--good)' : 'var(--bad)').attr('font-weight', 700).text(st.p ? `${Math.round(st.v * 100)}% of claim · ${st.t.toFixed(1)} yrs` : 'rare');
+    g.append('rect').attr('width', 140).attr('height', 42).attr('fill', 'transparent').on('mousemove', ev => showTip(`<div class="t">${n.t}</div>${Math.round(st.p * 100)}% of futures · average <b>${cr(st.v * CASES[CI].amt)}</b> in today's money after ${st.t.toFixed(1)} years`, ev)).on('mouseleave', hideTip); }); }
+const CATC = { settle: '#7A1F3D', lose: '#9AA0A8', paid: '#2E7D6B', upheld: '#23915F', appeal_up: '#6BAF8F', aside: '#D9822B' }, CATN = { settle: 'Settled', lose: 'Lost / barred', paid: 'Paid', upheld: 'Upheld', appeal_up: 'Upheld on appeal', aside: 'Set aside' };
+function drawFutures(){ const w = 640, h = 230, m = { l: 30, r: 12, t: 14, b: 40 }, x = d3.scaleLinear().domain([-.1, 1.2]).range([m.l, w - m.r]), svg = d3.select('#futures').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Quantile dot plot of simulated outcomes');
+  const q = SIM.out.slice().sort((a, b) => a.v - b.v), dots = range(100).map(i => q[Math.floor((i + .5) * SIM.N / 100)]), bw = .04, bins = {}; const r = 5.2;
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(7).tickFormat(d => Math.round(d * 100) + '%'));
+  dots.forEach((d, i) => { const b = Math.round(d.v / bw), k = bins[b] = (bins[b] || 0) + 1, cx = x(b * bw), cy = h - m.b - 4 - r - (k - 1) * (2 * r + 1);
+    svg.append('circle').attr('cx', cx).attr('cy', reduce ? cy : m.t).attr('r', r - .4).attr('fill', CATC[d.cat]).attr('opacity', reduce ? 1 : 0).on('mousemove', ev => showTip(`<div class="t">${CATN[d.cat]}</div>${Math.round(d.v * 100)}% of claim in today's money · ${d.t.toFixed(1)} yrs`, ev)).on('mouseleave', hideTip)
+      .transition().delay(reduce ? 0 : i * 8).duration(reduce ? 0 : 400).attr('cy', cy).attr('opacity', 1); });
+  const ox = x(SIM.offerPV), ex = x(SIM.ev), right = ex >= ox; svg.append('line').attr('x1', ox).attr('x2', ox).attr('y1', m.t).attr('y2', h - m.b).attr('stroke', 'var(--deep)').attr('stroke-width', 2).attr('stroke-dasharray', '5 3'); svg.append('text').attr('x', ox + (right ? -6 : 6)).attr('y', m.t + 26).attr('text-anchor', right ? 'end' : 'start').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', 'var(--deep)').text('Offer ' + OFF + '%');
+  svg.append('path').attr('d', `M${ex - 6},${m.t} L${ex + 6},${m.t} L${ex},${m.t + 9}z`).attr('fill', 'var(--pri)'); svg.append('text').attr('x', ex + (right ? 9 : -9)).attr('y', m.t + 8).attr('text-anchor', right ? 'start' : 'end').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', 'var(--pri)').text('Average if we fight · ' + Math.round(SIM.ev * 100) + '%');
+  const lg = svg.append('g').attr('transform', `translate(${m.l},${h - 10})`); let lx = 0; Object.keys(CATC).forEach(k => { lg.append('circle').attr('cx', lx + 5).attr('cy', -4).attr('r', 4.5).attr('fill', CATC[k]); lg.append('text').attr('x', lx + 13).attr('y', 0).attr('font-size', 10).attr('fill', 'var(--muted)').text(CATN[k]); lx += 18 + CATN[k].length * 5.6; }); }
+function dispRules(){ const S = SIM, c = S.c, rec = S.ev - S.offerPV > .03 ? 'fight' : S.ev - S.offerPV < -.03 ? 'settle' : 'counter';
+  return `**Dispute note · ${c.n} (₹${c.amt} crore)**\n**Position** · Evidence rated ${c.ev}%. Notice ${c.notice ? 'served in time' : '**served late**, so a time-bar defence is likely'}.\n**If we fight** · average value **${cr(S.ev * c.amt)}** in today's money (${Math.round(S.ev * 100)}% of claim), after about ${S.t.toFixed(1)} years. ${S.p10 <= .01 ? 'At least one in ten futures recovers nothing' : 'One in ten futures is below ' + cr(S.p10 * c.amt)}; one in ten is above ${cr(S.p90 * c.amt)}. ${Math.round(S.p0 * 100)}% chance of recovering nothing.\n**Paths** · ${Math.round(S.S.settle.p * 100)}% settle in conciliation; ${Math.round((S.S.upheld.p + S.S.appeal_up.p + S.S.aside.p) * 100)}% of futures see the award challenged in court, with most of it paid against a bank guarantee meanwhile.\n**Offer** · ${OFF}% now is worth **${cr(S.offerPV * c.amt)}** today.\n**Recommendation** · **${rec === 'fight' ? 'Decline and proceed to arbitration' : rec === 'settle' ? 'Accept the settlement' : 'Counter at about ' + Math.round(S.ev * 100 + 5) + '% of claim'}**. ${c.notice ? '' : 'Before anything else, gather evidence that the Authority knew of the event in time; it is the weakest point.'}\n*Illustrative model; not legal advice.*`; }
+
+/* ======================================================================
+   04 · PAYMENT PIPELINE
+   ====================================================================== */
+const PST = [{ k: 'meas', n: 'Measured', who: 'Site' }, { k: 'sub', n: 'Submitted', who: 'Contractor', lim: 5 }, { k: 'cert', n: 'Certified', who: "Authority's Engineer", lim: 10 }, { k: 'appr', n: 'Approved', who: 'Authority', lim: 15 }, { k: 'paid', n: 'Paid', who: 'Bank', lim: 7 }];
+const PDAYS = { before: [16, 26, 22, 10], after: [4, 9, 12, 6] }; let PPM = 'after', AED = 9, PTIMER = null;
+const BILLING_PER_DAY = 4; // ₹ crore billed per day across projects (illustrative)
+const pdays = () => { const d = PDAYS[PPM].slice(); d[1] = AED; return d; };
+function pipeKpi(){ const d = pdays(), tot = sum(d), stuck = tot * BILLING_PER_DAY, base = sum(PDAYS.before) * BILLING_PER_DAY, saved = (base - stuck) * .10;
+  $('pKpi').innerHTML = `<div class="ms"><div class="k">Bill to cash</div><div class="v ${tot > 45 ? 'neg' : 'pos'}">${tot} days</div><div class="s">contract allows about ${sum(PST.slice(1).map(s => s.lim))}</div></div><div class="ms"><div class="k">Money in the pipe</div><div class="v">${cr(stuck)}</div><div class="s">at ₹${BILLING_PER_DAY} crore billed a day</div></div><div class="ms"><div class="k">Slowest stage</div><div class="v">${PST[1 + d.indexOf(Math.max(...d))].n}</div><div class="s">${Math.max(...d)} days on average</div></div><div class="ms"><div class="k">Interest saved a year</div><div class="v ${saved > 0 ? 'pos' : ''}">${cr(Math.max(0, saved))}</div><div class="s">against the old 74 days, at 10%</div></div>`; }
+function pipeDraw(){ const svg = d3.select('#pipeSvg').html(''), d = pdays(), x0 = 40, x1 = 960, sw = (x1 - x0) / 4, y = 150;
+  svg.append('rect').attr('x', x0).attr('y', y - 34).attr('width', x1 - x0).attr('height', 68).attr('rx', 34).attr('fill', '#F1ECE3').attr('stroke', '#E2D9CC');
+  PST.forEach((s, i) => { const xx = x0 + i * sw; svg.append('circle').attr('cx', xx).attr('cy', y).attr('r', 22).attr('fill', i === 4 ? 'var(--good)' : 'var(--deep)'); svg.append('text').attr('x', xx).attr('y', y + 4).attr('text-anchor', 'middle').attr('fill', '#fff').attr('font-size', 11).attr('font-weight', 800).text(i === 4 ? '₹' : i + 1);
+    svg.append('text').attr('x', xx).attr('y', y - 48).attr('text-anchor', i === 0 ? 'start' : i === 4 ? 'end' : 'middle').attr('font-size', 12.5).attr('font-weight', 800).attr('fill', 'var(--deep)').text(s.n);
+    svg.append('text').attr('x', xx).attr('y', y - 62).attr('text-anchor', i === 0 ? 'start' : i === 4 ? 'end' : 'middle').attr('font-size', 10).attr('fill', 'var(--muted)').text(s.who);
+    if (i){ const late = d[i - 1] > s.lim, mx = xx - sw / 2; svg.append('text').attr('x', mx).attr('y', y + 58).attr('text-anchor', 'middle').attr('font-size', 18).attr('font-family', 'DM Serif Display, serif').attr('fill', late ? 'var(--bad)' : 'var(--good)').text(d[i - 1] + ' days');
+      svg.append('text').attr('x', mx).attr('y', y + 74).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', 'var(--muted)').text('limit ' + s.lim + ' d' + (late ? ' · over' : ''));
+      svg.append('text').attr('class', 'cnt').attr('data-i', i - 1).attr('x', mx).attr('y', y - 40 + 2).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--pri)').text(''); } });
+  svg.append('text').attr('x', 500).attr('y', 290).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('fill', 'var(--muted)').text('Each dot is a bill · red = waiting longer than the contract allows at that stage');
+  const g = svg.append('g'), R = mulberry32(3), bills = [], scale = .09; let lastSpawn = 0;
+  if (PTIMER) PTIMER.stop();
+  const spawn = el => { const dw = d.map(v => Math.max(1, v * (.6 + R() * .8))); bills.push({ t0: el, dw, z: (R() - .5) * 44, el: g.append('circle').attr('r', 5.5).attr('fill', 'var(--pri)').attr('stroke', '#fff').attr('stroke-width', 1.2) }); };
+  if (reduce){ for (let i = 0; i < 30; i++){ const st = Math.floor(R() * 4), xx = x0 + st * sw + R() * sw; g.append('circle').attr('cx', xx).attr('cy', y + (R() - .5) * 44).attr('r', 5.5).attr('fill', d[st] > PST[st + 1].lim && R() < .6 ? 'var(--bad)' : 'var(--pri)'); } return; }
+  for (let k = 0; k < 40; k++) spawn(-k * 380);
+  PTIMER = d3.timer(el => { if (el - lastSpawn > 380){ spawn(el); lastSpawn = el; } const cnt = [0, 0, 0, 0];
+    for (let i = bills.length - 1; i >= 0; i--){ const b = bills[i]; let age = (el - b.t0) / 1000 / scale, st = 0; while (st < 4 && age > b.dw[st]){ age -= b.dw[st]; st++; }
+      if (st >= 4){ b.el.remove(); bills.splice(i, 1); continue; } cnt[st]++; const f = age / b.dw[st], ease = f < .85 ? f / .85 * .9 : .9 + (f - .85) / .15 * .1, xx = x0 + st * sw + sw * ease;
+      b.el.attr('cx', xx).attr('cy', y + b.z * Math.sin(Math.PI * Math.min(1, ease))).attr('fill', age > PST[st + 1].lim ? 'var(--bad)' : 'var(--pri)'); }
+    svg.selectAll('.cnt').text(function(){ return cnt[+this.dataset.i] + ' bills'; }); }); }
+const BILLS = [['Pkg 1 · RA-14', 31.6, 2, 14, 'AE team, Pkg 1'], ['Pkg 2 · RA-11', 24.2, 3, 19, 'Authority, regional office'], ['Pkg 3 · RA-9', 18.9, 1, 6, 'Billing engineer'], ['Pkg 1 · COS-3', 18.4, 2, 23, 'AE team, Pkg 1'], ['Pkg 4 · RA-6', 27.3, 3, 8, 'Authority, regional office'], ['Pkg 2 · PA-4', 6.5, 2, 12, 'AE team, Pkg 2'], ['Pkg 3 · RA-10', 21.1, 1, 2, 'Billing engineer'], ['Pkg 5 · RA-3', 14.8, 4, 3, 'Bank'], ['Pkg 4 · RA-7', 25.9, 2, 4, 'AE team, Pkg 4'], ['Pkg 5 · RA-4', 16.2, 1, 9, 'Billing engineer']].map(([id, amt, st, days, own], i) => ({ id, amt, st, days, own, dmg: id === 'Pkg 1 · RA-14' ? 1.9 : 0, i }));
+let BSEL = 0;
+function renderBills(){ $('billTab').innerHTML = '<thead><tr><th>Bill</th><th class="r">Gross</th><th>Stage</th><th class="r">Days</th><th>Owner</th></tr></thead><tbody>' + BILLS.map(b => { const lim = PST[b.st].lim || 5, late = b.days > lim; return `<tr data-i="${b.i}" class="${b.i === BSEL ? 'on' : ''}"><td><b>${esc(b.id)}</b></td><td class="r">₹${b.amt.toFixed(1)} cr</td><td>${PST[b.st].n === 'Measured' ? 'Being submitted' : 'Waiting: ' + PST[b.st + 0].n.toLowerCase()}</td><td class="r"><span class="tag ${late ? 'r' : b.days > lim * .7 ? 'a' : 'g'}">${b.days} d</span></td><td>${esc(b.own)}</td></tr>`; }).join('') + '</tbody>';
+  $('billTab').querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('click', () => { BSEL = +tr.dataset.i; renderBills(); drawWf(); })); }
+function drawWf(){ const b = BILLS[BSEL], g = b.amt, rows = [['Gross bill', g, 'tot'], ['Retention (5%)', -.05 * g], ['Advance recovery (10%)', -.10 * g], ['Income-tax TDS (2%)', -.02 * g], ['GST TDS (2%)', -.02 * g], ['Labour cess (1%)', -.01 * g]]; if (b.dmg) rows.push(['Damages withheld', -b.dmg]); const net = sum(rows.map(r => r[1])); rows.push(['Net cash', net, 'tot']);
+  $('wfTitle').textContent = 'From gross to net · ' + b.id; const w = 520, h = 250, m = { l: 132, r: 56, t: 6, b: 6 }, rh = (h - m.t - m.b) / rows.length, x = d3.scaleLinear().domain([0, g]).range([m.l, w - m.r]), svg = d3.select('#wf').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Waterfall from gross bill to net cash');
+  let run = 0; rows.forEach(([n, v, tot], i) => { const y = m.t + i * rh, a = tot ? 0 : run + v, bb = tot ? v : run; const xa = x(Math.min(a, bb)), xb = x(Math.max(a, bb));
+    svg.append('text').attr('x', m.l - 8).attr('y', y + rh / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', tot ? 800 : 500).attr('fill', 'var(--deep)').text(n);
+    svg.append('rect').attr('x', tot ? m.l : xb).attr('y', y + 4).attr('height', rh - 8).attr('width', 0).attr('rx', 3).attr('fill', tot ? (i ? 'var(--good)' : 'var(--deep)') : 'var(--bad)').attr('opacity', tot ? 1 : .8).transition().delay(reduce ? 0 : i * 120).duration(reduce ? 0 : 400).attr('x', xa).attr('width', Math.max(1, xb - xa));
+    svg.append('text').attr('x', xb + 5).attr('y', y + rh / 2 + 4).attr('font-size', 10.5).attr('font-weight', 700).attr('fill', tot ? 'var(--deep)' : 'var(--bad)').text((v < 0 ? '−' : '') + '₹' + Math.abs(v).toFixed(2) + ' cr');
+    if (!tot) run += v; else run = v; });
+  $('wfNote').innerHTML = `Net cash is <b>${Math.round(net / g * 100)}%</b> of the gross bill. ${b.dmg ? 'Damages of ₹' + b.dmg + ' crore were withheld without a determination: flagged for a reply (module 05).' : 'Deduction rates are illustrative; actual rates follow the contract and tax law.'}`; }
+
+/* ======================================================================
+   05 · OBLIGATIONS, LETTERS, Q&A
+   ====================================================================== */
+const OBL = [[3, 'Statement of claim due', 'Arbitration · late land handover', 30, 'arb'], [5, 'Performance guarantee renewal', 'Package 1 · ₹48 crore guarantee expires', 30, 'bg'], [12, 'Notice of claim', 'Package 2 · utility shifting delay, event on 22 Oct', 30, 'notice'], [19, 'Extension of time application', 'Package 3 · land not handed over at km 42', 45, 'eot'], [26, 'Monthly progress report', 'All packages', 30, 'report'], [33, 'Insurance renewal (CAR policy)', 'Package 2', 60, 'ins'], [41, 'Reply to withheld damages', 'Package 1 · ₹1.9 crore deducted from RA-14', 45, 'reply']].map(([d, t, s, win, k], i) => ({ d, t, s, win, k, i }));
+let OSEL = 2, LASTLET = '';
+function renderObl(){ $('obl').innerHTML = OBL.map(o => { const c = o.d < 7 ? 'var(--bad)' : o.d < 15 ? 'var(--amb)' : 'var(--good)'; return `<button type="button" class="ob${o.i === OSEL ? ' on' : ''}" data-i="${o.i}"><span class="dd" style="color:${c}">${o.d}<small>days</small></span><div><b>${esc(o.t)}</b><span>${esc(o.s)}</span><div class="bar"><i style="width:${Math.round((1 - o.d / o.win) * 100)}%;background:${c}"></i></div></div><span class="tag ${o.d < 7 ? 'r' : o.d < 15 ? 'a' : 'g'}">${o.d < 7 ? 'Urgent' : o.d < 15 ? 'Soon' : 'On track'}</span></button>`; }).join('');
+  $('obl').querySelectorAll('.ob').forEach(b => b.addEventListener('click', () => { OSEL = +b.dataset.i; renderObl(); })); LASTLET = letRules(OBL[OSEL]); $('letter').innerHTML = md(LASTLET); }
+const today = () => { const d = new Date(); return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }); };
+function letRules(o){ const head = `[Contractor Name]\nRef: CON/${o.k.toUpperCase()}/${String(100 + o.i * 7)}\nDate: ${today()}\n\nTo: The Authority's Engineer / Project Director\nSubject: ${o.t}: ${o.s}\n\nDear Sir,\n\n`, foot = `\n\nWe reserve all our rights under the Agreement.\n\nYours faithfully,\nFor [Contractor Name]\nAuthorised Signatory`;
+  const body = { notice: `We refer to the Agreement and to the event of 22 October, when the high-tension line at the work front had still not been shifted. This prevents the Works on that stretch.\n\nUnder the claims clause of the Agreement, we give notice that this is an event for which we are entitled to an extension of time and to compensation for additional cost. Detailed particulars will follow within the time the Agreement allows. Site records, photographs and correspondence are being kept from the date of the event.`,
+    bg: `Our Performance Security for Package 1 (₹48 crore) expires shortly. We enclose the renewed bank guarantee, valid for a further twelve months, and request you to acknowledge receipt and return the expiring instrument.`,
+    eot: `Land at km 42 has not been handed over, although it was due under the Agreement. We apply for an extension of time for the affected milestones. The delay to date and its effect on the critical path are set out in the enclosed analysis.`,
+    report: `We enclose the monthly progress report for all packages, covering physical progress, quality, safety and the look-ahead for next month.`,
+    ins: `We enclose the renewed Contractor's All Risk policy for Package 2 and request your acceptance under the insurance clause of the Agreement.`,
+    reply: `A sum of ₹1.9 crore has been deducted from RA-14 as delay damages. No determination of delay attributable to us has been made under the Agreement, and the delay arises from late handover of land. We request immediate release of the amount and dispute the deduction under the dispute resolution clause.`,
+    arb: `We submit our Statement of Claim in the matter of late land handover, with the documents relied upon, within the time fixed by the Tribunal.` }[o.k];
+  return head + body + foot; }
+const CLS = [
+  ['Claims', 'If the Contractor considers itself entitled to any extension of time or additional payment, it shall give notice to the Authority\'s Engineer describing the event within 30 (thirty) days of becoming aware of it. Failing such notice, the claim shall be deemed waived.'],
+  ['Payment certification', 'The Authority\'s Engineer shall, within 10 (ten) days of receipt of a Stage Payment Statement, determine and certify the amount due, and forward the certificate to the Authority.'],
+  ['Payment', 'The Authority shall pay the amount certified within 15 (fifteen) days of receipt of the certificate, failing which interest shall be payable on the amount due.'],
+  ['Withholding', 'The Authority may withhold from any payment only such amounts as are recoverable under the Agreement, including Damages determined in accordance with the Agreement, after giving notice with reasons.'],
+  ['Retention', 'A retention of 5% of each payment shall be held as security and released on issue of the completion certificate.'],
+  ['Extension of time', 'Where completion is delayed by an act or omission of the Authority, including failure to hand over land, the Contractor shall be entitled to an extension of time and compensation for additional costs.'],
+  ['Dispute resolution', 'Any dispute shall first be referred for amicable settlement and conciliation. If not resolved within 30 (thirty) days of reference, it shall be settled by arbitration under the Arbitration and Conciliation Act, 1996.'],
+  ['Change of scope', 'The Authority may require a Change of Scope. The Contractor shall be paid for the Change of Scope as determined by the Authority\'s Engineer on the basis of the agreed rates.'],
+  ['Performance security', 'The Contractor shall keep the Performance Security valid until the end of the Defects Liability Period and shall renew it at least 30 days before its expiry.']
+];
+const STOP = new Set('the a an of to in on for and or is are be by at what when how can do does we us our if must it its from with any this that happen happens fail fails long have'.split(' '));
+function retrieve(q){ const words = q.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w)), stem = w => w.replace(/(ing|ed|ion|s)$/, '');
+  return CLS.map(([t, x], i) => { const tx = (t + ' ' + x).toLowerCase(); let s = 0; words.forEach(w => { if (tx.includes(stem(w))) s += t.toLowerCase().includes(stem(w)) ? 3 : 1; }); return { i, t, x, s }; }).filter(r => r.s > 0).sort((a, b) => b.s - a.s).slice(0, 3).map(r => Object.assign(r, { words: words.map(stem) })); }
+function showHits(hits){ $('hits').innerHTML = hits.length ? hits.map(h => { let x = esc(h.x); h.words.forEach(w => { if (w.length > 2) x = x.replace(new RegExp('\\b(' + w.replace(/[.*+?^${}()|[\]\\]/g, '') + '\\w*)', 'gi'), '<mark>$1</mark>'); }); return `<div class="hit"><b>${esc(h.t)}</b> · ${x}</div>`; }).join('') : '<p class="note">No matching clause in the sample library.</p>'; }
+function askRules(q){ const s = q.toLowerCase();
+  if (/notif|notice|claim/.test(s) && !/certif/.test(s)) return '**Notice of a claim**\n- Within **30 days** of becoming aware of the event (Claims clause).\n- Late notice: the claim is **deemed waived**, so the time limit decides the claim.\n- The desk opens a countdown the day an event is logged; module 05 drafts the notice.';
+  if (/certif|engineer|bill/.test(s)) return '**Certifying a bill**\n- The Engineer must certify within **10 days** of the payment statement (Payment certification clause).\n- The Authority then pays within **15 days** of the certificate, with interest if late (Payment clause).\n- The pipeline (module 04) turns red when either limit is passed.';
+  if (/withh|deduct|damage/.test(s)) return '**Withholding payment**\n- Only amounts recoverable under the Agreement, such as **determined** damages, and only **after notice with reasons** (Withholding clause).\n- RA-14 had ₹1.9 crore deducted without a determination: a reply is due (module 05).';
+  if (/concil|arbitra|dispute|fail|court/.test(s)) return '**If conciliation fails**\n- After **30 days** without settlement, the dispute goes to **arbitration** under the Arbitration and Conciliation Act, 1996 (Dispute resolution clause).\n- An award can then be challenged in the High Court under Section 34, and appealed under Section 37.\n- Module 03 shows the odds, time and cash value of each path.';
+  if (/land|extension|eot|delay/.test(s)) return '**Delay by the Authority**\n- Late land handover entitles the contractor to an **extension of time and compensation** (Extension of time clause), if notice is given in time.';
+  return '**From the clause library**\n- The closest clauses are shown below. Add an OpenAI key for a fuller answer, or rephrase the question.'; }
+async function ask(q){ if (!q.trim()) return; $('qIn').value = q; const hits = retrieve(q); showHits(hits);
+  await streamOrRules($('qOut'), $('qGo'), 'You answer questions about an Indian highway EPC contract for the contractor\'s team. Answer only from the clauses provided, cite the clause title in brackets, and say if the clauses do not answer it. Short bold heading and bullets. Not legal advice.', 'Clauses:\n' + (hits.length ? hits : CLS.map(([t, x]) => ({ t, x }))).map(h => '[' + h.t + '] ' + h.x).join('\n') + '\n\nQuestion: ' + q, askRules(q)); }
+
+/* ======================================================================
+   IMPACT
+   ====================================================================== */
+const FOREST = [['Land / right-of-way delay', .31, .55, 14, 11], ['Change of scope', .42, .66, 9, 12], ['Utility shifting', .22, .49, 7, 8], ['Price adjustment', .48, .71, 6, 7], ['Damages withheld', .35, .58, 8, 9]];
+let FPM = 'after', PCM = 'after';
+function drawForest(){ const w = 560, rh = 40, m = { l: 168, r: 70, t: 22, b: 36 }, rows = FOREST.concat([['All claims', .34, .58, 44, 47, 1]]), h = m.t + rows.length * rh + m.b, x = d3.scaleLinear().domain([0, 1]).range([m.l, w - m.r]), svg = d3.select('#forest').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Forest plot of claim recovery by claim type');
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(5).tickSize(-(h - m.t - m.b)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d => Math.round(d * 100) + '%'));
+  svg.append('text').attr('x', w - m.r).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--muted)').text('Share of claimed amount recovered →');
+  rows.forEach(([n, b, a, nb, na, tot], i) => { const y = m.t + i * rh + rh / 2; if (tot) svg.append('line').attr('x1', 0).attr('x2', w).attr('y1', y - rh / 2).attr('y2', y - rh / 2).attr('stroke', 'var(--line)');
+    svg.append('text').attr('x', m.l - 10).attr('y', y + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', tot ? 800 : 600).attr('fill', 'var(--deep)').text(n);
+    [['before', b, nb, 'var(--bad)', -7], ['after', a, na, 'var(--pri)', 7]].forEach(([k, v, cnt, col, dy]) => { const on = k === FPM, hw = 1.1 / Math.sqrt(cnt) * .45, yy = y + (tot ? 0 : dy) * 0 + (on ? 0 : dy * .0);
+      const g = svg.append('g').attr('opacity', on ? 1 : .22), cy = y + (k === 'before' ? -6 : 6);
+      g.append('line').attr('x1', x(Math.max(0, v - hw))).attr('x2', x(Math.min(1, v + hw))).attr('y1', cy).attr('y2', cy).attr('stroke', col).attr('stroke-width', on ? 2 : 1.4);
+      [v - hw, v + hw].forEach(e => g.append('line').attr('x1', x(clamp(e, 0, 1))).attr('x2', x(clamp(e, 0, 1))).attr('y1', cy - 4).attr('y2', cy + 4).attr('stroke', col).attr('stroke-width', on ? 2 : 1.4));
+      if (tot) g.append('path').attr('d', `M${x(v)},${cy - 7}L${x(v) + 7},${cy}L${x(v)},${cy + 7}L${x(v) - 7},${cy}z`).attr('fill', col);
+      else g.append('rect').attr('x', x(v) - (3 + cnt * .35)).attr('y', cy - (3 + cnt * .35)).attr('width', 2 * (3 + cnt * .35)).attr('height', 2 * (3 + cnt * .35)).attr('fill', col);
+      g.append('rect').attr('x', m.l).attr('y', cy - 7).attr('width', w - m.l - m.r).attr('height', 14).attr('fill', 'transparent').on('mousemove', ev => showTip(`<div class="t">${n} · ${k === 'after' ? 'with the desk' : 'before'}</div>Recovered <b>${Math.round(v * 100)}%</b> of claimed (likely range ${Math.round(Math.max(0, v - hw) * 100)}–${Math.round(Math.min(1, v + hw) * 100)}%) · ${cnt} claims`, ev)).on('mouseleave', hideTip);
+      if (on) g.append('text').attr('x', w - m.r + 8).attr('y', y + 4).attr('font-size', 12).attr('font-weight', 800).attr('fill', col).text(Math.round(v * 100) + '%'); }); });
+  svg.append('text').attr('x', m.l).attr('y', 12).attr('font-size', 10).attr('fill', 'var(--muted)').text(FPM === 'after' ? 'Faded = before the desk' : 'Faded = after the desk'); }
+const PMON = ['Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'];
+function punchData(k){ const R = mulberry32(k === 'after' ? 8 : 5); return PST.slice(1).map((s, i) => PMON.map((mo, j) => { const b = PDAYS.before[i], a = PDAYS.after[i], v = k === 'before' ? b * (.85 + R() * .35) : b + (a - b) * Math.min(1, (j + 1) / 5) + (R() - .5) * a * .3; return { s: s.n, lim: s.lim, mo, v: Math.max(1, v) }; })); }
+function drawPunch(){ const w = 600, m = { l: 92, r: 14, t: 26, b: 28 }, rh = 52, data = punchData(PCM), h = m.t + data.length * rh + m.b, x = d3.scaleBand().domain(PMON).range([m.l, w - m.r]), r = d3.scaleSqrt().domain([0, 32]).range([0, 22]), col = d3.scaleSequential(d3.interpolateRgb('#F2D7B0', '#7A1F3D')).domain([2, 30]), svg = d3.select('#punch').html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', 'Punch card of days waiting at each payment stage by month');
+  PMON.forEach(mo => svg.append('text').attr('x', x(mo) + x.bandwidth() / 2).attr('y', h - 8).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', 'var(--muted)').text(mo));
+  svg.append('text').attr('x', m.l).attr('y', 12).attr('font-size', 10).attr('fill', 'var(--muted)').text(PCM === 'after' ? 'Nov 2025 – Oct 2026 · desk live from Nov' : 'The twelve months before the desk');
+  data.forEach((row, i) => { const y = m.t + i * rh + rh / 2; svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y).attr('y2', y).attr('stroke', 'var(--line)');
+    svg.append('text').attr('x', m.l - 10).attr('y', y + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 700).attr('fill', 'var(--deep)').text(row[0].s);
+    row.forEach((d, j) => { svg.append('circle').attr('cx', x(d.mo) + x.bandwidth() / 2).attr('cy', y).attr('r', 0).attr('fill', col(d.v)).attr('stroke', d.v > d.lim ? 'var(--bad)' : 'none').attr('stroke-width', 1.5).on('mousemove', ev => showTip(`<div class="t">${d.s} · ${d.mo}</div>Average wait <b>${d.v.toFixed(0)} days</b> · limit ${d.lim} d`, ev)).on('mouseleave', hideTip).transition().delay(reduce ? 0 : (i * 12 + j) * 18).duration(reduce ? 0 : 400).attr('r', r(d.v)); }); }); }
+
+/* ======================================================================
+   HERO · a clause being read
+   ====================================================================== */
+(function hero(){ const cvh = $('heroCv'); if (!cvh) return; const c = cvh.getContext('2d'); let Wd = 0, Hd = 0, run = false; const Rh = mulberry32(44), lines = range(13).map(i => range(4 + Math.floor(Rh() * 4)).map(() => 22 + Rh() * 46));
+  function size(){ const dpr = Math.min(2, devicePixelRatio || 1); Wd = cvh.clientWidth; Hd = cvh.clientHeight; cvh.width = Wd * dpr; cvh.height = Hd * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function draw(t){ c.clearRect(0, 0, Wd, Hd); const nar = Wd < 700, pw = nar ? Wd * .7 : Math.min(360, Wd * .3), ph = nar ? 230 : Hd * .78, px = nar ? Wd * .26 : Wd * .55, py = nar ? 20 : Hd * .11;
+    c.save(); c.translate(px + pw / 2, py + ph / 2); c.rotate(-.04); c.translate(-pw / 2, -ph / 2); c.fillStyle = 'rgba(255,253,248,.08)'; c.strokeStyle = 'rgba(233,196,106,.35)'; c.lineWidth = 1; c.fillRect(0, 0, pw, ph); c.strokeRect(0, 0, pw, ph);
+    const scanY = ((t * .09) % 1) * ph, lh = (ph - 40) / lines.length;
+    lines.forEach((ln, i) => { let x = 18; const y = 24 + i * lh; ln.forEach((wd, k) => { const ww = wd * pw / 360; const hl = Math.abs(y - scanY) < lh * .8; c.fillStyle = hl ? 'rgba(233,196,106,.85)' : 'rgba(255,255,255,.28)'; if (x + ww < pw - 16) c.fillRect(x, y, ww, 4); if (i === 6 && k === 1){ const pulse = .5 + .5 * Math.sin(t * 3); c.fillStyle = `rgba(233,196,106,${.4 + .6 * pulse})`; c.beginPath(); c.arc(x + ww + 5, y + 6, 3 + pulse * 2, 0, 7); c.fill(); c.strokeStyle = `rgba(233,196,106,${.3 * pulse})`; c.beginPath(); c.arc(x + ww + 5, y + 6, 12 + pulse * 10, 0, 7); c.stroke(); } x += ww + 8; }); });
+    c.fillStyle = 'rgba(233,196,106,.18)'; c.fillRect(0, scanY - 8, pw, 16); c.restore();
+    if (!nar){ const sx = px + pw + 30, sy = py + 30; for (let k = 0; k < 9; k++){ const f = ((t * .25 + k / 9) % 1), xx = sx + f * (Wd - sx - 20), yy = sy + Math.sin(f * 6 + k) * 10 + k * 16; c.fillStyle = `rgba(233,196,106,${.8 * (1 - f)})`; c.font = '700 13px DM Sans, sans-serif'; c.fillText('₹', xx, yy); }
+      c.font = '700 11px DM Sans, sans-serif'; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText('Clause 6 · one comma · ₹18.4 crore', px, py + ph + 26); } }
+  size(); draw(2); addEventListener('resize', () => { size(); draw(2); }); if (reduce) return; const t0 = performance.now(); function loop(now){ if (!run) return; draw((now - t0) / 1000 + 2); requestAnimationFrame(loop); }
+  if (io) new IntersectionObserver(es => { const on = es[0].isIntersecting; if (on && !run){ run = true; requestAnimationFrame(loop); } else if (!on) run = false; }).observe(cvh); })();
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+setMode();
+EST = Object.assign({}, EXS[0].init); exTabs(); renderClause();
+$('scanIn').value = SAMPLES[0]; $('scanGo').addEventListener('click', scan); $('scanEx').addEventListener('click', () => { SMP = (SMP + 1) % SAMPLES.length; $('scanIn').value = SAMPLES[SMP]; showScan(SAMPLES[SMP], scanRules(SAMPLES[SMP])); });
+showScan(SAMPLES[0], scanRules(SAMPLES[0]));
+$('ev').value = CASES[0].ev; $('evV').textContent = CASES[0].ev + '%'; $('offV').textContent = OFF + '% of claim'; renderCases();
+$('ev').addEventListener('input', e => { CASES[CI].ev = +e.target.value; $('evV').textContent = e.target.value + '%'; simulate(); });
+$('notice').addEventListener('change', e => { CASES[CI].notice = e.target.checked; renderCases(); simulate(); });
+$('off').addEventListener('input', e => { OFF = +e.target.value; $('offV').textContent = OFF + '% of claim'; simulate(); });
+$('rate').addEventListener('input', e => { RATE = +e.target.value; $('rateV').textContent = RATE + '%'; simulate(); });
+$('dispGo').addEventListener('click', () => streamOrRules($('dispOut'), $('dispGo'), 'You are the contracts head\'s adviser at an Indian highway EPC contractor. Write a short dispute note: position, value if we fight, offer, recommendation. Bold headings, short bullets, only the numbers given. End with "Illustrative model; not legal advice."', 'Simulation: ' + JSON.stringify({ claim: SIM.c, offerPct: OFF, costOfMoneyPct: RATE, valueIfFight_pctOfClaim: +(SIM.ev * 100).toFixed(0), offerValue_pctOfClaim: +(SIM.offerPV * 100).toFixed(0), avgYears: +SIM.t.toFixed(1), pNothing: +SIM.p0.toFixed(2), paths: Object.fromEntries(Object.entries(SIM.S).map(([k, v]) => [k, { p: +v.p.toFixed(2), pv: +v.v.toFixed(2), yrs: +v.t.toFixed(1) }])) }), dispRules()));
+$('ae').value = AED; $('aeV').textContent = AED + ' days';
+$('ae').addEventListener('input', e => { AED = +e.target.value; $('aeV').textContent = AED + ' days'; pipeKpi(); if (hasD3) pipeDraw(); });
+segBind('pp', v => { PPM = v; AED = PDAYS[v][1]; $('ae').value = AED; $('aeV').textContent = AED + ' days'; pipeKpi(); if (hasD3) pipeDraw(); });
+pipeKpi(); renderBills(); renderObl();
+$('letGo').addEventListener('click', async () => { const o = OBL[OSEL], rules = letRules(o); LASTLET = await streamOrRules($('letter'), $('letGo'), 'You draft formal contractual letters for an Indian highway EPC contractor, to the Authority\'s Engineer or the Authority. Formal Indian business English, reference line, subject, numbered paragraphs where useful, reserve rights, signature block. Do not invent clause numbers or amounts beyond those given.', 'Draft the letter for: ' + JSON.stringify({ title: o.t, detail: o.s, dueInDays: o.d }) + '\nStart from this outline:\n' + rules, rules); });
+$('letDl').addEventListener('click', () => { const t = LASTLET || ''; if (!t){ toast('Draft the letter first'); return; } download('contract-letter-' + OBL[OSEL].k + '.txt', t, 'text/plain'); });
+document.querySelectorAll('#qPre .chipb').forEach(b => b.addEventListener('click', () => ask(b.textContent)));
+{ const q0 = $('qPre').querySelector('.chipb').textContent; $('qIn').value = q0; showHits(retrieve(q0)); $('qOut').innerHTML = md(askRules(q0)); }
+$('qGo').addEventListener('click', () => ask($('qIn').value)); $('qIn').addEventListener('keydown', e => { if (e.key === 'Enter') ask($('qIn').value); });
+segBind('fp', v => { FPM = v; if (hasD3) drawForest(); });
+segBind('pc', v => { PCM = v; if (hasD3) drawPunch(); });
+if (hasD3){ whenVisible($('m1'), () => { lifeDraw(); lifeInfo(); }); whenVisible($('m3'), simulate); whenVisible($('pipeSvg'), pipeDraw); whenVisible($('wf'), drawWf); whenVisible($('forest'), drawForest); whenVisible($('punch'), drawPunch); }
+else { simulate(); ['lifeSvg'].forEach(() => {}); ['tree', 'futures', 'wf', 'forest', 'punch'].forEach(id => $(id).innerHTML = '<p style="padding:20px;color:var(--muted)">Charts need an internet connection to load their library.</p>'); }
+if ($('apiKey').value) connect(true);
+window.__hgc = { simulate, SIM: () => SIM, CASES, EXS, scanRules };
+})();
+
+</script>
+</body>
+</html>
