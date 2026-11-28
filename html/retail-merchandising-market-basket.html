@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Group · Department Store Market Basket Analysis | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting uncovered hidden buying patterns in department store baskets with association rules: factorial growth, support, confidence and lift, Apriori step by step, Python and actionable insights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#2F4BB2; --deep:#141B33; --acc:#E8505B; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(47,75,178,.15); --acc-15:rgba(232,80,91,.18);
+  --bg:#F5F6FA; --text:#141B33; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(20,27,51,.06),0 8px 24px rgba(20,27,51,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FFC857}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FFC857}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FFC857;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FFC857;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#1F3480 0%,#18224A 50%,#0B1022 100%)}
+.hero .eyebrow,.hero .pill span{color:#FFC857}
+.hero h1 em{color:#FFC857;font-style:italic}
+.badge{color:#FFC857}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#141B33 0%,#2F4BB2 38%,#FFC857 50%,#2F4BB2 62%,#141B33 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E8ECF8;color:#2F4BB2}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FFC857;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#2F4BB2,#E8505B,#3B82C4,#23915F,#2F4BB2) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F2F4FB}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F2F4FB;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F8F9FD}
+
+/* ---------- Retail · Department Store market basket ---------- */
+.logos img.cl.lm{height:38px}@media (max-width:640px){.logos img.cl.lm{height:28px}}
+.wm{display:flex;flex-direction:column;line-height:1;font:800 1.18rem var(--sans);letter-spacing:.12em;color:#1F2433}.wm small{font:700 .5rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-top:4px}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cmpk.c3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+.kmrow{display:flex;gap:8px;align-items:center;font-size:.76rem;color:var(--muted)}.kmrow b{color:var(--deep);font-size:1rem}.kmrow input{flex:1;accent-color:var(--pri)}
+.use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.use div{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}.use b{display:block;font-size:.8rem;color:var(--deep)}.use span{font-size:.7rem;color:var(--muted)}
+.key{margin-top:12px;border-left:4px solid var(--acc);background:#FDEEEF;border-radius:0 10px 10px 0;padding:10px 12px;font-size:.78rem;line-height:1.5}.key b{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}
+.steps8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pst{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;position:relative}.pst .n{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font:800 .8rem var(--sans);margin-bottom:6px}.pst h6{margin:0 0 4px;font:700 .86rem var(--sans);color:var(--deep)}.pst p{margin:0;font-size:.72rem;line-height:1.45}.pst .why{margin-top:6px;color:var(--muted);font-style:italic}
+.surf{position:relative;height:420px;border-radius:12px;overflow:hidden;background:#F7F8FA}.surf canvas{width:100%;height:100%;display:block;touch-action:none}#sLbl{position:absolute;inset:0;pointer-events:none}#sLbl span{position:absolute;left:0;top:0;font:700 .62rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px}#sLbl span.e{background:#F2B705;color:#1F2433}#sLbl span.b{background:var(--pri);color:#fff}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem}
+.tab tr.ts td{color:var(--muted);background:#F7F8FA}.tab tr.best td{background:#E5F3F2}.tab tr.cur td{background:#FDEEEF}.tab small{color:var(--muted);font-size:.64rem}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.wb{font-size:.74rem}.wbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.wbh b{font-size:.86rem;color:var(--deep)}.tagx{font:700 .6rem var(--sans);background:#FDF1D3;color:#8A6200;border-radius:99px;padding:2px 8px}
+.wbr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}.wbr span{color:var(--muted);font-size:.7rem}.wbr code{font:500 .7rem var(--mono);color:var(--ink);white-space:normal}.wbr code b{color:var(--deep);font-size:.78rem}.wbr.lv span{color:var(--deep);font-weight:700}.wbr.tr span{color:#7C4DB4;font-weight:700}.wbr.se span{color:var(--pri);font-weight:700}
+.dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-bottom:6px}.dials label{font-size:.7rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}.dials b{color:var(--deep);font-family:var(--mono)}.dials input{accent-color:var(--pri)}
+.eqg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .68rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pri)}.eqc math{font-size:1.18rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc.sm math{font-size:1.02rem}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}.eqc.leg p{color:var(--ink)}
+.mchips{display:flex;flex-wrap:wrap;gap:5px}.mc{font:700 .64rem var(--sans);border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:99px;padding:4px 9px;cursor:pointer}.mc.on{background:var(--c);color:#fff}
+.wtu td{white-space:normal;font-size:.74rem;vertical-align:top}
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+pre.code{background:#1F2433;color:#E8ECF2;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#F6D365}pre.code .c{color:#9AA7B8}
+pre.con{background:#10202A;color:#BFF1EA;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);overflow:auto;margin:0;white-space:pre-wrap}
+select.inp{min-width:220px}
+.qz{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}.qz p{margin:0 0 6px;font-size:.78rem}.qz button{display:block;width:100%;text-align:left;margin:4px 0;font:500 .74rem var(--sans);border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#F8F9FB;cursor:pointer;color:var(--ink)}.qz button.ok{background:#DCF3EC;border-color:#2F9E7E;font-weight:700}.qz button.no{background:#FDE5DD;border-color:var(--acc)}.qx{font-size:.72rem;color:var(--muted);margin-top:4px}.qs{font:700 .8rem var(--sans);color:var(--deep);margin-top:4px}
+@media (max-width:980px){.steps8{grid-template-columns:repeat(2,minmax(0,1fr))}.eqg{grid-template-columns:minmax(0,1fr)}.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.steps8{grid-template-columns:minmax(0,1fr)}.use{grid-template-columns:minmax(0,1fr)}.cmpk,.cmpk.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.dials{grid-template-columns:minmax(0,1fr)}.wbr{grid-template-columns:minmax(0,1fr)}.surf{height:340px}.chart.wide{overflow-x:auto}.chart.wide svg{min-width:640px}select.inp{min-width:0;width:100%}.wm{font-size:.92rem}.eqc math{font-size:.95rem}}
+.rfm3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rfm3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.rfm3 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--pri);color:#fff;font:800 1rem var(--sans)}.rfm3 h6{margin:6px 0 2px;font:700 .84rem var(--sans);color:var(--deep)}.rfm3 p{margin:0;font-size:.72rem;line-height:1.45;color:var(--muted)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.simc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.simst{display:flex;gap:4px;flex-wrap:wrap;flex:1}.simst button{font:700 .66rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;cursor:pointer;color:var(--muted)}.simst button.done{color:var(--deep);border-color:#C9D2EE}.simst button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.simbox{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}.simbox canvas{display:block;width:100%;height:520px}.simcap{padding:12px 14px;border-top:1px solid var(--line);font-size:.8rem;line-height:1.5;background:#F8F9FD}.codes{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:.7rem}.codes i{font-style:normal;font-weight:700}
+.cinfo{position:absolute;left:10px;bottom:10px;background:rgba(30,21,48,.88);color:#fff;border-radius:10px;padding:8px 11px;font-size:.7rem;max-width:80%;display:none}
+#cLbl{position:absolute;inset:0;pointer-events:none}#cLbl span{position:absolute;left:0;top:0;font:700 .64rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px}
+.ms2{display:flex;align-items:center;gap:6px;min-width:150px}.ms2 i{display:block;height:7px;border-radius:99px}.ms2 em{font-style:normal;font-size:.66rem;color:var(--muted)}
+.tab tr.sel td{background:#E8ECF8}.tab tr.tot td{border-top:2px solid var(--deep)}.neg{color:#C0392B}.pos{color:#0F7B6C}
+@media (max-width:980px){.g3{grid-template-columns:minmax(0,1fr)}.rfm3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.simbox canvas{height:460px}}
+
+.eqg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .84rem var(--sans);color:var(--deep)}.eqc math{font-size:1.12rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}
+.big4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.big4 div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.big4 span{display:block;font:700 .64rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.big4 b{display:block;font:800 1.5rem var(--sans);color:var(--deep);margin:4px 0 2px;word-break:break-all;line-height:1.1}.big4 em{font-style:normal;font-size:.7rem;color:var(--muted);display:block;line-height:1.35}.big4 div.hot{border-color:var(--acc);background:#FDEEEF}.big4 div.hot b{color:var(--acc)}
+.nrow{display:flex;gap:12px;align-items:center;margin-bottom:12px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}.nrow input{flex:1;min-width:180px;accent-color:var(--pri)}.nrow b{font:800 1.4rem var(--sans);color:var(--pri);min-width:34px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:3px}.ich{display:inline-block;font:600 .64rem var(--sans);padding:2px 7px;border-radius:99px;color:#fff;white-space:nowrap}
+.q3{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.q3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.q3 h6{margin:0 0 3px;font:700 .84rem var(--sans);color:var(--deep)}.q3 p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}
+.calc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:.8rem}.calc select.inp{min-width:170px}
+.ct{width:100%;border-collapse:collapse;font-size:.76rem;margin-top:8px}.ct th,.ct td{border:1px solid var(--line);padding:6px 8px;text-align:right}.ct th{background:#F5F6FA;font-weight:700;color:var(--deep)}.ct td.hl{background:#E8ECF8;font-weight:800;color:var(--pri)}
+.mres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.mres div{border-radius:10px;padding:9px 11px;background:#F5F6FA}.mres span{display:block;font:700 .62rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.mres b{display:block;font:800 1.2rem var(--sans);color:var(--deep)}.mres em{font-style:normal;font-size:.68rem;color:var(--muted);line-height:1.35;display:block}
+.aprow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:.76rem;color:var(--muted)}.aprow input{accent-color:var(--pri);width:160px}.aprow b{color:var(--deep)}
+.apv{border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px;min-height:300px}
+.flt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:.74rem;color:var(--muted)}.flt input[type=range]{accent-color:var(--pri);width:130px}.flt b{color:var(--deep)}.flt select.inp{min-width:150px}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.act{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;border-top:4px solid var(--pri)}.act .t{font:700 .62rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}.act h6{margin:4px 0 6px;font:700 .88rem var(--sans);color:var(--deep);line-height:1.3}.act p{margin:0;font-size:.72rem;line-height:1.45;color:var(--ink)}.act .m{margin-top:8px;font-size:.68rem;color:var(--muted)}
+#nLbl{position:absolute;inset:0;pointer-events:none}#nLbl span{position:absolute;left:0;top:0;font:700 .6rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.82);padding:1px 5px;border-radius:4px}#nLbl span.dim{opacity:.3}
+.nleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.68rem;color:var(--muted);margin-top:6px}.nleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.tab tr.sel td{background:#E8ECF8}
+@media (max-width:980px){.eqg{grid-template-columns:minmax(0,1fr)}.big4{grid-template-columns:repeat(2,minmax(0,1fr))}.acts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.mres{grid-template-columns:minmax(0,1fr)}.acts{grid-template-columns:minmax(0,1fr)}.big4 b{font-size:1.15rem}.calc select.inp{min-width:0;width:100%}.eqc math{font-size:.95rem}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F5F6FA}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F2F4FB;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FFC857}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#18224A!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FFC857} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Market Basket Analysis</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Retail Group × Havish M Consulting · Department Store · UAE</div>
+    <h1>Uncovering hidden buying patterns <em>in every basket.</em></h1>
+    <p class="sub">A department store in the UAE sells four in-house brands (kidswear, fashion, footwear and home) under one roof. Each brand team planned its own displays and offers. Nobody could see that a parent buying a school bag usually buys kids shoes too, two zones away. HMC ran market basket analysis on 20,000 receipts: which products are bought together, how often, and whether it is more than chance. Then the store acted on the strongest pairs. The page is also a short course: why Excel can't do this, the three measures, the Apriori method step by step, the Python, and how to turn rules into actions.</p>
+    <div class="pills">
+      <span class="pill"><span>Client</span>Retail Group · Department Store</span>
+      <span class="pill"><span>Function</span>Category &amp; Store Merchandising</span>
+      <span class="pill"><span>Theme</span>Market Basket Analysis, Python &amp; GenAI</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Average basket value</div><div class="val"><small>+</small><span class="count" data-to="9">0</span><small>%</small></div><div class="delta">▲ AED 212 → 230</div></div>
+      <div class="card kpi reveal"><div class="label">Items per basket</div><div class="val"><span class="count" data-to="2.52" data-dp="2">0</span></div><div class="delta">▲ from 2.31</div></div>
+      <div class="card kpi reveal"><div class="label">Attach rate on the six pairs</div><div class="val"><span class="count" data-to="68">0</span><small>%</small></div><div class="delta">▲ from 51%</div></div>
+      <div class="card kpi reveal"><div class="label">Itemsets Apriori had to count</div><div class="val"><span class="count" data-to="255">0</span></div><div class="delta">▼ instead of 1,048,575</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>Four brands, one till, no shared view of the basket</h2>
+      <p class="lead">Every receipt showed what went home together. Nobody was reading them that way.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7"/><rect x="14" y="4" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div><h3>Each brand in its own zone</h3><p>Displays and offers were planned brand by brand. Products that sell together across brands sat at opposite ends of the store.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-3 3 2 5-6"/></svg></div><h3>Reports count items, not pairs</h3><p>Sales reports said what sold. They couldn't say what sold with what, or which way the link runs.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><h3>Too many combinations for Excel</h3><p>20 product groups give over a million possible sets and 3.5 billion possible rules. Pivot tables stop at pairs, and only a few of them.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg></div><h3>Bundles chosen by gut feel</h3><p>Promotions paired products that seemed to go together. Nobody checked whether customers already bought them together anyway.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>Read the receipts as baskets, then act on the strongest pairs</h2>
+      <p class="lead">Association rules need only receipt lines. Every rule comes with three numbers anyone can check.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">1 week</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">8 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All stores</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · Receipts become baskets</h3><p>Three months of till data from one department store.</p><ul><li>One basket per receipt; returns and staff purchases removed.</li><li>Thousands of SKUs rolled up to 20 product groups a merchandiser would use.</li><li>Agreed what a "basket" means when a family pays at two tills.</li></ul><p class="deliv"><b>Deliverable:</b> Clean baskets and a product-group map.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · Thresholds and what counts as useful</h3><p>Choices made with the category team before any code.</p><ul><li>Minimum support of 1%: a pattern must appear in at least 200 baskets.</li><li>Minimum confidence of 30%; lift above 2 before anyone acts.</li><li>Four kinds of action: layout, bundle, app recommendation, promotion.</li></ul><p class="deliv"><b>Deliverable:</b> Rule thresholds and action playbook.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Apriori in Python</h3><p>A short Python job on the till data.</p><ul><li>Frequent itemsets with Apriori, then rules with support, confidence and lift.</li><li>A rule explorer for the category team, filtered by brand and lift.</li><li>GenAI turns each chosen rule into a one-page action brief.</li></ul><p class="deliv"><b>Deliverable:</b> Weekly rules job and explorer.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · Six pairs, eight weeks, a control store</h3><p>Measured against a similar store that changed nothing.</p><ul><li>School bags beside kids shoes and socks; bedding beside home décor.</li><li>Pair offers at the till and "often bought with" in the app.</li><li>Attach rate tracked weekly for each pair.</li></ul><p class="deliv"><b>Deliverable:</b> Eight-week results.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Every store, every season</h3><p>Rules change with the season, so the job reruns every week.</p><ul><li>Rules by store, because a mall store and a high-street store differ.</li><li>Seasonal rules for back to school, Ramadan and Eid.</li><li>Rules feed the app's recommendations directly.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution · and a short course</div>
+      <h2>Market basket analysis, start to finish</h2>
+      <p class="lead">20,000 receipts from one department store in the UAE, rolled up to 20 product groups across its four brands: kidswear, fashion, footwear and home. The baskets are synthetic. Every number below is calculated live on this page, and the same Apriori runs as real Python in your browser, checked with pandas.</p>
+    </div>
+    <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · Why baskets</a><a href="#m2">2 · Factorial growth</a><a href="#m3">3 · The data</a><a href="#m4">4 · Three measures</a><a href="#m5">5 · Apriori</a><a href="#m6">6 · The patterns</a><a href="#m7">7 · Python</a><a href="#m8">8 · Insights</a></nav>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the insights</h3>
+        <p class="note">Optional. The rules, simulation and charts work without a key, using built-in rules. Add your OpenAI key to have GenAI write an action brief for any rule.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · Why baskets</div><h3>Three baskets in four have more than one item</h3><p>Most customers leave with two or three things, and those multi-item baskets bring in most of the money. What goes into the same basket tells you what to place together, what to bundle and what to recommend next.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>Baskets and sales by number of items</h5><p class="sub">20,000 receipts · share of baskets against share of sales</p><div class="chart" id="bsz"></div></div>
+        <div class="tile"><h5>Three questions about every pair</h5><p class="sub">Market basket analysis answers each with one number</p>
+          <div class="q3"><div><h6>How common is it? · Support</h6><p>Out of all baskets, how many have both? Too rare and it isn't worth a display.</p></div><div><h6>Which way does it run? · Confidence</h6><p>Of the baskets with a school bag, how many also have kids shoes? "If this, then that."</p></div><div><h6>Is it more than chance? · Lift</h6><p>Socks are in lots of baskets anyway. Lift asks whether a product shows up with this one more often than it shows up overall.</p></div></div>
+          <div class="key"><b>Key idea</b> The rules come straight from receipts. No survey and no training data, and every rule can be checked by counting baskets.</div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><h5>Eight steps from receipts to actions</h5><p class="sub">The counting is the easy part; choosing thresholds and acting are what pay</p><div class="steps8" id="procSteps"></div></div>
+    </div>
+
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · The power of factorial growth</div><h3>Using Excel is impossible: 9 products have 3,62,880 orderings</h3><p>Each product you add multiplies the possibilities. Nine products can be lined up 9! = 9 × 8 × … × 1 = 3,62,880 ways. A basket ignores order, but the number of possible product sets still doubles with every product, and the number of possible "if this, then that" rules triples. Slide to see how fast it gets out of hand.</p></div></div>
+      <div class="nrow"><span>Number of products</span><input type="range" id="nP" min="1" max="20" value="9" aria-label="Number of products"><b id="nV">9</b></div>
+      <div class="big4" id="big4"></div>
+      <div class="g2">
+        <div class="tile"><h5>Possibilities as products are added</h5><p class="sub">Log scale: each grid line is ten times the one below · dashed line = rows in one Excel sheet</p><div class="chart" id="fact"></div></div>
+        <div class="tile"><h5>Where each count comes from</h5><p class="sub">n = number of products</p><div class="eqg" id="fEq" style="grid-template-columns:minmax(0,1fr)"></div>
+          <div class="key"><b>How Apriori gets round it</b> If socks and sunglasses are rarely bought together, no bigger set containing both can be common either. Apriori counts single products first, then only builds pairs from common products, then triples from common pairs. On this store's data it counts 255 sets instead of 1,048,575.</div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · The data</div><h3>20,000 receipts, one basket each</h3><p>This is all the analysis needs: a receipt number and the product groups on it. Thousands of SKUs are rolled up to 20 groups, because "a school bag" is a pattern while one SKU of a school bag is noise. The matrix shows, for every pair, how much more often they are bought together than chance would give.</p></div></div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn sm" id="dCsv" type="button">⬇ Download all baskets (CSV, one column per product)</button></div>
+      <div class="g2">
+        <div class="tile"><h5>Sample receipts</h5><p class="sub">Most recent first · colour = brand</p><div class="scroll" style="max-height:440px"><table class="tab" id="bTab"></table></div></div>
+        <div class="tile"><h5>How often each product is bought</h5><p class="sub">Share of all baskets containing the product (its support)</p><div class="chart" id="freq"></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><h5>Bought together more than chance?</h5><p class="sub">Lift for every pair · blue = bought together more than chance, darker = stronger · pale pink = less than chance · number shown when lift is 2 or more</p><div class="chart wide" id="heat"></div></div>
+    </div>
+
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · Three measures</div><h3>Support, confidence and lift, with the arithmetic</h3><p>Pick any two products and the counts are taken from the 20,000 baskets on this page. The 2 × 2 table is all three measures need.</p></div></div>
+      <div class="eqg" id="mEq"></div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5>Try a pair</h5><div class="calc"><span>If a basket has</span><select class="inp" id="mA" aria-label="Product A"></select><span>does it also have</span><select class="inp" id="mB" aria-label="Product B"></select></div><div id="mCt"></div><div class="mres" id="mRes"></div></div>
+        <div class="tile"><h5>What lift means, in pictures</h5><p class="sub">Share of baskets with B: among all baskets, and among baskets that have A</p><div class="chart" id="mViz"></div><div class="key" id="mKey"></div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m5">
+      <div class="mod-head"><div><div class="badge">05 · Apriori, step by step</div><h3>Count small sets first, and only grow the ones that pass</h3><p>Apriori works level by level. Count every single product; drop those below the minimum support. Build pairs only from the products that passed; count them; drop the rare ones. Build triples only if every pair inside them passed. Change the minimum support and watch the work grow or shrink.</p></div></div>
+      <div class="aprow"><span>Minimum support</span><input type="range" id="apS" min="0.5" max="5" step="0.25" value="1" aria-label="Minimum support"><b id="apSV">1%</b><span>= at least <b id="apSC">200</b> baskets</span></div>
+      <div class="simc"><button class="btn sm" id="apBack" type="button">‹ Back</button><div class="simst" id="apSteps"></div><button class="btn sm" id="apNext" type="button">Next ›</button><button class="btn sm go" id="apPlay" type="button">▶ Play</button></div>
+      <div class="g2">
+        <div class="apv"><div class="chart" id="apViz"></div></div>
+        <div class="tile"><h5>Work done at each level</h5><p class="sub">Sets that could exist, sets Apriori actually counted, sets that passed</p><div class="scroll"><table class="tab" id="apTab"></table></div><div class="simcap" id="apCap" style="border:1px solid var(--line);border-radius:10px;margin-top:10px"></div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m6">
+      <div class="mod-head"><div><div class="badge">06 · The patterns</div><h3>The rules, as a network and as a list</h3><p>In 3D, each ball is a product (size = how often it is bought) and each link is a pair bought together more than twice as often as chance. Products from different brands that link up are the hidden patterns no brand team could see. Click a ball, a dot or a row.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>Product network</h5><p class="sub">Drag to turn · links pull products bought together closer</p><div class="surf" id="net"><canvas id="nCv" aria-label="3D network of products bought together"></canvas><div id="nLbl"></div><div class="cinfo" id="nInfo"></div></div><div class="nleg" id="nLeg"></div></div>
+        <div class="tile"><h5>Every rule: support against confidence</h5><p class="sub">One dot per rule · size and colour = lift · top right = common and reliable</p><div class="chart" id="sc"></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><div class="flt"><span>Lift at least</span><input type="range" id="fL" min="1" max="6" step="0.5" value="2" aria-label="Minimum lift"><b id="fLV">2.0</b><select class="inp" id="fC" aria-label="Rule type"><option value="all">All rules</option><option value="cross">Across brands only</option><option value="same">Within one brand</option></select><span id="fN"></span></div><div class="scroll" style="max-height:420px"><table class="tab" id="rTab"></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m7">
+      <div class="mod-head"><div><div class="badge">07 · Python</div><h3>Apriori in 60 lines of Python, checked with pandas</h3><p>The code below is the Apriori on this page, written out so every step can be read. It runs in your browser with Pyodide on the same 20,000 baskets and checks it finds the same rules. Then pandas builds the co-occurrence matrix in one line (X.T @ X) and checks every pair rule. In production most teams use the mlxtend library, shown at the end of the output.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>apriori.py</h5><p class="sub">Pure Python, no libraries</p><pre class="code" id="pyCode" style="max-height:600px"></pre></div>
+        <div class="tile"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h5 style="margin:0">Output</h5><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button><button class="btn sm" id="pdGo" type="button">+ Check with pandas</button></div></div><p class="sub">20,000 baskets, 20 products</p><pre class="con" id="pyOut" style="min-height:540px">Python output appears here. The first run downloads Python (about 10 MB) and takes 10–20 seconds; pandas adds about 15 MB more.</pre></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m8">
+      <div class="mod-head"><div><div class="badge">08 · Intelligent, actionable insights</div><h3>From a rule to a change in the store</h3><p>A rule is only useful if someone changes something because of it. Each strong rule became one of four actions. Below, the actions, what happened to each pair over eight weeks, and an action brief for any rule you choose.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="acts" id="acts"></div>
+      <div class="tile" style="margin-top:12px"><h5>Eight weeks: did customers pick up the pair?</h5><p class="sub">Attach rate = share of baskets with the first product that also had the second</p><div class="scroll"><table class="tab" id="tTab"></table></div></div>
+      <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><select class="inp" id="gR" aria-label="Rule" style="flex:1"></select><button class="btn sm ai" id="gGo" type="button">✦ Write the action brief</button></div><div class="out" id="gOut" style="margin-top:10px" aria-live="polite"><p class="note">The brief appears here.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>Connected brands, fuller baskets</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Which links the store acts on</h3><p class="sub">Hierarchical edge bundling: products round the circle grouped by brand · each line = a pair with lift above 2 the store merchandises together</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-eb="before" aria-pressed="false">Before</button><button type="button" data-eb="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="eb"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>How big the baskets are</h3><p class="sub">Donut chart: share of baskets by number of items · centre = items per basket</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-dn="before" aria-pressed="false">Before</button><button type="button" data-dn="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="dn"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the department store plans displays and offers now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">What gets placed together</th><td class="b">Each brand's products in its own zone</td><td class="a">Pairs with lift above 2, across brands</td></tr>
+          <tr><th scope="row">How bundles are chosen</th><td class="b">Gut feel in the brand team</td><td class="a">Rules with support, confidence and lift</td></tr>
+          <tr><th scope="row">App recommendations</th><td class="b">Best sellers for everyone</td><td class="a">"Often bought with" from the rules</td></tr>
+          <tr><th scope="row">Combinations looked at</th><td class="b">A few pairs in a pivot table</td><td class="a">All 1,048,575 sets, 255 of them counted</td></tr>
+          <tr><th scope="row">Average basket</th><td class="b">AED 212 · 2.31 items</td><td class="a">AED 230 · 2.52 items</td></tr>
+          <tr><th scope="row">How often rules are refreshed</th><td class="b">Never</td><td class="a">Every week, by store and season</td></tr>
+          <tr><th scope="row">Knowing what worked</th><td class="b">No comparison</td><td class="a">Attach rate against a control store</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The basket analysis stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Till data <em>receipt lines, rolled up to product groups</em></span>
+      <span class="chip"><i></i>Python, pandas &amp; mlxtend <em>Apriori and association rules every week</em></span>
+      <span class="chip"><i></i>Rule explorer <em>filter by brand, lift and season</em></span>
+      <span class="chip"><i></i>App recommendations <em>"often bought with" from the rules</em></span>
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>action briefs for each rule</em></span>
+      <span class="chip"><i></i>Pyodide, three.js &amp; D3.js <em>Python in the browser, 3D network and charts</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any multi-brand retailer can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Look at lift, not just counts</h3><p>Popular products show up with everything. Lift shows which pairs really belong together, and those are the ones worth moving shelves for.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>The best patterns cross brand lines</h3><p>Two-thirds of the strong rules linked products from different brands, which no single brand team could have seen on its own.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>Let the method do the counting</h3><p>Possibilities grow faster than any spreadsheet. Apriori skips the sets that can't matter, so a full analysis runs in seconds and can be rerun every week.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_mba_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_mba_key', k); else localStorage.removeItem('hmc_mba_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Action briefs now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_mba_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* =====================================================================
+   ENGINE · 20,000 department store baskets in the UAE, 20 product groups (synthetic)
+   baskets → frequent itemsets (Apriori) → rules: support, confidence, lift
+   ===================================================================== */
+const fmtN = v => Math.round(v).toLocaleString('en-US'), fmtAED = v => 'AED ' + Math.round(v).toLocaleString('en-US');
+const fmtIN = v => { const s = String(Math.round(v)); if (s.length <= 3) return s; const l3 = s.slice(-3), r = s.slice(0, -3); return r.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + l3; };
+const gauss = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const CON = { bs: { n: 'Kidswear', c: '#1FA4B6' }, sp: { n: 'Fashion', c: '#E0457B' }, sm: { n: 'Footwear', c: '#7A5BC7' }, ls: { n: 'Home', c: '#E39B2D' } };
+const ITEMS = [['Baby clothing', 'bs', 65], ['Baby feeding', 'bs', 45], ['Toys', 'bs', 70], ['Kids clothing', 'bs', 80], ['School bags', 'bs', 95],
+  ['Women\'s tops', 'sp', 75], ['Men\'s shirts', 'sp', 85], ['Denim', 'sp', 110], ['Activewear', 'sp', 90],
+  ['Women\'s shoes', 'sm', 140], ['Men\'s shoes', 'sm', 160], ['Kids shoes', 'sm', 90], ['Socks', 'sm', 20],
+  ['Fragrance', 'ls', 150], ['Makeup', 'ls', 60], ['Bedding', 'ls', 180], ['Home décor', 'ls', 70], ['Kitchenware', 'ls', 55], ['Handbags', 'ls', 120], ['Sunglasses', 'ls', 85]].map(([n, c, p], i) => ({ i, n, c, p }));
+const NI = ITEMS.length, IX = Object.fromEntries(ITEMS.map(t => [t.n, t.i]));
+/* shopping missions (the analysis is never told these) */
+const MISSIONS = [[.12, 'School run', { 'School bags': .8, 'Kids shoes': .7, Socks: .6, 'Kids clothing': .5 }], [.09, 'New baby', { 'Baby clothing': .85, 'Baby feeding': .7, Toys: .45, 'Women\'s tops': .22 }], [.12, 'Night out', { 'Women\'s tops': .7, 'Women\'s shoes': .6, Makeup: .45, Fragrance: .35, Handbags: .3 }],
+  [.12, 'Home refresh', { Bedding: .7, 'Home décor': .6, Kitchenware: .45, Fragrance: .25 }], [.08, 'New gym habit', { Activewear: .85, 'Men\'s shoes': .5, Socks: .5, 'Women\'s shoes': .2 }], [.12, 'Weekend basics', { 'Men\'s shirts': .7, Denim: .6, 'Men\'s shoes': .35, Socks: .3 }],
+  [.1, 'Eid with the family', { 'Kids clothing': .7, 'Women\'s tops': .5, 'Kids shoes': .5, Fragrance: .35, Toys: .25 }], [.1, 'Beauty top-up', { Makeup: .7, Fragrance: .5, Sunglasses: .25, Handbags: .25 }], [.15, 'Just one thing', null]];
+const POP = ITEMS.map(t => [6, 4, 5, 6, 3, 8, 7, 7, 5, 6, 5, 4, 5, 6, 7, 4, 5, 5, 4, 3][t.i]), POPS = sum(POP);
+const pick = R => { let u = R() * POPS; for (let i = 0; i < NI; i++){ u -= POP[i]; if (u <= 0) return i; } return NI - 1; };
+function makeBaskets(seed, N){ const R = mulberry32(seed), B = [];
+  for (let b = 0; b < N; b++){ let u = R(), m = MISSIONS[0]; for (const q of MISSIONS){ u -= q[0]; if (u <= 0){ m = q; break; } } let mask = 0;
+    if (m[2]) for (const [k, p] of Object.entries(m[2])) if (R() < p) mask |= 1 << IX[k];
+    if (!mask || !m[2]) mask |= 1 << pick(R); if (R() < .25) mask |= 1 << pick(R); if (R() < .08) mask |= 1 << pick(R);
+    B.push(mask); }
+  return B; }
+const bits = m => { const o = []; for (let i = 0; i < NI; i++) if (m >> i & 1) o.push(i); return o; };
+const popc = m => { let c = 0; while (m){ m &= m - 1; c++; } return c; };
+const nameSet = m => bits(m).map(i => ITEMS[i].n).join(' + ');
+
+/* ---------- Apriori, level by level (the Python on this page is the same) ---------- */
+function apriori(B, minSup){ const n = B.length, minC = Math.ceil(minSup * n), sup = new Map(), levels = [];
+  const count = cands => cands.map(c => { let k = 0; for (let t = 0; t < n; t++) if ((B[t] & c) === c) k++; return k; });
+  let cands = range(NI).map(i => 1 << i), k = 1;
+  while (cands.length){ const cnt = count(cands), freq = []; cands.forEach((c, j) => { if (cnt[j] >= minC){ freq.push(c); sup.set(c, cnt[j]); } });
+    levels.push({ k, cands: cands.length, freq: freq.length, all: binom(NI, k) }); if (!freq.length) break;
+    const fs = new Set(freq), next = new Set(); for (let a = 0; a < freq.length; a++) for (let b = a + 1; b < freq.length; b++){ const u = freq[a] | freq[b]; if (popc(u) !== k + 1 || next.has(u)) continue;
+      if (bits(u).every(i => fs.has(u & ~(1 << i)))) next.add(u); }                                     // every subset must be frequent, or the union cannot be
+    cands = [...next].sort((x, y) => x - y); k++; }
+  return { sup, levels, n, minC }; }
+function binom(n, k){ let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); }
+function rules(A, minConf){ const out = [], n = A.n; for (const [I, sI] of A.sup){ if (popc(I) < 2) continue;
+    for (let a = (I - 1) & I; a > 0; a = (a - 1) & I){ const c = I & ~a, sA = A.sup.get(a), sC = A.sup.get(c), conf = sI / sA; if (conf < minConf) continue;
+      out.push({ a, c, sup: sI / n, conf, lift: conf / (sC / n), cnt: sI }); } }
+  return out.sort((x, y) => y.lift - x.lift || y.cnt - x.cnt || x.a - y.a || x.c - y.c); }
+
+/* ---------- acting on the rules: bundles, store layout, app recommendations ---------- */
+const PLAYS = R => R.filter(r => popc(r.a) === 1 && popc(r.c) === 1 && r.lift >= 2).sort((x, y) => y.cnt * y.lift - x.cnt * x.lift).slice(0, 12);
+function act(B, P, seed){ const Rn = mulberry32(seed); return B.map(m => { let x = m; P.forEach(r => { if ((m & r.a) && !(m & r.c) && Rn() < .3) x |= r.c; }); return x; }); }
+const attach = (B, P) => { let n = 0, h = 0; P.forEach(r => B.forEach(m => { if (m & r.a){ n++; if (m & r.c) h++; } })); return h / n; };
+const concepts = m => new Set(bits(m).map(i => ITEMS[i].c)).size;
+const value = m => sum(bits(m).map(i => ITEMS[i].p));
+function stats(B){ const n = B.length, sz = B.map(popc); return { items: mean(sz), val: mean(B.map(value)), dist: [1, 2, 3, 4].map(k => B.filter(m => k < 4 ? popc(m) === k : popc(m) >= 4).length / n), multi: B.filter(m => popc(m) > 1).length / n, cross: B.filter(m => concepts(m) > 1).length / n }; }
+function buildAll(){ const B = makeBaskets(2026, 20000), AP = apriori(B, .01), RU = rules(AP, .3), P = PLAYS(RU), AFTER = act(B, P, 7);
+  return { B, AP, RU, P, AFTER, S: { before: { ...stats(B), att: attach(B, P) }, after: { ...stats(AFTER), att: attach(AFTER, P) } } }; }
+
+/* =====================================================================
+   01–05 · WHY, FACTORIAL GROWTH, DATA, MEASURES, APRIORI
+   ===================================================================== */
+const A = buildAll(), NB = A.B.length, SUP1 = range(NI).map(i => A.B.filter(m => m >> i & 1).length);
+const icol = i => CON[ITEMS[i].c].c, chip = i => `<span class="ich" style="background:${icol(i)}">${esc(ITEMS[i].n)}</span>`, chips = m => `<span class="chips">${bits(m).map(chip).join('')}</span>`;
+const pct = (v, d = 0) => (v * 100).toFixed(d) + '%';
+/* pair counts for every pair */
+const PAIR = range(NI).map(i => range(NI).map(j => i === j ? SUP1[i] : 0)); A.B.forEach(m => { const b = bits(m); for (let x = 0; x < b.length; x++) for (let y = x + 1; y < b.length; y++){ PAIR[b[x]][b[y]]++; PAIR[b[y]][b[x]]++; } });
+const liftOf = (i, j) => PAIR[i][j] * NB / (SUP1[i] * SUP1[j]);
+
+/* ---------- 01 · basket sizes ---------- */
+function drawBsz(){ if (!hasD3) return; const lab = ['1 item', '2 items', '3 items', '4 or more'], T = sum(A.B.map(value)), rows = lab.map((l, k) => { const sel = A.B.filter(m => k < 3 ? popc(m) === k + 1 : popc(m) >= 4); return { l, b: sel.length / NB, s: sum(sel.map(value)) / T }; });
+  const W = 480, H = 250, m = { l: 40, r: 10, t: 22, b: 30 }, x0 = d3.scaleBand().domain(lab).range([m.l, W - m.r]).padding(.25), x1 = d3.scaleBand().domain(['b', 's']).range([0, x0.bandwidth()]).padding(.08), y = d3.scaleLinear().domain([0, .5]).range([H - m.b, m.t]);
+  const svg = d3.select($('bsz')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x0)); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+  rows.forEach(r => [['b', '#CCD3E6'], ['s', 'var(--pri)']].forEach(([k, c]) => { const g = svg.append('g'); g.append('rect').attr('x', x0(r.l) + x1(k)).attr('width', x1.bandwidth()).attr('rx', 3).attr('fill', c).attr('y', y(r[k])).attr('height', H - m.b - y(r[k])); g.append('text').attr('x', x0(r.l) + x1(k) + x1.bandwidth() / 2).attr('y', y(r[k]) - 4).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', 'var(--ink)').text(pct(r[k])); }));
+  [['Share of baskets', '#CCD3E6', 0], ['Share of sales', 'var(--pri)', 120]].forEach(([t, c, dx]) => { svg.append('rect').attr('x', m.l + 6 + dx).attr('y', 4).attr('width', 10).attr('height', 10).attr('rx', 2).attr('fill', c); svg.append('text').attr('x', m.l + 20 + dx).attr('y', 13).attr('font-size', 10).attr('fill', 'var(--muted)').text(t); });
+  const multi = 1 - rows[0].s; svg.append('text').attr('x', W - m.r).attr('y', 13).attr('text-anchor', 'end').attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--pri)').text(`Multi-item baskets: ${pct(multi)} of sales`); }
+const PROC = [['Collect receipts', 'Receipt number and every line on it, for three months.', 'One receipt = one basket.'], ['Clean', 'Remove returns, staff purchases and empty receipts.', 'A returned item was never really in the basket.'], ['Group products', 'Roll thousands of SKUs up to 20 product groups.', 'Patterns live at "school bags", not at one SKU.'], ['One-hot table', 'One row per basket, one column per group, 1 if bought.', 'The only input Apriori needs.'],
+  ['Find frequent sets', 'Apriori: count sets level by level, keep those above minimum support.', 'Skips the millions of sets that can\'t matter.'], ['Make rules', 'Split each frequent set into "if" and "then"; keep those above minimum confidence.', 'A set of 3 gives 6 possible rules.'], ['Rank by lift', 'Keep rules with lift above 2; check they make sense to a merchandiser.', 'Lift removes the "socks go with everything" effect.'], ['Act and measure', 'Layout, bundle, app or promotion for each rule; compare with a control store.', 'Rerun weekly; rules shift with the season.']];
+
+/* ---------- 02 · factorial growth ---------- */
+const fact = n => { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; };
+const nSets = n => 2 ** n - 1, nRules = n => 3 ** n - 2 ** (n + 1) + 1, EXCEL = 1048576;
+const fmtBig = v => v < 1e15 ? fmtIN(v) : v.toExponential(2).replace('e+', ' × 10^');
+const human = s => s < 60 ? `${Math.round(s)} seconds` : s < 3600 ? `${Math.round(s / 60)} minutes` : s < 86400 ? `${(s / 3600).toFixed(1)} hours` : s < 86400 * 365 ? `${Math.round(s / 86400)} days` : `${fmtN(s / 86400 / 365)} years`;
+function drawBig(n){ $('nV').textContent = n; const f = fact(n), s = nSets(n), r = nRules(n);
+  $('big4').innerHTML = [['Orderings · n!', fmtBig(f), n === 9 ? '9 × 8 × 7 × … × 1 · Indian grouping (362,880)' : `${n} × ${n - 1 > 0 ? n - 1 : 1} × … × 1`, f > EXCEL], ['Possible product sets', fmtBig(s), 'every basket that could exist', s > EXCEL], ['Possible rules', fmtBig(r), '"if these, then those"', r > EXCEL], ['Checking rules by hand', human(r * 2), 'at one Excel formula every 2 seconds', r * 2 > 3600 * 8]].map(([t, v, e, hot]) => `<div class="${hot ? 'hot' : ''}"><span>${t}</span><b>${v}</b><em>${e}</em></div>`).join('') + '';
+  drawFact(n); }
+function drawFact(n){ if (!hasD3) return; const W = 480, H = 270, m = { l: 48, r: 12, t: 12, b: 30 }, x = d3.scaleLinear().domain([1, 20]).range([m.l, W - m.r]), y = d3.scaleLog().domain([1, 3e18]).range([H - m.b, m.t]);
+  const svg = d3.select($('fact')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`), N = range(20).map(i => i + 1);
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(10).tickFormat(d3.format('d')));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues([1, 1e3, 1e6, 1e9, 1e12, 1e15, 1e18]).tickFormat(v => ({ 1: '1', 1e3: '1 K', 1e6: '1 M', 1e9: '1 B', 1e12: '10¹²', 1e15: '10¹⁵', 1e18: '10¹⁸' })[v]));
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(EXCEL)).attr('y2', y(EXCEL)).attr('stroke', 'var(--acc)').attr('stroke-dasharray', '5 4').attr('stroke-width', 1.5); svg.append('text').attr('x', m.l + 4).attr('y', y(EXCEL) - 5).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', 'var(--acc)').text('Excel sheet: 1,048,576 rows');
+  svg.append('line').attr('x1', x(n)).attr('x2', x(n)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--deep)').attr('stroke-opacity', .25);
+  const S = [['n!  orderings', fact, 'var(--acc)'], ['3ⁿ rules', nRules, 'var(--deep)'], ['2ⁿ sets', nSets, 'var(--pri)']];
+  S.forEach(([t, f, c], k) => { const pts = N.map(i => [i, Math.max(1, f(i))]).filter(p => p[1] < 3e18); svg.append('path').attr('d', d3.line().x(p => x(p[0])).y(p => y(p[1]))(pts)).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 2.4);
+    svg.selectAll(null).data(pts).join('circle').attr('cx', p => x(p[0])).attr('cy', p => y(p[1])).attr('r', p => p[0] === n ? 5 : 2).attr('fill', c).on('mousemove', (e, p) => showTip(`<b>${p[0]} products</b><br>${t}: ${fmtBig(f(p[0]))}`, e)).on('mouseleave', hideTip);
+    const last = pts[pts.length - 1], ly = y(last[1]); svg.append('text').attr('x', Math.min(x(last[0]) - 8, W - m.r - 8)).attr('y', ly < m.t + 14 ? ly + 16 : ly - 8).attr('text-anchor', 'end').attr('font-size', 10).attr('font-weight', 800).attr('fill', c).text(t); }); }
+const mi = x => `<mi>${x}</mi>`, mo = x => `<mo>${x}</mo>`, mn = x => `<mn>${x}</mn>`, row = (...x) => `<mrow>${x.join('')}</mrow>`, frac = (a, b) => `<mfrac>${a}${b}</mfrac>`, par = x => row(mo('('), x, mo(')')), sup = (a, b) => `<msup>${a}<mrow>${b}</mrow></msup>`, M = x => `<math display="block">${x}</math>`, tx = t => `<mtext>${t}</mtext>`;
+function drawFEq(){ const n = mi('n');
+  $('fEq').innerHTML = [['Orderings (permutations)', 'Line n products up on a shelf: n choices for the first spot, n − 1 for the next, and so on.', M(row(n, mo('!'), mo('='), n, mo('×'), par(row(n, mo('−'), mn('1'))), mo('×'), mo('⋯'), mo('×'), mn('1'), mo(','), mspace(), mn('9'), mo('!'), mo('='), mn('3,62,880')))],
+    ['Possible product sets', 'Each product is either in the basket or not: two choices, n times, less the empty basket.', M(row(sup(mn('2'), n), mo('−'), mn('1'), mo(','), mspace(), sup(mn('2'), mn('20')), mo('−'), mn('1'), mo('='), mn('1,048,575')))],
+    ['Possible rules', 'Each product is on the "if" side, the "then" side, or left out: three choices each, less the rules with an empty side.', M(row(sup(mn('3'), n), mo('−'), sup(mn('2'), row(n, mo('+'), mn('1'))), mo('+'), mn('1')))]].map(([t, d, m]) => `<div class="eqc"><h6>${t}</h6>${m}<p>${d}</p></div>`).join(''); }
+const mspace = () => '<mspace width="1em"/>';
+
+/* ---------- 03 · data ---------- */
+const STORE = 'Department store, Dubai', D0 = new Date(Date.UTC(2026, 9, 31));
+const dOf = k => { const d = new Date(D0.getTime() - Math.floor(k / 225) * 864e5); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); };
+function drawData(){ $('bTab').innerHTML = `<thead><tr><th>Receipt</th><th>Date</th><th>Products</th><th class="r">Items</th><th class="r">AED</th></tr></thead><tbody>${range(160).map(k => { const m = A.B[k]; return `<tr><td>CP${String(48210931 - k * 7)}</td><td>${dOf(k)}</td><td>${chips(m)}</td><td class="r">${popc(m)}</td><td class="r">${fmtN(value(m))}</td></tr>`; }).join('')}</tbody>`;
+  if (!hasD3) return; const ord = range(NI).sort((a, b) => SUP1[b] - SUP1[a]), W = 480, H = 440, m = { l: 96, r: 40, t: 6, b: 22 }, y = d3.scaleBand().domain(ord).range([m.t, H - m.b]).padding(.18), x = d3.scaleLinear().domain([0, d3.max(SUP1) / NB * 1.1]).range([m.l, W - m.r]);
+  const svg = d3.select($('freq')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.0%')));
+  svg.selectAll('rect').data(ord).join('rect').attr('x', m.l).attr('y', i => y(i)).attr('height', y.bandwidth()).attr('rx', 3).attr('fill', icol).attr('width', 0).transition().duration(reduce ? 0 : 700).attr('width', i => x(SUP1[i] / NB) - m.l);
+  svg.selectAll('text.n').data(ord).join('text').attr('class', 'n').attr('x', m.l - 6).attr('y', i => y(i) + y.bandwidth() / 2 + 3.5).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--ink)').text(i => ITEMS[i].n);
+  svg.selectAll('text.v').data(ord).join('text').attr('class', 'v').attr('x', i => x(SUP1[i] / NB) + 4).attr('y', i => y(i) + y.bandwidth() / 2 + 3.5).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', 'var(--muted)').text(i => pct(SUP1[i] / NB, 1));
+  const lg = svg.append('g').attr('transform', `translate(${W - m.r - 120},${H - m.b - 70})`); Object.values(CON).forEach((c, k) => { lg.append('circle').attr('cx', 5).attr('cy', k * 15).attr('r', 5).attr('fill', c.c); lg.append('text').attr('x', 14).attr('y', k * 15 + 3.5).attr('font-size', 10).attr('fill', 'var(--muted)').text(c.n); });
+  drawHeat(); }
+function drawHeat(){ const ord = range(NI), W = 760, H = 640, m = { l: 100, r: 40, t: 100, b: 10 }, c = (W - m.l - m.r) / NI, r = (H - m.t - m.b) / NI, col = v => v < 0 ? d3.interpolateRgb('#F1E4E8', '#F3F4F8')(clamp(1 + v / Math.log(4), 0, 1)) : d3.interpolateRgbBasis(['#F3F4F8', '#8FA2DB', '#2F4BB2', '#141B33'])(clamp(v / Math.log(8), 0, 1));
+  const svg = d3.select($('heat')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`), cells = []; ord.forEach(i => ord.forEach(j => cells.push({ i, j })));
+  svg.selectAll('rect').data(cells).join('rect').attr('x', d => m.l + d.j * c).attr('y', d => m.t + d.i * r).attr('width', c - 1).attr('height', r - 1).attr('rx', 2).attr('fill', d => d.i === d.j ? '#fff' : col(Math.log(Math.max(.3, liftOf(d.i, d.j))))).attr('stroke', d => d.i === d.j ? 'var(--line)' : 'none')
+    .on('mousemove', (e, d) => d.i === d.j ? showTip(`<b>${ITEMS[d.i].n}</b><br>in ${pct(SUP1[d.i] / NB, 1)} of baskets`, e) : showTip(`<b>${ITEMS[d.i].n} + ${ITEMS[d.j].n}</b><br>together in ${fmtN(PAIR[d.i][d.j])} baskets (${pct(PAIR[d.i][d.j] / NB, 1)})<br>lift ${liftOf(d.i, d.j).toFixed(2)}: ${liftOf(d.i, d.j) >= 1 ? liftOf(d.i, d.j).toFixed(1) + '× chance' : 'less than chance'}`, e)).on('mouseleave', hideTip);
+  svg.selectAll('text.v').data(cells.filter(d => d.i !== d.j && liftOf(d.i, d.j) >= 2)).join('text').attr('class', 'v').attr('x', d => m.l + d.j * c + c / 2).attr('y', d => m.t + d.i * r + r / 2 + 3).attr('text-anchor', 'middle').attr('font-size', 8.5).attr('font-weight', 700).attr('fill', '#fff').attr('pointer-events', 'none').text(d => liftOf(d.i, d.j).toFixed(1));
+  ord.forEach(i => { svg.append('text').attr('x', m.l - 6).attr('y', m.t + i * r + r / 2 + 3).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', icol(i)).attr('font-weight', 700).text(ITEMS[i].n); svg.append('text').attr('transform', `translate(${m.l + i * c + c / 2 + 3},${m.t - 6})rotate(-55)`).attr('font-size', 10).attr('fill', icol(i)).attr('font-weight', 700).text(ITEMS[i].n); }); }
+function csv(){ const rows = ['receipt,' + ITEMS.map(t => '"' + t.n + '"').join(',')].concat(A.B.map((m, k) => `CP${48210931 - k * 7},` + range(NI).map(i => m >> i & 1).join(','))); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'department-store-baskets-synthetic.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast('20,000 baskets downloaded'); }
+
+/* ---------- 04 · the three measures ---------- */
+function drawMEq(){ const A_ = mi('A'), B_ = mi('B'), n = (x) => row(mi('n'), par(x));
+  $('mEq').innerHTML = [['Support', 'Share of all baskets that contain the set. N = number of baskets.', M(row(tx('support'), par(row(A_, mo('∪'), B_)), mo('='), frac(n(row(A_, mo('∪'), B_)), mi('N'))))],
+    ['Confidence', 'Of the baskets with A, the share that also have B. Read it as "if A, then B, this often".', M(row(tx('confidence'), par(row(A_, mo('→'), B_)), mo('='), frac(row(tx('support'), par(row(A_, mo('∪'), B_))), row(tx('support'), par(A_)))))],
+    ['Lift', 'Confidence compared with how common B is anyway. 1 = no link; 3 = three times as likely as chance.', M(row(tx('lift'), par(row(A_, mo('→'), B_)), mo('='), frac(row(tx('confidence'), par(row(A_, mo('→'), B_))), row(tx('support'), par(B_)))))]].map(([t, d, m]) => `<div class="eqc"><h6>${t}</h6>${m}<p>${d}</p></div>`).join(''); }
+function drawCalc(){ const a = +$('mA').value, b = +$('mB').value; if (a === b){ $('mCt').innerHTML = '<p class="note">Pick two different products.</p>'; $('mRes').innerHTML = ''; return; }
+  const nab = PAIR[a][b], na = SUP1[a], nb = SUP1[b], N = NB, s = nab / N, c = nab / na, l = c / (nb / N), A_ = esc(ITEMS[a].n), B_ = esc(ITEMS[b].n);
+  $('mCt').innerHTML = `<table class="ct"><thead><tr><th></th><th>Has ${B_}</th><th>No ${B_}</th><th>Total</th></tr></thead><tbody><tr><th>Has ${A_}</th><td class="hl">${fmtN(nab)}</td><td>${fmtN(na - nab)}</td><td>${fmtN(na)}</td></tr><tr><th>No ${A_}</th><td>${fmtN(nb - nab)}</td><td>${fmtN(N - na - nb + nab)}</td><td>${fmtN(N - na)}</td></tr><tr><th>Total</th><td>${fmtN(nb)}</td><td>${fmtN(N - nb)}</td><td>${fmtN(N)}</td></tr></tbody></table>`;
+  $('mRes').innerHTML = `<div><span>Support</span><b>${pct(s, 1)}</b><em>${fmtN(nab)} ÷ ${fmtN(N)}</em></div><div><span>Confidence</span><b>${pct(c, 0)}</b><em>${fmtN(nab)} ÷ ${fmtN(na)}</em></div><div><span>Lift</span><b>${l.toFixed(2)}</b><em>${pct(c, 0)} ÷ ${pct(nb / N, 1)} (support of ${B_})</em></div>`;
+  $('mKey').innerHTML = `<b>${l >= 2 ? 'Worth acting on' : l > 1.2 ? 'A weak link' : l >= .8 ? 'No real link' : 'Bought instead of each other'}</b> ${pct(nb / N, 0)} of all baskets have ${B_}. Among baskets with ${A_}, ${pct(c, 0)} do. ${l >= 1 ? `That is ${l.toFixed(1)} times as often as chance.` : `That is less often than chance: customers seem to pick one or the other.`}`;
+  if (!hasD3) return; const W = 460, H = 190, m = { l: 150, r: 46, t: 16, b: 20 }, data = [['All baskets', nb / N, '#CCD3E6'], [`Baskets with ${ITEMS[a].n}`, c, 'var(--pri)']], x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]), y = d3.scaleBand().domain(data.map(d => d[0])).range([m.t, H - m.b]).padding(.3);
+  const svg = d3.select($('mViz')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.0%')));
+  svg.selectAll('rect.bg').data(data).join('rect').attr('class', 'bg').attr('x', m.l).attr('y', d => y(d[0])).attr('height', y.bandwidth()).attr('width', W - m.r - m.l).attr('rx', 4).attr('fill', '#F5F6FA');
+  svg.selectAll('rect.v').data(data).join('rect').attr('class', 'v').attr('x', m.l).attr('y', d => y(d[0])).attr('height', y.bandwidth()).attr('rx', 4).attr('fill', d => d[2]).attr('width', 0).transition().duration(reduce ? 0 : 600).attr('width', d => x(d[1]) - m.l);
+  svg.selectAll('text.l').data(data).join('text').attr('class', 'l').attr('x', m.l - 8).attr('y', d => y(d[0]) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--ink)').text(d => d[0].length > 24 ? d[0].slice(0, 23) + '…' : d[0]);
+  svg.selectAll('text.v').data(data).join('text').attr('class', 'v').attr('x', d => x(d[1]) + 5).attr('y', d => y(d[0]) + y.bandwidth() / 2 + 4).attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--deep)').text(d => pct(d[1], 0));
+  svg.append('text').attr('x', W - m.r).attr('y', 11).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', l >= 1 ? 'var(--pri)' : 'var(--acc)').text(`Share of baskets with ${ITEMS[b].n} · lift ${l.toFixed(2)}`); }
+
+/* ---------- 05 · Apriori step by step ---------- */
+const AP = { minSup: .01, res: null, st: 0, timer: null };
+function apRun(){ AP.res = apriori(A.B, AP.minSup); const L = AP.res.levels; AP.st = Math.min(AP.st, L.length - 1);
+  $('apSV').textContent = (AP.minSup * 100).toFixed(AP.minSup * 100 % 1 ? 2 : 0).replace(/0$/, '') + '%'; $('apSC').textContent = fmtN(AP.res.minC);
+  const tot = sum(L.map(l => l.cands)), fr = AP.res.sup.size;
+  $('apTab').innerHTML = `<thead><tr><th>Level</th><th class="r">Could exist</th><th class="r">Counted</th><th class="r">Passed</th></tr></thead><tbody>${L.map((l, k) => `<tr class="${k === AP.st ? 'sel' : ''}"><td>${['Single products', 'Pairs', 'Sets of 3', 'Sets of 4', 'Sets of 5', 'Sets of 6'][k] || 'Sets of ' + l.k}</td><td class="r">${fmtN(l.all)}</td><td class="r">${fmtN(l.cands)}</td><td class="r">${fmtN(l.freq)}</td></tr>`).join('')}<tr class="tot"><td><b>Apriori</b></td><td class="r">${fmtN(nSets(NI))}</td><td class="r"><b>${fmtN(tot)}</b></td><td class="r"><b>${fmtN(fr)}</b></td></tr></tbody>`;
+  $('apSteps').innerHTML = L.map((l, k) => `<button type="button" class="${k === AP.st ? 'on' : k < AP.st ? 'done' : ''}" data-k="${k}">${['Singles', 'Pairs', 'Triples', 'Fours', 'Fives', 'Sixes'][k] || 'Level ' + l.k}</button>`).join(''); $('apSteps').querySelectorAll('button').forEach(b => b.onclick = () => apGo(+b.dataset.k));
+  apDraw(); }
+function apGo(k){ if (!AP.res) return; AP.st = clamp(k, 0, AP.res.levels.length - 1); apRun(); }
+function apPlay(){ if (AP.timer){ clearInterval(AP.timer); AP.timer = null; $('apPlay').textContent = '▶ Play'; return; } AP.st = 0; apRun(); $('apPlay').textContent = '❚❚ Pause'; AP.timer = setInterval(() => { if (AP.st >= AP.res.levels.length - 1){ clearInterval(AP.timer); AP.timer = null; $('apPlay').textContent = '▶ Play'; return; } apGo(AP.st + 1); }, reduce ? 600 : 2200); }
+function apDraw(){ const R = AP.res, L = R.levels[AP.st], k = L.k, cap = $('apCap'); if (!hasD3) return; const el = d3.select($('apViz')).html(''), mc = R.minC;
+  if (k === 1){ const W = 480, H = 380, m = { l: 96, r: 30, t: 22, b: 24 }, ord = range(NI).sort((a, b) => SUP1[b] - SUP1[a]), y = d3.scaleBand().domain(ord).range([m.t, H - m.b]).padding(.15), x = d3.scaleLinear().domain([0, d3.max(SUP1) * 1.08]).range([m.l, W - m.r]), svg = el.append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+    svg.selectAll('rect').data(ord).join('rect').attr('x', m.l).attr('y', i => y(i)).attr('height', y.bandwidth()).attr('rx', 2).attr('fill', i => SUP1[i] >= mc ? icol(i) : '#D9DDE8').attr('width', i => x(SUP1[i]) - m.l);
+    svg.selectAll('text').data(ord).join('text').attr('x', m.l - 5).attr('y', i => y(i) + y.bandwidth() / 2 + 3.5).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', i => SUP1[i] >= mc ? 'var(--ink)' : 'var(--muted)').text(i => ITEMS[i].n);
+    svg.append('line').attr('x1', x(mc)).attr('x2', x(mc)).attr('y1', m.t - 8).attr('y2', H - m.b).attr('stroke', 'var(--acc)').attr('stroke-width', 2).attr('stroke-dasharray', '4 3'); svg.append('text').attr('x', x(mc) + 4).attr('y', m.t - 10).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', 'var(--acc)').text(`minimum: ${fmtN(mc)} baskets`);
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('~s')));
+    cap.innerHTML = `<b>Level 1 · count every product.</b> ${L.freq} of ${L.cands} products are in at least ${fmtN(mc)} baskets. ${L.freq < NI ? `The ${NI - L.freq} grey ones are dropped, and so is every set that contains them.` : 'All of them pass, so all go on to the next level.'}`; return; }
+  if (k === 2){ const W = 480, H = 440, m = { l: 92, r: 6, t: 8, b: 6 }, c = (W - m.l - m.r) / NI, rr = (H - m.t - m.b) / NI, f1 = new Set(range(NI).filter(i => SUP1[i] >= mc)), svg = el.append('svg').attr('viewBox', `0 0 ${W} ${H}`), cells = [];
+    for (let i = 0; i < NI; i++) for (let j = 0; j < i; j++){ const u = 1 << i | 1 << j, cand = f1.has(i) && f1.has(j), pass = R.sup.has(u); cells.push({ i, j, cand, pass }); }
+    svg.selectAll('rect').data(cells).join('rect').attr('x', d => m.l + d.j * c).attr('y', d => m.t + d.i * rr).attr('width', c - 1.2).attr('height', rr - 1.2).attr('rx', 2).attr('fill', d => d.pass ? 'var(--pri)' : d.cand ? '#CCD3E6' : '#fff').attr('stroke', d => d.cand ? 'none' : '#E3E6EE')
+      .attr('opacity', 0).transition().duration(reduce ? 0 : 500).delay(d => reduce ? 0 : (d.i * NI + d.j) * 2).attr('opacity', 1);
+    svg.selectAll('rect').on('mousemove', (e, d) => showTip(`<b>${ITEMS[d.i].n} + ${ITEMS[d.j].n}</b><br>${d.cand ? `counted: ${fmtN(PAIR[d.i][d.j])} baskets · ${d.pass ? 'passes' : 'too rare'}` : 'never counted: one product was already rare'}`, e)).on('mouseleave', hideTip);
+    range(NI).forEach(i => svg.append('text').attr('x', m.l - 5).attr('y', m.t + i * rr + rr / 2 + 3).attr('text-anchor', 'end').attr('font-size', 9).attr('fill', icol(i)).attr('font-weight', 700).text(ITEMS[i].n));
+    [['passed', 'var(--pri)'], ['counted, too rare', '#CCD3E6'], ['skipped', '#fff']].forEach(([t, cl], q) => { svg.append('rect').attr('x', W - 150).attr('y', 30 + q * 16).attr('width', 11).attr('height', 11).attr('rx', 2).attr('fill', cl).attr('stroke', '#C9CEDB'); svg.append('text').attr('x', W - 134).attr('y', 39 + q * 16).attr('font-size', 10).attr('fill', 'var(--muted)').text(t); });
+    cap.innerHTML = `<b>Level 2 · pairs, built only from products that passed.</b> ${fmtN(L.all)} pairs could exist; Apriori counts ${fmtN(L.cands)}. ${fmtN(L.freq)} pairs are in at least ${fmtN(mc)} baskets (dark squares). Only these can be part of a common set of three.`; return; }
+  const all = [...R.sup.keys()].filter(s => popc(s) === k - 1), fprev = new Set(all), freq = [...R.sup.keys()].filter(s => popc(s) === k).sort((a, b) => R.sup.get(b) - R.sup.get(a));
+  const cand = []; { const pf = [...fprev]; const seen = new Set(); for (let a = 0; a < pf.length; a++) for (let b = a + 1; b < pf.length; b++){ const u = pf[a] | pf[b]; if (popc(u) !== k || seen.has(u)) continue; seen.add(u); cand.push({ u, ok: bits(u).every(i => fprev.has(u & ~(1 << i))) }); } }
+  const counted = cand.filter(c => c.ok), pruned = cand.filter(c => !c.ok).slice(0, 8), show = counted.sort((a, b) => (R.sup.get(b.u) || 0) - (R.sup.get(a.u) || 0)).slice(0, 26);
+  el.append('div').attr('class', 'scroll').style('max-height', '420px').html(`<table class="tab"><thead><tr><th>Set of ${k}</th><th class="r">Baskets</th><th></th></tr></thead><tbody>${show.map(c => { const n = R.sup.get(c.u); let cnt = n; if (n == null){ cnt = 0; for (const m of A.B) if ((m & c.u) === c.u) cnt++; } return `<tr><td>${chips(c.u)}</td><td class="r">${fmtN(cnt)}</td><td>${n != null ? '<b class="pos">passes</b>' : '<span class="note">too rare</span>'}</td></tr>`; }).join('')}${pruned.map(c => `<tr style="opacity:.55"><td>${chips(c.u)}</td><td class="r">–</td><td><span class="note">skipped: a smaller set inside was rare</span></td></tr>`).join('')}</tbody></table>`);
+  cap.innerHTML = `<b>Level ${k} · sets of ${k}, built from the sets of ${k - 1} that passed.</b> ${fmtN(L.all)} could exist. Joining the passing sets gives ${fmtN(cand.length)} candidates; ${fmtN(cand.length - counted.length)} are skipped without counting because one of their smaller sets was rare. ${fmtN(L.cands)} are counted and ${fmtN(L.freq)} pass.${AP.st === R.levels.length - 1 ? ` <b>Done:</b> ${fmtN(sum(R.levels.map(l => l.cands)))} sets counted instead of ${fmtN(nSets(NI))}.` : ''}`; }
+
+/* =====================================================================
+   06 · NETWORK, SCATTER, RULE TABLE
+   ===================================================================== */
+const crossR = r => new Set(bits(r.a | r.c).map(i => ITEMS[i].c)).size > 1;
+const EDGES = []; for (let i = 0; i < NI; i++) for (let j = i + 1; j < NI; j++) if (A.AP.sup.has(1 << i | 1 << j) && liftOf(i, j) >= 2) EDGES.push({ i, j, l: liftOf(i, j), cross: ITEMS[i].c !== ITEMS[j].c });
+const NET = { ok: false, sel: null };
+function layout3D(){ const R = mulberry32(11), P = range(NI).map(() => [R() * 6 - 3, R() * 6 - 3, R() * 6 - 3]), adj = range(NI).map(() => range(NI).map(() => 0)); EDGES.forEach(e => { adj[e.i][e.j] = adj[e.j][e.i] = e.l; });
+  for (let it = 0; it < 400; it++){ const F = P.map(() => [0, 0, 0]), cool = 1 - it / 400;
+    for (let i = 0; i < NI; i++) for (let j = 0; j < NI; j++){ if (i === j) continue; const d = [P[j][0] - P[i][0], P[j][1] - P[i][1], P[j][2] - P[i][2]], r = Math.hypot(...d) + .01, rep = -9 / (r * r), spr = adj[i][j] ? .06 * Math.log(1 + adj[i][j]) * (r - 2.8) : (ITEMS[i].c === ITEMS[j].c ? .004 * (r - 3) : 0); for (let q = 0; q < 3; q++) F[i][q] += (rep + spr) * d[q] / r; }
+    P.forEach((p, i) => { for (let q = 0; q < 3; q++){ p[q] += clamp(F[i][q] - p[q] * .01, -.5, .5) * cool; } }); }
+  const c = [0, 1, 2].map(q => mean(P.map(p => p[q]))), Q = P.map(p => p.map((v, q) => v - c[q])), mx = Math.max(...Q.map(p => Math.hypot(...p))); return Q.map(p => p.map(v => v * 5 / mx)); }
+function build3D(){ const el = $('net'); $('nLeg').innerHTML = Object.values(CON).map(c => `<span><i style="background:${c.c}"></i>${c.n}</span>`).join('') + '<span><i style="background:var(--acc);border-radius:1px;height:3px;width:14px"></i>link across brands</span><span><i style="background:#9AA3BC;border-radius:1px;height:3px;width:14px"></i>within a brand</span>';
+  if (!has3){ el.insertAdjacentHTML('beforeend', '<div class="no3d">The 3D network needs WebGL and three.js.</div>'); return; }
+  const cv = $('nCv'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); const scene = new THREE.Scene(); scene.background = new THREE.Color('#F5F6FA');
+  const camera = new THREE.PerspectiveCamera(40, 1, .5, 400), controls = new THREE.OrbitControls(camera, cv); camera.position.set(0, 3, 16); controls.enableDamping = true; controls.autoRotate = !reduce; controls.autoRotateSpeed = .8;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8890A8, .95)); const dl = new THREE.DirectionalLight(0xffffff, .55); dl.position.set(6, 12, 10); scene.add(dl);
+  const P = layout3D(), balls = P.map((p, i) => { const r = .16 + 1.05 * Math.sqrt(SUP1[i] / NB), b = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 20), new THREE.MeshStandardMaterial({ color: icol(i), roughness: .45, transparent: true, opacity: .95 })); b.position.set(...p); b.userData = { i }; scene.add(b); return b; });
+  const up = new THREE.Vector3(0, 1, 0), lines = EDGES.map(e => { const a = new THREE.Vector3(...P[e.i]), b = new THREE.Vector3(...P[e.j]), d = b.clone().sub(a), l = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8), new THREE.MeshStandardMaterial({ color: e.cross ? 0xE8505B : 0x8E98B4, roughness: .6, transparent: true, opacity: Math.min(1, .35 + e.l / 8) })); const w = .025 + e.l * .007; l.scale.set(w, d.length(), w); l.position.copy(a).add(d.multiplyScalar(.5)); l.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize()); l.userData = e; scene.add(l); return l; });
+  const ro = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }; ro(); addEventListener('resize', ro);
+  const L = $('nLbl'); L.innerHTML = ITEMS.map(t => `<span>${esc(t.n)}</span>`).join('');
+  const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(); let down = null; cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; }); cv.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const r = cv.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(v2, camera); const h = ray.intersectObjects(balls)[0]; netPick(h ? 1 << h.object.userData.i : null); });
+  Object.assign(NET, { ok: true, balls, lines }); let vis = false; if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(loop); }).observe(cv); else { vis = true; requestAnimationFrame(loop); }
+  const v = new THREE.Vector3(); function loop(){ if (!vis) return; controls.update(); renderer.render(scene, camera); const W = cv.clientWidth, H = cv.clientHeight; balls.forEach((b, k) => { v.copy(b.position); v.y += b.geometry.parameters.radius + .25; v.project(camera); L.children[k].style.transform = `translate(${(v.x * .5 + .5) * W}px,${(-v.y * .5 + .5) * H}px) translate(-50%,-50%)`; }); requestAnimationFrame(loop); } }
+function netPick(mask, rule){ NET.sel = mask; if (NET.ok){ NET.balls.forEach(b => { b.material.opacity = !mask || mask >> b.userData.i & 1 ? .95 : .15; }); NET.lines.forEach(l => { const e = l.userData, on = !mask || (mask >> e.i & 1) || (mask >> e.j & 1); l.material.opacity = on ? Math.min(1, .35 + e.l / 8) : .06; }); [...$('nLbl').children].forEach((s, k) => s.classList.toggle('dim', !!mask && !(mask >> k & 1) && !EDGES.some(e => (mask >> e.i & 1 && e.j === k) || (mask >> e.j & 1 && e.i === k)))); }
+  const inf = $('nInfo'); if (!mask){ inf.style.display = 'none'; return; } inf.style.display = '';
+  if (rule){ inf.innerHTML = `<b>${esc(nameSet(rule.a))} → ${esc(nameSet(rule.c))}</b><br>support ${pct(rule.sup, 1)} · confidence ${pct(rule.conf)} · lift ${rule.lift.toFixed(2)}`; return; }
+  const i = bits(mask)[0], part = EDGES.filter(e => e.i === i || e.j === i).sort((a, b) => b.l - a.l); inf.innerHTML = `<b style="color:${icol(i)}">${esc(ITEMS[i].n)}</b> · ${CON[ITEMS[i].c].n} · in ${pct(SUP1[i] / NB, 1)} of baskets<br>${part.length ? 'Bought with: ' + part.slice(0, 4).map(e => `${esc(ITEMS[e.i === i ? e.j : e.i].n)} (lift ${e.l.toFixed(1)})`).join(', ') : 'No strong partners: bought on its own or with anything.'}`; }
+let RSEL = null;
+const shownRules = () => { const ml = +$('fL').value, t = $('fC').value; return A.RU.filter(r => r.lift >= ml && (t === 'all' || (t === 'cross') === crossR(r))); };
+function drawRules(){ $('fLV').textContent = (+$('fL').value).toFixed(1); const R = shownRules(); $('fN').textContent = `${R.length} of ${A.RU.length} rules`;
+  $('rTab').innerHTML = `<thead><tr><th>If the basket has</th><th>Then it often has</th><th class="r">Support</th><th class="r">Confidence</th><th class="r">Lift</th><th class="r">Baskets</th><th>Brands</th></tr></thead><tbody>${R.slice(0, 120).map(r => `<tr data-k="${A.RU.indexOf(r)}" class="${RSEL === r ? 'sel' : ''}" style="cursor:pointer"><td>${chips(r.a)}</td><td>${chips(r.c)}</td><td class="r">${pct(r.sup, 1)}</td><td class="r">${pct(r.conf)}</td><td class="r"><b>${r.lift.toFixed(2)}</b></td><td class="r">${fmtN(r.cnt)}</td><td><small>${crossR(r) ? '<b style="color:var(--acc)">across</b>' : 'one brand'}</small></td></tr>`).join('')}</tbody>`;
+  $('rTab').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => pickRule(A.RU[+tr.dataset.k])); drawSc(); }
+function pickRule(r){ RSEL = RSEL === r ? null : r; drawRules(); netPick(RSEL ? RSEL.a | RSEL.c : null, RSEL); if (RSEL){ const k = A.RU.indexOf(RSEL); if ($('gR').querySelector(`option[value="${k}"]`)) $('gR').value = k; } }
+function drawSc(){ if (!hasD3) return; const R = shownRules(), set = new Set(R), W = 480, H = 330, m = { l: 44, r: 14, t: 12, b: 34 }, x = d3.scaleLog().domain([.009, .1]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([.25, 1]).range([H - m.b, m.t]), col = d3.scaleSequential([1, 9], d3.interpolateRgbBasis(['#CCD3E6', '#2F4BB2', '#141B33'])), rr = d3.scaleSqrt().domain([1, 9]).range([2.5, 9]);
+  const svg = d3.select($('sc')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([.01, .02, .03, .05, .1]).tickFormat(d3.format('.0%'))); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(d3.format('.0%')));
+  svg.append('text').attr('x', W - m.r).attr('y', H - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--muted)').text('Support (log scale) →'); svg.append('text').attr('transform', `translate(11,${m.t + 70})rotate(-90)`).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', 'var(--muted)').text('Confidence →');
+  svg.selectAll('circle').data(A.RU.slice().reverse()).join('circle').attr('cx', r => x(r.sup)).attr('cy', r => y(r.conf)).attr('r', r => rr(r.lift)).attr('fill', r => r === RSEL ? 'var(--acc)' : col(r.lift)).attr('fill-opacity', r => set.has(r) ? .85 : .12).attr('stroke', r => r === RSEL ? 'var(--deep)' : '#fff').attr('stroke-width', r => r === RSEL ? 2 : .6).style('cursor', 'pointer')
+    .on('mousemove', (e, r) => showTip(`<b>${esc(nameSet(r.a))} → ${esc(nameSet(r.c))}</b><br>support ${pct(r.sup, 1)} · confidence ${pct(r.conf)} · lift ${r.lift.toFixed(2)}`, e)).on('mouseleave', hideTip).on('click', (e, r) => pickRule(r)); }
+
+/* =====================================================================
+   07 · PYTHON
+   ===================================================================== */
+const PY_SRC = `# Market basket analysis with Apriori, written out in plain Python.
+# A basket is stored as a bitmask: bit i is set if product i is in it.
+# Apriori counts itemsets level by level and only keeps a larger set
+# when every smaller set inside it is already frequent.
+import math
+
+def apriori(baskets, n_items, min_support):
+    n = len(baskets)
+    min_count = math.ceil(min_support * n)        # e.g. 1% of 20,000 baskets = 200
+    support = {}                                  # itemset (bitmask) -> number of baskets
+    levels = []
+    candidates = [1 << i for i in range(n_items)]
+    k = 1
+    while candidates:
+        frequent = []
+        for c in candidates:
+            count = 0
+            for b in baskets:
+                if b & c == c:
+                    count += 1
+            if count >= min_count:
+                frequent.append(c)
+                support[c] = count
+        levels.append((k, len(candidates), len(frequent)))
+        if not frequent:
+            break
+        found = set(frequent)
+        nxt = set()
+        for x in range(len(frequent)):            # join two frequent sets of size k ...
+            for y in range(x + 1, len(frequent)):
+                u = frequent[x] | frequent[y]
+                if bin(u).count("1") != k + 1 or u in nxt:
+                    continue
+                # ... and prune: every subset of size k must be frequent too
+                if all((u & ~(1 << i)) in found for i in range(n_items) if u >> i & 1):
+                    nxt.add(u)
+        candidates = sorted(nxt)
+        k += 1
+    return support, levels, n
+
+def rules(support, n, min_confidence):
+    out = []
+    for itemset, s_all in support.items():
+        if bin(itemset).count("1") < 2:
+            continue
+        a = (itemset - 1) & itemset               # every non-empty proper subset as the "if" side
+        while a > 0:
+            c = itemset & ~a                      # the rest is the "then" side
+            conf = s_all / support[a]
+            if conf >= min_confidence:
+                lift = conf / (support[c] / n)
+                out.append((a, c, s_all / n, conf, lift, s_all))
+            a = (a - 1) & itemset
+    out.sort(key=lambda r: (-r[4], -r[5], r[0], r[1]))
+    return out
+`;
+let PYO = null, PD = false;
+const pyHtml = s => esc(s).replace(/(#[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|break|continue|True|False|None|is|with|from|as|elif)\b/g, '<span class="k">$1</span>');
+async function pyLoad(log){ if (PYO) return; log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+  const t0 = performance.now(); PYO = await loadPyodide(); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); PYO.setStdout({ batched: s => log(s) }); }
+const pyData = () => JSON.stringify({ B: A.B, names: ITEMS.map(t => t.n), js: A.RU.map(r => [r.a, r.c, r.cnt, r.lift]) });
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }; out.textContent = '';
+  try { await pyLoad(log); PYO.globals.set('DATA', pyData()); await PYO.runPythonAsync(PY_SRC + `
+import json, time
+d = json.loads(DATA); names = d["names"]
+t0 = time.time()
+support, levels, n = apriori(d["B"], len(names), 0.01)
+found = rules(support, n, 0.30)
+print(f"{n:,} baskets, {len(names)} products, finished in {time.time() - t0:.2f} s")
+for k, cands, freq in levels:
+    print(f"  sets of {k}: {cands:>4} counted, {freq:>3} frequent")
+print(f"  {sum(c for _, c, _ in levels)} sets counted instead of {2 ** len(names) - 1:,}")
+print("")
+print(f"{len(found)} rules with support >= 1% and confidence >= 30%. Top 10 by lift:")
+nm = lambda m: " + ".join(names[i] for i in range(len(names)) if m >> i & 1)
+for a, c, s, conf, lift, cnt in found[:10]:
+    print(f"  {nm(a)} -> {nm(c)}   support {s:.1%}, confidence {conf:.0%}, lift {lift:.2f}")
+same = len(found) == len(d["js"]) and all([a, c, cnt] == j[:3] and lift == j[3] for (a, c, s, conf, lift, cnt), j in zip(found, d["js"]))
+print("")
+print(f"Same rules, in the same order, as the JavaScript on this page: {'yes' if same else 'no'}")
+`); } catch (e){ log('Could not run Python here: ' + e.message + '\nThe JavaScript on this page finds the same rules.'); } btn.disabled = false; }
+const PD_SRC = `import pandas as pd, numpy as np
+X = pd.DataFrame([[b >> i & 1 for i in range(len(names))] for b in d["B"]], columns=names)
+support = X.mean()                                  # share of baskets with each product
+together = (X.T @ X) / len(X)                       # share of baskets with both, every pair at once
+confidence = together.div(support, axis=0)          # row product -> column product
+lift = together / np.outer(support, support)
+pairs = {(a, b): lift.loc[a, b] for a in names for b in names
+         if a != b and together.loc[a, b] >= 0.01 and confidence.loc[a, b] >= 0.30}`;
+const MLX = `# The same in production, with the mlxtend library:
+from mlxtend.frequent_patterns import apriori, association_rules
+sets = apriori(X.astype(bool), min_support=0.01, use_colnames=True)
+rules = association_rules(sets, metric="confidence", min_threshold=0.30)
+rules.sort_values("lift", ascending=False).head(10)`;
+async function runPd(){ const out = $('pyOut'), btn = $('pdGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; };
+  try { await pyLoad(log); if (!PD){ log('Loading pandas…'); const t0 = performance.now(); await PYO.loadPackage('pandas'); PYO.runPython('import pandas'); PD = true; log(`pandas ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); } PYO.globals.set('DATA', pyData());
+    log('\nThe pandas version, for pairs:\n' + PD_SRC + '\n'); await PYO.runPythonAsync(`import json\nd = json.loads(DATA); names = d["names"]\n${PD_SRC}\none = lambda m: bin(m).count("1") == 1\nname = lambda m: names[m.bit_length() - 1]\npage = {(name(a), name(c)): l for a, c, k, l in d["js"] if one(a) and one(c)}\nsame = set(pairs) == set(page) and max(abs(pairs[p] - page[p]) for p in page) < 1e-9\ntop = sorted(pairs.items(), key=lambda x: -x[1])[:5]\nfor (a, b), l in top: print(f"  {a} -> {b}: lift {l:.2f}")\nprint(f"{len(pairs)} pair rules from pandas, {len(page)} on the page. Same pairs and same lift: {'yes' if same else 'no'}")`); log('\n' + MLX); }
+  catch (e){ log(/pandas|numpy|integrity|fetch/i.test(e.message) ? 'pandas could not be downloaded here. It needs internet access to cdn.jsdelivr.net; the hand-written Apriori above does not.' : 'Could not run pandas here: ' + String(e.message).split('\n').slice(-2).join(' ')); } btn.disabled = false; }
+
+/* =====================================================================
+   08 · INSIGHTS
+   ===================================================================== */
+const findR = (a, c) => A.RU.find(r => r.a === 1 << IX[a] && r.c === 1 << IX[c]);
+const ACTS = [['Store layout', 'School bags', 'Kids shoes', 'Kids shoes moved from the footwear zone to a bay beside the kidswear school bags, with socks on the end.'], ['Bundle', 'Bedding', 'Home décor', 'A "refresh the bedroom" bundle: any bedding set plus a cushion or throw at 15% off the pair.'], ['App recommendation', 'Men\'s shirts', 'Denim', '"Often bought with" on every men\'s shirt page in the app now shows fashion-brand denim first.'], ['Promotion', 'Kids clothing', 'Kids shoes', 'At the till: buy any kids outfit and get 10% off kids shoes the same day, across brands.']];
+function drawActs(){ $('acts').innerHTML = ACTS.map(([t, a, c, d]) => { const r = findR(a, c); return `<div class="act"><div class="t">${t}</div><h6>${esc(a)} → ${esc(c)}</h6><p>${esc(d)}</p><div class="m">${pct(r.conf)} of baskets with ${esc(a.toLowerCase())} already had ${esc(c.toLowerCase())} · lift ${r.lift.toFixed(1)}${crossR(r) ? ' · across brands' : ''}</div></div>`; }).join('');
+  const att = (B, r) => { let n = 0, h = 0; B.forEach(m => { if (m & r.a){ n++; if (m & r.c) h++; } }); return h / n; };
+  $('tTab').innerHTML = `<thead><tr><th>If the basket has</th><th>Then</th><th class="r">Attach rate before</th><th class="r">After</th><th class="r">Change</th><th>Brands</th></tr></thead><tbody>${A.P.map(r => { const b = att(A.B, r), a = att(A.AFTER, r); return `<tr><td>${chips(r.a)}</td><td>${chips(r.c)}</td><td class="r">${pct(b)}</td><td class="r"><b>${pct(a)}</b></td><td class="r pos">+${((a - b) * 100).toFixed(0)} pts</td><td><small>${crossR(r) ? '<b style="color:var(--acc)">across</b>' : 'one brand'}</small></td></tr>`; }).join('')}<tr class="tot"><td colspan="2"><b>All six pairs</b></td><td class="r">${pct(A.S.before.att)}</td><td class="r"><b>${pct(A.S.after.att)}</b></td><td class="r pos">+${((A.S.after.att - A.S.before.att) * 100).toFixed(0)} pts</td><td></td></tr></tbody>`;
+  const pick = A.RU.filter(r => popc(r.a) <= 2 && popc(r.c) === 1).slice(0, 40); $('gR').innerHTML = pick.map(r => `<option value="${A.RU.indexOf(r)}">${esc(nameSet(r.a))} → ${esc(nameSet(r.c))} · lift ${r.lift.toFixed(1)}</option>`).join(''); $('gR').value = A.RU.indexOf(findR('School bags', 'Kids shoes')); }
+function briefData(r){ const ai = bits(r.a), ci = bits(r.c); return { rule: `${nameSet(r.a)} → ${nameSet(r.c)}`, if_brands: [...new Set(ai.map(i => CON[ITEMS[i].c].n))], then_brand: CON[ITEMS[ci[0]].c].n, baskets: r.cnt, support: pct(r.sup, 1), confidence: pct(r.conf), lift: +r.lift.toFixed(2), then_product_in_all_baskets: pct(SUP1[ci[0]] / NB, 1), across_brands: crossR(r), then_price_aed: ITEMS[ci[0]].p, store: STORE }; }
+function briefRules(B){ const cross = B.across_brands, then = B.rule.split(' → ')[1], ifs = B.rule.split(' → ')[0];
+  return `**${ifs} → ${then}: ${B.lift >= 4 ? 'a strong link worth a display' : 'a solid link worth a nudge'}**\n- **What the data says:** ${B.confidence} of the ${ifs.toLowerCase()} baskets also had ${then.toLowerCase()}, against ${B.then_product_in_all_baskets} of all baskets: ${B.lift}× chance, in ${fmtN(B.baskets)} of 20,000 baskets.\n- **In the store:** ${cross ? `Put a ${then.toLowerCase()} bay (${B.then_brand}) next to ${ifs.toLowerCase()} (${B.if_brands.join(' and ')}). The brands sit in different zones today.` : `Place ${then.toLowerCase()} at the end of the ${ifs.toLowerCase()} aisle.`}\n- **In the app:** Show ${then.toLowerCase()} first under "often bought with" for ${ifs.toLowerCase()}.\n- **Offer:** ${B.lift >= 4 ? `No discount needed for customers who already buy both; try a small till prompt instead.` : `10% off ${then.toLowerCase()} (about AED ${Math.round(B.then_price_aed * .1)}) when bought with ${ifs.toLowerCase()}.`}\n- **How to measure:** Attach rate (now ${B.confidence}) weekly for 8 weeks, against a similar store that changes nothing.\n- **Watch out:** ${B.lift >= 4 ? 'Most of these customers buy the pair anyway, so measure extra baskets, not total pair sales.' : 'Check the extra sales cover the discount.'}`; }
+async function briefGo(){ const B = briefData(A.RU[+$('gR').value]); await streamOrRules($('gOut'), $('gGo'), 'You write a one-page action brief for a department store category manager at a retail group in the UAE from one association rule found by market basket analysis. Use only the data given. Start with a bold headline line, then bullets each starting with a bold label: What the data says (explain support, confidence and lift in plain words with the numbers), In the store, In the app, Offer, How to measure (with a control store), Watch out. No other text.', JSON.stringify(B), briefRules(B)); }
+
+/* =====================================================================
+   IMPACT · edge bundling and donut
+   ===================================================================== */
+function drawEb(mode){ if (!hasD3) return; const W = 560, H = 560, R0 = 138, root = d3.hierarchy({ children: Object.keys(CON).map(k => ({ k, children: ITEMS.filter(t => t.c === k).map(t => ({ i: t.i, n: t.n, k })) })) }); d3.cluster().size([360, R0])(root);
+  const leaf = new Map(root.leaves().map(l => [l.data.i, l])), es = EDGES.filter(e => mode === 'after' || !e.cross), line = d3.lineRadial().curve(d3.curveBundle.beta(.85)).radius(d => d.y).angle(d => d.x / 180 * Math.PI);
+  const svg = d3.select($('eb')).html('').append('svg').attr('viewBox', `${-W / 2} ${-H / 2} ${W} ${H}`), g = svg.append('g');
+  Object.keys(CON).forEach(k => { const ls = root.leaves().filter(l => l.data.k === k), a0 = (ls[0].x - 7) / 180 * Math.PI, a1 = (ls[ls.length - 1].x + 7) / 180 * Math.PI; g.append('path').attr('d', d3.arc()({ innerRadius: R0 + 84, outerRadius: R0 + 90, startAngle: a0, endAngle: a1 })).attr('fill', CON[k].c); const am = (a0 + a1) / 2, sx = Math.sin(am), rr = R0 + (Math.abs(sx) < .35 ? 106 : 98); g.append('text').attr('x', sx * rr).attr('y', -Math.cos(am) * rr + 4).attr('text-anchor', Math.abs(sx) < .35 ? 'middle' : sx > 0 ? 'start' : 'end').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', CON[k].c).text(CON[k].n); });
+  g.selectAll('path.e').data(es).join('path').attr('class', 'e').attr('d', e => line(leaf.get(e.i).path(leaf.get(e.j)))).attr('fill', 'none').attr('stroke', e => e.cross ? 'var(--acc)' : 'var(--pri)').attr('stroke-width', e => .8 + e.l / 2.2).attr('stroke-opacity', .65).attr('stroke-linecap', 'round')
+    .on('mousemove', (ev, e) => showTip(`<b>${ITEMS[e.i].n} + ${ITEMS[e.j].n}</b><br>lift ${e.l.toFixed(2)} · ${e.cross ? 'across brands' : 'within ' + CON[ITEMS[e.i].c].n}`, ev)).on('mouseleave', hideTip)
+    .attr('stroke-dasharray', function(){ return reduce ? null : this.getTotalLength() + ' ' + this.getTotalLength(); }).attr('stroke-dashoffset', function(){ return reduce ? 0 : this.getTotalLength(); }).transition().duration(reduce ? 0 : 900).attr('stroke-dashoffset', 0);
+  g.selectAll('text.n').data(root.leaves()).join('text').attr('class', 'n').attr('transform', d => `rotate(${d.x - 90}) translate(${d.y + 6},0)${d.x >= 180 ? ' rotate(180)' : ''}`).attr('text-anchor', d => d.x >= 180 ? 'end' : 'start').attr('dy', '.32em').attr('font-size', 10).attr('font-weight', 600).attr('fill', d => es.some(e => e.i === d.data.i || e.j === d.data.i) ? 'var(--ink)' : 'var(--muted)').text(d => d.data.n);
+  const nc = es.filter(e => e.cross).length; svg.append('text').attr('x', -W / 2 + 6).attr('y', H / 2 - 22).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', 'var(--deep)').text(`${es.length} links acted on`); svg.append('text').attr('x', -W / 2 + 6).attr('y', H / 2 - 8).attr('font-size', 10).attr('fill', nc ? 'var(--acc)' : 'var(--muted)').text(nc ? `${nc} of them across brands (red)` : 'none across brands'); }
+function drawDn(mode){ if (!hasD3) return; const S = A.S[mode], lab = ['1 item', '2 items', '3 items', '4 or more'], cols = ['#CCD3E6', '#8FA2DB', '#2F4BB2', '#E8505B'], W = 420, H = 320, r = 120, arc = d3.arc().innerRadius(r * .62).outerRadius(r).cornerRadius(3).padAngle(.012), pie = d3.pie().sort(null);
+  const el = $('dn'); let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'p').attr('transform', `translate(${r + 20},${H / 2})`); svg.append('g').attr('class', 'c').attr('transform', `translate(${r + 20},${H / 2})`); svg.append('g').attr('class', 'lg').attr('transform', `translate(${2 * r + 50},${H / 2 - 60})`); }
+  const arcs = pie(S.dist); svg.select('g.p').selectAll('path').data(arcs).join(en => en.append('path').attr('fill', (d, k) => cols[k]).each(function(d){ this._c = { startAngle: d.startAngle, endAngle: d.startAngle }; })).on('mousemove', (e, d) => showTip(`<b>${lab[d.index]}</b><br>${pct(d.data, 1)} of baskets`, e)).on('mouseleave', hideTip)
+    .transition().duration(reduce ? 0 : 700).attrTween('d', function(d){ const i = d3.interpolate(this._c, d); this._c = i(1); return t => arc(i(t)); });
+  svg.select('g.c').html(`<text text-anchor="middle" y="-4" font-size="30" font-weight="800" fill="var(--deep)">${S.items.toFixed(2)}</text><text text-anchor="middle" y="16" font-size="10.5" fill="var(--muted)">items per basket</text><text text-anchor="middle" y="34" font-size="11" font-weight="700" fill="var(--pri)">AED ${Math.round(S.val)} a basket</text>`);
+  svg.select('g.lg').html(lab.map((l, k) => `<rect y="${k * 30}" width="12" height="12" rx="3" fill="${cols[k]}"/><text x="18" y="${k * 30 + 10}" font-size="11" fill="var(--ink)">${l}</text><text x="18" y="${k * 30 + 24}" font-size="12" font-weight="800" fill="var(--deep)">${pct(S.dist[k], 1)}</text>`).join('')); }
+
+/* ---------- hero: baskets light up links between products ---------- */
+function hero(){ const cv = $('heroCv'); if (!cv) return; const g = cv.getContext('2d'); let W = 0, H = 0; const size = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); }; size(); addEventListener('resize', size);
+  let vis = true, last = performance.now(), t = 0, k = 0; const glow = [], heat = range(NI).map(() => 0);
+  if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis){ last = performance.now(); requestAnimationFrame(draw); } }).observe(cv);
+  const pos = i => { const cx = W > 700 ? W * .74 : W * .5, cy = H * .5, R = Math.min(H * .38, W > 700 ? W * .2 : W * .42), a = (i / NI) * Math.PI * 2 - Math.PI / 2; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; };
+  function draw(now){ if (!vis) return; const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; g.clearRect(0, 0, W, H);
+    if (!reduce && t > .35){ t = 0; const m = A.B[k++ % NB]; if (popc(m) > 1){ const b = bits(m); glow.push({ b, life: 1 }); b.forEach(i => heat[i] = 1); } }
+    if (reduce && !glow.length) A.P.forEach(r => glow.push({ b: [...bits(r.a), ...bits(r.c)], life: .8 }));
+    g.globalAlpha = W > 700 ? 1 : .3;
+    EDGES.forEach(e => { const [x1, y1] = pos(e.i), [x2, y2] = pos(e.j); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo((x1 + x2) / 2 * .5 + pos(0)[0] * 0 + (W > 700 ? W * .74 : W * .5) * .5, (y1 + y2) / 2 * .5 + H * .25, x2, y2); g.stroke(); });
+    glow.forEach(q => { for (let a = 0; a < q.b.length; a++) for (let c = a + 1; c < q.b.length; c++){ const [x1, y1] = pos(q.b[a]), [x2, y2] = pos(q.b[c]); g.strokeStyle = `rgba(255,200,87,${q.life * .8})`; g.lineWidth = 2; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo((x1 + x2) / 4 + (W > 700 ? W * .74 : W * .5) / 2, (y1 + y2) / 4 + H * .25, x2, y2); g.stroke(); } if (!reduce) q.life -= dt * .7; });
+    while (glow.length && glow[0].life <= 0) glow.shift();
+    range(NI).forEach(i => { const [x, y] = pos(i), h = heat[i]; g.fillStyle = icol(i); g.beginPath(); g.arc(x, y, 5 + h * 5, 0, 7); g.fill(); if (h > .05){ g.strokeStyle = `rgba(255,255,255,${h * .6})`; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 9 + h * 6, 0, 7); g.stroke(); } heat[i] = Math.max(0, h - dt * 1.2); });
+    g.globalAlpha = 1; if (!reduce) requestAnimationFrame(draw); }
+  requestAnimationFrame(draw); }
+
+/* ---------- boot ---------- */
+(function boot(){ hero(); drawBsz(); $('procSteps').innerHTML = PROC.map((p, i) => `<div class="pst"><div class="n">${i + 1}</div><h6>${p[0]}</h6><p>${esc(p[1])}</p><p class="why">${esc(p[2])}</p></div>`).join('');
+  drawFEq(); $('nP').oninput = e => drawBig(+e.target.value); drawBig(9);
+  drawData(); $('dCsv').onclick = csv;
+  drawMEq(); const opts = ITEMS.map(t => `<option value="${t.i}">${esc(t.n)}</option>`).join(''); $('mA').innerHTML = opts; $('mB').innerHTML = opts; $('mA').value = IX['School bags']; $('mB').value = IX['Kids shoes']; $('mA').onchange = $('mB').onchange = drawCalc; drawCalc();
+  $('apS').oninput = e => { AP.minSup = +e.target.value / 100; apRun(); }; $('apBack').onclick = () => apGo(AP.st - 1); $('apNext').onclick = () => apGo(AP.st + 1); $('apPlay').onclick = apPlay; apRun();
+  whenVisible($('net'), build3D); $('fL').oninput = drawRules; $('fC').onchange = drawRules;
+  $('pyCode').innerHTML = pyHtml(PY_SRC); $('pyGo').onclick = runPy; $('pdGo').onclick = runPd;
+  drawActs(); $('gGo').onclick = briefGo; drawRules();
+  segBind('eb', drawEb); segBind('dn', drawDn); drawEb('after'); drawDn('after');
+  window.__mb = { A, AP, EDGES };
+})();
+
+})();
+
+</script>
+</body>
+</html>

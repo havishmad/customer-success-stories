@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consumer Durables Manufacturer · Assembly Line Balancing | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting balanced a Consumer Durables Manufacturer room-AC indoor-unit assembly line: yamazumi workbench, balancing algorithms, shift simulation and seasonal staffing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#E8590C; --deep:#1F2430; --acc:#1098AD; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(232,89,12,.15); --acc-15:rgba(16,152,173,.18);
+  --bg:#F8F7F5; --text:#1F2430; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(31,36,48,.06),0 8px 24px rgba(31,36,48,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#1F2430 0%,#1F2430 45%,#12151C 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FFA94D}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FFA94D}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FFA94D;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FFA94D;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#6B4A2A 0%,#2A1C12 50%,#120C08 100%)}
+.hero .eyebrow,.hero .pill span{color:#FFA94D}
+.hero h1 em{color:#FFA94D;font-style:italic}
+.badge{color:#FFA94D}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#1F2430 0%,#E8590C 38%,#FFA94D 50%,#E8590C 62%,#1F2430 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#FFF0E6;color:#E8590C}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FFA94D;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#E8590C,#1098AD,#3B82C4,#23915F,#E8590C) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#FFF7F0}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#FFF7F0;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#FFFCFA}
+
+/* ---------- Cement Manufacturer · dealer evaluation matrix ---------- */
+.logos img.cl.lm{height:38px}@media (max-width:640px){.logos img.cl.lm{height:28px}}
+.wm{display:flex;flex-direction:column;line-height:1;font:800 1.18rem var(--sans);letter-spacing:.12em;color:#1F2433}.wm small{font:700 .5rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-top:4px}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cmpk.c3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+.kmrow{display:flex;gap:8px;align-items:center;font-size:.76rem;color:var(--muted)}.kmrow b{color:var(--deep);font-size:1rem}.kmrow input{flex:1;accent-color:var(--pri)}
+.use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.use div{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}.use b{display:block;font-size:.8rem;color:var(--deep)}.use span{font-size:.7rem;color:var(--muted)}
+.key{margin-top:12px;border-left:4px solid var(--acc);background:#FDF3E6;border-radius:0 10px 10px 0;padding:10px 12px;font-size:.78rem;line-height:1.5}.key b{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}
+.steps8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pst{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;position:relative}.pst .n{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font:800 .8rem var(--sans);margin-bottom:6px}.pst h6{margin:0 0 4px;font:700 .86rem var(--sans);color:var(--deep)}.pst p{margin:0;font-size:.72rem;line-height:1.45}.pst .why{margin-top:6px;color:var(--muted);font-style:italic}
+.surf{position:relative;height:420px;border-radius:12px;overflow:hidden;background:#F7F8FA}.surf canvas{width:100%;height:100%;display:block;touch-action:none}#sLbl{position:absolute;inset:0;pointer-events:none}#sLbl span{position:absolute;left:0;top:0;font:700 .62rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px}#sLbl span.e{background:#F2B705;color:#1F2433}#sLbl span.b{background:var(--pri);color:#fff}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem}
+.tab tr.ts td{color:var(--muted);background:#F7F8FA}.tab tr.best td{background:#E5F3F2}.tab tr.cur td{background:#FDF3E6}.tab small{color:var(--muted);font-size:.64rem}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.wb{font-size:.74rem}.wbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.wbh b{font-size:.86rem;color:var(--deep)}.tagx{font:700 .6rem var(--sans);background:#FDF1D3;color:#8A6200;border-radius:99px;padding:2px 8px}
+.wbr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}.wbr span{color:var(--muted);font-size:.7rem}.wbr code{font:500 .7rem var(--mono);color:var(--ink);white-space:normal}.wbr code b{color:var(--deep);font-size:.78rem}.wbr.lv span{color:var(--deep);font-weight:700}.wbr.tr span{color:#7C4DB4;font-weight:700}.wbr.se span{color:var(--pri);font-weight:700}
+.dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-bottom:6px}.dials label{font-size:.7rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}.dials b{color:var(--deep);font-family:var(--mono)}.dials input{accent-color:var(--pri)}
+.eqg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .68rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pri)}.eqc math{font-size:1.18rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc.sm math{font-size:1.02rem}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}.eqc.leg p{color:var(--ink)}
+.mchips{display:flex;flex-wrap:wrap;gap:5px}.mc{font:700 .64rem var(--sans);border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:99px;padding:4px 9px;cursor:pointer}.mc.on{background:var(--c);color:#fff}
+.wtu td{white-space:normal;font-size:.74rem;vertical-align:top}
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+pre.code{background:#1F2433;color:#E8ECF2;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#F6D365}pre.code .c{color:#9AA7B8}
+pre.con{background:#10202A;color:#BFF1EA;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);overflow:auto;margin:0;white-space:pre-wrap}
+select.inp{min-width:220px}
+.qz{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}.qz p{margin:0 0 6px;font-size:.78rem}.qz button{display:block;width:100%;text-align:left;margin:4px 0;font:500 .74rem var(--sans);border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#F8F9FB;cursor:pointer;color:var(--ink)}.qz button.ok{background:#DCF3EC;border-color:#2F9E7E;font-weight:700}.qz button.no{background:#FDE5DD;border-color:var(--acc)}.qx{font-size:.72rem;color:var(--muted);margin-top:4px}.qs{font:700 .8rem var(--sans);color:var(--deep);margin-top:4px}
+@media (max-width:980px){.steps8{grid-template-columns:repeat(2,minmax(0,1fr))}.eqg{grid-template-columns:minmax(0,1fr)}.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.steps8{grid-template-columns:minmax(0,1fr)}.use{grid-template-columns:minmax(0,1fr)}.cmpk,.cmpk.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.dials{grid-template-columns:minmax(0,1fr)}.wbr{grid-template-columns:minmax(0,1fr)}.surf{height:340px}.chart.wide{overflow-x:auto}.chart.wide svg{min-width:640px}select.inp{min-width:0;width:100%}.wm{font-size:.92rem}.eqc math{font-size:.95rem}}
+.rfm3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rfm3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.rfm3 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--pri);color:#fff;font:800 1rem var(--sans)}.rfm3 h6{margin:6px 0 2px;font:700 .84rem var(--sans);color:var(--deep)}.rfm3 p{margin:0;font-size:.72rem;line-height:1.45;color:var(--muted)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.simc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.simst{display:flex;gap:4px;flex-wrap:wrap;flex:1}.simst button{font:700 .66rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;cursor:pointer;color:var(--muted)}.simst button.done{color:var(--deep);border-color:#CBD0EE}.simst button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.simbox{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}.simbox canvas{display:block;width:100%;height:520px}.simcap{padding:12px 14px;border-top:1px solid var(--line);font-size:.8rem;line-height:1.5;background:#F8F8FD}.codes{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:.7rem}.codes i{font-style:normal;font-weight:700}
+.cinfo{position:absolute;left:10px;bottom:10px;background:rgba(30,21,48,.88);color:#fff;border-radius:10px;padding:8px 11px;font-size:.7rem;max-width:80%;display:none}
+#cLbl{position:absolute;inset:0;pointer-events:none}#cLbl span{position:absolute;left:0;top:0;font:700 .64rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px}
+.ms2{display:flex;align-items:center;gap:6px;min-width:150px}.ms2 i{display:block;height:7px;border-radius:99px}.ms2 em{font-style:normal;font-size:.66rem;color:var(--muted)}
+.tab tr.sel td{background:#E9EBF7}.tab tr.tot td{border-top:2px solid var(--deep)}.neg{color:#C0392B}.pos{color:#0F7B6C}
+@media (max-width:980px){.g3{grid-template-columns:minmax(0,1fr)}.rfm3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.simbox canvas{height:460px}}
+
+.eqg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .84rem var(--sans);color:var(--deep)}.eqc math{font-size:1.12rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}
+.big4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.big4 div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.big4 span{display:block;font:700 .64rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.big4 b{display:block;font:800 1.5rem var(--sans);color:var(--deep);margin:4px 0 2px;word-break:break-all;line-height:1.1}.big4 em{font-style:normal;font-size:.7rem;color:var(--muted);display:block;line-height:1.35}.big4 div.hot{border-color:var(--acc);background:#FDF3E6}.big4 div.hot b{color:var(--acc)}
+.nrow{display:flex;gap:12px;align-items:center;margin-bottom:12px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}.nrow input{flex:1;min-width:180px;accent-color:var(--pri)}.nrow b{font:800 1.4rem var(--sans);color:var(--pri);min-width:34px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:3px}.ich{display:inline-block;font:600 .64rem var(--sans);padding:2px 7px;border-radius:99px;color:#fff;white-space:nowrap}
+.q3{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.q3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.q3 h6{margin:0 0 3px;font:700 .84rem var(--sans);color:var(--deep)}.q3 p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}
+.calc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:.8rem}.calc select.inp{min-width:170px}
+.ct{width:100%;border-collapse:collapse;font-size:.76rem;margin-top:8px}.ct th,.ct td{border:1px solid var(--line);padding:6px 8px;text-align:right}.ct th{background:#F5F6FA;font-weight:700;color:var(--deep)}.ct td.hl{background:#E9EBF7;font-weight:800;color:var(--pri)}
+.mres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.mres div{border-radius:10px;padding:9px 11px;background:#F5F6FA}.mres span{display:block;font:700 .62rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.mres b{display:block;font:800 1.2rem var(--sans);color:var(--deep)}.mres em{font-style:normal;font-size:.68rem;color:var(--muted);line-height:1.35;display:block}
+.aprow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:.76rem;color:var(--muted)}.aprow input{accent-color:var(--pri);width:160px}.aprow b{color:var(--deep)}
+.apv{border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px;min-height:300px}
+.flt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:.74rem;color:var(--muted)}.flt input[type=range]{accent-color:var(--pri);width:130px}.flt b{color:var(--deep)}.flt select.inp{min-width:150px}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.act{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;border-top:4px solid var(--pri)}.act .t{font:700 .62rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}.act h6{margin:4px 0 6px;font:700 .88rem var(--sans);color:var(--deep);line-height:1.3}.act p{margin:0;font-size:.72rem;line-height:1.45;color:var(--ink)}.act .m{margin-top:8px;font-size:.68rem;color:var(--muted)}
+#nLbl{position:absolute;inset:0;pointer-events:none}#nLbl span{position:absolute;left:0;top:0;font:700 .6rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.82);padding:1px 5px;border-radius:4px}#nLbl span.dim{opacity:.3}
+.nleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.68rem;color:var(--muted);margin-top:6px}.nleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.tab tr.sel td{background:#E9EBF7}
+@media (max-width:980px){.eqg{grid-template-columns:minmax(0,1fr)}.big4{grid-template-columns:repeat(2,minmax(0,1fr))}.acts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.mres{grid-template-columns:minmax(0,1fr)}.acts{grid-template-columns:minmax(0,1fr)}.big4 b{font-size:1.15rem}.calc select.inp{min-width:0;width:100%}.eqc math{font-size:.95rem}}
+
+/* ===== Power Transmission engagement ===== */
+.logos img.cl.st{height:30px}
+.flow5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.flow5>div{position:relative;margin-right:16px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--pri);border-radius:10px;padding:11px 12px}.flow5>div:not(:last-child)::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--pri);font-weight:800}.flow5 b{display:block;font:800 .8rem var(--sans);color:var(--deep)}.flow5 span{display:block;font-size:.7rem;color:var(--muted);margin-top:4px;line-height:1.45}
+.fbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}.fbar label{display:block;font:700 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.fbar select{width:100%;margin-top:3px;font-size:.76rem;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}.fbar select.on{border-color:var(--pri);background:#E9EBF7;font-weight:700}.fbar .fx{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:.74rem;color:var(--muted)}
+.kt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}.kt div{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#fff}.kt span{display:block;font:700 .62rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.kt b{display:block;font:800 1.4rem var(--sans);color:var(--deep);margin:3px 0 1px}.kt em{font-style:normal;font-size:.7rem;color:var(--muted)}.kt .up{color:#1E8A4C;font-weight:700}.kt .dn{color:#C0392B;font-weight:700}
+.bdot{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.hier{display:flex;flex-direction:column;align-items:center;gap:5px}.hier div{border-radius:8px;color:#fff;padding:9px 12px;text-align:center}.hier b{display:block;font:800 .82rem var(--sans)}.hier span{font-size:.68rem;opacity:.92}.hier strong{font:800 1.05rem var(--sans);margin-left:6px}
+table.hm{border-collapse:separate;border-spacing:2px;font-size:.7rem;width:100%}table.hm th{font:700 .62rem var(--sans);color:var(--muted);padding:4px 3px;text-align:center;position:sticky;top:0;background:#fff;z-index:1;vertical-align:bottom}table.hm th.rl{text-align:left}table.hm td{text-align:center;padding:6px 3px;border-radius:4px;font-weight:700;min-width:38px}table.hm td.rl{text-align:left;font-weight:600;background:none;white-space:nowrap;padding-right:10px}table.hm td.n{color:var(--muted);font-weight:500;background:none}table.hm tr.ov td.rl{font-weight:800}table.hm td.gm{outline:2px solid var(--deep);outline-offset:-2px}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.7rem;color:var(--muted);margin-top:8px}
+.sp3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.sp3 div{display:flex;flex-direction:column;gap:3px;border-left:4px solid;padding-left:6px}.sp3 select{font-size:.72rem;padding:4px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
+.sw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.sw h6{margin:0 0 6px;font:800 .72rem var(--sans);letter-spacing:.08em;text-transform:uppercase}.sw ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.sw li{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:.74rem;background:#fff}.sw li b{display:block;color:var(--deep)}.sw li small{color:var(--muted)}
+.tp{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:9px 12px;margin-bottom:8px;background:#fff}.tp b{display:block;font-size:.82rem;color:var(--deep)}.tp span{display:block;font-size:.72rem;color:var(--muted);margin-top:2px}.tp em{display:block;font-style:normal;font-size:.76rem;color:var(--ink);margin-top:5px}
+.qctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:.76rem;color:var(--muted)}.qctl select.inp{min-width:200px}
+@media (max-width:980px){.flow5{grid-template-columns:minmax(0,1fr)}.flow5>div{margin:0 0 14px}.flow5>div:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-16px;transform:translateX(-50%) rotate(90deg)}.fbar{grid-template-columns:repeat(3,minmax(0,1fr))}.kt{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.fbar{grid-template-columns:repeat(2,minmax(0,1fr))}.kt{grid-template-columns:repeat(2,minmax(0,1fr))}.sp3{grid-template-columns:minmax(0,1fr)}.sw{grid-template-columns:minmax(0,1fr)}.qctl select.inp{min-width:0;width:100%}.kt b{font-size:1.15rem}}
+
+.tile h5.ht{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--deep);font-weight:700;line-height:1.35}
+.seg2{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg2 button{border:0;background:#fff;padding:6px 10px;font:600 .72rem var(--sans);color:var(--muted);cursor:pointer}.seg2 button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.tr-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.legend5,.lgd2{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.7rem;color:var(--muted)}
+.ragq{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ragq .inp{flex:1;min-width:200px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.g2w{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.lgd2 b{color:var(--deep)}
+.st{font:700 .64rem var(--sans);padding:2px 8px;border-radius:99px;white-space:nowrap}.st.ok{background:#E3F5EE;color:#1F7A55}.st.warn{background:#FDE9E3;color:#B03A22}.st.mid{background:#FFF3DF;color:#8A5A00}
+.mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.mt span{display:block;font:700 .64rem var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.mt b{display:block;font:800 1.45rem var(--sans);color:var(--deep);margin:3px 0}.mt em{font-style:normal;font-size:.68rem;color:var(--muted);line-height:1.35;display:block}
+.mt.hi{background:var(--deep);border-color:var(--deep)}.mt.hi span,.mt.hi em{color:#A9C9BA}.mt.hi b{color:#fff}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}.fgrid div{border-left:3px solid var(--pri);background:#F4F8F6;border-radius:0 8px 8px 0;padding:8px 10px}.fgrid b{display:block;font-size:.76rem;color:var(--deep)}.fgrid code{display:block;font:600 .8rem var(--mono);color:#7A4A1E;margin:4px 0}.fgrid span{font-size:.68rem;color:var(--muted)}
+.advout{margin-top:10px;font-size:.85rem;line-height:1.55;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#FAFCFB}.advout p{margin:0 0 6px}
+/* ===== Consumer Durables Manufacturer line balancing ===== */
+.hero{background:radial-gradient(1100px 520px at 85% 15%,#3A2A22 0%,#1F2430 62%)}
+.hero h1 em{color:#FFA94D;font-style:normal}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero-yz{padding:18px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:12px}
+.hy b{display:block;color:#FFD8A8;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.hyc{position:relative;height:84px;display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid rgba(255,255,255,.2)}.hyc i{flex:1;background:#868E96;border-radius:3px 3px 0 0;animation:hyin .7s both}.hyc.a i{background:#FFA94D}
+.hyc s{position:absolute;left:0;right:0;border-top:2px dashed #FF6B6B}
+@keyframes hyin{from{transform:scaleY(0);transform-origin:bottom}to{transform:none}}
+.hy-cap{font-size:.74rem;color:#D8DEE6;text-align:center}
+.logos img.cl.am{height:34px}
+.zones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.zones div{background:#fff;border:1px solid var(--line);border-top:4px solid var(--z);border-radius:10px;padding:10px 12px}.zones b{display:block;font-size:.82rem;color:var(--deep)}.zones span{font-size:.7rem;color:var(--muted);line-height:1.4}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ctl label{display:flex;flex-direction:column;gap:4px;font:700 .66rem var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.ctl label b{color:var(--pri)}.ctl .inp{width:130px}
+.ctl label.ck{flex-direction:row;align-items:center;gap:7px;text-transform:none;letter-spacing:0;font-size:.8rem;color:var(--deep)}.ctl input[type=range]{accent-color:var(--pri);width:150px}
+.yama{position:relative;display:flex;gap:6px;overflow-x:auto;padding:8px 2px 0}
+.yz-col{flex:1 0 46px;display:flex;flex-direction:column;border-radius:8px;transition:background .15s;cursor:pointer}.yz-col.ov{background:#FFF4E6}.yz-col.bn .yz-stack{background:linear-gradient(#FFE3E3,#FFF5F5)}
+.yz-stack{display:flex;flex-direction:column-reverse;border-bottom:2px solid #CED4DA;border-radius:6px 6px 0 0;background:#F8F9FA}
+.yz-b{position:relative;margin:1px 3px 0;border-radius:4px;cursor:grab;color:#fff;font:800 .62rem var(--sans);display:flex;align-items:center;justify-content:center;overflow:hidden;transition:transform .12s}.yz-b:hover{transform:scale(1.04);z-index:2}
+.yz-b i{position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 3px,rgba(255,255,255,.12) 3px 6px)}.yz-b span{position:relative}
+.yz-b.bad{outline:2.5px solid #E03131;outline-offset:-2px}.yz-b.pk{outline:3px solid #212529;outline-offset:-2px}.yz-b.drag{opacity:.4}
+.yz-f{text-align:center;padding:4px 0;display:flex;flex-direction:column;gap:2px;align-items:center}.yz-f b{font:800 .72rem var(--mono);color:var(--deep)}.yz-f b.over{color:#E03131}.yz-f span{font:700 .64rem var(--sans);color:var(--muted)}
+.par{border:1px solid var(--line);background:#fff;border-radius:6px;font:700 .6rem var(--sans);padding:1px 5px;cursor:pointer;color:var(--pri)}
+.yz-new .yz-stack{border:2px dashed #CED4DA;justify-content:center;align-items:center;background:none}.yz-new .yz-stack span{writing-mode:vertical-rl;font:700 .68rem var(--sans);color:var(--muted)}
+.yz-takt{position:absolute;left:0;right:0;border-top:2.5px dashed #E03131;z-index:3;pointer-events:none}.yz-takt span{position:absolute;right:4px;top:-18px;background:#E03131;color:#fff;font:800 .64rem var(--sans);padding:2px 7px;border-radius:99px}
+.hatch{background:repeating-linear-gradient(45deg,#ADB5BD 0 3px,#E9ECEF 3px 6px)!important}
+.mets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))!important}.mt.bad{background:#FFF5F5;border-color:#FFC9C9}.mt.bad b{color:#E03131}
+.algs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.algs div{background:#fff;border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:10px;padding:11px 13px}.algs b{color:var(--deep);font-size:.88rem}.algs p{font-size:.78rem;color:var(--ink);line-height:1.5;margin:5px 0 8px}
+.ballog{margin-top:10px;font-size:.84rem;color:var(--deep)}.ballog details{margin-top:6px}.ballog summary{cursor:pointer;color:var(--pri);font-weight:700}
+.tab td.over{color:#E03131;font-weight:700}
+.simhint{position:absolute;inset:0;display:grid;place-items:center;font:700 .9rem var(--sans);color:var(--muted);pointer-events:none}
+@media (max-width:1100px){.mets{grid-template-columns:repeat(3,minmax(0,1fr))!important}.zones{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:980px){.hero-grid,.g2{grid-template-columns:minmax(0,1fr)}.algs{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.mets{grid-template-columns:repeat(2,minmax(0,1fr))!important}.zones{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-yz{display:none}.fgrid{grid-template-columns:minmax(0,1fr)!important}.ctl .inp{width:100%}.ctl label{flex:1 1 140px}}
+
+.legend5 i,.lgd2 i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F8F7F5}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#FFF7F0;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FFA94D}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#2A1C12!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FFA94D} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Assembly Line Balancing</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Consumer Durables Manufacturer × Havish M Consulting · Manufacturing</div>
+      <h1>Same people, same conveyor, <em>25% more air conditioners a day.</em></h1>
+      <p class="sub">A room-AC indoor unit passes through 25 assembly and test tasks on a moving line. If one station carries more work than the takt time allows, the whole line runs at its pace. HMC built a line-balancing workbench: a drag-and-drop yamazumi chart, three balancing algorithms, a shift simulation with real-world variability, and a seasonal staffing plan.</p>
+      <div class="pills"><span class="pill"><span>Client</span>Consumer Durables Manufacturer</span><span class="pill"><span>Function</span>Manufacturing · Industrial Engineering</span><span class="pill"><span>Theme</span>Assembly Line Balancing</span></div>
+    </div>
+    <div class="hero-yz" aria-hidden="true">
+      <div class="hy"><b>Before</b><div class="hyc"><i style="height:62%"></i><i style="height:66%"></i><i style="height:74%"></i><i style="height:74%"></i><i style="height:74%"></i><i style="height:77%"></i><i style="height:54%"></i><i style="height:80%"></i><i style="height:88%"></i><i style="height:47%"></i><i style="height:69%"></i><i style="height:71%"></i><i style="height:86%"></i><i style="height:34%"></i><i style="height:60%"></i><s style="bottom:80%"></s></div></div>
+      <div class="hy"><b>After</b><div class="hyc a"><i style="height:74%"></i><i style="height:77%"></i><i style="height:76%"></i><i style="height:78%"></i><i style="height:75%"></i><i style="height:74%"></i><i style="height:77%"></i><i style="height:78%"></i><i style="height:72%"></i><i style="height:73%"></i><i style="height:77%"></i><i style="height:74%"></i><s style="bottom:80%"></s></div></div>
+      <div class="hy-cap">Work per station against takt (line) · 15 → 12 operators</div>
+    </div>
+  </div>
+</section>
+
+<section class="kpis"><div class="wrap"><div class="kpi-grid">
+  <div class="card kpi reveal"><div class="label">Units per day, one line</div><div class="val"><span class="count" data-to="1800">0</span><small>units</small></div><div class="delta">▲ from 1,440; plan now met</div></div>
+  <div class="card kpi reveal"><div class="label">Line efficiency</div><div class="val"><span class="count" data-to="93">0</span><small>%</small></div><div class="delta">▲ from 68%, after kaizen and rebalancing</div></div>
+  <div class="card kpi reveal"><div class="label">Operators per line</div><div class="val"><span class="count" data-to="12">0</span><small>operators</small></div><div class="delta">▼ from 15, redeployed to a second line in peak season</div></div>
+  <div class="card kpi reveal"><div class="label">Bottleneck cycle time</div><div class="val"><span class="count" data-to="28">0</span><small>sec</small></div><div class="delta">▼ from 35 s, now within takt</div></div>
+</div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="challenge"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Challenge</div><h2>A line paced by its slowest station</h2><p class="lead">Room-AC demand peaks from March to May. The line was missing its daily plan in exactly those months, while several operators stood waiting for work.</p></div>
+  <div class="ch-grid">
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V8M10 20V4M16 20v-9M22 20H2"/></svg></div><h3>One station at 35 s, takt at 28 s</h3><p>The louver station carried 35 s of work and the run test needed 30 s, against a 28 s takt. Output was 1,440 units a day against a plan of 1,800.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Idle time everywhere else</h3><p>Station loads ranged from 10 s to 35 s. The line paid for 15 operators and used only two thirds of their time: 68% line efficiency.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div><h3>Walking and reaching</h3><p>About 17% of every task was handling: walking to bins, reaching for screws, turning the unit. Invisible on the time sheet, visible on video.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 3h18v4H3zM3 10h18v11H3z"/></svg></div><h3>Balanced once, never again</h3><p>The line was set up for one demand level. Demand per day moves by almost 3× across the year, but the station plan did not.</p></div>
+  </div></div></section>
+
+<section id="approach" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">HMC Approach</div><h2>Measure every task, then let the algorithm and the supervisors argue</h2><p class="lead">The workbench gives supervisors the same tools an industrial engineer uses, on a screen they can drag around.</p></div>
+  <div class="tl reveal" aria-label="HMC approach steps">
+    <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">1 week</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">3 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One season</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All lines</span></button>
+  </div><p class="tl-hint">Select a step to see what happened.</p>
+  <div class="card tl-panel open" id="tp0"><h3>Discover · Time every task</h3><p>Video time study on the indoor-unit line, every task over three shifts.</p><ul><li>25 tasks with their value-add and handling time.</li><li>Precedence: which task must finish before another can start.</li><li>Takt from the daily plan and the real available minutes.</li></ul><p class="deliv"><b>Deliverable:</b> Task and precedence table.</p></div>
+  <div class="card tl-panel" id="tp1"><h3>Design · The rules of a good line</h3><p>Agreed with production and quality.</p><ul><li>No station above takt; tests are never split.</li><li>Parallel stations allowed for tasks longer than takt.</li><li>Kaizen before headcount: remove handling waste first.</li></ul><p class="deliv"><b>Deliverable:</b> Balancing rules.</p></div>
+  <div class="card tl-panel" id="tp2"><h3>Build · The workbench</h3><p>Browser-based, no installation.</p><ul><li>Drag-and-drop yamazumi with precedence checks.</li><li>Three algorithms: largest candidate, ranked positional weight, COMSOAL.</li><li>Shift simulation with variability and buffers; seasonal staffing plan.</li></ul><p class="deliv"><b>Deliverable:</b> Line-balancing workbench.</p></div>
+  <div class="card tl-panel" id="tp3"><h3>Adopt · Rebalance every month</h3><p>Supervisors own the line plan.</p><ul><li>Monthly rebalance when the demand plan changes.</li><li>Kaizen on the bottleneck station every week.</li><li>Freed operators moved to a second line in peak season.</li></ul><p class="deliv"><b>Deliverable:</b> Monthly line-plan review.</p></div>
+  <div class="card tl-panel" id="tp4"><h3>Scale · Outdoor units and other lines</h3><p>Same method, more lines.</p><ul><li>Outdoor-unit and washing-machine lines next.</li><li>Task times refreshed from line sensors, not stopwatches.</li><li>Link to the production plan for automatic takt.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+</div></section>
+
+<section id="solution"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Solution · and how it works</div><h2>The line-balancing workbench</h2><p class="lead">Task names follow a typical split-AC indoor unit; all times and volumes are dummy. Start with the vocabulary, then drag tasks yourself, let the algorithms try, and run a shift.</p></div>
+  <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · Line basics</a><a href="#m2">2 · Yamazumi workbench</a><a href="#m3">3 · Balancing algorithms</a><a href="#m4">4 · Precedence</a><a href="#m5">5 · Shift simulation</a><a href="#m6">6 · Seasonal staffing</a></nav>
+<div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Ask the line-balancing advisor on real OpenAI</h3>
+        <p class="note">Optional. Without a key, built-in industrial-engineering rules give the advice. With a key, OpenAI reads the live line (stations, tasks, precedence, takt) and suggests moves and kaizen ideas.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    
+
+  <div class="module reveal" id="m1"><div class="mod-head"><div><div class="badge">01 · Line basics</div><h3>How an indoor unit is built, and the numbers that run the line</h3><p>Five zones, 25 tasks, one conveyor. The line can only go as fast as its slowest station, so the goal is to give every station almost exactly the takt time worth of work.</p></div></div>
+    <div class="zones"><div style="--z:#1098AD"><b>A · Base &amp; coil</b><span>Chassis, drain pan, evaporator coil, leak check, rear plate</span></div><div style="--z:#3B5BDB"><b>B · Fan &amp; motor</b><span>Cross-flow fan, fan motor, clamp and earth</span></div><div style="--z:#7048E8"><b>C · Electricals</b><span>Control box, PCBs, wiring, harness dressing</span></div><div style="--z:#0CA678"><b>D · Front &amp; louvers</b><span>Swing motor, louvers, flap, front grille, filters</span></div><div style="--z:#E8590C"><b>E · Test &amp; pack</b><span>Label, hi-pot safety test, run test, inspection, packing</span></div></div>
+    <div class="fgrid" style="margin-top:12px">
+      <div><b>Takt time</b><code>available seconds ÷ units required</code><span>2 shifts × 420 min × 60 ÷ 1,800 = 28 s</span></div>
+      <div><b>Cycle time</b><code>max(station time ÷ parallel operators)</code><span>the pace of the slowest station</span></div>
+      <div><b>Work content</b><code>Σ task times</code><span>356 s for one indoor unit</span></div>
+      <div><b>Minimum stations</b><code>⌈ work content ÷ takt ⌉</code><span>⌈356 ÷ 28⌉ = 13</span></div>
+      <div><b>Line efficiency</b><code>work content ÷ (operators × cycle time)</code><span>share of paid time spent working</span></div>
+      <div><b>Smoothness index</b><code>√ Σ (cycle − station time)²</code><span>0 = perfectly even stations</span></div>
+    </div></div>
+
+  <div class="module reveal" id="m2"><div class="mod-head"><div><div class="badge">02 · Yamazumi workbench</div><h3>Drag tasks between stations; keep every column under the takt line</h3><p>A yamazumi ("stacked mountain") chart shows each station's work as stacked task blocks. Colours are zones; the hatched top of each block is walking and handling. Drag a block to another station (or tap it, then tap a station). Red blocks break precedence. "+op" adds a parallel operator to a station.</p></div></div>
+    <div class="ctl"><label>Units a day<input class="inp" id="dem" type="number" value="1800" step="50"></label><label>Shifts<select class="inp" id="shf"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label><label>Working minutes a shift<input class="inp" id="mins" type="number" value="420" step="10"></label><label class="ck"><input type="checkbox" id="kz"> Apply kaizen (remove ⅔ of handling)</label><button class="btn sm" id="reset" type="button">↺ Line as found</button></div>
+    <h5 class="ht" id="yzHead" style="margin-top:12px"></h5>
+    <div class="tile"><div class="yama" id="yama"></div><p class="note" id="tInfo">Hover a block for detail; click it to select.</p><div class="lgd2"><span><i style="background:#1098AD"></i>Base &amp; coil</span><span><i style="background:#3B5BDB"></i>Fan &amp; motor</span><span><i style="background:#7048E8"></i>Electricals</span><span><i style="background:#0CA678"></i>Front &amp; louvers</span><span><i style="background:#E8590C"></i>Test &amp; pack</span><span><i class="hatch"></i>walking / handling</span></div></div>
+    <div class="mets" id="lm" style="margin-top:12px"></div></div>
+
+  <div class="module reveal" id="m3"><div class="mod-head"><div><div class="badge">03 · Balancing algorithms</div><h3>Three ways a computer balances a line</h3><p>Each method fills one station at a time with tasks whose predecessors are done, without passing takt. They differ in which task they pick first. Click one to apply it to the workbench above.</p></div></div>
+    <div class="algs">
+      <div><b>Largest candidate rule</b><p>Take the longest eligible task that still fits. Simple and fast; tends to leave small gaps.</p><button class="btn sm go" id="b_lcr" type="button">Apply</button></div>
+      <div><b>Ranked positional weight</b><p>Weight = task time + time of every task after it. Tasks that hold up most of the line go first.</p><button class="btn sm go" id="b_rpw" type="button">Apply</button></div>
+      <div><b>COMSOAL random search</b><p>Build 400 random feasible lines and keep the one with fewest operators, then the shortest cycle.</p><button class="btn sm go" id="b_comsoal" type="button">Apply</button></div>
+    </div>
+    <div class="ballog" id="balLog"></div>
+    <div class="g2" style="margin-top:12px"><div class="tile"><h5 class="ht">Methods compared at the current takt</h5><div class="scroll" style="max-height:none"><table class="tab" id="cmpT"></table></div><p class="note">No single heuristic wins every time; tick "Apply kaizen" and compare again.</p></div>
+      <div class="tile"><div class="tr-h"><h5 class="ht">Line advisor</h5><span class="pill2 off aipill"><i></i>Rules</span></div><button class="btn sm go" id="advBtn" type="button">✦ Advise on this line</button><div class="advout" id="advOut"><span class="note">Finds the bottleneck, the best single task move that keeps precedence, and kaizen targets.</span></div></div></div></div>
+
+  <div class="module reveal" id="m4"><div class="mod-head"><div><div class="badge">04 · Precedence</div><h3>What must happen before what</h3><p>Each box is a task (time and current station). Arrows point from a task to the ones that need it. Hover a task to light up everything before it (orange) and after it (cyan); click to select it in the workbench.</p></div></div>
+    <div class="tile"><div class="scroll" style="max-height:none"><div class="chart" id="prec" style="min-width:720px"></div></div></div></div>
+
+  <div class="module reveal" id="m5"><div class="mod-head"><div><div class="badge">05 · Shift simulation</div><h3>Static balance meets real life</h3><p>Real task times vary from unit to unit. When a station runs long, the next one starves and the previous one is blocked. Small buffers between stations absorb this. Run one shift of the current line at up to 600× speed.</p></div></div>
+    <div class="ctl"><label>Task-time variability <b id="cvV">10%</b><input type="range" id="cv" min="0" max="30" value="10"></label><label>Buffer between stations <b id="bufV">1</b><input type="range" id="buf" min="0" max="4" value="1"></label><label>Speed <b id="spdV">×300</b><input type="range" id="spd" min="2" max="20" value="10"></label><button class="btn sm go" id="simGo" type="button">▶ Run a shift</button></div>
+    <div class="tile" style="margin-top:10px;position:relative"><canvas id="simC" style="width:100%;height:190px;display:block"></canvas><div class="simhint" id="simHint">Press “Run a shift” to start</div><div class="lgd2"><span><i style="background:#2F9E44"></i>working</span><span><i style="background:#E03131"></i>blocked (next station busy)</span><span><i style="background:#ADB5BD"></i>starved (no unit arriving)</span><span><i style="background:#FAB005;border-radius:50%"></i>unit in buffer</span></div></div>
+    <div class="tile" style="margin-top:12px"><h5 class="ht" id="simRT">Station time over one shift</h5><p class="sub">Share of the shift each station spent working, blocked or starved (fast simulation, same settings)</p><div class="chart" id="simR"></div></div></div>
+
+  <div class="module reveal" id="m6"><div class="mod-head"><div><div class="badge">06 · Seasonal staffing</div><h3>Rebalance as demand moves through the year</h3><p>Room-AC demand nearly triples between August and April. For each month the takt changes, so the line is rebalanced (COMSOAL) to find the operators needed. Uses the shifts, minutes and kaizen setting from chapter 2.</p></div></div>
+    <div class="tile"><h5 class="ht" id="seasonT">Operators by month</h5><p class="sub">Bars: units a day (left) · line: operators needed (right) · dashed: peak staffing</p><div class="chart" id="season"></div></div></div>
+</div></section>
+
+<section id="impact" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>One peak season on the balanced line</h2></div>
+  <div class="dash">
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Line health</h3><p class="sub">Gauges: efficiency, plan attainment and operators</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-gauge="before" aria-pressed="false">Before</button><button type="button" data-gauge="after" aria-pressed="true">After</button></div></div><div class="chart" id="gauge"></div></div>
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Daily plan attainment, 13 weeks</h3><p class="sub">Calendar heatmap: red below 80%, green at or above plan</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-cal="before" aria-pressed="false">Before</button><button type="button" data-cal="after" aria-pressed="true">After</button></div></div><div class="chart" id="cal"></div></div>
+  </div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="compare"><div class="wrap">
+  <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the line is planned now</h2></div><div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+  <div class="card reveal" style="overflow:hidden"><table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup><thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead><tbody>
+    <tr><th scope="row">Task times</th><td class="b">Estimates from launch</td><td class="a">Video time study, value-add and handling split</td></tr>
+    <tr><th scope="row">Station plan</th><td class="b">Set once at line launch</td><td class="a">Rebalanced every month from the demand plan</td></tr>
+    <tr><th scope="row">Who balances</th><td class="b">Industrial engineer on paper</td><td class="a">Supervisors on the workbench, algorithms as a starting point</td></tr>
+    <tr><th scope="row">Bottleneck</th><td class="b">Found by watching WIP pile up</td><td class="a">Visible on the yamazumi; kaizen targeted weekly</td></tr>
+    <tr><th scope="row">Variability</th><td class="b">Ignored</td><td class="a">Simulated; buffers sized before go-live</td></tr>
+    <tr><th scope="row">Peak season</th><td class="b">Overtime and missed plan</td><td class="a">Operators redeployed; second line staffed</td></tr>
+  </tbody></table></div></div></section>
+
+<section id="tools" style="padding-top:16px"><div class="wrap">
+  <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The line-balancing stack</h2></div>
+  <div class="tchips reveal"><span class="chip"><i></i>Video time study <em>task times</em></span><span class="chip"><i></i>Balancing heuristics <em>LCR, RPW, COMSOAL</em></span><span class="chip"><i></i>Discrete-event simulation <em>blocking, starving, buffers</em></span><span class="chip"><i></i>D3.js <em>workbench and charts</em></span><span class="chip"><i></i>OpenAI GPT-4o mini <em>line advisor</em></span><span class="chip"><i></i>Claude <em>build and analysis</em></span><span class="chip"><i></i>Excel <em>time-study sheets</em></span></div></div></section>
+
+<section id="takeaways"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any assembly line can borrow</h2></div>
+  <div class="tk-grid">
+    <div class="card tk reveal"><div class="n">01</div><h3>The slowest station sets the pace</h3><p>Output rose 25% without new people or machines, just by moving work off the bottleneck and putting a second tester in parallel.</p></div>
+    <div class="card tk reveal"><div class="n">02</div><h3>Kaizen before headcount</h3><p>Removing walking and reaching made the work fit 12 stations instead of 15. Fix the waste, then balance.</p></div>
+    <div class="card tk reveal"><div class="n">03</div><h3>Balance is not a one-time job</h3><p>Demand moves through the year, so the line plan should too. Rebalancing monthly saves operator-months that peak staffing wastes.</p></div>
+  </div></div></section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_alb_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_alb_key', k); else localStorage.removeItem('hmc_alb_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> The line advisor now uses ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_alb_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* ======================================================================
+   CONSUMER DURABLES · AC INDOOR-UNIT LINE BALANCING — data and engines (all dummy)
+   ====================================================================== */
+const PAL = { pri: '#E8590C', deep: '#1F2430', acc: '#1098AD', gold: '#FAB005', ink: '#22262E', mut: '#6B7280', grid: '#E7E5E4', va: '#1098AD', nva: '#FAB005', bad: '#E03131', good: '#2F9E44' };
+const nf = v => Math.round(v).toLocaleString('en-IN');
+const p1 = v => (v * 100).toFixed(1) + '%';
+const ZONE = { A: ['Base & coil', '#1098AD'], B: ['Fan & motor', '#3B5BDB'], C: ['Electricals', '#7048E8'], D: ['Front & louvers', '#0CA678'], E: ['Test & pack', '#E8590C'] };
+// id, task, value-add s, non-value-add s (walk, reach, handling), predecessors, zone
+const TASKS = [
+ ['T1', 'Load chassis on pallet', 6, 3, [], 'A'], ['T2', 'Fix drain pan', 10, 3, ['T1'], 'A'], ['T3', 'Mount evaporator coil', 18, 5, ['T2'], 'A'], ['T4', 'Leak-check joints, tag coil', 11, 3, ['T3'], 'A'],
+ ['T5', 'Fit cross-flow fan', 13, 4, ['T2'], 'B'], ['T6', 'Mount fan motor', 12, 4, ['T5'], 'B'], ['T7', 'Fit motor clamp and earth', 7, 2, ['T6'], 'B'], ['T8', 'Route coil sensor', 6, 2, ['T3'], 'A'],
+ ['T9', 'Mount control box', 9, 4, ['T1'], 'C'], ['T10', 'Fit display PCB', 8, 3, ['T9'], 'C'], ['T11', 'Fit main PCB', 11, 4, ['T9'], 'C'], ['T12', 'Wire fan and swing motor to PCB', 15, 4, ['T7', 'T11'], 'C'],
+ ['T13', 'Fit swing motor and louver link', 10, 4, ['T2'], 'D'], ['T14', 'Fit vertical louvers', 9, 3, ['T13'], 'D'], ['T15', 'Fix horizontal flap', 7, 2, ['T14'], 'D'], ['T16', 'Dress harness, tie wires', 10, 3, ['T12', 'T8'], 'C'],
+ ['T17', 'Fix rear plate and wall bracket', 8, 3, ['T4'], 'A'], ['T18', 'Fit front grille panel', 13, 4, ['T10', 'T15', 'T16'], 'D'], ['T19', 'Fit air filters', 5, 2, ['T18'], 'D'], ['T20', 'Screw front panel', 10, 3, ['T18'], 'D'],
+ ['T21', 'Label and barcode scan', 5, 2, ['T20'], 'E'], ['T22', 'Electrical safety test (hi-pot, earth)', 21, 4, ['T21', 'T17'], 'E'], ['T23', 'Functional run test', 26, 4, ['T22'], 'E'], ['T24', 'Visual inspection', 8, 2, ['T23'], 'E'], ['T25', 'Pack: bag, foam, carton', 16, 5, ['T24', 'T19'], 'E']
+].map(t => ({ id: t[0], n: t[1], va: t[2], nva: t[3], pre: t[4], z: t[5] }));
+const TI = Object.fromEntries(TASKS.map((t, i) => [t.id, i]));
+const SUCC = Object.fromEntries(TASKS.map(t => [t.id, TASKS.filter(u => u.pre.includes(t.id)).map(u => u.id)]));
+function allSucc(id, s = new Set()){ SUCC[id].forEach(x => { if (!s.has(x)){ s.add(x); allSucc(x, s); } }); return s; }
+let KAIZEN = false;
+const tt = t => t.va + (KAIZEN ? Math.round(t.nva * .35) : t.nva);
+
+/* Current line as found (15 stations, unbalanced) */
+const CURRENT = [['T1', 'T2'], ['T3'], ['T4', 'T8'], ['T5', 'T6'], ['T7', 'T9'], ['T10', 'T11'], ['T12'], ['T13', 'T14', 'T15'], ['T16', 'T17'], ['T18'], ['T19', 'T20', 'T21'], ['T22'], ['T23'], ['T24'], ['T25']];
+
+/* ---------- Line metrics ---------- */
+function takt(c){ return c.secs / c.demand; }
+function stTime(st){ return st.tasks.reduce((s, id) => s + tt(TASKS[TI[id]]), 0); }
+function lineM(L, c){ const T = takt(c), work = TASKS.reduce((s, t) => s + tt(t), 0); const eff = L.map(st => stTime(st) / st.par), cyc = Math.max(...eff), ops = L.reduce((s, st) => s + st.par, 0);
+  const si = Math.sqrt(eff.reduce((s, e) => s + (cyc - e) ** 2, 0)); const bi = eff.indexOf(cyc);
+  return { T, work, cyc, ops, n: L.length, eff, effLine: work / (ops * cyc), bd: 1 - work / (ops * cyc), si, bi, uph: 3600 / cyc, perDay: Math.floor(c.secs / cyc), ok: cyc <= T + 1e-9, minSt: Math.ceil(work / T) }; }
+function precOK(L){ const pos = {}; L.forEach((st, i) => st.tasks.forEach(id => pos[id] = i)); const bad = []; TASKS.forEach(t => t.pre.forEach(p => { if (pos[p] > pos[t.id]) bad.push([p, t.id]); })); return bad; }
+
+/* ---------- Balancing heuristics ---------- */
+function rpw(){ return Object.fromEntries(TASKS.map(t => [t.id, tt(t) + [...allSucc(t.id)].reduce((s, x) => s + tt(TASKS[TI[x]]), 0)])); }
+function balance(rule, T){ const W = rule === 'rpw' ? rpw() : Object.fromEntries(TASKS.map(t => [t.id, tt(t)])); const order = [...TASKS].sort((a, b) => W[b.id] - W[a.id] || TI[a.id] - TI[b.id]);
+  const done = new Set(), L = [], log = []; let cur = null;
+  while (done.size < TASKS.length){ if (!cur){ cur = { tasks: [], par: 1, load: 0 }; L.push(cur); }
+    const elig = order.filter(t => !done.has(t.id) && t.pre.every(p => done.has(p)));
+    const fit = elig.find(t => cur.load + tt(t) <= T + 1e-9);
+    if (fit){ cur.tasks.push(fit.id); cur.load += tt(fit); done.add(fit.id); log.push([L.length, fit.id, W[fit.id], cur.load]); }
+    else if (!cur.tasks.length){ const t = elig[0]; cur.tasks.push(t.id); cur.load += tt(t); cur.par = Math.ceil(tt(t) / T); done.add(t.id); log.push([L.length, t.id, W[t.id], cur.load, 'parallel ×' + cur.par]); cur = null; }
+    else cur = null; }
+  return { L: L.map(s => ({ tasks: s.tasks, par: s.par })), log, W }; }
+function comsoal(T, n = 400){ const r = mulberry32(77); let best = null;
+  for (let k = 0; k < n; k++){ const done = new Set(), L = []; let cur = null;
+    while (done.size < TASKS.length){ if (!cur){ cur = { tasks: [], par: 1, load: 0 }; L.push(cur); }
+      const elig = TASKS.filter(t => !done.has(t.id) && t.pre.every(p => done.has(p))), fit = elig.filter(t => cur.load + tt(t) <= T + 1e-9);
+      if (fit.length){ const t = fit[Math.floor(r() * fit.length)]; cur.tasks.push(t.id); cur.load += tt(t); done.add(t.id); }
+      else if (!cur.tasks.length){ const t = elig[Math.floor(r() * elig.length)]; cur.tasks.push(t.id); cur.load += tt(t); cur.par = Math.ceil(tt(t) / T); done.add(t.id); cur = null; }
+      else cur = null; }
+    const LL = L.map(s => ({ tasks: s.tasks, par: s.par })), ops = sum(LL.map(s => s.par)), mx = Math.max(...LL.map(s => stTime(s) / s.par)); const sc = ops * 1000 + mx;
+    if (!best || sc < best.sc) best = { sc, L: LL, it: k + 1 }; }
+  return { L: best.L, log: [], tries: n }; }
+
+/* ======================================================================
+   YAMAZUMI · BALANCING · PRECEDENCE
+   ====================================================================== */
+const svgIn = (el, w, h) => d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+const WD = el => Math.max(300, Math.min(el.clientWidth || 600, 1100));
+const C = { demand: 1800, shifts: 2, mins: 420 };
+const cfg = () => ({ secs: C.shifts * C.mins * 60, demand: C.demand });
+let LINE = CURRENT.map(t => ({ tasks: [...t], par: 1 })), PICK = null, LASTLOG = null;
+const BASE = (() => { const m = lineM(CURRENT.map(t => ({ tasks: t, par: 1 })), { secs: 50400, demand: 1800 }); return m; })();
+function readC(){ C.demand = Math.max(100, +$('dem').value || 1800); C.shifts = +$('shf').value; C.mins = Math.max(60, +$('mins').value || 420); KAIZEN = $('kz').checked; }
+
+function drawYama(){ const m = lineM(LINE, cfg()), el = $('yama'), H = 300, maxY = Math.max(m.cyc, m.T, ...LINE.map(stTime)) * 1.12, px = H / maxY, bad = new Set(precOK(LINE).flat());
+  el.innerHTML = `<div class="yz-takt" style="bottom:${(m.T * px + 34).toFixed(1)}px"><span>Takt ${m.T.toFixed(1)} s</span></div>` + LINE.map((st, i) => { const load = stTime(st), e = load / st.par;
+    return `<div class="yz-col${i === m.bi ? ' bn' : ''}" data-s="${i}"><div class="yz-stack" style="height:${H}px">${st.tasks.map(id => { const t = TASKS[TI[id]], h = tt(t) * px / st.par, nv = (tt(t) - t.va) * px / st.par;
+      return `<div class="yz-b${bad.has(id) ? ' bad' : ''}${PICK === id ? ' pk' : ''}" draggable="true" data-t="${id}" style="height:${h.toFixed(1)}px;background:${ZONE[t.z][1]}" title="${t.id} · ${t.n} · ${tt(t)} s (${t.va} value-add)"><i style="height:${nv.toFixed(1)}px"></i><span>${h > 13 ? id : ''}</span></div>`; }).join('')}</div>
+      <div class="yz-f"><b class="${e > m.T + 1e-9 ? 'over' : ''}">${e.toFixed(1)}s</b><span>S${i + 1}</span><button type="button" class="par" data-s="${i}" title="Parallel operators">${st.par > 1 ? '×' + st.par : '+op'}</button></div></div>`; }).join('') +
+    `<div class="yz-col yz-new" data-s="new"><div class="yz-stack" style="height:${H}px"><span>+ new station</span></div><div class="yz-f"><span>&nbsp;</span></div></div>`;
+  el.querySelectorAll('.yz-b').forEach(b => { b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', b.dataset.t); b.classList.add('drag'); }); b.addEventListener('dragend', () => b.classList.remove('drag'));
+    b.addEventListener('click', e => { e.stopPropagation(); PICK = PICK === b.dataset.t ? null : b.dataset.t; taskInfo(b.dataset.t); drawYama(); });
+    b.addEventListener('mousemove', e => { const t = TASKS[TI[b.dataset.t]]; showTip(`<b>${t.id} · ${esc(t.n)}</b><br>${tt(t)} s = ${t.va} s value-add + ${tt(t) - t.va} s walk/handling<br>zone: ${ZONE[t.z][0]} · needs ${t.pre.join(', ') || 'nothing'}`, e); }); b.addEventListener('mouseleave', hideTip); });
+  el.querySelectorAll('.yz-col').forEach(col => { col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('ov'); }); col.addEventListener('dragleave', () => col.classList.remove('ov'));
+    col.addEventListener('drop', e => { e.preventDefault(); col.classList.remove('ov'); moveTask(e.dataTransfer.getData('text/plain'), col.dataset.s); });
+    col.addEventListener('click', () => { if (PICK) moveTask(PICK, col.dataset.s); }); });
+  el.querySelectorAll('.par').forEach(b => b.onclick = e => { e.stopPropagation(); const st = LINE[+b.dataset.s]; st.par = st.par >= 3 ? 1 : st.par + 1; update(); });
+  drawMetrics(m); }
+function moveTask(id, to){ if (!id) return; const from = LINE.findIndex(s => s.tasks.includes(id)); if (String(from) === to) { PICK = null; return drawYama(); }
+  LINE[from].tasks = LINE[from].tasks.filter(x => x !== id); if (to === 'new') LINE.push({ tasks: [id], par: 1 }); else LINE[+to].tasks.push(id);
+  LINE = LINE.filter(s => s.tasks.length); PICK = null; const bad = precOK(LINE); if (bad.length) toast(`Precedence broken: ${bad[0][0]} must come before ${bad[0][1]}`); LASTLOG = null; $('balLog').innerHTML = ''; update(); }
+function drawMetrics(m){ const bad = precOK(LINE).length, base = BASE;
+  $('lm').innerHTML = [['Takt time', m.T.toFixed(1) + ' s', `${nf(cfg().secs / 60)} min ÷ ${nf(C.demand)} units`], ['Line cycle time', m.cyc.toFixed(1) + ' s', m.ok ? 'meets takt' : `${(m.cyc - m.T).toFixed(1)} s over takt at S${m.bi + 1}`], ['Output per day', nf(m.perDay), `${m.perDay >= C.demand ? '✓' : '✗'} plan ${nf(C.demand)}`], ['Operators', m.ops, `theoretical minimum ${m.minSt}`], ['Line efficiency', p1(m.effLine), `balance delay ${p1(m.bd)}`], ['Smoothness index', m.si.toFixed(1), 'lower is smoother']]
+    .map((x, i) => `<div class="mt${(i === 1 && !m.ok) || (i === 2 && m.perDay < C.demand) ? ' bad' : i === 4 ? ' hi' : ''}"><span>${x[0]}</span><b>${x[1]}</b><em>${x[2]}</em></div>`).join('');
+  $('yzHead').textContent = bad ? `${bad} precedence break${bad > 1 ? 's' : ''}: red blocks are before a task they depend on` : m.ok ? `${m.n} stations, ${m.ops} operators: every station within the ${m.T.toFixed(1)} s takt, ${p1(m.effLine)} efficient` : `Station S${m.bi + 1} is the bottleneck at ${m.cyc.toFixed(1)} s, so the line makes ${nf(m.perDay)} a day against a plan of ${nf(C.demand)}`; }
+function taskInfo(id){ const t = TASKS[TI[id]]; $('tInfo').innerHTML = `<b>${t.id} · ${esc(t.n)}</b> · ${tt(t)} s · ${ZONE[t.z][0]} · needs ${t.pre.join(', ') || '—'} · then ${SUCC[t.id].join(', ') || '—'}. <span class="note">Selected: now click a station to move it.</span>`; }
+function autoBal(rule){ const T = lineM(LINE, cfg()).T; const r = rule === 'comsoal' ? comsoal(T) : balance(rule, T); LINE = r.L.map(s => ({ tasks: [...s.tasks], par: s.par })); LASTLOG = { rule, r };
+  const m = lineM(LINE, cfg()); const nm = { lcr: 'Largest candidate rule', rpw: 'Ranked positional weight', comsoal: 'COMSOAL random search' }[rule];
+  $('balLog').innerHTML = `<b>${nm}</b>: ${m.n} stations, ${m.ops} operators, cycle ${m.cyc.toFixed(1)} s, ${p1(m.effLine)} efficient.` + (rule === 'comsoal' ? ` Best of ${r.tries} random feasible sequences.` : ` <details><summary>Assignment steps (${r.log.length})</summary><table class="tab"><thead><tr><th>Station</th><th>Task</th><th class="r">${rule === 'rpw' ? 'Positional weight' : 'Task time'}</th><th class="r">Station load</th><th></th></tr></thead><tbody>${r.log.map(l => `<tr><td>S${l[0]}</td><td>${l[1]} · ${esc(TASKS[TI[l[1]]].n)}</td><td class="r">${l[2]}</td><td class="r">${l[3]}</td><td>${l[4] || ''}</td></tr>`).join('')}</tbody></table></details>`);
+  update(); drawCompare(); }
+function drawCompare(){ const T = lineM(LINE, cfg()).T, R = [['Line as found', CURRENT.map(t => ({ tasks: t, par: 1 }))], ['Largest candidate', balance('lcr', T).L], ['Ranked positional weight', balance('rpw', T).L], ['COMSOAL (400 tries)', comsoal(T).L]].map(([n, L]) => [n, lineM(L, cfg())]);
+  $('cmpT').innerHTML = '<thead><tr><th>Method</th><th class="r">Stations</th><th class="r">Operators</th><th class="r">Cycle (s)</th><th class="r">Output/day</th><th class="r">Efficiency</th></tr></thead><tbody>' + R.map(([n, m]) => `<tr><td>${n}</td><td class="r">${m.n}</td><td class="r">${m.ops}</td><td class="r ${m.ok ? '' : 'over'}">${m.cyc.toFixed(1)}</td><td class="r">${nf(m.perDay)}</td><td class="r"><b>${p1(m.effLine)}</b></td></tr>`).join('') + '</tbody>'; }
+
+/* ---------- Precedence diagram ---------- */
+function drawPrec(){ const el = $('prec'), w = Math.max(720, WD(el)); const lvl = {}; const L = id => lvl[id] ?? (lvl[id] = TASKS[TI[id]].pre.length ? 1 + Math.max(...TASKS[TI[id]].pre.map(L)) : 0); TASKS.forEach(t => L(t.id));
+  const nL = Math.max(...Object.values(lvl)) + 1, cols = d3.range(nL).map(l => TASKS.filter(t => lvl[t.id] === l)), mx = Math.max(...cols.map(c => c.length)), rh = 46, h = mx * rh + 20, cw = (w - 40) / nL;
+  const pos = {}; cols.forEach((c, l) => c.forEach((t, k) => pos[t.id] = [20 + l * cw + cw / 2, 10 + (mx - c.length) * rh / 2 + k * rh + rh / 2]));
+  const st = {}; LINE.forEach((s, i) => s.tasks.forEach(id => st[id] = i)); const s = svgIn(el, w, h); s.append('defs').html(`<marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9CA3AF"/></marker>`);
+  const E = []; TASKS.forEach(t => t.pre.forEach(p => E.push([p, t.id]))); const eg = s.append('g').selectAll('path').data(E).join('path').attr('d', ([a, b]) => { const [x1, y1] = pos[a], [x2, y2] = pos[b]; return `M${x1 + 26},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2 - 28},${y2}`; }).attr('fill', 'none').attr('stroke', '#C9CDD3').attr('stroke-width', 1.4).attr('marker-end', 'url(#pa)');
+  const g = s.append('g').selectAll('g').data(TASKS).join('g').attr('transform', t => `translate(${pos[t.id][0]},${pos[t.id][1]})`).style('cursor', 'pointer');
+  g.append('rect').attr('x', -27).attr('y', -16).attr('width', 54).attr('height', 32).attr('rx', 8).attr('fill', t => ZONE[t.z][1]).attr('opacity', .92);
+  g.append('text').attr('text-anchor', 'middle').attr('y', -2).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#fff').text(t => t.id); g.append('text').attr('text-anchor', 'middle').attr('y', 11).attr('font-size', 9).attr('fill', '#fff').text(t => tt(t) + ' s · S' + (st[t.id] + 1));
+  g.on('mouseenter', (ev, t) => { const up = new Set(), dn = allSucc(t.id); (function a(id){ TASKS[TI[id]].pre.forEach(p => { up.add(p); a(p); }); })(t.id); g.attr('opacity', u => u.id === t.id || up.has(u.id) || dn.has(u.id) ? 1 : .25); eg.attr('stroke', ([a, b]) => (up.has(a) || a === t.id) && (up.has(b) || b === t.id) ? PAL.pri : dn.has(b) && (dn.has(a) || a === t.id) ? PAL.acc : '#E5E7EB'); showTip(`<b>${t.id} · ${esc(t.n)}</b><br>${tt(t)} s · must follow ${up.size} task${up.size === 1 ? '' : 's'}, ${dn.size} depend on it`, ev); })
+   .on('mouseleave', () => { g.attr('opacity', 1); eg.attr('stroke', '#C9CDD3'); hideTip(); }).on('click', (ev, t) => { PICK = t.id; taskInfo(t.id); drawYama(); $('m2').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }); }
+
+/* ======================================================================
+   LINE SIMULATION · SEASONAL PLAN · ADVISOR · IMPACT · BOOT
+   ====================================================================== */
+function newSim(L, cv, B, seed){ const r = mulberry32(seed); const gauss = () => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const S = L.map(st => ({ mean: stTime(st) / st.par, unit: false, rem: 0, busy: 0, blk: 0, stv: 0, id: 0 })); const buf = L.map(() => []); let out = 0, t = 0, nid = 1;
+  const svc = s => Math.max(s.mean * .5, s.mean * (1 + cv * gauss()));
+  function step(dt){ t += dt; for (let i = S.length - 1; i >= 0; i--){ const s = S[i];
+      if (s.unit && s.rem > 0){ s.rem -= dt; s.busy += dt; }
+      else if (s.unit){ if (i === S.length - 1){ out++; s.unit = false; } else if (buf[i + 1].length < B){ buf[i + 1].push(s.id); s.unit = false; } else if (B === 0 && !S[i + 1].unit){ S[i + 1].unit = true; S[i + 1].id = s.id; S[i + 1].rem = svc(S[i + 1]); s.unit = false; } else s.blk += dt; }
+      if (!s.unit){ if (i === 0){ s.unit = true; s.id = nid++; s.rem = svc(s); } else if (buf[i].length){ s.id = buf[i].shift(); s.unit = true; s.rem = svc(s); } else s.stv += dt; } } }
+  return { S, buf, step, get out(){ return out; }, get t(){ return t; } }; }
+let SIM = null, SIMT = null;
+function simParams(){ return { cv: +$('cv').value / 100, B: +$('buf').value, sp: +$('spd').value }; }
+function drawSimCanvas(){ const cv = $('simC'), w = cv.clientWidth || 900, n = SIM.S.length, h = 190, dpr = window.devicePixelRatio || 1; if (cv.width !== Math.round(w * dpr)){ cv.width = Math.round(w * dpr); cv.height = h * dpr; } const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  const sw = Math.min(70, (w - 20) / n * .62), gap = (w - 20 - sw * n) / Math.max(1, n - 1), y0 = 70;
+  x.fillStyle = '#E7E5E4'; x.fillRect(6, y0 + 24, w - 12, 10);
+  SIM.S.forEach((s, i) => { const sx = 10 + i * (sw + gap), st = s.unit && s.rem > 0 ? 'w' : s.unit ? 'b' : 's'; x.fillStyle = st === 'w' ? PAL.good : st === 'b' ? PAL.bad : '#ADB5BD'; x.beginPath(); x.roundRect(sx, y0, sw, 58, 8); x.fill();
+    x.fillStyle = '#fff'; x.font = '700 11px Inter,Arial'; x.textAlign = 'center'; x.fillText('S' + (i + 1), sx + sw / 2, y0 + 16); x.font = '600 9.5px Inter,Arial'; x.fillText(st === 'w' ? 'working' : st === 'b' ? 'blocked' : 'starved', sx + sw / 2, y0 + 30);
+    if (s.unit){ x.fillStyle = '#fff'; x.beginPath(); x.roundRect(sx + sw / 2 - 11, y0 + 36, 22, 14, 3); x.fill(); x.fillStyle = PAL.pri; x.fillRect(sx + sw / 2 - 9, y0 + 38, (1 - Math.max(0, s.rem) / Math.max(1, s.mean)) * 18, 10); }
+    const b = SIM.buf[i] || []; for (let k = 0; k < b.length; k++){ x.fillStyle = PAL.gold; x.beginPath(); x.arc(sx - gap / 2, y0 - 10 - k * 11, 4.5, 0, 7); x.fill(); }
+    const u = s.busy / Math.max(1, SIM.t); x.fillStyle = '#E9ECEF'; x.fillRect(sx, y0 + 68, sw, 8); x.fillStyle = PAL.acc; x.fillRect(sx, y0 + 68, sw * u, 8); x.fillStyle = PAL.mut; x.font = '600 9.5px Inter,Arial'; x.fillText(Math.round(u * 100) + '%', sx + sw / 2, y0 + 90); });
+  x.textAlign = 'left'; x.fillStyle = PAL.deep; x.font = '700 12px Inter,Arial'; const hh = Math.floor(SIM.t / 3600), mm = Math.floor(SIM.t % 3600 / 60); const plan = Math.floor(SIM.t / lineM(LINE, cfg()).T);
+  x.fillText(`Shift clock ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}   ·   Units out ${SIM.out}   ·   Plan to now ${plan}   ·   ${SIM.out >= plan ? 'on plan' : (plan - SIM.out) + ' behind'}`, 10, 18); x.font = '500 10px Inter,Arial'; x.fillStyle = PAL.mut; x.fillText('yellow dots = units waiting in buffers · blue bar = utilisation so far', 10, 36); }
+function playSim(){ clearInterval(SIMT); const P = simParams(); SIM = newSim(LINE, P.cv, P.B, 9); const shift = C.mins * 60; SIMT = setInterval(() => { const P2 = simParams(); for (let k = 0; k < P2.sp * 2; k++){ SIM.step(.5); if (SIM.t >= shift) break; } drawSimCanvas(); if (SIM.t >= shift){ clearInterval(SIMT); } }, 50); }
+function simStats(){ const P = simParams(), shift = C.mins * 60, sim = newSim(LINE, P.cv, P.B, 21); while (sim.t < shift) sim.step(.5); return sim; }
+function drawSimRes(){ const sim = simStats(), el = $('simR'), w = WD(el), n = sim.S.length, h = 230, M = { l: 34, r: 10, t: 10, b: 28 }; const s = svgIn(el, w, h); const x = d3.scaleBand().domain(d3.range(n)).range([M.l, w - M.r]).padding(.2), y = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]);
+  s.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.0%')).tickSize(-(w - M.l - M.r))).call(g => g.select('.domain').remove()).call(g => g.selectAll('line').attr('stroke', PAL.grid)).call(g => g.selectAll('text').attr('fill', PAL.mut));
+  sim.S.forEach((st, i) => { let y1 = 0; [['busy', PAL.good, 'Working'], ['blk', PAL.bad, 'Blocked'], ['stv', '#ADB5BD', 'Starved']].forEach(([k, c, lb]) => { const f = st[k] / sim.t; s.append('rect').attr('x', x(i)).attr('width', x.bandwidth()).attr('y', y(y1 + f)).attr('height', y(y1) - y(y1 + f)).attr('fill', c).on('mousemove', ev => showTip(`<b>S${i + 1} · ${lb}</b><br>${(f * 100).toFixed(1)}% of the shift`, ev)).on('mouseleave', hideTip); y1 += f; });
+    s.append('text').attr('x', x(i) + x.bandwidth() / 2).attr('y', h - 10).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', PAL.mut).text('S' + (i + 1)); });
+  const m = lineM(LINE, cfg()), plan = Math.floor(C.mins * 60 / m.T); $('simRT').textContent = `One simulated shift: ${sim.out} units against a plan of ${plan} (${Math.round(sim.out / plan * 100)}%); variability costs ${Math.max(0, Math.floor(C.mins * 60 / m.cyc) - sim.out)} units versus the static calculation`; }
+
+/* ---------- Seasonal plan ---------- */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], MDEM = [1100, 1500, 2300, 2600, 2500, 1700, 1100, 900, 1000, 1300, 1400, 1200];
+function drawSeason(){ const el = $('season'), w = WD(el), h = 290, M = { l: 46, r: 46, t: 18, b: 30 }; const sec = C.shifts * C.mins * 60;
+  const D = MDEM.map((d, i) => { const T = sec / d, L = comsoal(T, 120).L, m = lineM(L, { secs: sec, demand: d }); return { m: MONTHS[i], d, T, ops: m.ops, eff: m.effLine }; }); const peak = Math.max(...D.map(d => d.ops));
+  const s = svgIn(el, w, h), x = d3.scaleBand().domain(MONTHS).range([M.l, w - M.r]).padding(.28), y = d3.scaleLinear().domain([0, 2800]).range([h - M.b, M.t]), y2 = d3.scaleLinear().domain([0, peak * 1.25]).range([h - M.b, M.t]);
+  s.append('g').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickSize(0)).call(g => g.select('.domain').attr('stroke', PAL.grid)).call(g => g.selectAll('text').attr('fill', PAL.mut).attr('dy', '1em'));
+  s.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(',')).tickSize(-(w - M.l - M.r))).call(g => g.select('.domain').remove()).call(g => g.selectAll('line').attr('stroke', PAL.grid)).call(g => g.selectAll('text').attr('fill', PAL.mut));
+  s.append('g').attr('transform', `translate(${w - M.r},0)`).call(d3.axisRight(y2).ticks(5)).call(g => g.select('.domain').remove()).call(g => g.selectAll('text').attr('fill', PAL.pri));
+  s.selectAll('rect.sd').data(D).join('rect').attr('class', 'sd').attr('x', d => x(d.m)).attr('width', x.bandwidth()).attr('y', d => y(d.d)).attr('height', d => y(0) - y(d.d)).attr('rx', 3).attr('fill', '#CFE8EE').on('mousemove', (ev, d) => showTip(`<b>${d.m}</b><br>${nf(d.d)} units a day · takt ${d.T.toFixed(1)} s<br>${d.ops} operators · ${p1(d.eff)} efficient`, ev)).on('mouseleave', hideTip);
+  s.append('path').attr('d', d3.line().curve(d3.curveStepAfter).x(d => x(d.m)).y(d => y2(d.ops))(D.concat([{ ...D[11], m: 'end' }]).map((d, i) => d.m === 'end' ? { ...d, m: MONTHS[11] } : d))).attr('fill', 'none');
+  const pts = []; D.forEach(d => { pts.push([x(d.m), y2(d.ops)], [x(d.m) + x.bandwidth(), y2(d.ops)]); }); s.append('path').attr('d', d3.line()(pts)).attr('fill', 'none').attr('stroke', PAL.pri).attr('stroke-width', 3);
+  s.selectAll('text.so').data(D).join('text').attr('class', 'so').attr('x', d => x(d.m) + x.bandwidth() / 2).attr('y', d => y2(d.ops) - 6).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', PAL.pri).text(d => d.ops);
+  s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', y2(peak)).attr('y2', y2(peak)).attr('stroke', PAL.deep).attr('stroke-dasharray', '4 3').attr('opacity', .5);
+  const opm = sum(D.map(d => d.ops)), fixed = peak * 12; $('seasonT').textContent = `Rebalancing every month needs ${opm} operator-months a year, against ${fixed} when staffed for the April peak all year: ${fixed - opm} fewer (${Math.round((1 - opm / fixed) * 100)}%)`; }
+
+/* ---------- Advisor ---------- */
+function bestMove(){ const base = lineM(LINE, cfg()); let best = null; LINE[base.bi].tasks.forEach(id => [base.bi - 1, base.bi + 1].forEach(j => { if (j < 0 || j >= LINE.length) return; const L = LINE.map(s => ({ tasks: [...s.tasks], par: s.par })); L[base.bi].tasks = L[base.bi].tasks.filter(x => x !== id); L[j].tasks.push(id); if (!L[base.bi].tasks.length || precOK(L).length) return; const m = lineM(L, cfg()); if (m.cyc < base.cyc - .01 && (!best || m.cyc < best.m.cyc)) best = { id, j, m }; })); return best; }
+function advRules(){ const m = lineM(LINE, cfg()), st = LINE[m.bi], T = st.tasks.map(id => TASKS[TI[id]]), nva = sum(T.map(t => tt(t) - t.va)), bm = bestMove(); const L = [];
+  L.push(`**Bottleneck:** station S${m.bi + 1} (${st.tasks.join(', ')}) at ${m.cyc.toFixed(1)} s against a takt of ${m.T.toFixed(1)} s${m.ok ? '; the line meets takt' : `; the line loses ${nf(C.demand - m.perDay)} units a day`}.`);
+  L.push(bm ? `**Move:** shift ${bm.id} (${TASKS[TI[bm.id]].n}) to S${bm.j + 1}; precedence holds and the cycle drops to ${bm.m.cyc.toFixed(1)} s.` : `**Move:** no single move to a neighbouring station both keeps precedence and cuts the cycle; use auto-balance or split a task.`);
+  L.push(nva > 3 && !KAIZEN ? `**Kaizen:** ${nva} s of S${m.bi + 1}'s time is walking, reaching and handling. Kitting, gravity-fed bins and a powered screwdriver on a balancer can remove about two thirds of it (tick "Apply kaizen").` : `**Kaizen:** handling waste at the bottleneck is already low; look at fixtures that shorten the value-add work itself.`);
+  if (T.some(t => /test/i.test(t.n))) L.push(`**Test station:** tests cannot be split, so add a second tester in parallel (the +op button) rather than moving tasks.`);
+  L.push(`**Efficiency:** ${p1(m.effLine)} with ${m.ops} operators; the theoretical minimum at this takt is ${m.minSt}.`); return L.join('\n'); }
+async function advise(){ const m = lineM(LINE, cfg()); await streamOrRules($('advOut'), $('advBtn'), 'You are an industrial engineer for an air-conditioner assembly plant. Give 4–5 short bullets, each with a bold label, to improve this line. Use only the data given; respect precedence.', JSON.stringify({ takt_s: +m.T.toFixed(1), cycle_s: +m.cyc.toFixed(1), operators: m.ops, efficiency: p1(m.effLine), demand_per_day: C.demand, output_per_day: m.perDay, kaizen_applied: KAIZEN, stations: LINE.map((s, i) => ({ station: 'S' + (i + 1), parallel_ops: s.par, load_s: stTime(s), tasks: s.tasks.map(id => { const t = TASKS[TI[id]]; return `${id} ${t.n} ${tt(t)}s (va ${t.va}s, needs ${t.pre.join('/') || '-'})`; }) })), best_single_move: bestMove() && { task: bestMove().id, to: 'S' + (bestMove().j + 1) } }), advRules()); }
+
+/* ---------- Impact ---------- */
+const GA = { before: [['Line efficiency', .68, '68%'], ['Plan attainment', .80, '80%'], ['Operators per line', 15 / 18, '15']], after: [['Line efficiency', .93, '93%'], ['Plan attainment', .99, '99%'], ['Operators per line', 12 / 18, '12']] };
+function drawGauges(k){ const el = $('gauge'), w = WD(el), h = 210, D = GA[k], cw = w / 3, r = Math.min(cw * .4, 80); const s = svgIn(el, w, h);
+  D.forEach((d, i) => { const g = s.append('g').attr('transform', `translate(${cw * i + cw / 2},${r + 26})`); const arc = d3.arc().innerRadius(r * .72).outerRadius(r).startAngle(-Math.PI / 2).cornerRadius(4);
+    g.append('path').attr('d', arc.endAngle(Math.PI / 2)()).attr('fill', '#F1F3F5'); const p = g.append('path').attr('fill', i === 2 ? PAL.acc : k === 'before' ? '#ADB5BD' : PAL.pri); p.transition().duration(reduce ? 0 : 700).attrTween('d', () => t => arc.endAngle(-Math.PI / 2 + Math.PI * d[1] * t)());
+    g.append('text').attr('text-anchor', 'middle').attr('y', -4).attr('font-size', 24).attr('font-weight', 800).attr('fill', PAL.deep).text(d[2]); g.append('text').attr('text-anchor', 'middle').attr('y', 28).attr('font-size', 11.5).attr('fill', PAL.ink).attr('font-weight', 700).text(d[0]); }); }
+function drawCal(k){ const el = $('cal'), w = WD(el), weeks = 13, days = 6, lw = 30, cs = Math.min(26, (w - lw - 10) / weeks), h = days * cs + 34; const s = svgIn(el, w, h), r = mulberry32(k === 'before' ? 31 : 32); const col = d3.scaleLinear().domain([.7, .9, 1, 1.05]).range(['#E03131', '#FFD8A8', '#B2F2BB', '#2F9E44']).clamp(true);
+  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach((d, j) => s.append('text').attr('x', lw - 5).attr('y', 18 + j * cs + cs * .65).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', PAL.mut).text(d));
+  for (let i = 0; i < weeks; i++){ s.append('text').attr('x', lw + i * cs + cs / 2).attr('y', 12).attr('text-anchor', 'middle').attr('font-size', 9).attr('fill', PAL.mut).text('W' + (i + 1)); for (let j = 0; j < days; j++){ const v = k === 'before' ? .7 + r() * .26 + (r() < .1 ? .06 : 0) : .95 + r() * .08 - (r() < .05 ? .1 : 0);
+    s.append('rect').attr('x', lw + i * cs).attr('y', 18 + j * cs).attr('width', cs - 2.5).attr('height', cs - 2.5).attr('rx', 3).attr('fill', col(v)).on('mousemove', ev => showTip(`<b>Week ${i + 1}, ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][j]}</b><br>${Math.round(v * 100)}% of the day's plan`, ev)).on('mouseleave', hideTip); } } }
+
+/* ---------- boot ---------- */
+let SEASONDRAWN = false;
+function update(){ drawYama(); if ($('prec').innerHTML) drawPrec(); if ($('simR').innerHTML) drawSimRes(); if (SIM) { clearInterval(SIMT); SIM = null; const cv = $('simC'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); $('simHint').style.display = ''; } }
+function boot(){ ['dem', 'shf', 'mins'].forEach(id => $(id).addEventListener('input', () => { readC(); update(); drawCompare(); if (SEASONDRAWN) drawSeason(); })); $('kz').addEventListener('change', () => { readC(); update(); drawCompare(); if (SEASONDRAWN) drawSeason(); });
+  $('reset').onclick = () => { LINE = CURRENT.map(t => ({ tasks: [...t], par: 1 })); $('balLog').innerHTML = ''; update(); }; ['lcr', 'rpw', 'comsoal'].forEach(r => $('b_' + r).onclick = () => autoBal(r));
+  readC(); drawYama(); drawCompare(); whenVisible($('prec'), drawPrec);
+  $('simGo').onclick = () => { $('simHint').style.display = 'none'; playSim(); }; ['cv', 'buf'].forEach(id => $(id).addEventListener('input', () => { $(id + 'V').textContent = $(id).value + (id === 'cv' ? '%' : ''); drawSimRes(); })); $('spd').addEventListener('input', () => $('spdV').textContent = '×' + $('spd').value * 30);
+  whenVisible($('simR'), drawSimRes); whenVisible($('season'), () => { SEASONDRAWN = true; drawSeason(); }); $('advBtn').onclick = advise;
+  let gk = 'after', ck = 'after'; whenVisible($('gauge'), () => drawGauges(gk)); whenVisible($('cal'), () => drawCal(ck)); segBind('gauge', v => { gk = v; drawGauges(v); }); segBind('cal', v => { ck = v; drawCal(v); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if ($('prec').innerHTML) drawPrec(); if ($('simR').innerHTML) drawSimRes(); if (SEASONDRAWN) drawSeason(); if ($('gauge').innerHTML) drawGauges(gk); if ($('cal').innerHTML) drawCal(ck); if (SIM) drawSimCanvas(); }, 250); });
+  setMode(); }
+if (hasD3) boot(); else document.querySelectorAll('.chart').forEach(e => e.innerHTML = '<p class="note">Charts need D3, which could not load.</p>');
+
+})();
+
+</script>
+</body>
+</html>

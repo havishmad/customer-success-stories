@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cement Manufacturer · Logistics Command Centre | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting built a cement manufacturer a logistics command centre: live 3D fleet, geofencing, diesel checks with a margin of error, breakdown prediction and transporter scorecards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#1B3A57; --deep:#13314A; --acc:#3E8A8A; --bad:#C2412D; --good:#2E7D72; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#2E7D72; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(27,58,87,.15); --acc-15:rgba(62,138,138,.18);
+  --bg:#F4F6F7; --text:#13314A; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(19,49,74,.06),0 8px 24px rgba(19,49,74,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#13314A 0%,#13314A 45%,#0E2638 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#E0893C}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#E0893C}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#E0893C;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#3A4A58}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#3A4A58}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#E0893C;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#1F4D66 0%,#13314A 50%,#0B1C2A 100%)}
+.hero .eyebrow,.hero .pill span{color:#E0893C}
+.hero h1 em{color:#E0893C;font-style:italic}
+.badge{color:#E0893C}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#13314A 0%,#1B3A57 38%,#E0893C 50%,#1B3A57 62%,#13314A 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#EAF3F3;color:#1B3A57}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#E0893C;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#1B3A57,#3E8A8A,#3B82C4,#2E7D72,#1B3A57) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F4F7F8}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F4F7F8;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F9FBFB}
+
+/* ---------- Cement · logistics command centre ---------- */
+.logos img.cl.jk{height:40px}@media (max-width:640px){.logos img.cl.jk{height:30px}}
+:root{--cc0:#07131D;--cc1:#0C1E2C;--cc2:#12293B;--ccl:#1F3B52;--cct:#9FB6C8;--glow:#34D3C0;--org:#E0893C}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}
+/* hero network */
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:center}
+h5.ht{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--deep);font-weight:700;line-height:1.35;margin:0 0 6px}
+.hero-net{position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,#173A52 0%,#0B1C2A 60%,#07131D 100%);border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.hero-net svg{display:block;width:100%;height:auto}.hero-net .cap{position:absolute;left:14px;bottom:10px;font:700 .62rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#9FB6C8}
+.hn-road{fill:none;stroke:#2B5670;stroke-width:2.2}.hn-flow{fill:none;stroke:#34D3C0;stroke-width:2.2;stroke-dasharray:4 14;animation:hnf 2.4s linear infinite}.hn-flow.b{stroke:#E0893C;animation-duration:3.4s}
+@keyframes hnf{to{stroke-dashoffset:-36}}
+.hn-ring{fill:rgba(52,211,192,.08);stroke:#34D3C0;stroke-width:1;stroke-dasharray:3 3;transform-box:fill-box;transform-origin:center;animation:hnp 3s ease-in-out infinite}@keyframes hnp{50%{transform:scale(1.18);opacity:.55}}
+.hn-lbl{font:700 9px var(--sans);fill:#CFE0EC;letter-spacing:.04em}.hn-plant{fill:#E0893C}
+/* command centre shell */
+.cc{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 300px;background:var(--cc0);border-radius:16px;overflow:hidden;color:#E6EEF4;border:1px solid #0E2434;box-shadow:0 18px 50px rgba(7,19,29,.35)}
+.cc-stage{position:relative;height:560px;min-width:0;background:radial-gradient(90% 80% at 50% 30%,#123047 0%,#07131D 75%)}
+.cc-stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.cc-lbl{position:absolute;inset:0;pointer-events:none;overflow:hidden}.cc-lbl span{position:absolute;left:0;top:0;transform:translate(-50%,-130%);font:700 .6rem var(--sans);letter-spacing:.04em;color:#E6EEF4;background:rgba(12,30,44,.78);border:1px solid rgba(159,182,200,.25);padding:2px 7px;border-radius:99px;white-space:nowrap}.cc-lbl span.pl{background:var(--org);border-color:var(--org);color:#1B140C}
+.cc-hud{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 24px);pointer-events:none}
+.cc-chip{display:flex;align-items:center;gap:6px;background:rgba(12,30,44,.82);border:1px solid rgba(159,182,200,.2);border-radius:10px;padding:5px 9px;font:600 .64rem var(--sans);color:#BFD0DD;backdrop-filter:blur(6px)}.cc-chip b{font:800 .95rem var(--mono);color:#fff}.cc-chip i{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px currentColor}
+.cc-tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.cc-btn{font:700 .62rem var(--sans);letter-spacing:.04em;background:rgba(12,30,44,.82);color:#BFD0DD;border:1px solid rgba(159,182,200,.25);border-radius:8px;padding:6px 9px;cursor:pointer;display:flex;gap:6px;align-items:center}.cc-btn[aria-pressed="true"]{background:rgba(52,211,192,.16);border-color:#34D3C0;color:#E6FFFB}.cc-btn:hover{border-color:#34D3C0}
+.cc-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+.cc-foot{position:absolute;left:12px;bottom:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}
+.cc-clock{font:500 1.35rem var(--mono);color:#fff;text-shadow:0 0 14px rgba(52,211,192,.5);line-height:1}.cc-clock small{display:block;font:700 .56rem var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#7F9AB0;margin-top:3px}
+.cc-spd{display:flex;gap:4px;pointer-events:auto}.cc-spd button{font:700 .62rem var(--mono);background:rgba(12,30,44,.85);color:#BFD0DD;border:1px solid rgba(159,182,200,.25);border-radius:7px;padding:5px 8px;cursor:pointer}.cc-spd button[aria-pressed="true"]{background:#34D3C0;color:#07131D;border-color:#34D3C0}
+.cc-hint{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);font:600 .62rem var(--sans);color:#7F9AB0;background:rgba(7,19,29,.6);padding:4px 10px;border-radius:99px;pointer-events:none;white-space:nowrap}
+.cc-side{background:var(--cc1);border-left:1px solid #10283A;display:flex;flex-direction:column;min-height:0;max-height:560px}
+.cc-sh{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 8px;font:800 .6rem var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#7F9AB0;border-bottom:1px solid #10283A}
+.cc-live{display:flex;align-items:center;gap:5px;color:#FF6B7A}.cc-live i{width:7px;height:7px;border-radius:50%;background:#FF4D5E;animation:ccb 1.2s infinite}@keyframes ccb{50%{opacity:.25}}
+.cc-card{padding:12px;border-bottom:1px solid #10283A;font-size:.72rem;color:#BFD0DD}
+.cc-card .tid{font:500 .95rem var(--mono);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.cc-card .st{display:inline-flex;align-items:center;gap:5px;font:800 .58rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:99px;color:#07131D}
+.cc-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-top:9px}.cc-kv div{min-width:0}.cc-kv span{display:block;font-size:.56rem;letter-spacing:.08em;text-transform:uppercase;color:#6E8AA0;font-weight:800}.cc-kv b{font:500 .8rem var(--mono);color:#E6EEF4}
+.cc-bar{height:6px;border-radius:99px;background:#1A3448;overflow:hidden;margin-top:3px}.cc-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#34D3C0,#5AA9E6)}
+.cc-empty{color:#7F9AB0;font-size:.72rem;line-height:1.5}
+.cc-feed{flex:1;overflow:auto;padding:4px 0;min-height:120px}
+.cc-ev{display:grid;grid-template-columns:46px 8px minmax(0,1fr);gap:8px;padding:7px 12px;font-size:.68rem;line-height:1.4;color:#BFD0DD;border-bottom:1px solid rgba(16,40,58,.7);animation:cce .5s ease-out}.cc-ev time{font:500 .64rem var(--mono);color:#6E8AA0}.cc-ev i{width:8px;height:8px;border-radius:50%;margin-top:4px}.cc-ev b{color:#fff;font-weight:700}.cc-ev.hot{background:rgba(255,77,94,.08)}
+.cc-ev[data-t]{cursor:pointer}.cc-ev[data-t]:hover{background:rgba(52,211,192,.07)}
+@keyframes cce{from{opacity:0;transform:translateX(10px)}}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem;color:#BFD0DD}
+/* truck model */
+.tm{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.tm-stage{position:relative;height:auto;min-height:460px;background:radial-gradient(80% 70% at 50% 35%,#FFFFFF 0%,#E9F0F3 60%,#D6E2E8 100%);min-width:0}
+.tm-stage canvas{display:block;width:100%;height:100%;touch-action:none;position:absolute;inset:0}
+.tm-hs{position:absolute;inset:0;pointer-events:none}.tm-hs button{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:var(--org);color:#fff;font:800 .7rem var(--sans);cursor:pointer;pointer-events:auto;box-shadow:0 0 0 0 rgba(224,137,60,.6);animation:tmp 2s infinite}.tm-hs button.on{background:var(--deep);animation:none;box-shadow:0 0 0 6px rgba(19,49,74,.2)}
+@keyframes tmp{70%{box-shadow:0 0 0 12px rgba(224,137,60,0)}100%{box-shadow:0 0 0 0 rgba(224,137,60,0)}}
+.tm-tools{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap}.tm-tools .btn{background:rgba(255,255,255,.9)}
+.tm-cap{position:absolute;left:12px;bottom:10px;font:700 .6rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tm-side{border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tm-list{display:grid;gap:5px}.tm-list button{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 9px;cursor:pointer;font:600 .74rem var(--sans);color:var(--ink)}.tm-list button span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#FBEBDC;color:#9A4F17;font:800 .66rem var(--sans)}.tm-list button.on{border-color:var(--deep);background:#F1F6F8}.tm-list button.on span{background:var(--deep);color:#fff}
+.tm-info{border-radius:12px;background:#F4F8F9;border:1px solid var(--line);padding:11px 12px;font-size:.74rem;line-height:1.5}.tm-info h5{margin:0 0 4px;font:800 .84rem var(--sans);color:var(--deep)}.tm-info dl{display:grid;grid-template-columns:86px minmax(0,1fr);gap:3px 8px;margin:6px 0 0}.tm-info dt{font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;padding-top:2px}.tm-info dd{margin:0}
+/* geofence */
+.gf{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px}
+.gf-map{position:relative;border-radius:14px;overflow:hidden;background:#0C1E2C;border:1px solid #0E2434}.gf-map svg{display:block;width:100%;height:auto}
+.gf-ctl{display:flex;gap:8px;align-items:center;padding:10px 12px;background:#0C1E2C;border-top:1px solid #16324A;color:#BFD0DD;font:500 .72rem var(--mono)}.gf-ctl input{flex:1;accent-color:#34D3C0}.gf-ctl button{font:700 .66rem var(--sans);border:1px solid #34D3C0;color:#07131D;background:#34D3C0;border-radius:8px;padding:6px 11px;cursor:pointer;min-width:64px}
+.gf-log{border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;flex-direction:column;max-height:470px;min-width:0}.gf-log h5{margin:0;padding:10px 12px;border-bottom:1px solid var(--line);font:800 .6rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.gf-ev{padding:8px 12px;border-bottom:1px solid #EEF1F3;font-size:.72rem;line-height:1.4;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;animation:cce .4s ease-out}.gf-ev time{font:500 .66rem var(--mono);color:var(--muted)}.gf-ev.al{background:#FDEFEA}.gf-ev.al b{color:var(--bad)}.gf-ev.wn b{color:#9A6A00}
+.gf-evs{overflow:auto;flex:1}
+.gf-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.rules td{white-space:normal;font-size:.72rem;vertical-align:top}.rules td:first-child{font-weight:700;color:var(--deep);white-space:nowrap}
+/* diesel */
+.ds-g{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:12px}
+.calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.eb-row{display:grid;grid-template-columns:150px minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:.72rem;padding:4px 0}.eb-row input{accent-color:var(--acc);width:100%}.eb-row b{font:500 .74rem var(--mono);text-align:right;color:var(--deep)}.eb-row span small{display:block;color:var(--muted);font-size:.62rem}
+.moe{display:flex;align-items:center;gap:14px;margin-top:10px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,#13314A,#1F4D66);color:#fff}.moe big{font:400 2rem var(--serif);line-height:1}.moe p{margin:0;font-size:.72rem;color:#CFE0EC;line-height:1.45}.moe .btn{margin-left:auto;background:#E0893C;border-color:#E0893C;color:#fff;white-space:nowrap}
+.eqn{font:500 .76rem/1.6 var(--mono);background:#F4F8F9;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);overflow-x:auto}.eqn b{color:var(--pri)}
+.brk{display:flex;height:22px;border-radius:7px;overflow:hidden;margin:8px 0 4px}.brk i{display:block;height:100%;transition:width .4s}
+.brkl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.64rem;color:var(--muted)}.brkl span{display:flex;align-items:center;gap:4px}.brkl i{width:9px;height:9px;border-radius:2px}
+.vs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+/* breakdowns */
+.bd-g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+.rk td{white-space:normal;font-size:.72rem;vertical-align:top}.rk .why{display:flex;flex-wrap:wrap;gap:3px}.rk .why span{font:700 .58rem var(--sans);border-radius:99px;padding:2px 7px;background:#FDEFEA;color:#9B3520}.rk .why span.m{background:#FFF4DE;color:#8A5A00}
+.rkbar{height:7px;width:70px;border-radius:99px;background:#EEF1F3;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}.rkbar i{display:block;height:100%;border-radius:99px}
+/* transporter */
+.tp-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.tp-ctl .lanes{display:flex;flex-wrap:wrap;gap:5px}
+.lane{font:700 .66rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;cursor:pointer;color:var(--ink)}.lane[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:#fff}
+.wts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;margin-bottom:8px}
+.sc td{font-size:.74rem}.sc tr.own td{background:#FFF6EE}.sc .scb{display:flex;align-items:center;gap:6px}.sc .scb i{display:block;height:8px;border-radius:99px;background:var(--acc)}.sc tr.own .scb i{background:var(--org)}
+.sc td.best{color:var(--good);font-weight:800}.sc td.worst{color:var(--bad);font-weight:800}
+.alloc{display:flex;height:28px;border-radius:8px;overflow:hidden;margin-top:6px}.alloc div{display:grid;place-items:center;font:800 .62rem var(--sans);color:#fff;transition:flex .5s;min-width:0;overflow:hidden;white-space:nowrap}
+/* copilot */
+.cop{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px}
+.qp{display:grid;gap:6px;align-content:start}.qp button{text-align:left;font:600 .74rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 11px;cursor:pointer;color:var(--ink);line-height:1.35}.qp button:hover,.qp button.on{border-color:var(--acc);background:#EEF6F5}
+.cop-in{display:flex;gap:8px;margin-bottom:8px}.cop-in input{flex:1;min-width:0}
+.cop .out{min-height:220px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.66rem;color:var(--muted);margin-top:6px}.lgd span{display:flex;align-items:center;gap:5px}.lgd i{width:9px;height:9px;border-radius:50%}
+@media (max-width:980px){.hero-grid,.g2{grid-template-columns:minmax(0,1fr)}.cc{grid-template-columns:minmax(0,1fr)}.cc-side{border-left:0;border-top:1px solid #10283A;max-height:420px}.tm{grid-template-columns:minmax(0,1fr)}.tm-side{border-left:0;border-top:1px solid var(--line)}.gf,.ds-g,.bd-g,.cop{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.cc-stage{height:440px}.tm-stage{min-height:340px;height:340px}.gf-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.calc{grid-template-columns:minmax(0,1fr)}.eb-row{grid-template-columns:110px minmax(0,1fr) 48px}.wts{grid-template-columns:repeat(2,minmax(0,1fr))}.vs{grid-template-columns:minmax(0,1fr)}.moe{flex-wrap:wrap}.moe .btn{margin-left:0}.cc-tools{top:auto;bottom:52px;left:12px;right:12px;flex-direction:row;flex-wrap:wrap;justify-content:flex-end}.cc-btn{padding:5px 7px;font-size:.58rem}.cc-chip{padding:3px 7px;font-size:.58rem;gap:4px}.cc-chip b{font-size:.78rem}.cc-hud{gap:4px}.cc-hint{display:none}.cc-clock{font-size:1.05rem}}
+@media print{.cc-stage,.tm-stage{height:320px}.cc-side{max-height:none}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F4F6F7}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#3A4A58}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F4F7F8;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#E0893C}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#13314A!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#E0893C} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Logistics Command Centre</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Cement Manufacturer × Havish M Consulting · Logistics</div>
+      <h1>Every truck on one screen, <em>and every litre of diesel accounted for.</em></h1>
+      <p class="sub">Cement leaves the plant in Ashok Leyland bulkers run by our own fleet and five transporters. Each truck already had GPS, a fuel sensor and a CAN reader, but the data sat in separate vendor portals. HMC built a logistics command centre that combines it: a live 3D fleet view, geofencing from plant gate to dealer, a diesel check that knows the sensor's margin of error, early breakdown warnings, and a fair scorecard comparing transporters with our own team.</p>
+      <div class="pills"><span class="pill"><span>Client</span>Cement Manufacturer</span><span class="pill"><span>Function</span>Logistics · Dispatch</span><span class="pill"><span>Theme</span>Fleet Command Centre</span></div>
+    </div>
+    <div class="hero-net" aria-hidden="true">
+      <svg viewBox="0 0 400 300" id="heroNet">
+        <defs><radialGradient id="hg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#E0893C" stop-opacity=".55"/><stop offset="1" stop-color="#E0893C" stop-opacity="0"/></radialGradient></defs>
+        <g opacity=".22" stroke="#4F7A96" stroke-width=".5"><path d="M0 50H400M0 100H400M0 150H400M0 200H400M0 250H400M50 0V300M100 0V300M150 0V300M200 0V300M250 0V300M300 0V300M350 0V300"/></g>
+        <g id="hnRoads">
+          <path id="hr1" class="hn-road" d="M174 158Q200 180 216 192"/><path id="hr2" class="hn-road" d="M174 158Q120 170 91 215"/><path id="hr3" class="hn-road" d="M174 158Q215 140 236 101"/><path id="hr4" class="hn-road" d="M174 158Q260 140 335 161"/><path id="hr5" class="hn-road" d="M174 158Q175 90 210 40"/><path id="hr6" class="hn-road" d="M174 158Q250 100 304 32"/><path id="hr7" class="hn-road" d="M174 158Q250 230 325 256"/><path id="hr8" class="hn-road" d="M174 158Q100 230 44 268"/>
+        </g>
+        <path class="hn-flow" d="M174 158Q200 180 216 192"/><path class="hn-flow b" d="M174 158Q120 170 91 215"/><path class="hn-flow" d="M174 158Q215 140 236 101"/><path class="hn-flow" d="M174 158Q260 140 335 161"/><path class="hn-flow b" d="M174 158Q175 90 210 40"/><path class="hn-flow" d="M174 158Q250 100 304 32"/><path class="hn-flow" d="M174 158Q250 230 325 256"/><path class="hn-flow b" d="M174 158Q100 230 44 268"/>
+        <g fill="#0C1E2C" stroke="#34D3C0" stroke-width="1.2"><circle class="hn-ring" cx="216" cy="192" r="9"/><circle class="hn-ring" cx="91" cy="215" r="9"/><circle class="hn-ring" cx="236" cy="101" r="9"/><circle class="hn-ring" cx="335" cy="161" r="9"/><circle class="hn-ring" cx="210" cy="40" r="9"/><circle class="hn-ring" cx="304" cy="32" r="9"/><circle class="hn-ring" cx="325" cy="256" r="9"/><circle class="hn-ring" cx="44" cy="268" r="9"/></g>
+        <g fill="#CFE0EC"><circle cx="216" cy="192" r="2.6"/><circle cx="91" cy="215" r="2.6"/><circle cx="236" cy="101" r="2.6"/><circle cx="335" cy="161" r="2.6"/><circle cx="210" cy="40" r="2.6"/><circle cx="304" cy="32" r="2.6"/><circle cx="325" cy="256" r="2.6"/><circle cx="44" cy="268" r="2.6"/></g>
+        <circle cx="174" cy="158" r="34" fill="url(#hg)"/><rect x="164" y="148" width="20" height="20" rx="4" class="hn-plant"/><path d="M169 163v-8h3v8M174 163v-11h3v11M179 163v-6h2v6" stroke="#1B140C" stroke-width="1.2" fill="none"/>
+        <g class="hn-lbl"><text x="190" y="152">NIMBAHERA</text><text x="222" y="205">Chittorgarh</text><text x="62" y="232">Udaipur</text><text x="243" y="98">Bhilwara</text><text x="322" y="180">Kota</text><text x="183" y="32">Ajmer</text><text x="314" y="30">Jaipur</text><text x="300" y="276">Indore</text><text x="34" y="290">Ahmedabad</text></g>
+        <g id="hnTrucks"><circle r="3.6" fill="#34D3C0"><animateMotion dur="7s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#hr6"/></animateMotion></circle><circle r="3.6" fill="#34D3C0"><animateMotion dur="5s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#hr4"/></animateMotion></circle><circle r="3.6" fill="#F2B33D"><animateMotion dur="9s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#hr8"/></animateMotion></circle><circle r="3.6" fill="#34D3C0"><animateMotion dur="4s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#hr3"/></animateMotion></circle><circle r="3.6" fill="#FF4D5E"><animateMotion dur="11s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#hr7"/></animateMotion></circle><circle r="3.6" fill="#34D3C0"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#hr2"/></animateMotion></circle></g>
+      </svg>
+      <div class="cap">Live dispatch network · plant, 8 depots, 60 GPS trucks</div>
+    </div>
+  </div>
+</section>
+
+<section class="kpis"><div class="wrap"><div class="kpi-grid">
+  <div class="card kpi reveal"><div class="label">Trips with unexplained diesel</div><div class="val"><span class="count" data-to="1.3" data-dp="1">0</span><small>%</small></div><div class="delta">▼ from 4.4% in the first month on the system</div></div>
+  <div class="card kpi reveal"><div class="label">Diesel saved a year, 60-truck pilot</div><div class="val"><small>₹</small><span class="count" data-to="38">0</span><small>lakh</small></div><div class="delta">▲ theft and inflated fuel claims stopped</div></div>
+  <div class="card kpi reveal"><div class="label">Median truck turnaround</div><div class="val"><span class="count" data-to="11.6" data-dp="1">0</span><small>hours</small></div><div class="delta">▼ from 13.9 h, mostly less waiting at plant and dealer</div></div>
+  <div class="card kpi reveal"><div class="label">Breakdowns per lakh km</div><div class="val"><span class="count" data-to="2.9" data-dp="1">0</span><small>events</small></div><div class="delta">▼ from 4.1, with servicing based on risk</div></div>
+</div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="challenge"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Challenge</div><h2>Sixty trucks, six owners, five portals and no single picture</h2><p class="lead">Dispatch knew when a truck left the gate and when the dealer called to complain. In between, everything was a phone call.</p></div>
+  <div class="ch-grid">
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg></div><h3>GPS everywhere, visibility nowhere</h3><p>Every truck had a GPS unit, but each transporter used a different vendor portal. Nobody could see the whole fleet at once, or a truck idling outside a dealer's gate.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M6 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M4 21h14M16 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 1-3 0v-3"/></svg></div><h3>Diesel arguments with no referee</h3><p>Fuel sensors said one thing, refuel slips another, transporter claims a third. With no agreed margin of error, every 3% gap was either ignored or fought over.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17v.5"/></svg></div><h3>Breakdowns found on the highway</h3><p>Tyre bursts and overheating were reported by the driver, after the fact. The engine data that showed them coming was in the CAN stream nobody read.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Transporter reviews by anecdote</h3><p>Loads were allotted on rate and relationships. Nobody could say, lane by lane, how a transporter's turnaround, diesel and reliability compared with our own fleet.</p></div>
+  </div></div></section>
+
+<section id="approach" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">HMC Approach</div><h2>Plumb the data first, then put a picture on top</h2><p class="lead">The 3D screens are the visible part. Most of the work was agreeing definitions with dispatch, transporters and finance.</p></div>
+  <div class="tl reveal" aria-label="HMC approach steps">
+    <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">3 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">6 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One quarter</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All plants</span></button>
+  </div><p class="tl-hint">Select a step to see what happened.</p>
+  <div class="card tl-panel open" id="tp0"><h3>Discover · Follow the truck and the litre</h3><p>Rode along on trips to four depots and sat in dispatch for two weeks.</p><ul><li>Mapped every data source: five GPS vendor APIs, fuel sensors, CAN readers, weighbridge, SAP dispatch.</li><li>Logged where time goes: gate queue, packing, dealer unloading, unplanned halts.</li><li>Measured fuel sensor noise on our own trucks against calibrated refuels.</li></ul><p class="deliv"><b>Deliverable:</b> Data-source map and baseline.</p></div>
+  <div class="card tl-panel" id="tp1"><h3>Design · Definitions everyone signs</h3><p>Agreed with dispatch, transporters and finance before any screen was built.</p><ul><li>One turnaround definition: plant gate-in to next gate-in.</li><li>Expected-diesel formula and a margin of error, signed by transporters.</li><li>Geofence library: plant, weighbridges, rest stops, dealers, no-halt zones.</li></ul><p class="deliv"><b>Deliverable:</b> Metric and geofence rulebook.</p></div>
+  <div class="card tl-panel" id="tp2"><h3>Build · The command centre</h3><p>One data layer, many views.</p><ul><li>GPS, fuel and CAN feeds normalised every 60 seconds.</li><li>3D fleet view, geofence engine, diesel check, breakdown risk model.</li><li>Transporter scorecard and a GenAI shift copilot.</li></ul><p class="deliv"><b>Deliverable:</b> Command centre on the control-room video wall and on phones.</p></div>
+  <div class="card tl-panel" id="tp3"><h3>Adopt · Run every shift from it</h3><p>The control room changed its rhythm.</p><ul><li>Shift handover from the copilot summary, not a WhatsApp thread.</li><li>Monthly transporter review on the scorecard, with the transporters in the room.</li><li>Diesel recovery only for trips outside the agreed margin.</li></ul><p class="deliv"><b>Deliverable:</b> Control-room SOP.</p></div>
+  <div class="card tl-panel" id="tp4"><h3>Scale · Every plant and every truck</h3><p>Same platform, more feeds.</p><ul><li>Roll out to all integrated plants and grinding units.</li><li>Add rake (rail) and clinker movements.</li><li>Feed dealer ETAs into the dealer app.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+</div></section>
+
+<section id="solution"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Solution · and how it works</div><h2>The logistics command centre</h2><p class="lead">Locations are real towns; trucks, transporters, registrations and every number are dummy. Start with the live fleet, open up a truck to see its sensors, then follow one trip, one litre and one breakdown.</p></div>
+  <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · Live 3D fleet</a><a href="#m2">2 · Inside the truck</a><a href="#m3">3 · Geofencing</a><a href="#m4">4 · Diesel &amp; margin of error</a><a href="#m5">5 · Breakdowns</a><a href="#m6">6 · Transporter vs our fleet</a><a href="#m7">7 · Shift copilot</a></nav>
+<div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Run the shift copilot on real OpenAI</h3>
+        <p class="note">Optional. Without a key, built-in control-room rules write the answers. With a key, OpenAI reads the live fleet, diesel, breakdown and transporter numbers on this page and writes the shift handover.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    
+
+
+  <div class="module reveal" id="m1"><div class="mod-head"><div><div class="badge">01 · Live 3D fleet</div><h3>The control-room wall: plant, depots, routes and every truck</h3><p>Drag to orbit, scroll or pinch to zoom, click a truck to open its live card. Each truck's colour is its status, and the ring around the plant and each depot is its geofence. Events stream on the right: geofence entries, unplanned halts, fuel drops, breakdowns.</p></div></div>
+    <div class="cc" id="cc">
+      <div class="cc-stage" id="ccStage">
+        <div class="cc-lbl" id="ccLbl"></div>
+        <div class="cc-hud" id="ccHud"></div>
+        <div class="cc-tools" id="ccTools">
+          <button class="cc-btn" type="button" data-ly="routes" aria-pressed="true">Routes</button>
+          <button class="cc-btn" type="button" data-ly="fences" aria-pressed="true">Geofences</button>
+          <button class="cc-btn" type="button" data-ly="labels" aria-pressed="true">Labels</button>
+          <button class="cc-btn" type="button" data-ly="rotate" aria-pressed="false">Auto-rotate</button>
+          <button class="cc-btn" type="button" id="ccHome">Reset view</button>
+        </div>
+        <div class="cc-hint">Drag to orbit · scroll to zoom · click a truck</div>
+        <div class="cc-foot"><div class="cc-clock" id="ccClock">06:00<small>Simulated shift time</small></div><div class="cc-spd" id="ccSpd"><button type="button" data-sp="0" aria-pressed="false" aria-label="Pause">❚❚</button><button type="button" data-sp="1" aria-pressed="false">1×</button><button type="button" data-sp="4" aria-pressed="true">4×</button><button type="button" data-sp="12" aria-pressed="false">12×</button></div></div>
+      </div>
+      <div class="cc-side">
+        <div class="cc-sh"><span>Selected truck</span></div>
+        <div class="cc-card" id="ccCard"><p class="cc-empty">Click a truck in the 3D view, or an event below, to open its live card.</p></div>
+        <div class="cc-sh"><span>Event stream</span><span class="cc-live"><i></i>Live</span></div>
+        <div class="cc-feed" id="ccFeed" aria-live="off"></div>
+      </div>
+    </div>
+    <div class="lgd" id="ccLgd"></div></div>
+
+  <div class="module reveal" id="m2"><div class="mod-head"><div><div class="badge">02 · Inside the truck</div><h3>An Ashok Leyland-class 6×4 cement bulker, and the six sensors that feed the screen</h3><p>A generic 3D model of the 10-wheel bulkers on the dispatch lanes (no brand marks). Click a numbered hotspot to see what each device measures, how accurate it is and which alert it drives. X-ray shows the fuel probe inside the diesel tank.</p></div></div>
+    <div class="tm">
+      <div class="tm-stage" id="tmStage"><div class="tm-hs" id="tmHs"></div>
+        <div class="tm-tools"><button class="btn sm" type="button" id="tmX" aria-pressed="false">X-ray</button><button class="btn sm" type="button" id="tmR" aria-pressed="true">Auto-rotate</button><button class="btn sm" type="button" id="tmL" aria-pressed="false">Empty / loaded</button></div>
+        <div class="tm-cap" id="tmCap">31 t cement · 6×4 · 10 wheels · 400 L diesel tank</div></div>
+      <div class="tm-side"><div class="tm-list" id="tmList"></div><div class="tm-info" id="tmInfo"></div></div>
+    </div></div>
+
+  <div class="module reveal" id="m3"><div class="mod-head"><div><div class="badge">03 · Geofencing</div><h3>One trip, Nimbahera to a Jaipur dealer and back, replayed from GPS pings</h3><p>A geofence is a virtual boundary drawn on the map. When a truck's GPS ping crosses it, the system logs entry, exit and dwell time, and fires an alert if a rule is broken. Press play and watch the event log fill.</p></div></div>
+    <div class="gf">
+      <div><div class="gf-map"><div id="gfMap"></div><div class="gf-ctl"><button type="button" id="gfPlay">▶ Play</button><input type="range" id="gfT" min="0" max="20.1" step="0.05" value="0" aria-label="Trip time"><span id="gfClock">05:00</span></div></div></div>
+      <div class="gf-log"><h5>Geofence event log</h5><div class="gf-evs" id="gfLog"></div></div>
+    </div>
+    <div class="gf-sum mgrid" id="gfSum"></div>
+    <div class="g2" style="margin-top:12px">
+      <div class="tile"><h5 class="ht">Where the 23 hours went</h5><p class="sub" style="font-size:.7rem;color:var(--muted);margin:0 0 4px">Dwell inside each geofence against the standard (ghost bar)</p><div class="chart" id="gfGantt"></div></div>
+      <div class="tile"><h5 class="ht">Geofence rulebook</h5><div class="scroll" style="max-height:none"><table class="tab rules"><thead><tr><th>Geofence</th><th>Rule</th><th>Alert to</th></tr></thead><tbody>
+        <tr><td>Plant</td><td>Gate-in to gate-out over 2 h</td><td>Plant logistics head</td></tr>
+        <tr><td>Weighbridge</td><td>Queue over 20 min, or tare-to-gross weight off by more than 0.5%</td><td>Weighbridge in-charge</td></tr>
+        <tr><td>Route corridor</td><td>Truck more than 2 km off the approved route</td><td>Control room</td></tr>
+        <tr><td>Approved rest stop</td><td>Halt allowed, up to 45 min</td><td>Logged only</td></tr>
+        <tr><td>Anywhere else</td><td>Halt over 20 min with ignition off: <b>unplanned halt</b></td><td>Control room, transporter</td></tr>
+        <tr><td>Dealer</td><td>Unloading over 1.5 h starts detention clock; delivery proof by geofence, not phone</td><td>Area sales manager</td></tr>
+        <tr><td>No-go zone</td><td>Entry into known diesel-pilferage spots</td><td>Security, instantly</td></tr>
+      </tbody></table></div></div>
+    </div></div>
+
+  <div class="module reveal" id="m4"><div class="mod-head"><div><div class="badge">04 · Diesel &amp; margin of error</div><h3>How much diesel should this trip have used, and how wrong can the sensor be?</h3><p>The system calculates expected litres for every trip and compares them with what the fuel sensor saw. The difficult part is the tolerance: too tight and honest drivers get flagged; too loose and theft goes through. The margin of error comes from the measurement chain itself.</p></div></div>
+    <div class="ds-g">
+      <div class="tile"><h5 class="ht">Step 1 · Expected diesel for one trip</h5>
+        <div class="calc">
+          <div class="rng"><span>Distance one way</span><b id="cKmV">318 km</b><input type="range" id="cKm" min="30" max="400" step="1" value="318"></div>
+          <div class="rng"><span>Load</span><b id="cLdV">32 t</b><input type="range" id="cLd" min="25" max="36" step="0.5" value="32"></div>
+          <div class="rng"><span>Idling (engine on, not moving)</span><b id="cIdV">2.0 h</b><input type="range" id="cId" min="0" max="8" step="0.25" value="2"></div>
+          <div class="rng"><span>Hills and ghats on route</span><b id="cGrV">4%</b><input type="range" id="cGr" min="0" max="15" step="1" value="4"></div>
+        </div>
+        <div class="eqn" id="cEq" style="margin-top:10px"></div>
+        <div class="brk" id="cBrk"></div><div class="brkl" style="margin-bottom:10px"><span><i style="background:#1B3A57"></i>Loaded leg</span><span><i style="background:#3E8A8A"></i>Empty return</span><span><i style="background:#D99A2B"></i>Idling</span><span><i style="background:#8E5B9E"></i>Hills</span></div>
+        <p class="note">Every trip gets this number before it leaves the gate. Coefficients come from three months of our own fleet's clean trips, refitted every quarter; transporters signed off the formula.</p>
+      </div>
+      <div class="tile"><h5 class="ht">Step 2 · Margin of error: add up the measurement chain</h5>
+        <p style="font-size:.72rem;color:var(--muted);margin:0 0 6px">Each source is an independent ± error. Independent errors combine as the square root of the sum of squares, not by simple addition.</p>
+        <div id="ebRows"></div>
+        <div class="moe"><div><big id="moeV">±4.6%</big></div><p id="moeT"></p><button class="btn sm" type="button" id="moeUse">Use as tolerance ↓</button></div>
+      </div>
+    </div>
+    <div class="tile" style="margin-top:12px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-end"><div><h5 class="ht" style="margin:0">Step 3 · Every trip this month: actual vs expected</h5><p style="font-size:.7rem;color:var(--muted);margin:2px 0 0">1,500+ trips. The shaded band is the tolerance; trips to the right of it are flagged.</p></div><div class="rng" style="min-width:240px"><span>Tolerance</span><b id="tolV">±5.0%</b><input type="range" id="tol" min="1" max="10" step="0.1" value="5"></div></div>
+      <div class="chart" id="dsHist"></div>
+      <div class="vs mgrid" id="dsM"></div></div>
+    <div class="g2" style="margin-top:12px">
+      <div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h5 class="ht" style="margin:0">Step 4 · Read the fuel-level trace</h5><div class="seg sm" role="group" aria-label="Truck"><button type="button" data-ft="b" aria-pressed="true">Truck, Transporter B</button><button type="button" data-ft="own" aria-pressed="false">Our fleet truck</button></div></div><div class="chart" id="dsTrace"></div><p class="note" id="dsTraceN"></p></div>
+      <div class="tile"><h5 class="ht">Diesel by transporter, this month</h5><div class="scroll" style="max-height:none"><table class="tab" id="dsT"></table></div><p class="note">km/L is round-trip kilometres per litre for a loaded 6×4 bulker. "Above tolerance" is the litres beyond expected plus tolerance, at ₹92.5 a litre (dummy).</p></div>
+    </div></div>
+
+  <div class="module reveal" id="m5"><div class="mod-head"><div><div class="badge">05 · Breakdowns</div><h3>See the breakdown coming in the engine data</h3><p>The CAN reader streams coolant temperature, oil pressure, battery voltage and harsh-braking counts. Combined with truck age and kilometres since last service, a simple risk model ranks which trucks to pull in for service this week.</p></div></div>
+    <div class="bd-g">
+      <div class="tile"><h5 class="ht">Fleet risk map</h5><p style="font-size:.7rem;color:var(--muted);margin:0 0 4px">Each bubble is a truck. Further right is older, higher up is longer since its last service; bubble size is harsh-braking events; colour is risk. Click one.</p><div class="chart" id="bdScat"></div><div class="lgd"><span><i style="background:#2E7D72"></i>Low risk</span><span><i style="background:#D99A2B"></i>Watch</span><span><i style="background:#C2412D"></i>Service this week</span></div></div>
+      <div class="tile"><h5 class="ht">What breaks, last 6 months</h5><p style="font-size:.7rem;color:var(--muted);margin:0 0 4px">Pareto: bars are events, the line is the cumulative share</p><div class="chart" id="bdPar"></div><div class="out" id="bdOne" style="margin-top:8px"><p>Click a truck on the risk map to see why it is at risk.</p></div></div>
+    </div>
+    <div class="tile" style="margin-top:12px"><h5 class="ht">Pull these trucks in this week</h5><div class="scroll" style="max-height:none"><table class="tab rk" id="bdT"></table></div></div></div>
+
+  <div class="module reveal" id="m6"><div class="mod-head"><div><div class="badge">06 · Transporter vs our fleet</div><h3>Same lane, same load: how long each team takes, and where the hours go</h3><p>Pick a lane. Each bar is the median trip for a transporter or our own fleet, split into waiting, loading, driving, unloading and the drive back. Then weight what matters and see the scorecard and next month's load split.</p></div></div>
+    <div class="tp-ctl"><div class="lanes" id="tpLanes"></div><button class="btn sm" type="button" id="tpRace">▶ Race again</button></div>
+    <div class="tile"><div class="chart" id="tpBars"></div><div class="brkl" id="tpLg"></div></div>
+    <div class="tile" style="margin-top:12px"><h5 class="ht">Scorecard, all lanes, this month</h5>
+      <div class="wts" id="tpW"></div>
+      <div class="scroll" style="max-height:none"><table class="tab sc" id="tpT"></table></div>
+      <h5 class="ht" style="margin-top:12px">Suggested split of transporter loads next month</h5><div class="alloc" id="tpA"></div><p class="note">Our own fleet runs at capacity; the remaining loads are shared in proportion to score squared, with a 5% floor so no transporter drops out without a review.</p></div></div>
+
+  <div class="module reveal" id="m7"><div class="mod-head"><div><div class="badge">07 · Shift copilot</div><h3>Ask the control room's GenAI copilot</h3><p>The copilot reads the live numbers above: fleet status, geofence alerts, diesel flags, breakdown risk and the scorecard. It writes the shift handover or answers a question. Without a key it uses built-in rules; with a key it calls OpenAI.</p></div></div>
+    <div class="cop">
+      <div class="qp" id="copQ"><button type="button" data-q="handover" class="on">Write the shift handover</button><button type="button" data-q="diesel">Explain this month's diesel flags</button><button type="button" data-q="service">Which trucks go to the workshop?</button><button type="button" data-q="alloc">Who should get the next 50 loads?</button><button type="button" data-q="tat">Why is Jaipur turnaround slow?</button></div>
+      <div><div class="cop-in"><input class="inp" id="copTxt" type="text" placeholder="Or ask your own question about the fleet…" aria-label="Question for the copilot"><button class="btn sm go" id="copGo" type="button">Ask</button><span class="pill2 aipill off"><i></i>Rules</span></div><div class="out" id="copOut"><p>Pick a question on the left or type your own.</p></div></div>
+    </div></div>
+</div></section>
+
+<section id="impact" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>The first two quarters on the command centre</h2></div>
+  <div class="dash">
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Turnaround time by team</h3><p class="sub">Ridgeline: distribution of trip hours, all lanes</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-rid="before" aria-pressed="false">Before</button><button type="button" data-rid="after" aria-pressed="true">After</button></div></div><div class="chart" id="ridge"></div></div>
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Diesel above expected</h3><p class="sub">Lollipop: average trip variance by team, % of expected litres</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-lol="before" aria-pressed="false">Before</button><button type="button" data-lol="after" aria-pressed="true">After</button></div></div><div class="chart" id="lolli"></div></div>
+  </div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="compare"><div class="wrap">
+  <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How dispatch runs now</h2></div><div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+  <div class="card reveal" style="overflow:hidden"><table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup><thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead><tbody>
+    <tr><th scope="row">Fleet visibility</th><td class="b">Five vendor portals, phone calls</td><td class="a">One 3D wall and a phone view, refreshed every minute</td></tr>
+    <tr><th scope="row">Delivery proof</th><td class="b">Driver calls, dealer signs a slip</td><td class="a">Dealer geofence entry and dwell, time-stamped</td></tr>
+    <tr><th scope="row">Diesel check</th><td class="b">Refuel slips vs claims, argued case by case</td><td class="a">Expected vs sensor litres, inside a signed ±5% margin</td></tr>
+    <tr><th scope="row">Breakdowns</th><td class="b">Reported by the driver from the roadside</td><td class="a">Ranked risk list; trucks pulled in before they fail</td></tr>
+    <tr><th scope="row">Transporter review</th><td class="b">Rate and relationships</td><td class="a">Lane-level scorecard; loads allotted by score</td></tr>
+    <tr><th scope="row">Shift handover</th><td class="b">WhatsApp thread</td><td class="a">Copilot summary from live data</td></tr>
+  </tbody></table></div></div></section>
+
+<section id="tools" style="padding-top:16px"><div class="wrap">
+  <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The command-centre stack</h2></div>
+  <div class="tchips reveal"><span class="chip"><i></i>GPS / AIS-140 telematics <em>position every 60 s</em></span><span class="chip"><i></i>Capacitive fuel sensors <em>tank level</em></span><span class="chip"><i></i>CAN / J1939 reader <em>engine data</em></span><span class="chip"><i></i>Geofence engine <em>polygons, corridors</em></span><span class="chip"><i></i>three.js <em>3D fleet and truck</em></span><span class="chip"><i></i>D3.js <em>charts</em></span><span class="chip"><i></i>OpenAI GPT-4o mini <em>shift copilot</em></span><span class="chip"><i></i>Claude <em>build and analysis</em></span><span class="chip"><i></i>SAP <em>dispatch and invoices</em></span></div></div></section>
+
+<section id="takeaways"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any fleet operator can borrow</h2></div>
+  <div class="tk-grid">
+    <div class="card tk reveal"><div class="n">01</div><h3>Agree the margin of error before you accuse anyone</h3><p>A tolerance built from the measurement chain and signed by transporters ended diesel disputes. Flags inside it are noise; flags outside it get recovered.</p></div>
+    <div class="card tk reveal"><div class="n">02</div><h3>Most turnaround is waiting, not driving</h3><p>Plant queues and dealer unloading took more hours than the highway. Geofences made the waiting visible and gave each part of it an owner.</p></div>
+    <div class="card tk reveal"><div class="n">03</div><h3>Benchmark your own fleet too</h3><p>Our trucks were fastest and most reliable, but one transporter matched them on time and beat them on diesel at a lower rate. The scorecard rewards the best performer, including transporters.</p></div>
+  </div></div></section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_cem_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_cem_key', k); else localStorage.removeItem('hmc_cem_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> The shift copilot now uses ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_cem_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* ======================================================================
+   CEMENT · LOGISTICS COMMAND CENTRE — simulated data
+   ====================================================================== */
+const PAL = { pri: '#1B3A57', deep: '#13314A', acc: '#3E8A8A', org: '#E0893C', ink: '#1F2937', mut: '#6B7280', grid: '#E5E7EB', good: '#2E7D72', bad: '#C2412D', amb: '#D99A2B' };
+const ST = { move: ['Moving', '#34D3C0'], load: ['Loading at plant', '#5AA9E6'], unl: ['Unloading at dealer', '#A78BFA'], halt: ['Halted', '#F2B33D'], bd: ['Breakdown', '#FF4D5E'] };
+const nf = v => Math.round(v).toLocaleString('en-IN');
+const p1 = v => (v * 100).toFixed(1) + '%';
+const R = mulberry32(20261123), G = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const DIESEL = 92.5; // ₹ per litre, simulated
+/* Plant and depots (x, z = 3D map position; km = road distance from plant) */
+const PLANT = { n: 'Nimbahera plant', x: -10, z: 4 };
+const DEPOTS = [['Chittorgarh', 6, 22, 38], ['Udaipur', -42, 34, 112], ['Bhilwara', 14, -26, 96], ['Kota', 52, 6, 162], ['Ajmer', 4, -58, 214], ['Jaipur', 40, -62, 318], ['Indore', 48, 56, 286], ['Ahmedabad', -60, 62, 365]].map(d => ({ n: d[0], x: d[1], z: d[2], km: d[3] }));
+/* Transporters (masked) and our own fleet */
+const TR = [
+ { id: 'own', n: 'Own fleet', c: '#E0893C', spd: 41, wait: 1.3, det: 1.1, theft: 0, bias: .006, bd: .55, kmpl: 1.0, trucks: 18, rate: 2.95 },
+ { id: 'A', n: 'Transporter A', c: '#1B3A57', spd: 40, wait: 1.8, det: 2.0, theft: .012, bias: .012, bd: .9, kmpl: .98, trucks: 10, rate: 2.62 },
+ { id: 'B', n: 'Transporter B', c: '#8E5B9E', spd: 35, wait: 2.6, det: 3.4, theft: .06, bias: .018, bd: 1.6, kmpl: .93, trucks: 9, rate: 2.48 },
+ { id: 'C', n: 'Transporter C', c: '#3E8A8A', spd: 44, wait: 1.4, det: 1.5, theft: .004, bias: .008, bd: .7, kmpl: 1.02, trucks: 8, rate: 2.71 },
+ { id: 'D', n: 'Transporter D', c: '#5B8DB8', spd: 37, wait: 2.2, det: 2.9, theft: .05, bias: .018, bd: 1.3, kmpl: .95, trucks: 8, rate: 2.55 },
+ { id: 'E', n: 'Transporter E', c: '#94A3B8', spd: 39, wait: 1.9, det: 2.3, theft: .015, bias: .014, bd: 1.0, kmpl: .97, trucks: 7, rate: 2.58 }];
+const TI = Object.fromEntries(TR.map((t, i) => [t.id, i]));
+/* Trucks (Ashok Leyland 6x4 cement bulkers, registration masked) */
+const TRUCKS = []; TR.forEach(t => { for (let k = 0; k < t.trucks; k++){ const age = t.id === 'own' ? 1 + R() * 4 : 2 + R() * 6; TRUCKS.push({ id: `RJ09·${t.id === 'own' ? 'OWN' : t.id}·${String(1000 + Math.floor(R() * 9000))}`, tr: t.id, age, kms: Math.round(age * 78000 * (.8 + R() * .4)), svc: Math.round(4000 + R() * (t.id === 'B' || t.id === 'D' ? 22000 : 12000)), tank: 400 }); } });
+/* Trips: last 30 days */
+const TRIPS = (() => { const out = []; for (let i = 0; i < 1600; i++){ const tk = TRUCKS[Math.floor(R() * TRUCKS.length)], t = TR[TI[tk.tr]], d = DEPOTS[Math.floor(Math.pow(R(), 1.3) * DEPOTS.length)];
+    const km = d.km * (1 + G() * .03), load = 30 + R() * 5, idle = Math.max(.2, t.det * .6 + G() * .5), exp = (km * (.375 + .0012 * (load - 30)) + km * .265 + idle * 2.2) / t.kmpl;
+    const theft = R() < t.theft, err = G() * .018 + t.bias, act = exp * (1 + err + (theft ? .06 + R() * .09 : 0));
+    const tat = t.wait + Math.max(.3, G() * .4 + .2) + 2 * km / (t.spd * (1 + G() * .08)) + 1.1 + Math.max(0, t.det + G() * 1.1) + km / 250 * .5 + (R() < .07 ? 2 + R() * 5 : 0);
+    out.push({ i, tk: tk.id, tr: t.id, d: d.n, km, load, idle, exp, act, v: act / exp - 1, theft, tat, ontime: tat <= 2 * km / 34.5 + 7.6, day: Math.floor(R() * 30) }); } return out; })();
+/* Breakdowns: per truck risk and events */
+const CAUSES = [['Tyre burst / puncture', '#E0893C'], ['Clutch & gearbox', '#1B3A57'], ['Engine overheating', '#C2412D'], ['Electrical / battery', '#3E8A8A'], ['Brake system', '#8E5B9E'], ['Fuel system', '#94A3B8']];
+TRUCKS.forEach(tk => { const t = TR[TI[tk.tr]]; const z = -3.2 + tk.age * .28 + tk.svc / 9000 + (t.bd - 1) * 1.2 + G() * .4; tk.risk = 1 / (1 + Math.exp(-z)); tk.bds = Math.max(0, Math.round(tk.risk * 1.5 + G() * .45 - .25)); tk.cause = CAUSES[Math.floor(R() * CAUSES.length)][0]; tk.temp = Math.round(86 + tk.risk * 18 + G() * 2); tk.harsh = Math.round(4 + tk.risk * 30 + R() * 6); });
+/* Per-transporter summary */
+function trStats(tol = .05){ return TR.map(t => { const T = TRIPS.filter(x => x.tr === t.id), K = TRUCKS.filter(x => x.tr === t.id), km = sum(T.map(x => x.km * 2)), lit = sum(T.map(x => x.act));
+  const tats = T.map(x => x.tat).sort((a, b) => a - b), q = p => tats[Math.floor(p * (tats.length - 1))];
+  return { t, n: T.length, tat: d3.median(tats), q1: q(.25), q3: q(.75), lo: q(.05), hi: q(.95), ot: T.filter(x => x.ontime).length / T.length, kmpl: km / lit, flag: T.filter(x => x.v > tol).length / T.length, xs: sum(T.filter(x => x.v > tol).map(x => (x.act - x.exp * (1 + tol)) * DIESEL)), bd: t.bd * 4.4, det: mean(T.map(x => x.tat - 2 * x.km / t.spd - t.wait - 1.1)), cpt: t.rate }; }); }
+/* Geofences for one trip day (hours from 05:00) */
+const GEO = [['Plant gate (in)', 0, .3, 'plant'], ['Weighbridge 1', .3, .55, 'plant'], ['Packing & loading bay', .55, 2.4, 'plant'], ['Weighbridge 2', 2.4, 2.65, 'plant'], ['Plant gate (out)', 2.65, 2.9, 'plant'], ['NH-48 corridor', 2.9, 6.9, 'route'], ['Approved rest stop', 6.9, 7.6, 'rest'], ['NH-48 corridor', 7.6, 11.6, 'route'], ['Dealer geofence · Jaipur', 11.6, 15.4, 'dealer'], ['Return corridor', 15.4, 16.6, 'route'], ['Unplanned halt · roadside dhaba', 16.6, 17.8, 'alert'], ['Return corridor', 17.8, 22.8, 'route'], ['Plant gate (in)', 22.8, 23.1, 'plant']];
+const GTRK = TRUCKS.find(t => t.tr === 'B').id, OTRK = TRUCKS.find(t => t.tr === 'own').id;
+/* Breakdown events (last 30 days) */
+const BDE = []; TRUCKS.forEach(tk => { for (let k = 0; k < tk.bds; k++){ const r = R(); const ci = r < .34 ? 0 : r < .54 ? 1 : r < .7 ? 2 : r < .84 ? 3 : r < .93 ? 4 : 5; const d = DEPOTS[Math.floor(R() * DEPOTS.length)]; BDE.push({ tk: tk.id, tr: tk.tr, cause: CAUSES[ci][0], ci, d: d.n, at: R(), hrs: [3.5, 9, 7, 2.5, 6, 4][ci] * (.6 + R() * .8), day: Math.floor(R() * 30) }); } });
+
+/* ======================================================================
+   m1 · LIVE 3D FLEET (three.js) + simulation engine
+   ====================================================================== */
+const hgt = (x, z) => 1.5 * Math.sin(x * .045) * Math.cos(z * .06) + .9 * Math.sin(x * .12 + z * .08) + .5 * Math.cos(z * .15 - x * .03) + (Math.hypot(x - PLANT.x, z - PLANT.z) < 14 ? -.4 : 0);
+const CC = { sp: reduce ? 0 : 8, t: 2 * 60, sel: null, alerts: 0, ly: { routes: true, fences: true, labels: true, rotate: false }, vis: true, feed: [] };
+const SPMAP = { 0: 0, 1: 2, 4: 8, 12: 24 };
+const fmtT = m => { const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = Math.floor(m % 60); return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + (d ? ` <span style="font-size:.6em;color:#7F9AB0">+${d}d</span>` : ''); };
+const fmtT2 = m => String(Math.floor(m % 1440 / 60)).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
+/* Simulated live state of each truck */
+const LIVE = TRUCKS.map((tk, i) => { const t = TR[TI[tk.tr]], r = R(), di = Math.floor(Math.pow(R(), 1.2) * DEPOTS.length);
+  const ph = r < .14 ? 'load' : r < .55 ? 'out' : r < .7 ? 'unl' : 'back';
+  return { i, tk, t, di, ph, u: ph === 'out' || ph === 'back' ? R() : ph === 'unl' ? 1 : 0, wait: ph === 'load' ? 20 + R() * 100 : ph === 'unl' ? 30 + R() * 120 : 0, spd: t.spd * (.92 + R() * .16), fuel: 140 + R() * 240, kmTrip: 0, start: CC.t - R() * 600, lane: R() < .5 ? 1 : -1, prev: null, harsh: 0, halted: 0 }; });
+function stKey(L){ return L.ph === 'out' || L.ph === 'back' ? 'move' : L.ph; }
+function logEv(L, txt, kind = 'n', hot = false){ const ev = { t: CC.t, txt, kind, hot, ti: L ? L.i : null }; CC.feed.unshift(ev); if (CC.feed.length > 60) CC.feed.pop(); if (hot) CC.alerts++; CC.newEv = true; }
+function simStep(dm){ // dm = simulated minutes
+  LIVE.forEach(L => { const d = DEPOTS[L.di], t = L.t;
+    if (L.ph === 'load'){ L.wait -= dm; if (L.wait <= 0){ L.ph = 'out'; L.u = 0; L.fuel = Math.min(400, L.fuel + (L.fuel < 220 ? 400 - L.fuel : 0)); L.kmTrip = 0; L.start = CC.t - 120; if (R() < .45) logEv(L, `<b>${L.tk.id}</b> left the plant geofence with 32 t for ${d.n}`, ST.move[1]); } }
+    else if (L.ph === 'unl'){ L.wait -= dm; if (L.wait <= 0){ L.ph = 'back'; L.u = 1; const dw = L.dw || 1.5; if (dw > 1.6) logEv(L, `<b>${L.tk.id}</b> left ${d.n} dealer after ${dw.toFixed(1)} h: <b>${(dw - 1.5).toFixed(1)} h detention</b>`, ST.halt[1]); else if (R() < .35) logEv(L, `<b>${L.tk.id}</b> unloaded at ${d.n} in ${dw.toFixed(1)} h`, ST.unl[1]); } }
+    else if (L.ph === 'halt' || L.ph === 'bd'){ L.wait -= dm; L.halted += dm; if (L.wait <= 0){ if (L.ph === 'bd') logEv(L, `<b>${L.tk.id}</b> back on the road after repair`, ST.move[1]); L.ph = L.prev; } }
+    else { const dk = L.spd / 60 * dm; L.kmTrip += dk; L.fuel = Math.max(20, L.fuel - dk / (L.ph === 'out' ? 2.65 : 3.6) / t.kmpl); L.u += (L.ph === 'out' ? 1 : -1) * dk / d.km;
+      if (R() < dm * .0009 * (t.det + 1)){ L.prev = L.ph; L.ph = 'halt'; L.wait = 20 + R() * 55; L.halted = 0; logEv(L, `<b>${L.tk.id}</b> unplanned halt outside any geofence (${Math.round(L.wait)} min, ignition off)`, ST.halt[1], true);
+        if (R() < t.theft * 9){ const lit = 25 + Math.round(R() * 25); L.fuel -= lit; logEv(L, `<b>${L.tk.id}</b> fuel level fell <b>${lit} L</b> in 4 min during the halt: possible theft`, ST.bd[1], true); } }
+      else if (R() < dm * .00011 * (1 + L.tk.risk * 4)){ L.prev = L.ph; L.ph = 'bd'; L.wait = 120 + R() * 200; L.halted = 0; const c = CAUSES[Math.floor(Math.pow(R(), 1.6) * CAUSES.length)][0]; L.cause = c; logEv(L, `<b>${L.tk.id}</b> breakdown near ${d.n} lane: <b>${c.toLowerCase()}</b>. Workshop van sent`, ST.bd[1], true); }
+      else if (R() < dm * .0006 * (1 + L.tk.harsh / 20)){ L.harsh++; if (R() < .3) logEv(L, `<b>${L.tk.id}</b> harsh braking at ${Math.round(L.spd + 8)} km/h`, '#7F9AB0'); }
+      if (L.ph === 'out' && L.u >= 1){ L.u = 1; L.ph = 'unl'; L.dw = Math.max(.6, 1.1 + t.det * .45 + G() * .5); L.wait = L.dw * 60; if (R() < .4) logEv(L, `<b>${L.tk.id}</b> entered ${d.n} dealer geofence. Delivery confirmed by GPS`, ST.unl[1]); }
+      if (L.ph === 'back' && L.u <= 0){ L.u = 0; L.ph = 'load'; L.wait = (t.wait + 1.1) * 60 * (.7 + R() * .6); const tat = (CC.t - L.start) / 60; if (R() < .5) logEv(L, `<b>${L.tk.id}</b> gate-in at plant. Turnaround ${tat.toFixed(1)} h`, ST.load[1]); L.di = Math.floor(Math.pow(R(), 1.2) * DEPOTS.length); } } });
+  CC.t += dm; }
+function ccHud(){ const c = { move: 0, load: 0, unl: 0, halt: 0, bd: 0 }; LIVE.forEach(L => c[stKey(L)]++);
+  $('ccHud').innerHTML = Object.keys(ST).map(k => `<div class="cc-chip"><i style="background:${ST[k][1]};color:${ST[k][1]}"></i>${ST[k][0]}<b>${c[k]}</b></div>`).join('') + `<div class="cc-chip"><i style="background:#FF4D5E;color:#FF4D5E"></i>Alerts this shift<b>${CC.alerts}</b></div>`;
+  $('ccClock').innerHTML = fmtT(CC.t) + '<small>Simulated shift time</small>'; }
+function ccFeed(){ if (!CC.newEv) return; CC.newEv = false; $('ccFeed').innerHTML = CC.feed.slice(0, 40).map(e => `<div class="cc-ev${e.hot ? ' hot' : ''}"${e.ti != null ? ` data-t="${e.ti}"` : ''}><time>${fmtT2(e.t)}</time><i style="background:${e.kind}"></i><div>${e.txt}</div></div>`).join(''); }
+function ccCard(){ const L = CC.sel == null ? null : LIVE[CC.sel]; if (!L){ $('ccCard').innerHTML = '<p class="cc-empty">Click a truck in the 3D view, or an event below, to open its live card.</p>'; return; }
+  const k = stKey(L), d = DEPOTS[L.di], mv = k === 'move', left = L.ph === 'out' ? (1 - L.u) * d.km : L.ph === 'back' ? L.u * d.km : 0, eta = mv ? left / L.spd : (L.wait || 0) / 60;
+  const where = L.ph === 'load' ? 'Inside plant geofence' : L.ph === 'unl' ? `Inside ${d.n} dealer geofence` : L.ph === 'out' ? `Plant → ${d.n}` : L.ph === 'back' ? `${d.n} → plant` : `${L.prev === 'out' ? 'Plant → ' + d.n : d.n + ' → plant'} · stopped`;
+  const temp = L.tk.temp + (k === 'bd' && /overheat/i.test(L.cause || '') ? 14 : 0) + (mv ? 0 : -6);
+  $('ccCard').innerHTML = `<div class="tid">${L.tk.id}<span class="st" style="background:${ST[k][1]}">${ST[k][0]}</span></div><div style="margin-top:3px">${L.t.n} · Ashok Leyland-class 6×4 bulker · ${L.tk.age.toFixed(1)} yrs</div>
+  <div class="cc-kv"><div><span>Where</span><b style="font-family:var(--sans);font-size:.72rem">${where}</b></div><div><span>Speed</span><b>${mv ? Math.round(L.spd + G() * 3) : 0} km/h</b></div>
+  <div><span>${mv ? 'ETA next fence' : k === 'bd' ? 'Repair ETA' : 'Dwell left'}</span><b>${eta.toFixed(1)} h</b></div><div><span>Load</span><b>${L.ph === 'out' || L.prev === 'out' || L.ph === 'unl' ? '32.0 t' : 'Empty'}</b></div>
+  <div><span>Trip km</span><b>${Math.round(L.kmTrip)}</b></div><div><span>Coolant</span><b style="color:${temp > 100 ? '#FF6B7A' : '#E6EEF4'}">${temp} °C</b></div>
+  <div style="grid-column:1/-1"><span>Diesel in tank</span><b>${Math.round(L.fuel)} L of 400</b><div class="cc-bar"><i style="width:${L.fuel / 4}%"></i></div></div>
+  <div><span>Breakdown risk</span><b style="color:${L.tk.risk > .55 ? '#FF6B7A' : L.tk.risk > .3 ? '#F2B33D' : '#34D3C0'}">${Math.round(L.tk.risk * 100)}/100</b></div><div><span>Harsh brakes</span><b>${L.tk.harsh + L.harsh}</b></div></div>`; }
+function ccSelect(i){ CC.sel = i; ccCard(); if (CC.gl) CC.gl.follow = i != null; }
+/* ---------- three.js scene ---------- */
+function ccBuild(){ const stage = $('ccStage'); const W = () => stage.clientWidth, H = () => stage.clientHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W(), H()); stage.insertBefore(renderer.domElement, stage.firstChild);
+  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x07131D, 150, 330);
+  const cam = new THREE.PerspectiveCamera(42, W() / H(), .5, 800); const HOME = new THREE.Vector3(8, 82, 108); if (W() / H() < 1) HOME.multiplyScalar(1.55); cam.position.copy(HOME);
+  const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.maxPolarAngle = 1.38; ctl.minDistance = 18; ctl.maxDistance = 260; ctl.target.set(0, 0, 0); ctl.autoRotateSpeed = .6; ctl.update();
+  scene.add(new THREE.HemisphereLight(0xBFE3FF, 0x0A1620, .75)); const sun = new THREE.DirectionalLight(0xFFF1DE, .85); sun.position.set(-60, 120, 40); scene.add(sun);
+  /* terrain */
+  const g = new THREE.PlaneGeometry(260, 240, 96, 88); g.rotateX(-Math.PI / 2); const pos = g.attributes.position, cols = []; const c0 = new THREE.Color(0x0D2232), c1 = new THREE.Color(0x1C4258), tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++){ const x = pos.getX(i), z = pos.getZ(i), y = hgt(x, z); pos.setY(i, y); tmp.copy(c0).lerp(c1, Math.min(1, Math.max(0, (y + 2.6) / 5.2))); cols.push(tmp.r, tmp.g, tmp.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 })));
+  const wf = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x2E86A6, wireframe: true, transparent: true, opacity: .07 })); wf.position.y = .03; scene.add(wf);
+  /* roads */
+  const roads = new THREE.Group(), curves = []; scene.add(roads); const rr = mulberry32(77);
+  DEPOTS.forEach((d, i) => { const a = new THREE.Vector2(PLANT.x, PLANT.z), b = new THREE.Vector2(d.x, d.z), dir = b.clone().sub(a), n = new THREE.Vector2(-dir.y, dir.x).normalize(), L = dir.length();
+    const ctrl = [a, a.clone().add(dir.clone().multiplyScalar(.33)).add(n.clone().multiplyScalar((rr() - .5) * L * .22)), a.clone().add(dir.clone().multiplyScalar(.68)).add(n.clone().multiplyScalar((rr() - .5) * L * .22)), b].map(p => new THREE.Vector3(p.x, 0, p.y));
+    const c2 = new THREE.CatmullRomCurve3(ctrl), pts = c2.getSpacedPoints(140).map(p => new THREE.Vector3(p.x, hgt(p.x, p.z) + .28, p.z)), cv = new THREE.CatmullRomCurve3(pts); curves.push(cv);
+    roads.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 220, .55, 6, false), new THREE.MeshBasicMaterial({ color: 0x1E4A63 })));
+    const lg = new THREE.BufferGeometry().setFromPoints(cv.getSpacedPoints(300).map(p => p.setY(p.y + .5))); roads.add(new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0x34D3C0, transparent: true, opacity: .45 }))); });
+  /* flow particles on roads */
+  const NP = 8 * 14, pg = new THREE.BufferGeometry(), pp = new Float32Array(NP * 3); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0x7FF5E6, size: .9, transparent: true, opacity: .8, depthWrite: false })); roads.add(pts);
+  /* geofences */
+  const fences = new THREE.Group(); scene.add(fences); const walls = [];
+  const fence = (x, z, r, col) => { const y = hgt(x, z); const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 3.2, 64, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .13, side: THREE.DoubleSide, depthWrite: false })); w.position.set(x, y + 1.4, z); fences.add(w); walls.push(w);
+    const rg = new THREE.Mesh(new THREE.RingGeometry(r - .2, r + .2, 72), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .75, side: THREE.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.set(x, y + .2, z); fences.add(rg);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .06, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.set(x, y + .15, z); fences.add(disc); };
+  fence(PLANT.x, PLANT.z, 11, 0xE0893C); DEPOTS.forEach(d => fence(d.x, d.z, 4.6, 0x34D3C0));
+  /* plant model */
+  const conc = new THREE.MeshStandardMaterial({ color: 0xC8D1D8, roughness: .75, metalness: .1 }), dark = new THREE.MeshStandardMaterial({ color: 0x5C6B78, roughness: .8 }), org = new THREE.MeshStandardMaterial({ color: 0xE0893C, roughness: .6, emissive: 0x3A1E08 }), red = new THREE.MeshStandardMaterial({ color: 0xC2412D, roughness: .6 });
+  const plant = new THREE.Group(), py = hgt(PLANT.x, PLANT.z); plant.position.set(PLANT.x, py, PLANT.z); scene.add(plant);
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); plant.add(m); return m; };
+  [[-3, -3], [-3, 0], [-3, 3], [0, 4.5]].forEach(([x, z]) => { add(new THREE.CylinderGeometry(1.4, 1.4, 7, 24), conc, x, 3.5, z); add(new THREE.ConeGeometry(1.45, 1.1, 24), dark, x, 7.55, z); });
+  add(new THREE.BoxGeometry(2.8, 13, 2.8), conc, 3.5, 6.5, -2.5); [[0, 3], [0, 5.5], [0, 8], [0, 10.5]].forEach(([dx, y]) => { add(new THREE.CylinderGeometry(.6, .6, 1.6, 14), dark, 3.5 + 1.9, y, -2.5); add(new THREE.CylinderGeometry(.6, .6, 1.6, 14), dark, 3.5 - 1.9, y, -2.5); });
+  add(new THREE.BoxGeometry(3.2, .6, 3.2), org, 3.5, 13.3, -2.5);
+  add(new THREE.CylinderGeometry(.85, .85, 15, 22), org, -1, 1.6, -6.2, 0, 0, Math.PI / 2 - .05); [-5, 0, 4].forEach(x => add(new THREE.BoxGeometry(.4, 1.2, 1.8), dark, x, .6, -6.2));
+  add(new THREE.CylinderGeometry(.42, .6, 19, 14), conc, 7.2, 9.5, 2.5); add(new THREE.CylinderGeometry(.44, .44, 1.4, 14), red, 7.2, 17.6, 2.5); add(new THREE.CylinderGeometry(.47, .47, .8, 14), red, 7.2, 15.4, 2.5);
+  add(new THREE.BoxGeometry(6.5, 3.4, 4.2), conc, 3.5, 1.7, 5.2); add(new THREE.BoxGeometry(6.8, .3, 4.5), org, 3.5, 3.55, 5.2); add(new THREE.BoxGeometry(.6, .5, 9), dark, 0, 4.2, 1.8, .42, 0, 0);
+  const glow = new THREE.PointLight(0xE0893C, 1.1, 40); glow.position.set(PLANT.x, py + 10, PLANT.z); scene.add(glow);
+  /* depots */
+  const dmat = new THREE.MeshStandardMaterial({ color: 0x8FA9BC, roughness: .7 }), droof = new THREE.MeshStandardMaterial({ color: 0x3E8A8A, roughness: .6, emissive: 0x0B2626 });
+  DEPOTS.forEach(d => { const y = hgt(d.x, d.z), gd = new THREE.Group(); gd.position.set(d.x, y, d.z); const b = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.8, 2.4), dmat); b.position.y = .9; gd.add(b); const rf = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 3.5, 3), droof); rf.rotation.z = Math.PI / 2; rf.rotation.y = 0; rf.position.y = 2.2; rf.scale.set(1, 1, .9); gd.add(rf); const pole = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 4, 6), dark); pole.position.set(2, 2, 1.2); gd.add(pole); scene.add(gd); });
+  /* trucks */
+  const gCab = new THREE.BoxGeometry(1.1, 1.1, 1.15), gWin = new THREE.BoxGeometry(.06, .45, .95), gCh = new THREE.BoxGeometry(3.4, .26, .9), gTank = new THREE.CylinderGeometry(.6, .6, 2.1, 14), gAx = new THREE.CylinderGeometry(.3, .3, 1.15, 10), gBea = new THREE.SphereGeometry(.42, 14, 10), gRing = new THREE.RingGeometry(1.2, 1.75, 28), gHit = new THREE.BoxGeometry(4.4, 3.4, 2.6);
+  const mCab = new THREE.MeshStandardMaterial({ color: 0xEEF2F4, roughness: .5 }), mWin = new THREE.MeshStandardMaterial({ color: 0x14222E, roughness: .2, metalness: .5 }), mCh = new THREE.MeshStandardMaterial({ color: 0x2A3038, roughness: .8 }), mTank = new THREE.MeshStandardMaterial({ color: 0xCBD4DB, roughness: .4, metalness: .35 }), mAx = new THREE.MeshStandardMaterial({ color: 0x15191E, roughness: .9 }), mHit = new THREE.MeshBasicMaterial({ visible: false });
+  const mBea = {}, mRing = {}; Object.keys(ST).forEach(k => { mBea[k] = new THREE.MeshBasicMaterial({ color: ST[k][1] }); mRing[k] = new THREE.MeshBasicMaterial({ color: ST[k][1], transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }); });
+  const own = new THREE.MeshStandardMaterial({ color: 0xE0893C, roughness: .5 }); const hits = [];
+  const trucks = LIVE.map(L => { const gr = new THREE.Group(), body = new THREE.Group(); gr.add(body);
+    const m = (geo, mat, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); body.add(o); return o; };
+    m(gCh, mCh, 0, .5, 0); m(gCab, L.t.id === 'own' ? own : mCab, 1.15, 1.15, 0); m(gWin, mWin, 1.72, 1.35, 0); m(gTank, mTank, -.55, 1.3, 0, 0, Math.PI / 2); [1.2, -.6, -1.25].forEach(x => m(gAx, mAx, x, .3, 0, Math.PI / 2));
+    const bea = new THREE.Mesh(gBea, mBea.move); bea.position.y = 2.75; gr.add(bea); const ring = new THREE.Mesh(gRing, mRing.move); ring.rotation.x = -Math.PI / 2; ring.position.y = .12; gr.add(ring);
+    const hit = new THREE.Mesh(gHit, mHit); hit.position.y = 1.4; hit.userData.ti = L.i; gr.add(hit); hits.push(hit); gr.scale.setScalar(1.55); scene.add(gr); return { gr, bea, ring, k: 'move' }; });
+  const selRing = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.6, 40), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false })); selRing.rotation.x = -Math.PI / 2; selRing.visible = false; scene.add(selRing);
+  /* labels */
+  const lblEl = $('ccLbl'), LB = [{ n: 'Nimbahera plant', p: new THREE.Vector3(PLANT.x, py + 19, PLANT.z), pl: 1 }].concat(DEPOTS.map(d => ({ n: d.n + ' · ' + d.km + ' km', p: new THREE.Vector3(d.x, hgt(d.x, d.z) + 5, d.z) })));
+  lblEl.innerHTML = LB.map(l => `<span class="${l.pl ? 'pl' : ''}">${l.n}</span>`).join(''); const spans = [...lblEl.children];
+  /* picking */
+  const ray = new THREE.Raycaster(), mv = new THREE.Vector2(); let down = null;
+  renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const r = renderer.domElement.getBoundingClientRect(); mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mv, cam); const h = ray.intersectObjects(hits, false)[0]; ccSelect(h ? h.object.userData.ti : null); });
+  const st = { renderer, scene, cam, ctl, curves, trucks, selRing, follow: false, home: () => { ccSelect(null); CC.gl.follow = false; CC.gl.fly = { p: HOME.clone(), t: new THREE.Vector3(0, 0, 0) }; } };
+  const tv = new THREE.Vector3(), tg = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  st.place = (time) => { LIVE.forEach((L, i) => { const T = trucks[i], cv = curves[L.di], u = Math.min(.999, Math.max(.001, L.u)); let p, dir;
+      if (L.ph === 'load'){ const a = i * 2.39; p = new THREE.Vector3(PLANT.x + Math.cos(a) * (5 + (i % 3) * 1.6), 0, PLANT.z + Math.sin(a) * (5 + (i % 3) * 1.6)); dir = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)); }
+      else if (L.ph === 'unl'){ const d = DEPOTS[L.di], a = i * 1.7; p = new THREE.Vector3(d.x + Math.cos(a) * 2.6, 0, d.z + Math.sin(a) * 2.6); dir = new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)); }
+      else { p = cv.getPointAt(u); dir = cv.getTangentAt(u); const back = (L.ph === 'back') || ((L.ph === 'halt' || L.ph === 'bd') && L.prev === 'back'); if (back) dir.negate(); const side = new THREE.Vector3().crossVectors(dir, up).normalize().multiplyScalar(.95); p.add(side); }
+      p.y = hgt(p.x, p.z) + .05; T.gr.position.copy(p); tv.copy(p).add(dir.setY(0)); T.gr.lookAt(tv); T.gr.rotateY(-Math.PI / 2);
+      const k = stKey(L); if (k !== T.k){ T.k = k; T.bea.material = mBea[k]; T.ring.material = mRing[k]; }
+      T.bea.position.y = 2.75 + (k === 'bd' || k === 'halt' ? Math.abs(Math.sin(time * 4 + i)) * .8 : 0); const sc = k === 'bd' ? 1 + .25 * Math.sin(time * 6) : 1; T.ring.scale.setScalar(sc); });
+    const f = (time * .06) % 1; let pi = 0; curves.forEach(cv => { for (let j = 0; j < 14; j++){ const q = cv.getPointAt((f + j / 14) % 1); pp[pi++] = q.x; pp[pi++] = q.y + .6; pp[pi++] = q.z; } }); pg.attributes.position.needsUpdate = true;
+    walls.forEach((w, j) => { w.material.opacity = .1 + .07 * Math.sin(time * 2 + j); });
+    if (CC.sel != null){ const T = trucks[CC.sel]; selRing.visible = true; selRing.position.copy(T.gr.position).setY(T.gr.position.y + .2); selRing.scale.setScalar(1 + .12 * Math.sin(time * 5)); if (st.follow){ tg.copy(T.gr.position); ctl.target.lerp(tg, .06); } } else selRing.visible = false; };
+  st.labels = () => { const w = W(), h = H(); LB.forEach((l, i) => { const v = l.p.clone().project(cam), s = spans[i]; if (!CC.ly.labels || v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05){ s.style.display = 'none'; return; } s.style.display = ''; s.style.transform = `translate(${(v.x + 1) / 2 * w}px,${(1 - v.y) / 2 * h}px) translate(-50%,-130%)`; }); };
+  st.layers = () => { roads.visible = CC.ly.routes; fences.visible = CC.ly.fences; ctl.autoRotate = CC.ly.rotate; };
+  st.resize = () => { renderer.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix(); };
+  if ('ResizeObserver' in window) new ResizeObserver(() => st.resize()).observe(stage);
+  return st; }
+function ccInit(){ $('ccLgd').innerHTML = Object.keys(ST).map(k => `<span><i style="background:${ST[k][1]}"></i>${ST[k][0]}</span>`).join('') + '<span><i style="background:#E0893C;border-radius:2px"></i>Orange cab: our own fleet</span><span><i style="background:transparent;border:2px solid #34D3C0"></i>Geofence</span>';
+  for (let k = 0; k < 40; k++) simStep(6); CC.alerts = CC.feed.filter(e => e.hot).length; CC.feed = CC.feed.slice(0, 14); CC.newEv = true;
+  document.querySelectorAll('#ccSpd button').forEach(b => { b.setAttribute('aria-pressed', String(SPMAP[b.dataset.sp] === CC.sp)); b.onclick = () => { CC.sp = SPMAP[b.dataset.sp]; document.querySelectorAll('#ccSpd button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }; });
+  document.querySelectorAll('#ccTools [data-ly]').forEach(b => b.onclick = () => { const k = b.dataset.ly; CC.ly[k] = !CC.ly[k]; b.setAttribute('aria-pressed', String(CC.ly[k])); if (CC.gl) CC.gl.layers(); });
+  $('ccFeed').addEventListener('click', e => { const r = e.target.closest('[data-t]'); if (r) ccSelect(+r.dataset.t); });
+  if (has3){ try { CC.gl = ccBuild(); CC.gl.layers(); } catch (e){ CC.gl = null; console.warn(e); } }
+  if (!CC.gl) $('ccStage').insertAdjacentHTML('afterbegin', '<div class="no3d">The 3D view needs WebGL, which this browser has turned off. The live event stream and truck cards still run.</div>');
+  $('ccHome').onclick = () => { if (CC.gl) CC.gl.home(); else ccSelect(null); };
+  const io2 = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => CC.vis = e.isIntersecting), { rootMargin: '100px' }) : null; if (io2) io2.observe($('cc'));
+  let last = performance.now(), acc = 0, time = 0;
+  (function loop(now){ requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now; if (!CC.vis) return; time += dt;
+    if (CC.sp) simStep(dt * CC.sp); acc += dt; if (acc > .5){ acc = 0; ccHud(); ccFeed(); ccCard(); }
+    const G3 = CC.gl; if (G3){ if (G3.fly){ G3.cam.position.lerp(G3.fly.p, .08); G3.ctl.target.lerp(G3.fly.t, .08); if (G3.cam.position.distanceTo(G3.fly.p) < .5) G3.fly = null; } G3.place(time); G3.ctl.update(); G3.renderer.render(G3.scene, G3.cam); G3.labels(); } })(last);
+  ccHud(); ccFeed(); }
+
+/* ======================================================================
+   m2 · 3D TRUCK MODEL with sensor hotspots
+   ====================================================================== */
+const HS = [
+ { n: 'GPS / AIS-140 telematics unit', p: [4.25, 3.2, .55], what: 'Position, speed, heading and ignition on/off.', acc: '±2.5 m in open sky; worse under flyovers and in dense towns.', rate: 'Every 10 s moving, 60 s parked; buffers when out of network.', use: '3D fleet view, geofences, ETAs, unplanned halts, route deviation.', fail: 'Tamper or power-cut alert if the unit goes silent with ignition on.' },
+ { n: 'Capacitive fuel-level sensor', p: [1.7, 1.45, 1.05], what: 'Diesel height in the tank, converted to litres with the tank calibration (strapping) table.', acc: '±1% of full scale (±4 L on a 400 L tank) after calibration.', rate: 'Every 30 s; smoothed over 2 min to remove slosh.', use: 'Diesel check against expected litres; fuel-drop alert (over 15 L in 5 min, ignition off).', fail: 'Readings swing on slopes and when braking. Filter, do not alarm.' },
+ { n: 'CAN / J1939 engine reader', p: [4.2, 1.2, -.95], what: 'Engine rpm, ECU fuel rate (L/h), coolant temperature, oil pressure, battery voltage, fault codes.', acc: 'ECU fuel rate ±3–5%; temperatures ±1 °C.', rate: '1 s on the bus; summarised every minute.', use: 'Breakdown risk, idling fuel, driver behaviour, cross-check of the tank sensor.', fail: 'Fault codes raise a workshop ticket automatically.' },
+ { n: 'Tyre pressure monitoring (TPMS)', p: [-1.6, .55, 1.32], what: 'Pressure and temperature in each of the 10 tyres.', acc: '±0.1 bar; ±2 °C.', rate: 'Every 60 s, instantly on a fast pressure drop.', use: 'Tyre bursts are the largest breakdown cause; alert at 15% under-inflation or 85 °C.', fail: 'Sensor battery life about 5 years.' },
+ { n: 'Hatch and valve sensors', p: [-.75, 4.15, 0], what: 'Open and close events on the three manhole lids and the discharge valve.', acc: 'Reed switch: open or closed, no error band.', rate: 'On every event, stamped with GPS position.', use: 'Alert if a lid opens outside the plant or dealer geofence: cement pilferage.', fail: 'Cut-wire alarm if the loop is broken.' },
+ { n: 'Driver ID and dashcam', p: [4.6, 2.95, 0], what: 'RFID driver login, and a forward-facing camera with AI events: harsh braking, phone use, drowsiness.', acc: 'Event detection about 90% precision after tuning.', rate: '10 s clips on events only, to save data.', use: 'Driver score, accountability for unplanned halts, coaching.', fail: 'Truck cannot start a trip without a driver login.' }];
+function tmBuild(){ const stage = $('tmStage'); const W = () => stage.clientWidth, H = () => stage.clientHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W(), H()); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; stage.insertBefore(renderer.domElement, stage.firstChild);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, W() / H(), .1, 200); cam.position.set(9.9, 6, 11.7); if (W() / H() < 1.1) cam.position.multiplyScalar(1.4);
+  const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.target.set(0, 1.8, 0); ctl.minDistance = 7; ctl.maxDistance = 30; ctl.maxPolarAngle = 1.5; ctl.autoRotate = !reduce; ctl.autoRotateSpeed = 1.1; ctl.update();
+  scene.add(new THREE.HemisphereLight(0xFFFFFF, 0x8FA3B0, .8)); const sun = new THREE.DirectionalLight(0xFFFFFF, .85); sun.position.set(8, 14, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); scene.add(sun); const fill = new THREE.DirectionalLight(0xDDEBFF, .35); fill.position.set(-8, 5, -6); scene.add(fill);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.ShadowMaterial({ opacity: .2 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const ringF = new THREE.Mesh(new THREE.RingGeometry(6.1, 6.18, 96), new THREE.MeshBasicMaterial({ color: 0x3E8A8A, transparent: true, opacity: .5 })); ringF.rotation.x = -Math.PI / 2; ringF.position.y = .01; scene.add(ringF);
+  const truck = new THREE.Group(); scene.add(truck); const xr = [];
+  const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .55, metalness: .1 }, o));
+  const cabM = M(0xF4F6F7, { roughness: .35 }), stripe = M(0x3E8A8A), glass = M(0x1A2833, { roughness: .1, metalness: .6 }), blk = M(0x24292F, { roughness: .8 }), chrome = M(0xD3DAE0, { roughness: .3, metalness: .35 }), tankM = M(0xD9E0E5, { roughness: .32, metalness: .45 }), tyre = M(0x16191D, { roughness: .95 }), hub = M(0x9AA4AD, { metalness: .6, roughness: .35 }), lamp = M(0xFFF6D8, { emissive: 0xFFE9A8, emissiveIntensity: .6 }), amberM = M(0xE0893C), fuelL = new THREE.MeshStandardMaterial({ color: 0xD9A83A, transparent: true, opacity: .85 }), cem = new THREE.MeshStandardMaterial({ color: 0x9EA6AD, roughness: 1 });
+  [cabM, tankM, chrome, stripe, glass, blk].forEach(m => xr.push(m));
+  const box = (w, h, d, mat, x, y, z, ry = 0, rz = 0, parent = truck) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.set(0, ry, rz); m.castShadow = true; parent.add(m); return m; };
+  const cyl = (rt, rb, h, mat, x, y, z, rx = 0, rz = 0, seg = 28, parent = truck) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; parent.add(m); return m; };
+  const body = new THREE.Group(); truck.add(body);
+  /* chassis */
+  box(8.8, .28, .16, blk, -.2, .95, .46); box(8.8, .28, .16, blk, -.2, .95, -.46); [-3.6, -2.2, -.8, .6, 2, 3.4].forEach(x => box(.12, .2, .9, blk, x, .95, 0));
+  /* wheels */
+  const wheel = (x, z) => { cyl(.53, .53, .32, tyre, x, .53, z, Math.PI / 2, 0, 30); cyl(.3, .3, .34, hub, x, .53, z, Math.PI / 2, 0, 18); };
+  [[3.4, 1.06], [3.4, -1.06]].forEach(([x, z]) => wheel(x, z)); [-1.6, -2.95].forEach(x => [1.12, .78, -.78, -1.12].forEach(z => wheel(x, z)));
+  box(1.0, .08, .46, blk, 3.4, 1.18, 1.06); box(1.0, .08, .46, blk, 3.4, 1.18, -1.06); box(2.6, .08, .55, blk, -2.28, 1.2, 1.0); box(2.6, .08, .55, blk, -2.28, 1.2, -1.0);
+  /* cab */
+  const cab = new THREE.Group(); body.add(cab);
+  box(2.1, 2.1, 2.4, cabM, 3.65, 2.1, 0, 0, 0, cab); box(2.12, .2, 2.42, stripe, 3.65, 1.7, 0, 0, 0, cab); box(2.12, .07, 2.42, amberM, 3.65, 1.56, 0, 0, 0, cab);
+  box(.06, .85, 2.1, glass, 4.71, 2.55, 0, 0, -.06, cab); box(1.0, .7, .04, glass, 4.05, 2.55, 1.21, 0, 0, cab); box(1.0, .7, .04, glass, 4.05, 2.55, -1.21, 0, 0, cab);
+  box(.08, .62, 1.6, blk, 4.73, 1.45, 0, 0, 0, cab); [1.25, 1.4, 1.55, 1.7].forEach(y => box(.1, .04, 1.5, chrome, 4.76, y, 0, 0, 0, cab));
+  box(.32, .36, 2.5, blk, 4.78, .98, 0, 0, 0, cab); box(.06, .22, .42, lamp, 4.8, 1.3, .9, 0, 0, cab); box(.06, .22, .42, lamp, 4.8, 1.3, -.9, 0, 0, cab);
+  box(1.4, .45, 2.25, cabM, 3.45, 3.38, 0, 0, .22, cab); [1.45, -1.45].forEach(z => { box(.05, .45, .16, blk, 4.62, 2.45, z, 0, 0, cab); box(.4, .04, .04, blk, 4.5, 2.65, z * .93, 0, 0, cab); });
+  box(.5, .14, .45, blk, 4.2, 1.0, 1.25, 0, 0, cab); box(.5, .14, .45, blk, 4.2, 1.0, -1.25, 0, 0, cab);
+  cyl(.09, .09, 2.4, chrome, 2.45, 2.3, 1.05, 0, 0, 14, cab); cyl(.12, .12, .3, blk, 2.45, 3.55, 1.05, 0, 0, 14, cab);
+  box(.22, .1, .3, blk, 4.25, 3.14, .55, 0, 0, cab); cyl(.07, .07, .12, blk, 4.25, 3.24, .55, 0, 0, 12, cab);
+  box(.2, .22, .3, amberM, 4.2, 1.2, -.95, 0, 0, cab);
+  /* fuel tank (left side) */
+  const ft = cyl(.34, .34, 1.25, chrome, 1.7, 1.12, 1.05, 0, Math.PI / 2, 28); const fuel = box(1.12, .58, .5, fuelL, 1.7, 1.11, 1.05); fuel.castShadow = false; fuel.visible = false;
+  const probe = cyl(.025, .025, .62, M(0xE0893C, { emissive: 0x5A2A08 }), 1.7, 1.12, 1.05, 0, 0, 10); probe.visible = false; box(.14, .1, .14, blk, 1.7, 1.48, 1.05);
+  /* bulker tank */
+  const tank = new THREE.Group(); body.add(tank);
+  cyl(1.2, 1.2, 5.6, tankM, -.75, 2.65, 0, 0, Math.PI / 2, 40, tank); [-3.55, 2.05].forEach((x, j) => { const e = new THREE.Mesh(new THREE.SphereGeometry(1.2, 32, 18), tankM); e.scale.set(.32, 1, 1); e.position.set(x, 2.65, 0); e.castShadow = true; tank.add(e); });
+  [.9, -.75, -2.4].forEach(x => { cyl(.32, .32, .22, chrome, x, 3.92, 0, 0, 0, 22, tank); cyl(.37, .37, .06, amberM, x, 4.05, 0, 0, 0, 22, tank); });
+  [-3.2, -1.8, -.4, 1.0, 1.8].forEach(x => [.55, -.55].forEach(z => cyl(.025, .025, .45, chrome, x, 4.05, z, 0, 0, 6, tank))); [.55, -.55].forEach(z => box(5.1, .04, .04, chrome, -.7, 4.28, z, 0, 0, tank));
+  cyl(.11, .11, 4.6, chrome, -.9, 1.2, -.75, 0, Math.PI / 2, 14, tank); [-3.98].forEach(x => { [.25, -.25].forEach(z => box(.05, 2.7, .05, chrome, x, 2.5, z, 0, 0, tank)); [1.4, 1.9, 2.4, 2.9, 3.4].forEach(y => box(.05, .04, .5, chrome, x, y, 0, 0, 0, tank)); });
+  [-3.0, -1.6, -.2, 1.2].forEach(x => box(.16, .36, 1.5, M(0x5C6670), x, 1.27, 0, 0, 0, tank));
+  const cement = box(5.0, 1.4, 1.7, cem, -.75, 2.2, 0, 0, 0, tank); cement.visible = false; cement.castShadow = false;
+  box(.06, .26, 1.9, M(0xC2412D, { emissive: 0x3A0E08 }), -3.95, 1.2, 0);
+  /* hotspots */
+  const hsEl = $('tmHs'); hsEl.innerHTML = HS.map((h, i) => `<button type="button" data-h="${i}" aria-label="${esc(h.n)}">${i + 1}</button>`).join(''); const hb = [...hsEl.children]; const hv = HS.map(h => new THREE.Vector3(...h.p));
+  hsEl.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) tmPick(+b.dataset.h); });
+  const st = { renderer, scene, cam, ctl, xr: false, loaded: true, fuel, probe, cement, body, tank,
+    setX(v){ st.xr = v; xr.forEach(m => { m.transparent = v; m.opacity = v ? (m === blk ? .35 : .16) : 1; m.depthWrite = !v; m.needsUpdate = true; }); fuel.visible = probe.visible = v; cement.visible = v && st.loaded; },
+    setL(v){ st.loaded = v; body.position.y = v ? -.06 : 0; cement.visible = st.xr && v; $('tmCap').textContent = v ? '31 t cement · 6×4 · 10 wheels · 400 L diesel tank' : 'Empty return leg · 6×4 · 10 wheels · 400 L diesel tank'; },
+    sel: -1, resize(){ renderer.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix(); } };
+  let vis = true; if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => vis = e.isIntersecting), { rootMargin: '80px' }).observe(stage);
+  if ('ResizeObserver' in window) new ResizeObserver(() => st.resize()).observe(stage);
+  const t0 = performance.now(); (function loop(now){ requestAnimationFrame(loop); if (!vis) return; const t = (now - t0) / 1000; const fs = .35 + .55 * (.5 + .5 * Math.sin(t * .5)); fuel.scale.y = fs; fuel.position.y = .82 + .29 * fs; ctl.update(); renderer.render(scene, cam);
+    const w = W(), h = H(); hv.forEach((v, i) => { const q = v.clone().applyMatrix4(truck.matrixWorld).project(cam); hb[i].style.transform = `translate(${(q.x + 1) / 2 * w}px,${(1 - q.y) / 2 * h}px) translate(-50%,-50%)`; hb[i].classList.toggle('on', i === st.sel); }); })(t0);
+  return st; }
+function tmPick(i){ const h = HS[i]; if (TM.gl) TM.gl.sel = i; document.querySelectorAll('#tmList button').forEach((b, j) => b.classList.toggle('on', j === i));
+  $('tmInfo').innerHTML = `<h5>${i + 1} · ${esc(h.n)}</h5><dl><dt>Measures</dt><dd>${h.what}</dd><dt>Accuracy</dt><dd>${h.acc}</dd><dt>Data rate</dt><dd>${h.rate}</dd><dt>Feeds</dt><dd>${h.use}</dd><dt>Watch-out</dt><dd>${h.fail}</dd></dl>`;
+  if (i === 1 && TM.gl && !TM.gl.xr){ TM.gl.setX(true); $('tmX').setAttribute('aria-pressed', 'true'); } }
+const TM = {};
+function tmInit(){ $('tmList').innerHTML = HS.map((h, i) => `<button type="button" data-h="${i}"><span>${i + 1}</span>${esc(h.n)}</button>`).join(''); $('tmList').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) tmPick(+b.dataset.h); });
+  if (has3){ try { TM.gl = tmBuild(); } catch (e){ console.warn(e); TM.gl = null; } }
+  if (!TM.gl) $('tmStage').insertAdjacentHTML('afterbegin', '<div class="no3d" style="color:var(--muted)">The 3D truck needs WebGL. The sensor list on the right still explains each device.</div>');
+  $('tmX').onclick = () => { if (!TM.gl) return; const v = !TM.gl.xr; TM.gl.setX(v); $('tmX').setAttribute('aria-pressed', String(v)); };
+  $('tmR').onclick = () => { if (!TM.gl) return; TM.gl.ctl.autoRotate = !TM.gl.ctl.autoRotate; $('tmR').setAttribute('aria-pressed', String(TM.gl.ctl.autoRotate)); }; if (reduce) $('tmR').setAttribute('aria-pressed', 'false');
+  $('tmL').onclick = () => { if (!TM.gl) return; TM.gl.setL(!TM.gl.loaded); $('tmL').setAttribute('aria-pressed', String(!TM.gl.loaded)); };
+  tmPick(0); }
+
+/* ======================================================================
+   m3 · GEOFENCING replay
+   ====================================================================== */
+const hh = h => { const m = Math.round((5 + h) * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const GR = [[112, 300], [150, 292], [190, 268], [235, 252], [280, 226], [322, 204], [362, 176], [402, 152], [444, 132], [484, 112], [522, 92], [560, 74]];
+const GKF = (() => { const P = { gate: [112, 300], wb1: [94, 282], pack: [56, 296], wb2: [82, 322], in: [86, 300], rest: [322, 204], dealer: [560, 74], dhaba: [408, 172] };
+  const seg = (t0, t1, pts) => { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return pts.map((p, i) => [t0 + (t1 - t0) * L[i] / L[L.length - 1], p[0], p[1]]); };
+  return [[0, ...P.gate], [.3, ...P.wb1], [.55, ...P.pack], [2.4, ...P.pack], [2.65, ...P.wb2], [2.9, ...P.gate]].concat(seg(2.9, 6.9, GR.slice(0, 6)).slice(1), [[7.6, ...P.rest]], seg(7.6, 11.6, GR.slice(5)).slice(1), [[15.4, ...P.dealer]],
+    seg(15.4, 16.6, [P.dealer, ...GR.slice(7, 11).reverse(), [402, 152], P.dhaba]).slice(1), [[17.8, ...P.dhaba]], seg(17.8, 22.8, [P.dhaba, [402, 152], ...GR.slice(0, 7).reverse()]).slice(1), [[23.1, ...P.in]]); })();
+function gPos(h){ let i = 0; while (i < GKF.length - 2 && GKF[i + 1][0] <= h) i++; const a = GKF[i], b = GKF[i + 1], f = b[0] > a[0] ? Math.min(1, Math.max(0, (h - a[0]) / (b[0] - a[0]))) : 1; return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+const GEV = [[0, 'Entered <b>plant geofence</b> at the gate', ''], [.3, 'At weighbridge 1: tare 12.4 t', ''], [.55, 'Entered packing and loading bay', ''], [2.0, '<b>Plant time passed 2 h</b> standard: packing-line queue', 'wn'], [2.4, 'Loaded: gross 44.4 t, net 32.0 t', ''], [2.9, 'Left plant geofence after <b>2.9 h</b> (standard 2.0 h)', 'wn'],
+  [4.2, 'Toll plaza crossed on schedule', ''], [6.9, 'Entered approved rest stop', ''], [7.6, 'Left rest stop after 42 min (allowed 45)', ''], [9.6, 'Toll plaza crossed', ''], [11.6, 'Entered <b>Jaipur dealer geofence</b>. Delivery proof time-stamped', ''], [13.1, '<b>Unloading over 1.5 h</b>: detention clock started', 'wn'],
+  [15.4, 'Left dealer after <b>3.8 h</b>: 2.3 h detention, charged to the dealer', 'wn'], [16.6, 'Truck stopped off the corridor, ignition off', ''], [16.93, '<b>Unplanned halt over 20 min</b> outside any geofence', 'al'], [17.0, '<b>Fuel level fell 42 L in 4 min</b>, ignition off: possible theft', 'al'], [17.8, 'Moving again after a 72 min halt', 'wn'], [22.8, 'Gate-in at plant. Turnaround <b>23.1 h</b>', '']];
+const GZ = { plant: '#5AA9E6', route: '#3E8A8A', rest: '#2E7D72', dealer: '#A78BFA', alert: '#C2412D' };
+function gfInit(){ const svg = d3.select('#gfMap').append('svg').attr('viewBox', '0 0 640 380').attr('role', 'img').attr('aria-label', 'Map of the trip with geofences');
+  const df = svg.append('defs'); const pt = df.append('pattern').attr('id', 'gfH').attr('width', 6).attr('height', 6).attr('patternUnits', 'userSpaceOnUse').attr('patternTransform', 'rotate(45)'); pt.append('rect').attr('width', 6).attr('height', 6).attr('fill', 'rgba(194,65,45,.12)'); pt.append('line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 6).attr('stroke', '#C2412D').attr('stroke-width', 1.4).attr('opacity', .6);
+  const gl = df.append('filter').attr('id', 'gfG'); gl.append('feGaussianBlur').attr('stdDeviation', 3).attr('result', 'b'); const fm = gl.append('feMerge'); fm.append('feMergeNode').attr('in', 'b'); fm.append('feMergeNode').attr('in', 'SourceGraphic');
+  svg.append('g').attr('opacity', .18).selectAll('path').data(d3.range(0, 640, 40)).join('path').attr('d', x => `M${x} 0V380`).attr('stroke', '#4F7A96'); svg.append('g').attr('opacity', .18).selectAll('path').data(d3.range(0, 380, 40)).join('path').attr('d', y => `M0 ${y}H640`).attr('stroke', '#4F7A96');
+  const rd = d3.line().curve(d3.curveCatmullRom)(GR); svg.append('path').attr('d', rd).attr('fill', 'none').attr('stroke', 'rgba(62,138,138,.16)').attr('stroke-width', 30).attr('stroke-linecap', 'round');
+  svg.append('path').attr('d', rd).attr('fill', 'none').attr('stroke', '#2B5670').attr('stroke-width', 5).attr('stroke-linecap', 'round'); svg.append('path').attr('d', rd).attr('fill', 'none').attr('stroke', '#6D93AB').attr('stroke-width', 1).attr('stroke-dasharray', '6 6');
+  svg.append('text').attr('x', 196).attr('y', 314).attr('fill', '#7FB3B0').attr('font-size', 10).attr('transform', 'rotate(-27 196 314)').text('NH-48 approved corridor (±2 km)');
+  const z = svg.append('g'); z.append('path').attr('d', 'M28 258L130 250L136 344L32 350Z').attr('fill', 'rgba(90,169,230,.1)').attr('stroke', GZ.plant).attr('stroke-width', 1.5).attr('stroke-dasharray', '5 3');
+  [[94, 282, 'WB1'], [56, 296, 'Packing'], [82, 322, 'WB2'], [112, 300, 'Gate']].forEach(([x, y, n]) => { z.append('circle').attr('cx', x).attr('cy', y).attr('r', 7).attr('fill', 'rgba(90,169,230,.18)').attr('stroke', GZ.plant); z.append('text').attr('x', x).attr('y', y - 10).attr('text-anchor', 'middle').attr('fill', '#CFE0EC').attr('font-size', 8.5).text(n); });
+  z.append('text').attr('x', 36).attr('y', 368).attr('fill', '#E0893C').attr('font-weight', 800).attr('font-size', 11).text('NIMBAHERA PLANT');
+  z.append('circle').attr('cx', 322).attr('cy', 204).attr('r', 15).attr('fill', 'rgba(46,125,114,.2)').attr('stroke', '#4FB7A6').attr('stroke-dasharray', '4 3'); z.append('text').attr('x', 300).attr('y', 186).attr('text-anchor', 'end').attr('fill', '#9FD9CF').attr('font-size', 9).text('Approved rest stop');
+  z.append('path').attr('d', 'M536 48L588 52L590 98L540 102Z').attr('fill', 'rgba(167,139,250,.14)').attr('stroke', GZ.dealer).attr('stroke-width', 1.5).attr('stroke-dasharray', '5 3'); z.append('text').attr('x', 563).attr('y', 40).attr('text-anchor', 'middle').attr('fill', '#D3C7FF').attr('font-size', 10).attr('font-weight', 700).text('Jaipur dealer');
+  z.append('circle').attr('cx', 470).attr('cy', 160).attr('r', 18).attr('fill', 'url(#gfH)').attr('stroke', '#C2412D').attr('stroke-dasharray', '3 3'); z.append('text').attr('x', 470).attr('y', 190).attr('text-anchor', 'middle').attr('fill', '#FF9A8A').attr('font-size', 8.5).text('No-go zone');
+  [[235, 252], [444, 132]].forEach(([x, y]) => { z.append('rect').attr('x', x - 5).attr('y', y - 5).attr('width', 10).attr('height', 10).attr('rx', 2).attr('fill', '#0C1E2C').attr('stroke', '#F2B33D'); }); z.append('text').attr('x', 235).attr('y', 240).attr('text-anchor', 'middle').attr('fill', '#F2B33D').attr('font-size', 8.5).text('Toll');
+  const dh = z.append('g').attr('id', 'gfDh').attr('opacity', 0); dh.append('circle').attr('cx', 408).attr('cy', 172).attr('r', 13).attr('fill', 'rgba(194,65,45,.25)').attr('stroke', '#FF4D5E').attr('filter', 'url(#gfG)'); dh.append('text').attr('x', 408).attr('y', 198).attr('text-anchor', 'middle').attr('fill', '#FF9A8A').attr('font-size', 9).attr('font-weight', 700).text('Unplanned halt · 72 min');
+  const crumbs = svg.append('g'), trail = svg.append('path').attr('fill', 'none').attr('stroke', '#34D3C0').attr('stroke-width', 2.2).attr('opacity', .85);
+  const tk = svg.append('g'); tk.append('circle').attr('r', 14).attr('fill', 'rgba(52,211,192,.18)').attr('class', 'pulse'); tk.append('circle').attr('r', 6.5).attr('fill', '#34D3C0').attr('stroke', '#07131D').attr('stroke-width', 2).attr('filter', 'url(#gfG)');
+  const tag = svg.append('text').attr('fill', '#E6EEF4').attr('font-size', 10).attr('font-family', 'var(--mono)');
+  let H = 0, play = null; const log = $('gfLog');
+  const draw = h => { H = h; const pts = d3.range(0, h + .001, .1).map(gPos); trail.attr('d', pts.length > 1 ? d3.line()(pts) : null); crumbs.selectAll('circle').data(pts.filter((p, i) => i % 3 === 0)).join('circle').attr('cx', p => p[0]).attr('cy', p => p[1]).attr('r', 1.8).attr('fill', '#7FF5E6').attr('opacity', .6);
+    const [x, y] = gPos(h); tk.attr('transform', `translate(${x},${y})`); tag.attr('x', x + 12).attr('y', y - 10).text(GTRK); d3.select('#gfDh').attr('opacity', h >= 16.6 ? 1 : 0);
+    $('gfClock').textContent = hh(h) + ' · ' + h.toFixed(1) + ' h'; $('gfT').value = h;
+    log.innerHTML = GEV.filter(e => e[0] <= h).reverse().map(e => `<div class="gf-ev ${e[2]}"><time>${hh(e[0])}</time><div>${e[1]}</div></div>`).join('') || '<div class="gf-ev"><time></time><div style="color:var(--muted)">Press play to replay the trip.</div></div>';
+    d3.select('#gfGantt svg .now').attr('x1', GSX(h)).attr('x2', GSX(h)); };
+  $('gfT').addEventListener('input', e => { stop(); draw(+e.target.value); });
+  const stop = () => { if (play){ cancelAnimationFrame(play); play = null; $('gfPlay').textContent = '▶ Play'; } };
+  $('gfPlay').onclick = () => { if (play){ stop(); return; } if (H >= 23.09) H = 0; $('gfPlay').textContent = '❚❚ Pause'; let l = performance.now(); const step = n => { const dt = (n - l) / 1000; l = n; draw(Math.min(23.1, H + dt * 1.6)); if (H < 23.1) play = requestAnimationFrame(step); else stop(); }; play = requestAnimationFrame(step); };
+  const ms = (k, v, s, cls = '') => `<div class="ms"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${s}</div></div>`;
+  $('gfSum').innerHTML = ms('Time inside plant', '2.9 h', 'standard 2.0 h', 'neg') + ms('Dealer unloading', '3.8 h', '2.3 h detention, billed to dealer', 'neg') + ms('Unplanned halts', '1 · 72 min', 'with a 42 L fuel drop', 'neg') + ms('Turnaround', '23.1 h', '4.4 h of it lost to waiting and halts');
+  gfGantt(); draw(reduce ? 23.1 : 0); }
+let GSX = () => 0;
+function gfGantt(){ const el = $('gfGantt'), w = Math.max(300, el.clientWidth || 520), rows = [['Plant: gate to gate', 'plant', 2.0], ['Drive to dealer', 'route', 8.0], ['Approved rest stop', 'rest', .75], ['Dealer unloading', 'dealer', 1.5], ['Unplanned halt', 'alert', 0], ['Drive back', 'route', 6.4]];
+  const map = { 'Plant gate (in)': 0, 'Weighbridge 1': 0, 'Packing & loading bay': 0, 'Weighbridge 2': 0, 'Plant gate (out)': 0, 'Approved rest stop': 2, 'Dealer geofence · Jaipur': 3, 'Unplanned halt · roadside dhaba': 4, 'Return corridor': 5 };
+  const bars = GEO.map(g => ({ r: g[0] === 'NH-48 corridor' ? 1 : map[g[0]], a: g[1], b: g[2], n: g[0], ty: g[3] }));
+  const M = { l: w < 420 ? 96 : 124, r: 10, t: 8, b: 24 }, rh = 30, h = M.t + M.b + rows.length * rh; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const x = d3.scaleLinear().domain([0, 23.5]).range([M.l, w - M.r]); GSX = x;
+  s.append('g').attr('transform', `translate(0,${h - M.b})`).attr('class', 'axis').call(d3.axisBottom(x).tickValues([0, 4, 8, 12, 16, 20]).tickFormat(hh));
+  rows.forEach((r, i) => { const y = M.t + i * rh; s.append('text').attr('x', M.l - 8).attr('y', y + rh / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', '#374151').text(r[0]); s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', y + rh).attr('y2', y + rh).attr('stroke', '#EEF1F3');
+    const first = bars.find(b => b.r === i); if (r[2] && first) s.append('rect').attr('x', x(first.a)).attr('y', y + 5).attr('width', x(first.a + r[2]) - x(first.a)).attr('height', rh - 10).attr('rx', 4).attr('fill', 'none').attr('stroke', '#94A3B8').attr('stroke-dasharray', '3 3'); });
+  s.selectAll('rect.gb').data(bars).join('rect').attr('class', 'gb').attr('x', d => x(d.a)).attr('y', d => M.t + d.r * rh + 8).attr('height', rh - 16).attr('rx', 3).attr('fill', d => GZ[d.ty]).attr('opacity', .9).attr('width', 0)
+    .on('mousemove', (ev, d) => showTip(`<b>${esc(d.n)}</b><br>${hh(d.a)} to ${hh(d.b)} · ${(d.b - d.a).toFixed(1)} h`, ev)).on('mouseleave', hideTip).transition().duration(reduce ? 0 : 900).delay((d, i) => reduce ? 0 : i * 60).attr('width', d => Math.max(2, x(d.b) - x(d.a)));
+  s.append('line').attr('class', 'now').attr('y1', M.t).attr('y2', h - M.b).attr('stroke', '#E0893C').attr('stroke-width', 2).attr('x1', x(0)).attr('x2', x(0)); }
+
+/* ======================================================================
+   m4 · DIESEL & margin of error
+   ====================================================================== */
+const EB = [['Fuel sensor accuracy', 'probe and electronics', 1.0, 0, 3, .1, v => v], ['Tank calibration', 'strapping table fit', 1.0, 0, 3, .1, v => v], ['Temperature swing', '0.08% volume per °C', 10, 0, 25, 1, v => v * .08, '°C'], ['Slope and slosh', 'after 2-min filtering', .6, 0, 2, .1, v => v], ['Refuel slip and pump', 'meter and rounding', .5, 0, 2, .1, v => v], ['Expected-litres model', 'traffic, driver, wind', 1.5, 0, 4, .1, v => v]];
+const DS = { tol: .05, ft: 'b', moe: .046 };
+function dsCalc(){ const km = +$('cKm').value, ld = +$('cLd').value, id = +$('cId').value, gr = +$('cGr').value;
+  const a = km * (.375 + .0012 * (ld - 30)), b = km * .265, c = id * 2.2, d = a * gr / 100 * 1.2, T = a + b + c + d;
+  $('cKmV').textContent = km + ' km'; $('cLdV').textContent = ld + ' t'; $('cIdV').textContent = id.toFixed(2).replace(/0$/, '') + ' h'; $('cGrV').textContent = gr + '%';
+  $('cEq').innerHTML = `Loaded leg&nbsp;&nbsp; = ${km} km × (0.375 + 0.0012 × (${ld} − 30)) L/km = <b>${a.toFixed(1)} L</b><br>Empty return = ${km} km × 0.265 L/km = <b>${b.toFixed(1)} L</b><br>Idling&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; = ${id} h × 2.2 L/h = <b>${c.toFixed(1)} L</b><br>Hills&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; = loaded × ${gr}% × 1.2 = <b>${d.toFixed(1)} L</b><br>Expected&nbsp;&nbsp;&nbsp; = <b>${T.toFixed(0)} L</b> · ${(2 * km / T).toFixed(2)} km/L · ₹${nf(T * DIESEL)} · tolerance band ${Math.round(T * (1 - DS.tol))}–${Math.round(T * (1 + DS.tol))} L`;
+  $('cBrk').innerHTML = [[a, '#1B3A57'], [b, '#3E8A8A'], [c, '#D99A2B'], [d, '#8E5B9E']].map(([v, col]) => `<i style="width:${v / T * 100}%;background:${col}" title="${v.toFixed(1)} L"></i>`).join(''); }
+function dsEB(){ const vals = EB.map((e, i) => e[6](+$('eb' + i).value)); EB.forEach((e, i) => { $('ebv' + i).textContent = (e[7] ? $('eb' + i).value + ' ' + e[7] : '±' + (+$('eb' + i).value).toFixed(1) + '%'); });
+  const rss = Math.sqrt(sum(vals.map(v => v * v))), ci = rss * 1.96, lin = sum(vals); DS.moe = ci / 100;
+  $('moeV').textContent = '±' + ci.toFixed(1) + '%'; $('moeT').innerHTML = `One standard error is ±${rss.toFixed(1)}%. At 95% confidence (×1.96): <b>±${ci.toFixed(1)}%</b>. Adding the errors straight would give ±${lin.toFixed(1)}%, which overstates the error because sources rarely all go the same way at once. Signed with transporters: <b>±5%</b>.`; }
+function dsHist(){ const el = $('dsHist'), w = Math.max(300, el.clientWidth || 800), h = 250, M = { l: 40, r: 10, t: 18, b: 30 }, tol = DS.tol; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const x = d3.scaleLinear().domain([-.1, .22]).range([M.l, w - M.r]), bins = d3.bin().domain(x.domain()).thresholds(d3.range(-.1, .22, .005))(TRIPS.map(t => t.v)), y = d3.scaleLinear().domain([0, d3.max(bins, b => b.length)]).nice().range([h - M.b, M.t]);
+  s.append('rect').attr('x', x(-tol)).attr('y', M.t).attr('width', x(tol) - x(-tol)).attr('height', h - M.b - M.t).attr('fill', 'rgba(62,138,138,.1)'); [-tol, tol].forEach(v => s.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', M.t - 6).attr('y2', h - M.b).attr('stroke', '#3E8A8A').attr('stroke-dasharray', '4 3'));
+  s.append('text').attr('x', (x(-tol) + x(tol)) / 2).attr('y', M.t - 6).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#2E7D72').text(`Within ±${(tol * 100).toFixed(1)}%: noise`);
+  s.append('text').attr('x', Math.min(w - M.r, x(tol) + 8)).attr('y', M.t + 12).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#C2412D').text('Flagged for recovery →');
+  s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove());
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(8).tickFormat(d => (d > 0 ? '+' : '') + Math.round(d * 100) + '%')); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4));
+  const bw = Math.max(1, x(bins[0].x1) - x(bins[0].x0) - 1), col = b => b.x0 >= tol ? '#C2412D' : b.x1 <= -tol ? '#94A3B8' : '#3E8A8A';
+  const g = s.selectAll('g.bn').data(bins).join('g').attr('class', 'bn'); g.append('rect').attr('x', b => x(b.x0) + .5).attr('width', bw).attr('y', h - M.b).attr('height', 0).attr('rx', 1.5).attr('fill', col).transition().duration(reduce ? 0 : 500).attr('y', b => y(b.length)).attr('height', b => h - M.b - y(b.length));
+  g.append('rect').attr('x', b => x(b.x0)).attr('width', bw + 1).attr('y', M.t).attr('height', h - M.b - M.t).attr('fill', 'transparent').on('mousemove', (ev, b) => showTip(`<b>${(b.x0 * 100).toFixed(1)}% to ${(b.x1 * 100).toFixed(1)}%</b><br>${b.length} trips`, ev)).on('mouseleave', hideTip);
+  const fl = TRIPS.filter(t => t.v > tol), th = TRIPS.filter(t => t.theft), caught = fl.filter(t => t.theft).length, fa = fl.filter(t => !t.theft).length, xs = sum(fl.map(t => t.act - t.exp * (1 + tol)));
+  const ms = (k, v, sub, cls = '') => `<div class="ms"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${sub}</div></div>`;
+  $('dsM').innerHTML = ms('Trips flagged', `${fl.length} · ${p1(fl.length / TRIPS.length)}`, `of ${nf(TRIPS.length)} trips this month`) + ms('Diesel above tolerance', `${nf(xs)} L`, `₹${(xs * DIESEL / 1e5).toFixed(2)} lakh to recover this month`, 'neg') + ms('Theft trips caught · other flags', `${caught} of ${th.length} · ${fa}`, caught < th.length * .9 ? '<b class="neg">Too loose: theft slips through</b>' : fa > 2.5 * caught ? '<b class="neg">Too tight: noise flagged as loss</b>' : 'Balanced: theft caught; other flags are mostly real over-use');
+  dsTable(); }
+function dsTable(){ const S = trStats(DS.tol); $('dsT').innerHTML = '<thead><tr><th>Team</th><th class="r">km/L</th><th class="r">Avg variance</th><th class="r">Flagged</th><th class="r">Above tolerance</th></tr></thead><tbody>' + S.map(s => { const T = TRIPS.filter(x => x.tr === s.t.id), mv = mean(T.map(x => x.v));
+  return `<tr><td><span class="dot" style="background:${s.t.c}"></span>${s.t.n}</td><td class="r">${s.kmpl.toFixed(2)}</td><td class="r" style="color:${mv > .02 ? 'var(--bad)' : 'inherit'}">${mv > 0 ? '+' : ''}${(mv * 100).toFixed(1)}%</td><td class="r">${p1(s.flag)}</td><td class="r">₹${nf(s.xs)}</td></tr>`; }).join('') + '</tbody>'; }
+function dsTrace(){ const el = $('dsTrace'), w = Math.max(300, el.clientWidth || 520), h = 250, M = { l: 40, r: 22, t: 16, b: 40 }, b = DS.ft === 'b', rr = mulberry32(b ? 9 : 10);
+  const segs = b ? [[0, 2.9, 'idle'], [2.9, 6.9, 'dl'], [6.9, 7.6, 'off'], [7.6, 11.6, 'dl'], [11.6, 15.4, 'idle'], [15.4, 16.6, 'de'], [16.6, 17.8, 'off'], [17.8, 22.8, 'de'], [22.8, 24, 'idle']] : [[0, 2.0, 'idle'], [2.0, 5.9, 'dl'], [5.9, 6.5, 'off'], [6.5, 10.3, 'dl'], [10.3, 12.0, 'idle'], [12.0, 17.8, 'de'], [17.8, 24, 'off']];
+  const rate = { idle: 1.4, dl: 15.2, de: 13.6, off: 0 }; let f = 128; const D = [], ign = [];
+  for (let m = 0; m <= 1440; m += 5){ const hr = m / 60, sg = segs.find(s => hr >= s[0] && hr < s[1]) || segs[segs.length - 1]; if (Math.abs(hr - 2.0) < .001) f += 251; f -= rate[sg[2]] * 5 / 60; if (b && Math.abs(hr - 17.0) < .04) f -= 42 * (5 / 8); if (b && Math.abs(hr - 17.083) < .04) f -= 42 * (3 / 8);
+    D.push([hr, f + (sg[2] === 'dl' || sg[2] === 'de' ? (rr() - .5) * 5 : (rr() - .5) * 1.2)]); ign.push([hr, sg[2] !== 'off']); }
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleLinear().domain([0, 24]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 420]).range([h - M.b, M.t]);
+  s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove());
+  segs.forEach(sg => { if (sg[2] === 'off') s.append('rect').attr('x', x(sg[0])).attr('width', x(sg[1]) - x(sg[0])).attr('y', M.t).attr('height', h - M.b - M.t).attr('fill', b && sg[0] === 16.6 ? 'rgba(194,65,45,.1)' : 'rgba(148,163,184,.12)'); s.append('rect').attr('x', x(sg[0])).attr('width', x(sg[1]) - x(sg[0])).attr('y', h - M.b + 22).attr('height', 6).attr('fill', sg[2] === 'off' ? '#CBD5E1' : '#2E7D72'); });
+  s.append('text').attr('x', M.l).attr('y', h - 4).attr('font-size', 9.5).attr('fill', '#6B7280').text('Ignition: green on, grey off');
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickValues([0, 4, 8, 12, 16, 20, 24]).tickFormat(hh)); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d => d + ' L'));
+  const p = s.append('path').datum(D).attr('fill', 'none').attr('stroke', '#1B3A57').attr('stroke-width', 1.8).attr('d', d3.line().x(d => x(d[0])).y(d => y(d[1])));
+  if (!reduce){ const L = p.node().getTotalLength(); p.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(1400).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0); }
+  const note = (hr, txt, col, dy) => { const pt = D.find(d => d[0] >= hr); s.append('circle').attr('cx', x(pt[0])).attr('cy', y(pt[1])).attr('r', 4.5).attr('fill', col).attr('stroke', '#fff').attr('stroke-width', 1.5); const tx = Math.min(w - M.r - 4, Math.max(M.l + 4, x(pt[0]))); s.append('text').attr('x', tx).attr('y', y(pt[1]) + dy).attr('text-anchor', x(pt[0]) > w * .6 ? 'end' : 'start').attr('font-size', 10).attr('font-weight', 800).attr('fill', col).text(txt); };
+  note(2.05, 'Refuel: slip 260 L, sensor +251 L (−3.5%, inside margin)', '#2E7D72', -10); if (b) note(17.15, '−42 L in 4 min, ignition off → theft alert', '#C2412D', 26);
+  s.append('rect').attr('x', M.l).attr('y', M.t).attr('width', w - M.l - M.r).attr('height', h - M.b - M.t).attr('fill', 'transparent').on('mousemove', ev => { const [mx] = d3.pointer(ev), hr = x.invert(mx), d = D[Math.max(0, Math.min(D.length - 1, Math.round(hr * 12)))]; showTip(`<b>${hh(d[0])}</b><br>${Math.round(d[1])} L in tank`, ev); }).on('mouseleave', hideTip);
+  const used = 128 + 251 - D[D.length - 1][1], exp = b ? 214 * 1.03 : 214 * .99; $('dsTraceN').innerHTML = b ? `Truck ${GTRK} on the Jaipur trip in chapter 3. Sensor shows <b>${Math.round(used)} L used</b> against <b>${Math.round(exp)} L expected</b>: <b style="color:var(--bad)">+${Math.round((used / exp - 1) * 100)}%</b>, outside the ±5% margin. The drop happened during the unplanned halt, so the transporter is charged for 42 L.` : `Truck ${OTRK}, our own fleet, same lane. Flat lines are halts with the ignition off; the sawtooth while driving is slosh, which the 2-minute filter removes. Used ${Math.round(used)} L against ${Math.round(exp)} L expected: inside the margin.`; }
+function dsInit(){ ['cKm', 'cLd', 'cId', 'cGr'].forEach(id => $(id).addEventListener('input', dsCalc)); dsCalc();
+  $('ebRows').innerHTML = EB.map((e, i) => `<div class="eb-row"><span>${e[0]}<small>${e[1]}</small></span><input type="range" id="eb${i}" min="${e[3]}" max="${e[4]}" step="${e[5]}" value="${e[2]}" aria-label="${e[0]}"><b id="ebv${i}"></b></div>`).join(''); EB.forEach((e, i) => $('eb' + i).addEventListener('input', dsEB)); dsEB();
+  $('moeUse').onclick = () => { DS.tol = Math.round(DS.moe * 1000) / 1000; $('tol').value = (DS.tol * 100).toFixed(1); $('tolV').textContent = '±' + (DS.tol * 100).toFixed(1) + '%'; dsHist(); dsCalc(); $('dsHist').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); };
+  let tt; $('tol').addEventListener('input', e => { DS.tol = +e.target.value / 100; $('tolV').textContent = '±' + (+e.target.value).toFixed(1) + '%'; clearTimeout(tt); tt = setTimeout(() => { dsHist(); dsCalc(); }, 60); });
+  whenVisible($('dsHist'), dsHist); whenVisible($('dsTrace'), dsTrace); segBind('ft', v => { DS.ft = v; dsTrace(); }); }
+
+/* ======================================================================
+   m5 · BREAKDOWNS
+   ====================================================================== */
+const riskCol = r => r > .55 ? '#C2412D' : r > .3 ? '#D99A2B' : '#2E7D72';
+function bdWhy(tk){ const out = []; if (tk.svc > 16000) out.push(['Service overdue: ' + Math.round(tk.svc / 1000) + 'k km', '']); if (tk.age > 6) out.push(['Age ' + tk.age.toFixed(1) + ' yrs', 'm']); if (tk.temp >= 100) out.push(['Coolant ' + tk.temp + ' °C', '']); if (tk.harsh > 22) out.push([tk.harsh + ' harsh brakes', 'm']); if (TR[TI[tk.tr]].bd > 1.2) out.push(['Fleet maintenance record', 'm']); if (!out.length) out.push(['Mileage building up', 'm']); return out; }
+function bdAct(tk){ return tk.temp >= 102 ? 'Radiator and coolant check, then full service' : tk.svc > 20000 ? 'Full service, tyre and brake inspection' : tk.harsh > 31 ? 'Brake inspection; driver coaching' : tk.svc > 16000 ? 'Full service and tyre rotation' : 'Tyre pressure and tread check'; }
+function bdScat(){ const el = $('bdScat'), w = Math.max(300, el.clientWidth || 560), h = 300, M = { l: 44, r: 14, t: 12, b: 36 }; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const x = d3.scaleLinear().domain([0, 8.5]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 28000]).range([h - M.b, M.t]), r = d3.scaleSqrt().domain([0, 45]).range([3, 13]);
+  s.append('rect').attr('x', x(0)).attr('y', y(28000)).attr('width', x(8.5) - x(0)).attr('height', y(16000) - y(28000)).attr('fill', 'rgba(194,65,45,.05)'); s.append('text').attr('x', x(.2)).attr('y', y(26800)).attr('font-size', 10).attr('fill', '#C2412D').attr('font-weight', 700).text('Service interval passed (16k km)');
+  s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove());
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(8).tickFormat(d => d + ' y')); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d => d / 1000 + 'k'));
+  s.append('text').attr('x', w - M.r).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', '#6B7280').text('Truck age →'); s.append('text').attr('x', 4).attr('y', 10).attr('font-size', 10).attr('fill', '#6B7280').text('km since service');
+  s.selectAll('circle').data([...TRUCKS].sort((a, b) => b.harsh - a.harsh)).join('circle').attr('cx', d => x(d.age)).attr('cy', d => y(d.svc)).attr('r', 0).attr('fill', d => riskCol(d.risk)).attr('fill-opacity', .72).attr('stroke', d => d.tr === 'own' ? '#E0893C' : '#fff').attr('stroke-width', d => d.tr === 'own' ? 2 : 1).style('cursor', 'pointer')
+    .on('mousemove', (ev, d) => showTip(`<b>${d.id}</b> · ${TR[TI[d.tr]].n}<br>Risk ${Math.round(d.risk * 100)}/100 · ${d.harsh} harsh brakes`, ev)).on('mouseleave', hideTip).on('click', (ev, d) => bdOne(d))
+    .transition().duration(reduce ? 0 : 700).delay((d, i) => reduce ? 0 : i * 12).attr('r', d => r(d.harsh)); }
+function bdOne(tk){ const t = TR[TI[tk.tr]], parts = [['Age', tk.age * .28], ['km since service', tk.svc / 9000], ['Fleet record', Math.max(0, (t.bd - 1) * 1.2)]], tot = sum(parts.map(p => p[1]));
+  $('bdOne').innerHTML = `<p><b>${tk.id}</b> · ${t.n} · risk <b style="color:${riskCol(tk.risk)}">${Math.round(tk.risk * 100)}/100</b></p><p>${parts.map(p => `${p[0]} ${Math.round(p[1] / tot * 100)}%`).join(' · ')} of the risk score. Coolant averages ${tk.temp} °C on the CAN feed; ${tk.harsh} harsh brakes in 30 days.</p><p><b>Action:</b> ${bdAct(tk)}.</p>`; }
+function bdPar(){ const el = $('bdPar'), w = Math.max(300, el.clientWidth || 440), h = 230, M = { l: 34, r: 34, t: 12, b: 64 }; const D = [['Tyres', 40], ['Clutch & gearbox', 24], ['Overheating', 19], ['Electrical', 16], ['Brakes', 11], ['Fuel system', 8]], T = sum(D.map(d => d[1]));
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleBand().domain(D.map(d => d[0])).range([M.l, w - M.r]).padding(.25), y = d3.scaleLinear().domain([0, 45]).range([h - M.b, M.t]), y2 = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]);
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x)).selectAll('text').attr('transform', 'rotate(-28)').attr('text-anchor', 'end').attr('dx', '-.4em').attr('dy', '.5em');
+  s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4)); s.append('g').attr('class', 'axis').attr('transform', `translate(${w - M.r},0)`).call(d3.axisRight(y2).ticks(4).tickFormat(d3.format('.0%')));
+  s.selectAll('rect').data(D).join('rect').attr('x', d => x(d[0])).attr('width', x.bandwidth()).attr('y', h - M.b).attr('height', 0).attr('rx', 3).attr('fill', (d, i) => CAUSES[i][1]).on('mousemove', (ev, d) => showTip(`<b>${d[0]}</b><br>${d[1]} breakdowns in 6 months`, ev)).on('mouseleave', hideTip).transition().duration(reduce ? 0 : 700).attr('y', d => y(d[1])).attr('height', d => h - M.b - y(d[1]));
+  let c = 0; const cum = D.map(d => (c += d[1], [d[0], c / T])); s.append('path').datum(cum).attr('fill', 'none').attr('stroke', '#E0893C').attr('stroke-width', 2.2).attr('d', d3.line().x(d => x(d[0]) + x.bandwidth() / 2).y(d => y2(d[1])));
+  s.selectAll('circle').data(cum).join('circle').attr('cx', d => x(d[0]) + x.bandwidth() / 2).attr('cy', d => y2(d[1])).attr('r', 3.5).attr('fill', '#E0893C'); s.append('text').attr('x', x(D[1][0]) + x.bandwidth()).attr('y', y2(cum[1][1]) - 8).attr('font-size', 10).attr('font-weight', 800).attr('fill', '#9A4F17').text(`Tyres + clutch = ${Math.round(cum[1][1] * 100)}%`); }
+function bdTable(){ const top = [...TRUCKS].sort((a, b) => b.risk - a.risk).slice(0, 8); $('bdT').innerHTML = '<thead><tr><th>Truck</th><th>Team</th><th>Risk</th><th>Why</th><th>Action this week</th></tr></thead><tbody>' + top.map(tk => `<tr><td style="font-family:var(--mono);white-space:nowrap">${tk.id}</td><td>${TR[TI[tk.tr]].n}</td><td style="white-space:nowrap"><span class="rkbar"><i style="width:${tk.risk * 100}%;background:${riskCol(tk.risk)}"></i></span>${Math.round(tk.risk * 100)}</td><td><div class="why">${bdWhy(tk).map(w => `<span class="${w[1]}">${w[0]}</span>`).join('')}</div></td><td>${bdAct(tk)}</td></tr>`).join('') + '</tbody>'; }
+function bdInit(){ whenVisible($('bdScat'), bdScat); whenVisible($('bdPar'), bdPar); bdTable(); }
+
+/* ======================================================================
+   m6 · TRANSPORTER vs OUR FLEET
+   ====================================================================== */
+const TPC = [['Gate queue', '#94A3B8'], ['Loading', '#5AA9E6'], ['Drive to dealer', '#1B3A57'], ['Unloading & detention', '#A78BFA'], ['Drive back', '#3E8A8A']];
+const TPW = [['tat', 'Turnaround', 25, -1], ['ot', 'On-time', 20, 1], ['kmpl', 'km/L', 15, 1], ['bd', 'Breakdowns', 15, -1], ['cpt', '₹ per t-km', 15, -1], ['flag', 'Diesel flags', 10, -1]];
+const TP = { lane: 'Jaipur' };
+function tpComp(t, d){ const T = TRIPS.filter(x => x.tr === t.id && x.d === d.n), raw = [t.wait + .3, 1.1, d.km / t.spd * 1.06, t.det + d.km / 500, d.km / t.spd * .94], med = T.length >= 5 ? d3.median(T.map(x => x.tat)) : sum(raw), k = med / sum(raw); return raw.map(v => v * k); }
+function tpBars(){ const el = $('tpBars'), d = DEPOTS.find(x => x.n === TP.lane), w = Math.max(300, el.clientWidth || 800), rh = 40, M = { l: w < 480 ? 92 : 120, r: 52, t: 26, b: 26 }, h = M.t + M.b + TR.length * rh;
+  const D = TR.map(t => ({ t, c: tpComp(t, d) })).sort((a, b) => sum(a.c) - sum(b.c)), mx = d3.max(D, r => sum(r.c)), std = 2 * d.km / 34.5 + 7.6;
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleLinear().domain([0, Math.max(mx, std) * 1.05]).range([M.l, w - M.r]);
+  s.append('g').attr('class', 'grid').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(6).tickSize(-(h - M.t - M.b)).tickFormat('')).call(g => g.select('.domain').remove()); s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(v => v + ' h'));
+  s.append('line').attr('x1', x(std)).attr('x2', x(std)).attr('y1', M.t - 8).attr('y2', h - M.b).attr('stroke', '#C2412D').attr('stroke-dasharray', '4 3'); s.append('text').attr('x', x(std)).attr('y', M.t - 12).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', '#C2412D').text(`Promised ${std.toFixed(1)} h`);
+  const sc = reduce ? 0 : 2600 / mx;
+  D.forEach((r, i) => { const y = M.t + i * rh, own = r.t.id === 'own'; if (own) s.append('rect').attr('x', 0).attr('y', y + 2).attr('width', w).attr('height', rh - 4).attr('rx', 8).attr('fill', '#FFF4EA');
+    s.append('text').attr('x', M.l - 8).attr('y', y + rh / 2 + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', own ? 800 : 600).attr('fill', own ? '#9A4F17' : '#1F2937').text(own ? 'Our fleet' : r.t.n);
+    let acc = 0; r.c.forEach((v, j) => { s.append('rect').attr('x', x(acc)).attr('y', y + 9).attr('height', rh - 18).attr('width', 0).attr('fill', TPC[j][1]).attr('rx', j === 0 ? 3 : 0).on('mousemove', ev => showTip(`<b>${own ? 'Our fleet' : r.t.n}</b><br>${TPC[j][0]}: ${v.toFixed(1)} h`, ev)).on('mouseleave', hideTip)
+      .transition().delay(acc * sc).duration(v * sc).ease(d3.easeLinear).attr('width', Math.max(0, x(acc + v) - x(acc) - .5)); acc += v; });
+    s.append('text').attr('x', x(acc) + 6).attr('y', y + rh / 2 + 4).attr('font-size', 11).attr('font-family', 'var(--mono)').attr('font-weight', 700).attr('fill', acc > std ? '#C2412D' : '#2E7D72').attr('opacity', 0).text(acc.toFixed(1) + ' h').transition().delay(acc * sc).duration(200).attr('opacity', 1);
+    s.append('circle').attr('cy', y + rh / 2).attr('r', 5).attr('fill', r.t.c).attr('stroke', '#fff').attr('stroke-width', 1.5).attr('cx', x(0)).transition().duration(acc * sc).ease(d3.easeLinear).attr('cx', x(acc)); });
+  s.append('text').attr('x', w < 480 ? 2 : M.l).attr('y', 14).attr('font-size', w < 480 ? 10 : 11).attr('font-weight', 800).attr('fill', '#13314A').text(`Nimbahera → ${d.n} · ${d.km} km${w < 480 ? '' : ' each way'} · median trip`); }
+function tpScore(){ const S = trStats(.05); const W = TPW.map(m => +$('w_' + m[0]).value), tw = sum(W) || 1;
+  TPW.forEach((m, j) => { const v = S.map(s => s[m[0]]), lo = Math.min(...v), hi = Math.max(...v); S.forEach(s => { s['n_' + m[0]] = hi === lo ? 100 : (m[3] > 0 ? (s[m[0]] - lo) / (hi - lo) : (hi - s[m[0]]) / (hi - lo)) * 100; }); $('wv_' + m[0]).textContent = W[j]; });
+  S.forEach(s => s.score = sum(TPW.map((m, j) => s['n_' + m[0]] * W[j])) / tw); const rk = [...S].sort((a, b) => b.score - a.score);
+  const fmt = { tat: v => v.toFixed(1) + ' h', ot: v => Math.round(v * 100) + '%', kmpl: v => v.toFixed(2), bd: v => v.toFixed(1), cpt: v => '₹' + v.toFixed(2), flag: v => p1(v) };
+  $('tpT').innerHTML = '<thead><tr><th>#</th><th>Team</th>' + TPW.map(m => `<th class="r">${m[1]}</th>`).join('') + '<th>Score</th></tr></thead><tbody>' + rk.map((s, i) => `<tr class="${s.t.id === 'own' ? 'own' : ''}"><td>${i + 1}</td><td style="white-space:nowrap"><span class="dot" style="background:${s.t.c}"></span>${s.t.id === 'own' ? '<b>Our fleet</b>' : s.t.n}</td>` + TPW.map(m => `<td class="r ${s['n_' + m[0]] === 100 ? 'best' : s['n_' + m[0]] === 0 ? 'worst' : ''}">${fmt[m[0]](s[m[0]])}</td>`).join('') + `<td><div class="scb"><i style="width:${Math.max(4, s.score * .7)}px"></i><b>${Math.round(s.score)}</b></div></td></tr>`).join('') + '</tbody>';
+  const X = S.filter(s => s.t.id !== 'own'), q = X.map(s => Math.pow(Math.max(1, s.score), 2)), qs = sum(q); let sh = q.map(v => Math.max(.05, v / qs)); const ss = sum(sh); sh = sh.map(v => v / ss); TP.alloc = X.map((s, i) => [s.t.n, sh[i], s.score]);
+  $('tpA').innerHTML = X.map((s, i) => `<div style="flex:${sh[i]};background:${s.t.c}" title="${s.t.n}: ${Math.round(sh[i] * 100)}%">${sh[i] > .09 ? s.t.n.replace('Transporter ', '') + ' · ' + Math.round(sh[i] * 100) + '%' : Math.round(sh[i] * 100) + '%'}</div>`).join(''); TP.S = S; }
+function tpInit(){ $('tpLanes').innerHTML = DEPOTS.map(d => `<button type="button" class="lane" data-ln="${d.n}" aria-pressed="${d.n === TP.lane}">${d.n} · ${d.km} km</button>`).join(''); segBind('ln', v => { TP.lane = v; tpBars(); });
+  $('tpLg').innerHTML = TPC.map(c => `<span><i style="background:${c[1]}"></i>${c[0]}</span>`).join('') + '<span><i style="background:transparent;border-top:2px dashed #C2412D;height:0;border-radius:0"></i>Promised turnaround</span>'; $('tpRace').onclick = tpBars;
+  $('tpW').innerHTML = TPW.map(m => `<div class="rng"><span>${m[1]}</span><b id="wv_${m[0]}">${m[2]}</b><input type="range" id="w_${m[0]}" min="0" max="40" step="5" value="${m[2]}" aria-label="Weight for ${m[1]}"></div>`).join(''); TPW.forEach(m => $('w_' + m[0]).addEventListener('input', tpScore));
+  whenVisible($('tpBars'), tpBars); tpScore(); }
+
+/* ======================================================================
+   m7 · SHIFT COPILOT
+   ====================================================================== */
+function copCtx(){ const c = { move: 0, load: 0, unl: 0, halt: 0, bd: 0 }; LIVE.forEach(L => c[stKey(L)]++); const S = TP.S || trStats(.05), top = [...TRUCKS].sort((a, b) => b.risk - a.risk).slice(0, 5);
+  return { time: fmtT2(CC.t), fleet: c, alertsThisShift: CC.alerts, recentAlerts: CC.feed.filter(e => e.hot).slice(0, 8).map(e => fmtT2(e.t) + ' ' + e.txt.replace(/<[^>]+>/g, '')), dieselTolerance: DS.tol,
+    teams: S.map(s => ({ team: s.t.n, trips: s.n, medianTatH: +s.tat.toFixed(1), onTime: +(s.ot * 100).toFixed(0), kmPerL: +s.kmpl.toFixed(2), dieselFlaggedPct: +(s.flag * 100).toFixed(1), rupeesAboveTol: Math.round(s.xs), breakdownsPerLakhKm: +s.bd.toFixed(1), rupeesPerTkm: s.cpt, score: s.score ? Math.round(s.score) : null })),
+    topRiskTrucks: top.map(t => ({ id: t.id, team: TR[TI[t.tr]].n, risk: Math.round(t.risk * 100), reasons: bdWhy(t).map(w => w[0]) })), loadSplit: (TP.alloc || []).map(a => ({ team: a[0], share: Math.round(a[1] * 100) })),
+    jaipurLane: TR.map(t => ({ team: t.n, hours: tpComp(t, DEPOTS.find(d => d.n === 'Jaipur')).map(v => +v.toFixed(1)) })), componentOrder: TPC.map(c => c[0]) }; }
+function copRules(q, C){ const S = C.teams, by = k => [...S].sort((a, b) => b[k] - a[k]), f = C.fleet;
+  if (q === 'diesel'){ const w = by('dieselFlaggedPct'); return `**Diesel flags this month at ±${(C.dieselTolerance * 100).toFixed(1)}% tolerance**\n` + w.slice(0, 3).map(s => `- **${s.team}**: ${s.dieselFlaggedPct}% of ${s.trips} trips flagged, ₹${nf(s.rupeesAboveTol)} above tolerance, ${s.kmPerL} km/L`).join('\n') + `\n- Cleanest: ${w[w.length - 1].team} at ${w[w.length - 1].dieselFlaggedPct}%.\n**Read it this way:** a flag inside the ±5% band is sensor and model noise, not theft. ${w[0].team}'s flags cluster after unplanned halts with the ignition off, the pattern of pilferage, not of bad driving.\n**Next step:** share the trip list and fuel traces with ${w[0].team}, recover the litres above tolerance, and fit hatch and fuel-cap seals on its trucks.`; }
+  if (q === 'service'){ return '**Pull these trucks in this week**\n' + C.topRiskTrucks.map(t => `- **${t.id}** (${t.team}), risk ${t.risk}/100: ${t.reasons.join(', ')}`).join('\n') + '\n**Why now:** tyres and clutch cause over half of breakdowns, and both show up first as service-overdue kilometres and harsh braking. One planned day in the workshop costs less than one roadside breakdown with 32 t of cement on board.'; }
+  if (q === 'alloc'){ const L = [...C.loadSplit].sort((a, b) => b.share - a.share); return '**Next 50 transporter loads, by scorecard**\n' + L.map(a => `- ${a.team}: **${Math.round(a.share / 2)} loads** (${a.share}%)`).join('\n') + `\n**Basis:** share in proportion to score squared, with a 5% floor. ${L[0].team} leads on on-time delivery and diesel. Review ${L[L.length - 1].team} with its owner before cutting it further.`; }
+  if (q === 'tat'){ const j = C.jaipurLane, o = j.find(r => r.team === 'Own fleet'), wst = [...j].sort((a, b) => sum(b.hours) - sum(a.hours))[0]; const gap = wst.hours.map((v, i) => [C.componentOrder[i], v - o.hours[i]]).sort((a, b) => b[1] - a[1]);
+    return `**Jaipur lane: ${wst.team} takes ${sum(wst.hours).toFixed(1)} h, our fleet ${sum(o.hours).toFixed(1)} h**\n` + gap.slice(0, 3).map(g => `- ${g[0]}: +${g[1].toFixed(1)} h`).join('\n') + '\n**So:** most of the gap is waiting (gate queue and dealer detention), not driving speed. Fix: plant slot booking for transporter trucks, and the dealer detention charge after 1.5 h, which the geofence now proves.'; }
+  const al = C.recentAlerts.slice(0, 4); return `**Shift handover · ${C.time}**\n- On the road ${f.move}, loading ${f.load}, at dealers ${f.unl}, halted ${f.halt}, broken down ${f.bd}.\n- ${C.alertsThisShift} alerts this shift. Latest:\n` + (al.length ? al.map(a => `- ${a}`).join('\n') : '- none') + `\n- Diesel: ${by('dieselFlaggedPct')[0].team} has the most flagged trips (${by('dieselFlaggedPct')[0].dieselFlaggedPct}%).\n- Workshop: ${C.topRiskTrucks.slice(0, 2).map(t => t.id).join(' and ')} are at highest breakdown risk.\n**Next shift:** follow up open breakdowns, call ${by('dieselFlaggedPct')[0].team} on halts, and keep plant gate queue under 30 min.`; }
+function copInit(){ let Q = 'handover'; const run = async (qq, txt) => { const C = copCtx(), rules = copRules(qq, C);
+    await streamOrRules($('copOut'), $('copGo'), 'You are the shift copilot in a cement company\'s logistics command centre. Answer only from the JSON data provided. Be concise: a bold one-line headline, then 3-6 bullet points with numbers, then one line "Next step". Use hours, litres, ₹ with Indian grouping. Do not invent truck IDs or people. Plain text with ** for bold and - for bullets.', (txt ? 'Question: ' + txt : 'Task: ' + $('copQ').querySelector(`[data-q="${qq}"]`).textContent) + '\n\nData:\n' + JSON.stringify(C), rules); };
+  $('copQ').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; Q = b.dataset.q; document.querySelectorAll('#copQ button').forEach(x => x.classList.toggle('on', x === b)); $('copTxt').value = ''; run(Q); });
+  $('copGo').onclick = () => { const t = $('copTxt').value.trim(); if (!t){ run(Q); return; } const k = /diesel|fuel|litre|theft/i.test(t) ? 'diesel' : /service|workshop|breakdown|risk/i.test(t) ? 'service' : /alloc|load|share|transporter|who should/i.test(t) ? 'alloc' : /jaipur|turnaround|tat|slow|time/i.test(t) ? 'tat' : 'handover'; run(k, t); };
+  $('copTxt').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('copGo').click(); } }); }
+
+/* ======================================================================
+   IMPACT CHARTS · BOOT
+   ====================================================================== */
+const AFT = TRIPS.map(x => { const t = TR[TI[x.tr]]; return Math.max(3, x.tat - (t.wait * .55 + Math.max(0, t.det - .8) * .75) - .45); });
+function drawRidge(k){ const el = $('ridge'), w = Math.max(300, Math.min(el.clientWidth || 520, 620)), M = { l: w < 420 ? 84 : 104, r: 14, t: 30, b: 28 }, rh = 34, h = M.t + M.b + TR.length * rh; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const x = d3.scaleLinear().domain([0, 34]).range([M.l, w - M.r]), X = x.ticks(60), kde = (v, bw = 1.4) => X.map(t => [t, mean(v.map(u => Math.exp(-.5 * ((t - u) / bw) ** 2))) / (bw * 2.5066)]);
+  const rows = TR.map(t => { const v = TRIPS.map((x, i) => [x, i]).filter(p => p[0].tr === t.id).map(p => k === 'after' ? AFT[p[1]] : p[0].tat); return { t, d: kde(v), m: d3.median(v) }; }), ym = d3.max(rows, r => d3.max(r.d, d => d[1])), y = d3.scaleLinear().domain([0, ym]).range([0, rh * 1.7]);
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(7).tickFormat(v => v + ' h'));
+  rows.forEach((r, i) => { const base = M.t + (i + 1) * rh, own = r.t.id === 'own'; const ar = d3.area().curve(d3.curveBasis).x(d => x(d[0])).y0(base).y1(d => base - y(d[1]));
+    s.append('path').datum(r.d).attr('fill', r.t.c).attr('fill-opacity', own ? .55 : .35).attr('stroke', r.t.c).attr('stroke-width', 1.4).attr('d', d3.area().curve(d3.curveBasis).x(d => x(d[0])).y0(base).y1(base)).transition().duration(reduce ? 0 : 800).delay(reduce ? 0 : i * 70).attr('d', ar);
+    s.append('text').attr('x', M.l - 8).attr('y', base - 3).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', own ? 800 : 600).attr('fill', own ? '#9A4F17' : '#1F2937').text(own ? 'Our fleet' : r.t.n);
+    s.append('line').attr('x1', x(r.m)).attr('x2', x(r.m)).attr('y1', base).attr('y2', base - rh * .9).attr('stroke', '#13314A').attr('stroke-width', 1.5); s.append('text').attr('x', x(r.m) + 4).attr('y', base - rh * .62).attr('font-size', 9.5).attr('font-family', 'var(--mono)').attr('fill', '#13314A').text(r.m.toFixed(1)); });
+  const all = d3.median(k === 'after' ? AFT : TRIPS.map(t => t.tat)); s.append('text').attr('x', w - M.r).attr('y', 16).attr('text-anchor', 'end').attr('font-size', 12).attr('font-weight', 800).attr('fill', '#111827').text(`Median trip ${all.toFixed(1)} h`); s.append('text').attr('x', M.l).attr('y', 16).attr('font-size', 10).attr('fill', '#6B7280').text('Line: median per team'); }
+const LOL = () => TR.map(t => { const T = TRIPS.filter(x => x.tr === t.id); const b = mean(T.map(x => x.v)); return { t, before: b, after: Math.min(b, .004 + (b - .004) * .22) }; });
+function drawLolli(k){ const el = $('lolli'), w = Math.max(300, Math.min(el.clientWidth || 520, 620)), M = { l: w < 420 ? 84 : 104, r: 46, t: 28, b: 30 }, rh = 34, h = M.t + M.b + TR.length * rh; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const D = LOL(), x = d3.scaleLinear().domain([-.005, .035]).range([M.l, w - M.r]);
+  s.append('rect').attr('x', x(-.005)).attr('y', M.t - 6).attr('width', x(.01) - x(-.005)).attr('height', h - M.t - M.b + 6).attr('fill', 'rgba(62,138,138,.08)'); s.append('text').attr('x', x(.0025)).attr('y', M.t - 10).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', '#2E7D72').attr('font-weight', 700).text('Normal: up to +1%');
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(v => (v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%')); s.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', M.t - 6).attr('y2', h - M.b).attr('stroke', '#94A3B8');
+  D.forEach((d, i) => { const y = M.t + i * rh + rh / 2, v = d[k], own = d.t.id === 'own', col = v > .015 ? '#C2412D' : v > .01 ? '#D99A2B' : '#2E7D72';
+    s.append('text').attr('x', M.l - 8).attr('y', y + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', own ? 800 : 600).attr('fill', own ? '#9A4F17' : '#1F2937').text(own ? 'Our fleet' : d.t.n);
+    s.append('circle').attr('cx', x(d.before)).attr('cy', y).attr('r', 4).attr('fill', 'none').attr('stroke', '#CBD5E1').attr('stroke-dasharray', '2 2').attr('opacity', k === 'after' ? 1 : 0);
+    s.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', y).attr('y2', y).attr('stroke', col).attr('stroke-width', 3).attr('stroke-linecap', 'round').transition().duration(reduce ? 0 : 700).delay(reduce ? 0 : i * 60).attr('x2', x(v));
+    s.append('circle').attr('cx', x(0)).attr('cy', y).attr('r', 8).attr('fill', col).attr('stroke', '#fff').attr('stroke-width', 2).transition().duration(reduce ? 0 : 700).delay(reduce ? 0 : i * 60).attr('cx', x(v));
+    s.append('text').attr('x', x(v) + 13).attr('y', y + 4).attr('font-size', 10.5).attr('font-family', 'var(--mono)').attr('font-weight', 700).attr('fill', col).attr('opacity', 0).text((v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%').transition().delay(reduce ? 0 : 700 + i * 60).attr('opacity', 1); });
+  const tot = sum(D.map(d => d[k] * TRIPS.filter(x => x.tr === d.t.id).length)) / TRIPS.length; s.append('text').attr('x', w - M.r + 40).attr('y', 14).attr('text-anchor', 'end').attr('font-size', 12).attr('font-weight', 800).attr('fill', '#111827').text(`Fleet average ${(tot * 100).toFixed(1)}% above expected`); }
+function boot(){ if (reduce) document.querySelectorAll('#hnTrucks animateMotion').forEach(a => a.remove());
+  ccInit(); tmInit(); gfInit(); dsInit(); bdInit(); tpInit(); copInit();
+  let rk = 'after', lk = 'after'; whenVisible($('ridge'), () => drawRidge(rk)); whenVisible($('lolli'), () => drawLolli(lk)); segBind('rid', v => { rk = v; drawRidge(v); }); segBind('lol', v => { lk = v; drawLolli(v); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (CC.gl) CC.gl.resize(); if (TM.gl) TM.gl.resize(); gfGantt(); if ($('dsHist').innerHTML) dsHist(); if ($('dsTrace').innerHTML) dsTrace(); if ($('bdScat').innerHTML){ bdScat(); bdPar(); } if ($('tpBars').innerHTML) tpBars(); if ($('ridge').innerHTML) drawRidge(rk); if ($('lolli').innerHTML) drawLolli(lk); }, 300); });
+  setMode(); }
+if (hasD3) boot(); else document.querySelector('#solution .wrap').insertAdjacentHTML('beforeend', '<p class="note">The interactive modules need D3, which could not load.</p>');
+
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logistics &amp; Courier · Hub Dimensioning &amp; Linehaul Load Planning | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting helped a courier gateway hub measure every parcel once, bill the right weight with evidence, forecast tonight's load, book the right trucks and pack them in 3D with Python.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#CC1F36; --deep:#0E2C54; --acc:#2F6FD6; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(204,31,54,.15); --acc-15:rgba(47,111,214,.18);
+  --bg:#F4F6F9; --text:#0E2C54; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(14,44,84,.06),0 8px 24px rgba(14,44,84,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FFC24B}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FFC24B}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FFC24B;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FFC24B;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#1C4174 0%,#0E2C54 50%,#061630 100%)}
+.hero .eyebrow,.hero .pill span{color:#FFC24B}
+.hero h1 em{color:#FFC24B;font-style:italic}
+.badge{color:#FFC24B}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#0E2C54 0%,#CC1F36 38%,#FFC24B 50%,#CC1F36 62%,#0E2C54 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#FBE6E9;color:#CC1F36}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FFC24B;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#CC1F36,#2F6FD6,#3B82C4,#23915F,#CC1F36) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#EEF3FA}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#EEF3FA;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F6F8FB}
+
+/* ---------- Courier gateway page ---------- */
+.logos img.cl.dt{height:30px}
+.camv{position:relative;border-radius:12px;overflow:hidden;background:#0B1320;aspect-ratio:16/10;border:1px solid #1D2A3E}
+.camv canvas{width:100%;height:100%;display:block}
+.camtag{position:absolute;left:10px;top:9px;font:700 .6rem var(--mono);letter-spacing:.06em;color:#CFE3FF;background:rgba(8,16,30,.6);padding:3px 8px;border-radius:6px;display:flex;gap:6px;align-items:center}
+.camtag i{width:7px;height:7px;border-radius:50%;background:#FF4D5E;animation:blink 1.2s infinite}
+.pick .chips button{display:flex;gap:6px;align-items:center}
+.pick .chips button b{font-weight:800;color:var(--pri)}
+.chips button.on{border-style:solid;border-color:var(--pri);background:#FBE6E9}
+.tab.rd td,.tab.rd th{font-variant-numeric:tabular-nums}
+.tab.rd tr.hi td{background:#FFF6E0;font-weight:700}
+.tab.rd td.up{color:var(--bad);font-weight:700}
+.dec{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 12px;font-size:.78rem;line-height:1.45}
+.dec.r{background:#FDECEE;color:#7B1424} .dec.g{background:#E3F4EC;color:#145238} .dec.a{background:#FFF4D6;color:#6B4D00}
+.dec b{display:block;font-size:.86rem}
+.dec .amt{font:400 1.5rem var(--serif);white-space:nowrap;margin-left:auto}
+.inbox{display:flex;flex-direction:column;gap:6px}
+.inbox button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;color:var(--deep)}
+.inbox button b{font-size:.78rem;min-width:0} .inbox button span.sn{font-size:.7rem;color:var(--muted);grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .inbox button .tag{align-self:start}
+.inbox button.on{border-color:var(--pri);box-shadow:0 0 0 2px #FBE6E9}
+.inbox button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ev{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:start}
+.ev canvas{width:120px;height:90px;border-radius:8px;background:#0B1320;display:block}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fld{border:1px solid var(--line);border-radius:9px;padding:5px 8px;background:#fff;min-width:0}
+.fld .k{font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800} .fld .v{font-size:.76rem;color:var(--deep);font-weight:600;overflow-wrap:anywhere}
+.fld.bad .v{color:var(--bad)} .fld.full{grid-column:1/-1}
+.quote{font-size:.78rem;color:#36404C;background:#F6F8FB;border-left:3px solid var(--acc);padding:7px 10px;border-radius:0 8px 8px 0;margin:0 0 8px}
+.bkr{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #EEF0F2}
+.bkr:last-child{border-bottom:0}
+.bkr .rn{font-size:.72rem;font-weight:800;color:var(--deep);line-height:1.2} .bkr .rn span{display:block;font-weight:500;color:var(--muted);font-size:.64rem}
+.bkr .tks{display:flex;gap:5px;align-items:center;flex-wrap:wrap;min-width:0}
+.tkb{position:relative;height:24px;border:1.5px solid var(--deep);border-radius:4px 7px 7px 4px;background:#fff;overflow:hidden;min-width:34px}
+.tkb i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);opacity:.85}
+.tkb em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 .58rem var(--sans);font-style:normal;color:var(--deep);text-shadow:0 0 3px #fff,0 0 3px #fff}
+.tkb.spot{border-color:var(--bad);border-style:dashed} .tkb.spot i{background:var(--bad)}
+.bkr .out2{font-size:.66rem;color:var(--muted);white-space:nowrap}
+.truck3{position:relative;height:560px;border-radius:16px;overflow:hidden;background:#D9E2EC;border:1px solid var(--line)}
+.truck3 canvas{width:100%;height:100%;display:block;touch-action:none}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--deep);font-size:.85rem;background:#EEF2F5}
+.hud3{position:absolute;inset:0;pointer-events:none;font-family:var(--sans);color:#fff}
+.hud3 .h-tl{position:absolute;left:12px;top:12px;background:rgba(14,44,84,.78);border-radius:12px;padding:8px 12px;backdrop-filter:blur(4px);max-width:60%}
+.hud3 .h-tl b{font:400 1.9rem var(--serif);display:block;line-height:1.05}
+.hud3 .h-tl span{font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;opacity:.88;display:block}
+.hud3 .h-tr{position:absolute;right:12px;top:12px;display:grid;grid-template-columns:repeat(2,auto);gap:4px}
+.hud3 .h-tr div{background:rgba(14,44,84,.78);border-radius:9px;padding:5px 9px;text-align:right;backdrop-filter:blur(4px)}
+.hud3 .h-tr div b{display:block;font:400 1.05rem var(--serif)} .hud3 .h-tr div span{font-size:.55rem;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.hud3 .h-tr .r b{color:#FF9AA5} .hud3 .h-tr .g b{color:#8BE3B4}
+.hud3 .h-bl{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:62%}
+.hud3 .h-bl span{font:700 .62rem var(--sans);background:rgba(14,44,84,.78);border-radius:99px;padding:4px 9px;display:flex;gap:5px;align-items:center}
+.hud3 .h-bl span i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.hud3 .h-br{position:absolute;right:12px;bottom:12px;background:rgba(14,44,84,.78);border-radius:10px;padding:7px 11px;font-size:.7rem;max-width:44%;line-height:1.4}
+.hud3 .h-br.warn{background:rgba(160,20,40,.88)}
+.ctl3{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.ctl3 .clk{flex:1;min-width:160px;display:flex;gap:8px;align-items:center;font-size:.72rem;color:var(--muted)}
+.ctl3 input[type=range]{flex:1;accent-color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+details.py summary{cursor:pointer;font-weight:700;font-size:.78rem;color:var(--deep)}
+pre.code{background:#0E2C54;color:#E6EDF7;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;max-height:340px;margin:8px 0 0;white-space:pre}
+pre.code .k{color:#FFC24B} pre.code .c{color:#8AA0C2} pre.code .s{color:#9BE7BF}
+pre.con{background:#071a33;color:#BFF5D4;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);min-height:140px;max-height:360px;overflow:auto;margin:0;white-space:pre-wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:600 .7rem var(--sans);border:1px dashed var(--line);border-radius:99px;padding:5px 10px;background:#fff;color:var(--deep);cursor:pointer;text-align:left}
+.chips button:hover{border-style:solid;border-color:var(--pri)}
+.meter{height:8px;border-radius:99px;background:#E7ECF2;overflow:hidden} .meter i{display:block;height:100%;border-radius:99px;transition:width .5s}
+.bl-lab{font:700 10px var(--sans)}
+@media (max-width:980px){.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.truck3{height:430px}.hud3 .h-tl b{font-size:1.4rem}.hud3 .h-tr div:nth-child(n+5){display:none}.hud3 .h-br{display:none}.hud3 .h-bl{max-width:94%}.hud3 .h-bl span:nth-child(n+4){display:none}.cmpk{grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:minmax(0,1fr)}.logos img.cl.dt{height:23px}.hud3 .h-tr{display:none}.hud3 .h-tl{max-width:80%}#mRes{min-width:0!important;font-size:.7rem}#mRes td,#mRes th{padding:5px 4px}.ev{grid-template-columns:minmax(0,1fr)}.ev canvas{width:100%;height:auto;aspect-ratio:4/3}.bkr{grid-template-columns:70px minmax(0,1fr)}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F4F6F9}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#EEF3FA;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FFC24B}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#0E2C54!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FFC24B} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Hub Dimensioning &amp; Linehaul Load Planning</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Logistics &amp; Courier × Havish M Consulting · Delhi NCR gateway hub</div>
+    <h1>Measure every parcel once. <em>Bill it right, load it right.</em></h1>
+    <p class="sub">Every evening a Delhi NCR gateway hub takes in thousands of e-commerce parcels and trucks them overnight to Jaipur, Mumbai, Kolkata and seven other hubs. Sellers' declared weights and sizes were often wrong. Parcels were under-billed, and trucks were booked blind: half-empty on some routes, with a market truck hired at midnight on others. HMC worked with the courier's hub and linehaul teams to measure every parcel with a camera and a scale at the inbound dock and use that one reading twice. It bills the right weight, with evidence when a seller disputes it. It also forecasts tonight's load, books the right trucks and plans, in Python, how each one is packed.</p>
+    <div class="pills">
+      <span class="pill"><span>Sector</span>Logistics &amp; Courier</span>
+      <span class="pill"><span>Function</span>Hub Operations &amp; Linehaul</span>
+      <span class="pill"><span>Theme</span>Computer Vision, Python &amp; GenAI</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Under-declared weight now billed</div><div class="val">₹<span class="count" data-to="30">0</span><small>lakh a month</small></div><div class="delta">▲ 24% of parcels were under-declared</div></div>
+      <div class="card kpi reveal"><div class="label">Truck space used</div><div class="val"><span class="count" data-to="73">0</span><small>%</small></div><div class="delta">▲ from 52%, packed by plan</div></div>
+      <div class="card kpi reveal"><div class="label">Linehaul cost per kg</div><div class="val"><span class="count" data-to="29">0</span><small>% lower</small></div><div class="delta">▼ 4 right-sized trucks, no market truck</div></div>
+      <div class="card kpi reveal"><div class="label">Parcels handled twice at drops</div><div class="val"><span class="count" data-to="98">0</span><small>% fewer</small></div><div class="delta">▼ last stop loaded first</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>What the seller declared wasn't what arrived</h2>
+      <p class="lead">Billing and truck planning both ran on the seller's declaration. Both were wrong in the same direction, every night.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4z"/><path d="M4 7v10l8 4 8-4V7"/><path d="M12 11v10"/></svg></div><h3>Declared isn't delivered</h3><p>About one parcel in four was under-declared. Often the seller entered the product's catalogue size, not the box, so the hub carried more than it billed.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="13" height="10" rx="1"/><path d="M15 10h4l3 3v4h-7"/><circle cx="6" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/></svg></div><h3>Trucks booked blind</h3><p>Trucks were booked at 3 pm on declared volume, but real loads were about a third bigger. One route needed a market truck at midnight while others left half-empty.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><rect x="5" y="12" width="5" height="8"/><rect x="10" y="8" width="5" height="12"/><rect x="15" y="14" width="4" height="6"/></svg></div><h3>Loaded as they came</h3><p>Parcels went in as they arrived: Mumbai bags at the door, Jaipur bags at the nose, heavy cartons on glassware. Every stop meant unloading and reloading.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/><path d="M9 10h6"/></svg></div><h3>Disputes without evidence</h3><p>When the hub re-billed a parcel, the seller disputed it. With no photo or reading to show, each dispute took about six days of emails and often ended in a waiver.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>One reading at the dock, used twice</h2>
+      <p class="lead">A camera and a scale measure every parcel. Billing uses the reading to charge the right weight. Planning uses it to forecast tonight's load, book trucks and pack them.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">8 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One gateway</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Gateway hubs</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · Dock study</h3><p>We measured 3,000 parcels by hand and compared them with what sellers declared.</p><ul><li>Gaps by seller, category and destination.</li><li>Loading timed truck by truck, with every re-handle noted.</li><li>Six months of linehaul bills, market trucks and weight disputes.</li></ul><p class="deliv"><b>Deliverable:</b> Gap analysis and the business case for a dock camera.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · Measure once</h3><p>One reading at inbound, sent to billing and planning.</p><ul><li>Camera and scale at the inbound conveyor.</li><li>Re-billing tolerance agreed with finance and sales.</li><li>Truck types, rates and loading rules from the linehaul team.</li></ul><p class="deliv"><b>Deliverable:</b> Re-billing policy and data model.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Hub planner</h3><p>Python for the forecast and the load plan, GenAI for disputes and loader sheets.</p><ul><li>Volume forecast in scikit-learn, ready by 3 pm.</li><li>Truck booking and a wall-by-wall load plan in Python.</li><li>Dispute desk with the photo and reading attached.</li></ul><p class="deliv"><b>Deliverable:</b> Planner, dispute desk and loader app.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · One gateway, two shifts</h3><p>Same dock, same loaders, a plan for every truck.</p><ul><li>Loaders follow a wall-by-wall sheet in Hindi.</li><li>Trucks booked at 3 pm on the forecast.</li><li>Disputes answered the same day.</li></ul><p class="deliv"><b>Deliverable:</b> Pilot results.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Gateway hubs</h3><p>Rolled out to other gateways, plus a packaging programme for sellers.</p><ul><li>Sellers shown smaller boxes that cut their own charges.</li><li>Forecast retrained weekly on camera data.</li><li>Truck mix negotiated with transporters using the forecast.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution</div>
+      <h2>Open the hub planner</h2>
+      <p class="lead">One synthetic night at a Delhi NCR gateway: 7,200 parcels from 80 sellers, bound for ten hubs on four routes. The camera feed is simulated. The billing, forecast, truck booking and 3D packing really run on this page, and the packer also runs as real Python in your browser.</p>
+    </div>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the hub desk</h3>
+        <p class="note">Optional. Measuring, forecasting and packing run without a key. Add your OpenAI key to draft replies to seller disputes, explain a re-bill in plain words and write loader sheets in Hindi.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <!-- 01 DIMENSIONER -->
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · Measure at the dock</div><h3>One camera, one scale, one reading</h3><p>Each parcel pauses under the camera for a second. A depth camera reads length, width and height, and the scale reads the weight. The reading is compared with the seller's declaration to get the chargeable weight and decide whether to re-bill.</p></div></div>
+      <div class="card split d1" style="overflow:hidden">
+        <div>
+          <div class="camv" id="camv"><canvas id="cam" aria-label="Simulated camera view of the parcel under the dimensioner"></canvas><div class="camtag"><i></i>DIM-02 · inbound conveyor · simulated feed</div></div>
+          <div class="pick" style="margin-top:10px"><h4 class="lbl">Pick a parcel</h4><div class="chips" id="pk"></div></div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm go" id="measB" type="button">▶ Measure</button><button class="btn sm" id="nextB" type="button">Next parcel from tonight</button></div>
+        </div>
+        <div class="side">
+          <div class="tile"><h5 id="mTitle">Parcel</h5><p class="sub" id="mSub">Select a parcel and measure it.</p>
+            <div class="sx"><table class="tab rd" id="mRes"><thead><tr><th></th><th class="r">Declared</th><th class="r">Measured</th></tr></thead><tbody></tbody></table></div>
+            <div id="mDec" style="margin-top:10px"></div>
+          </div>
+          <div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">Tonight at the dock</h5><button class="btn sm" id="runT" type="button">Run all 7,200 parcels</button></div>
+            <div class="mgrid" id="tally" style="margin-top:8px"></div>
+            <div class="chart" id="catBars" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02 DESK -->
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · Weight assurance desk</div><h3>Re-bill fairly, answer every dispute with evidence</h3><p>Sellers ranked by how much they under-declare. Pick one to see how a smaller box would cut their own charges. In the inbox, each dispute comes with its photo, reading and policy, so the reply can go the same day. Sometimes the right answer is a refund.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="cmpk" id="dKpi" style="margin-bottom:12px"></div>
+      <div class="card split d1" style="overflow:hidden">
+        <div>
+          <h4 class="lbl">Seller scorecard · this month</h4>
+          <div class="scroll" style="max-height:360px"><table class="tab" id="sTab"><thead><tr><th>Seller</th><th class="r">Parcels / night</th><th class="r">Under-declared</th><th class="r">Avg gap</th><th class="r">₹ / month</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+          <div class="tile" id="pack" style="margin-top:12px"></div>
+        </div>
+        <div class="side">
+          <h4 class="lbl" style="margin:0">Dispute inbox</h4>
+          <div class="inbox" id="dList"></div>
+          <div class="tile" id="dDet"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ai" id="dGo" type="button">✦ Draft the reply</button><button class="btn sm" id="dCopy" type="button">Copy</button></div>
+          <div class="out" id="dOut" aria-live="polite"><p class="note">The reply appears here, with the evidence and the policy clause.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03 BOOKING -->
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · Book tonight's trucks</div><h3>Book at 3 pm on the forecast, not the declaration</h3><p>At 3 pm the hub knows most of tonight's parcels from sellers' manifests, but only their declared sizes. The model corrects each seller's declarations using 30 nights of camera readings, adds the pickups still to come, and converts parcels to bags and cartons. Then the cheapest mix of trucks is booked for each route.</p></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div class="seg" role="group" aria-label="Booking basis"><button type="button" data-bk="before" aria-pressed="false">Book on declared volume</button><button type="button" data-bk="after" aria-pressed="true">Book on ML forecast</button></div><span class="note" id="bkNote" style="max-width:100%"></span></div>
+      <div class="cmpk" id="bKpi" style="margin-bottom:12px"></div>
+      <div class="g2">
+        <div class="tile"><h5>Tonight's load by destination</h5><p class="sub">Cubic metres in bags and cartons · declared, forecast at 3 pm, and what actually came</p><div class="chart" id="fcR"></div><div class="ckey"><span><i style="background:#C5CCD6"></i>Declared</span><span><i style="background:var(--acc)"></i>ML forecast</span><span><i style="background:var(--deep);height:3px;border-radius:0"></i>Actual</span></div></div>
+        <div class="tile"><h5>Trucks for each route</h5><p class="sub">Bar = truck capacity · fill = parcels loaded · red = needed a market truck</p><div id="bkVis"></div></div>
+      </div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5>Forecast error, last 30 nights</h5><p class="sub">Route volume forecast against actual · <span id="errRt">West corridor</span></p><div class="chart" id="err"></div><div class="ckey"><span><i style="background:#C5CCD6"></i>Declared volume</span><span><i style="background:var(--acc)"></i>ML forecast</span></div></div>
+        <div class="tile"><h5>What the model learned</h5><p class="sub">Feature importance, gradient-boosted model in production</p><div class="chart" id="fimp"></div>
+          <details class="py" style="margin-top:8px"><summary>See the Python (scikit-learn)</summary><pre class="code" id="mlCode"></pre></details></div>
+      </div>
+    </div>
+
+    <!-- 04 3D TRUCK -->
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · Load the truck in 3D</div><h3>Last stop in first, heavy low, fragile on top</h3><p>Every bag and carton for tonight's route, packed by the same Python planner wall by wall from the cab to the door. Compare it with loading parcels as they arrive. Then press <b>Unload</b> to see what has to come out, and go back in, at the first stop.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="ctl3" style="margin:0 0 10px">
+        <div class="seg" role="group" aria-label="Route"><button type="button" data-rt="W" aria-pressed="true">West</button><button type="button" data-rt="N" aria-pressed="false">North</button><button type="button" data-rt="E" aria-pressed="false">East</button><button type="button" data-rt="C" aria-pressed="false">Central</button></div>
+        <div class="seg" role="group" aria-label="Plan"><button type="button" data-pl="before" aria-pressed="false">Loaded as they came</button><button type="button" data-pl="after" aria-pressed="true">Planned</button></div>
+        <div class="seg sm" role="group" aria-label="Truck" id="trSel"></div>
+      </div>
+      <div class="truck3" id="truck">
+        <canvas id="trCv" aria-label="3D truck being loaded with parcels"></canvas>
+        <div class="hud3">
+          <div class="h-tl"><span id="tRoute">West corridor · 32 ft container</span><b id="tPct">0%</b><span id="tWall">Wall 0</span></div>
+          <div class="h-tr" id="tHud"></div>
+          <div class="h-bl" id="tLeg"></div>
+          <div class="h-br" id="tMsg">Press Load to watch the plan</div>
+        </div>
+      </div>
+      <div class="ctl3">
+        <button class="btn sm go" id="ldB" type="button">▶ Load</button>
+        <button class="btn sm" id="skB" type="button">Skip to loaded</button>
+        <button class="btn sm" id="ulB" type="button">Unload at first stop</button>
+        <div class="clk"><span>Speed</span><input type="range" id="spd" min="1" max="40" step="1" value="12" aria-label="Loading speed"></div>
+        <div class="seg sm" role="group" aria-label="Colour by"><button type="button" data-cl="drop" aria-pressed="true">Stop</button><button type="button" data-cl="type" aria-pressed="false">Type</button><button type="button" data-cl="kg" aria-pressed="false">Weight</button></div>
+        <div class="seg sm" role="group" aria-label="Camera"><button type="button" data-cm="side" aria-pressed="true">Cutaway</button><button type="button" data-cm="door" aria-pressed="false">Door</button><button type="button" data-cm="top" aria-pressed="false">Top</button></div>
+      </div>
+      <div class="cmpk" id="tKpi" style="margin-top:12px"></div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">Loader sheet</h5><button class="btn sm ai" id="lsGo" type="button">✦ Write the sheet</button></div><p class="sub">Wall by wall, in Hindi and English, for the loading crew</p><div class="out" id="lsOut" aria-live="polite"><p class="note">The sheet appears here.</p></div></div>
+        <div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">Run the packer in Python</h5><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button></div><p class="sub">Loads Python (Pyodide) in your browser, packs this truck with the same code and checks the result against the 3D plan</p><pre class="con" id="pyOut">Python output appears here. The first run downloads Python (about 10 MB) and takes 10–20 seconds.</pre>
+          <details class="py" style="margin-top:8px"><summary>See the Python packer</summary><pre class="code" id="pyCode"></pre></details></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>Right weight on the bill, right load in the truck</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Does the billed weight match the parcel?</h3><p class="sub">Bland–Altman plot: each dot a parcel · difference between billed and true chargeable weight against their average</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-ba="before" aria-pressed="false">Before</button><button type="button" data-ba="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="ba"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>How full each truck left</h3><p class="sub">Variwide chart: bar width = truck capacity in m³ · height = share of space used</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-vw="before" aria-pressed="false">Before</button><button type="button" data-vw="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="vw"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the gateway runs now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Weight on the bill</th><td class="b">Whatever the seller declared</td><td class="a">Camera and scale reading at the inbound dock</td></tr>
+          <tr><th scope="row">Under-declared parcels</th><td class="b">Billed as declared</td><td class="a">Re-billed above an agreed tolerance, with the photo attached</td></tr>
+          <tr><th scope="row">Seller disputes</th><td class="b">About six days of emails</td><td class="a">Same day, reply drafted with the evidence</td></tr>
+          <tr><th scope="row">Truck booking</th><td class="b">3 pm, on declared volume</td><td class="a">3 pm, on an ML forecast of the real volume</td></tr>
+          <tr><th scope="row">Trucks per night</th><td class="b">5, including a market truck hired at midnight</td><td class="a">4, right-sized, no market truck</td></tr>
+          <tr><th scope="row">Space used</th><td class="b">About half of each truck</td><td class="a">About three quarters</td></tr>
+          <tr><th scope="row">Loading</th><td class="b">In arrival order</td><td class="a">Wall by wall: last stop first, heavy low, fragile on top</td></tr>
+          <tr><th scope="row">At each stop</th><td class="b">Parcels for later stops moved out and back in</td><td class="a">That stop's parcels are at the door</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The gateway stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Depth camera + scale <em>dimensioning at the inbound conveyor</em></span>
+      <span class="chip"><i></i>OpenCV <em>box detection and measurement</em></span>
+      <span class="chip"><i></i>Python · scikit-learn <em>volume forecast</em></span>
+      <span class="chip"><i></i>Python load planner <em>truck booking and wall-by-wall packing</em></span>
+      <span class="chip"><i></i>Pyodide <em>Python running in the browser</em></span>
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>dispute replies, loader sheets</em></span>
+      <span class="chip"><i></i>three.js &amp; D3.js <em>3D truck and charts</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any parcel network can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Measure once, use twice</h3><p>The same reading fixes the bill and the truck plan. One camera at the dock pays back on both.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Pack for the last stop</h3><p>Loading in arrival order buries the first stop's parcels deep in the truck. A wall-by-wall plan puts each stop's parcels at the door when the truck arrives there.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>Evidence ends arguments</h3><p>A photo, a reading and a clear tolerance turn a six-day dispute into a same-day reply, and a fair refund when the hub is wrong.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_courier_hub_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_courier_hub_key', k); else localStorage.removeItem('hmc_courier_hub_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Dispute replies and loader sheets now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_courier_hub_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* =====================================================================
+   ENGINE · one night at a Delhi NCR gateway hub (synthetic data)
+   parcels → camera measurement → billing → forecast → booking → packing
+   ===================================================================== */
+const DIV = 5000;            // cm³ per kg, volumetric divisor
+const HUBS = [
+  { k: 'JAI', n: 'Jaipur', km: 280, z: 'R', r: 'W', s: 1, sh: .095 },
+  { k: 'AMD', n: 'Ahmedabad', km: 940, z: 'N', r: 'W', s: 2, sh: .115 },
+  { k: 'BOM', n: 'Mumbai', km: 1470, z: 'N', r: 'W', s: 3, sh: .14 },
+  { k: 'IXC', n: 'Chandigarh', km: 250, z: 'R', r: 'N', s: 1, sh: .1 },
+  { k: 'LDH', n: 'Ludhiana', km: 350, z: 'R', r: 'N', s: 2, sh: .07 },
+  { k: 'LKO', n: 'Lucknow', km: 555, z: 'R', r: 'E', s: 1, sh: .1 },
+  { k: 'PAT', n: 'Patna', km: 1090, z: 'N', r: 'E', s: 2, sh: .055 },
+  { k: 'CCU', n: 'Kolkata', km: 1670, z: 'N', r: 'E', s: 3, sh: .09 },
+  { k: 'AGR', n: 'Agra', km: 230, z: 'R', r: 'C', s: 1, sh: .07 },
+  { k: 'IDR', n: 'Indore', km: 850, z: 'N', r: 'C', s: 2, sh: .165 }];
+const HK = Object.fromEntries(HUBS.map(h => [h.k, h]));
+const ROUTES = [{ k: 'W', n: 'West corridor', drops: ['JAI', 'AMD', 'BOM'] }, { k: 'N', n: 'North', drops: ['IXC', 'LDH'] }, { k: 'E', n: 'East corridor', drops: ['LKO', 'PAT', 'CCU'] }, { k: 'C', n: 'Central', drops: ['AGR', 'IDR'] }];
+const RK = Object.fromEntries(ROUTES.map(r => [r.k, r]));
+const DROPC = ['#F5A524', '#2F6FD6', '#13A89E'];
+const TT = {
+  '32': { k: '32', n: '32 ft container', L: 960, W: 235, H: 240, kg: 15000, rate: 58, co2: .95 },
+  '24': { k: '24 ft', n: '24 ft truck', L: 720, W: 230, H: 230, kg: 7000, rate: 48, co2: .72 },
+  '20': { k: '20', n: '20 ft truck', L: 600, W: 220, H: 210, kg: 5000, rate: 42, co2: .6 },
+  '17': { k: '17', n: '17 ft truck', L: 510, W: 200, H: 200, kg: 3500, rate: 36, co2: .48 }};
+TT['24'].k = '24'; Object.values(TT).forEach(t => t.vol = t.L * t.W * t.H / 1e6);
+const SPOT = 1.25, FIX = 5000;   // last-minute market truck premium; fixed cost per dispatch (dock, tolls, paperwork)
+const CATS = [
+  { k: 'app', n: 'Apparel', s: .27, L: [26, 34], W: [20, 26], H: [3, 8], kg: [.25, .8] },
+  { k: 'shoe', n: 'Footwear', s: .11, L: [31, 35], W: [20, 24], H: [11, 14], kg: [.8, 1.4] },
+  { k: 'book', n: 'Books', s: .07, L: [22, 28], W: [15, 20], H: [4, 10], kg: [.4, 1.6] },
+  { k: 'bty', n: 'Beauty & personal care', s: .1, L: [14, 22], W: [10, 16], H: [8, 14], kg: [.2, .9] },
+  { k: 'elec', n: 'Phones & accessories', s: .08, L: [16, 24], W: [12, 18], H: [6, 12], kg: [.3, 1.1] },
+  { k: 'home', n: 'Home furnishing', s: .08, L: [35, 50], W: [28, 38], H: [10, 26], kg: [.8, 2.6] },
+  { k: 'toy', n: 'Toys', s: .06, L: [28, 44], W: [20, 32], H: [14, 28], kg: [.6, 2.2] },
+  { k: 'kit', n: 'Kitchen appliances', s: .055, L: [34, 46], W: [26, 34], H: [26, 36], kg: [2.4, 5.5], frag: 1, up: 1 },
+  { k: 'deco', n: 'Home décor & glass', s: .035, L: [28, 42], W: [24, 36], H: [22, 40], kg: [1.2, 3.6], frag: 1, up: 1 },
+  { k: 'fit', n: 'Fitness & sports', s: .04, L: [30, 60], W: [18, 30], H: [12, 25], kg: [3, 14] },
+  { k: 'tv', n: 'TVs & monitors', s: .014, L: [78, 92], W: [11, 15], H: [50, 60], kg: [5.5, 9], frag: 1, up: 1 },
+  { k: 'furn', n: 'Flat-pack furniture', s: .02, L: [70, 110], W: [40, 55], H: [10, 18], kg: [8, 22] },
+  { k: 'b2b', n: 'B2B cartons', s: .045, L: [45, 60], W: [35, 45], H: [30, 45], kg: [10, 22] }];
+const CK = Object.fromEntries(CATS.map(c => [c.k, c]));
+const SN1 = ['Urban', 'Kaveri', 'Desi', 'Shree', 'Nova', 'Pahadi', 'Lotus', 'Metro', 'Vedic', 'Zen', 'Aarav', 'Indus', 'Saffron', 'Coral', 'Peak', 'Silk', 'Monsoon', 'Neel', 'Tulsi', 'Kesar'],
+  SN2 = { app: 'Threads', shoe: 'Footwear', book: 'Books', bty: 'Naturals', elec: 'Gadgets', home: 'Home', toy: 'Toys', kit: 'Kitchenware', deco: 'Decor', fit: 'Fitness', tv: 'Electronics', furn: 'Furniture', b2b: 'Industrial' };
+
+const ceil5 = v => Math.ceil(v / 5 - 1e-9) * 5;
+const chg = (L, W, H, kg) => Math.ceil(Math.max(kg, L * W * H / DIV) * 2 - 1e-9) / 2;
+const tariff = (ch, z) => z === 'R' ? 30 + 24 * (ch / .5 - 1) : 40 + 34 * (ch / .5 - 1);
+const gauss = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const U = (R, a, b) => a + (b - a) * R();
+const fmtIN = v => Math.round(v).toLocaleString('en-IN');
+const lakh = v => (v / 1e5).toFixed(v >= 1e7 ? 0 : 1);
+
+/* ---------- sellers ---------- */
+function genSellers(seed){ const R = mulberry32(seed), S = [], used = new Set();
+  for (let i = 0; i < 80; i++){ let c1 = pickCat(R); const c2 = R() < .45 ? pickCat(R) : null; let nm; do { nm = SN1[Math.floor(R() * SN1.length)] + ' ' + SN2[c1]; } while (used.has(nm) && used.size < 300); used.add(nm);
+    const u = R(), hon = u < .62 ? 'exact' : u < .89 ? 'round' : 'catalogue';
+    S.push({ i, n: nm, cats: c2 && c2 !== c1 ? [c1, c2] : [c1], hon, w: 1 / Math.pow(i + 1.6, .82) }); }
+  const tw = sum(S.map(s => s.w)); S.forEach(s => s.w /= tw); return S; }
+function pickCat(R){ let u = R() * sum(CATS.map(c => c.s)); for (const c of CATS){ u -= c.s; if (u <= 0) return c.k; } return 'app'; }
+
+/* ---------- parcels ---------- */
+function genParcels(N, seed, S){ const R = mulberry32(seed), P = [], cw = S.map(s => s.w);
+  const pickS = () => { let u = R(); for (let i = 0; i < S.length; i++){ u -= cw[i]; if (u <= 0) return S[i]; } return S[S.length - 1]; };
+  const pickD = () => { let u = R(); for (const h of HUBS){ u -= h.sh; if (u <= 0) return h; } return HUBS[0]; };
+  for (let i = 0; i < N; i++){ const s = pickS(), c = CK[s.cats[Math.floor(R() * s.cats.length)]], h = pickD();
+    const L = U(R, ...c.L), W = U(R, ...c.W), H = U(R, ...c.H), kg = U(R, ...c.kg);
+    let fd = [1, 1, 1], fk = 1;
+    const hon = s.hon === 'round' && R() < .3 ? 'exact' : s.hon === 'catalogue' && R() < .12 ? 'exact' : s.hon;
+    if (hon === 'exact'){ fd = [U(R, .97, 1.03), U(R, .97, 1.03), U(R, .97, 1.03)]; fk = U(R, .96, 1.04); }
+    else if (hon === 'round'){ fd = [U(R, .8, .97), U(R, .8, .97), U(R, .8, .97)]; fk = U(R, .78, .96); }
+    else { fd = [U(R, .56, .82), U(R, .58, .84), U(R, .55, .8)]; fk = U(R, .62, .88); }
+    const dL = Math.round(L * fd[0]), dW = Math.round(W * fd[1]), dH = Math.max(1, Math.round(H * fd[2])), dkg = Math.max(.1, Math.round(kg * fk * 10) / 10);
+    const mL = L + gauss(R) * .35, mW = W + gauss(R) * .35, mH = H + gauss(R) * .3, mkg = kg + gauss(R) * .015;
+    const t = 14 + 8 * Math.pow(R(), .8);
+    const p = { i, awb: 'D' + (7100000000 + Math.floor(R() * 89999999)), s: s.i, c: c.k, d: h.k, z: h.z, L, W, H, kg, dL, dW, dH, dkg, mL, mW, mH, mkg, t, man: t < 19.6 || R() < .55, frag: !!c.frag, up: !!c.up };
+    p.vol = L * W * H; p.dvol = dL * dW * dH;
+    p.tch = chg(L, W, H, kg); p.dch = chg(dL, dW, dH, dkg); p.mch = chg(mL, mW, mH, mkg); p.tc = Math.max(kg, p.vol / DIV); p.dc = Math.max(dkg, p.dvol / DIV); p.mc = Math.max(mkg, mL * mW * mH / DIV);
+    p.ttar = tariff(p.tch, p.z); p.dtar = tariff(p.dch, p.z); p.mtar = tariff(p.mch, p.z);
+    const gap = p.mch - p.dch; p.rebill = gap >= .5 && gap >= .1 * p.dch; p.btar = p.rebill ? p.mtar : p.dtar; p.bch = p.rebill ? p.mch : p.dch;
+    P.push(p); }
+  return P; }
+
+/* ---------- load units: small parcels bagged, the rest loose ---------- */
+function buildUnits(P){ const Uu = []; let id = 0;
+  HUBS.forEach(h => { const ps = P.filter(p => p.d === h.k).sort((a, b) => a.t - b.t); let bag = null;
+    const close = () => { if (!bag) return; const Hh = clamp(ceil5(bag.v / 2700 / .8), 15, 45); Uu.push({ id: id++, kind: 'bag', d: h.k, r: h.r, s: h.s, c: 'bag', L: 60, W: 45, H: Hh, kg: Math.round((bag.kg + .3) * 10) / 10, frag: false, up: true, t: bag.t, n: bag.ps.length, ps: bag.ps, pv: bag.v }); bag = null; };
+    const tvs = ps.filter(p => p.c === 'tv');
+    for (let i = 0; i < tvs.length; i += 3){ const g = tvs.slice(i, i + 3); Uu.push({ id: id++, kind: 'crate', d: h.k, r: h.r, s: h.s, c: 'tv', L: 95, W: 15 * g.length + 5, H: 65, kg: Math.round((sum(g.map(p => p.kg)) + 4) * 10) / 10, frag: true, up: true, t: Math.max(...g.map(p => p.t)), n: g.length, ps: g.map(p => p.i), pv: sum(g.map(p => p.vol)) }); }
+    ps.forEach(p => { if (p.c === 'tv') return; if (p.vol <= 30000 && p.kg <= 8 && !p.up){ if (bag && (bag.v + p.vol > 85000 || bag.kg + p.kg > 25)) close(); if (!bag) bag = { v: 0, kg: 0, ps: [], t: 0 }; bag.v += p.vol; bag.kg += p.kg; bag.ps.push(p.i); bag.t = p.t; }
+      else { const dims = [ceil5(p.L), ceil5(p.W), ceil5(p.H)]; Uu.push({ id: id++, kind: 'box', d: h.k, r: h.r, s: h.s, c: p.c, L: dims[0], W: dims[1], H: dims[2], kg: Math.round(p.kg * 10) / 10, frag: p.frag, up: p.up, t: p.t, n: 1, ps: [p.i], pv: p.vol }); } });
+    close(); });
+  Uu.forEach(u => u.v = u.L * u.W * u.H); return Uu; }
+
+/* ---------- wall-building packer (same logic as the Python version) ----------
+   truck axes: x = length (nose 0 → door), y = height, z = width; 5 cm cells   */
+const PLAN = { K: 80, rot: true, sup: .75, cap: true, match: true, lifo: true }, ASIS = { K: 10, rot: 'plane', sup: .5, cap: false, match: false, best: true };
+const HEAVY = 6;   // kg: nothing heavier than this goes on a fragile item
+function oris(u, P){ const a = u.L / 5, b = u.W / 5, c = u.H / 5; if (!P.rot) return [[a, c, b]]; if (u.up || P.rot === 'plane') return [[a, c, b], [b, c, a]]; return [[a, c, b], [b, c, a], [a, b, c], [c, b, a], [b, a, c], [c, a, b]]; }
+function packTruck(units, T, P){ const NL = Math.floor(T.L / 5), NW = Math.floor(T.W / 5), NH = Math.floor(T.H / 5), q = units.slice(), placed = [], skip = [], stuck = new Map(); let x0 = 0, kg = 0, wall = 0, last = false;
+  const fits = o => o[2] <= NW && o[1] <= NH;
+  while (q.length && !last){ const s0 = q[0].s, lim0 = Math.min(P.K, q.length), w0 = []; for (let i = 0; i < lim0; i++) if (!P.lifo || q[i].s === s0) w0.push(q[i]);
+    const st = stuck.get(q[0].id) || 0; if (st >= 3){ skip.push(q.shift()); continue; }
+    let d;
+    if (P.match){ const cand = new Map(), src = st >= 1 ? [q[0]] : w0; src.forEach(u => oris(u, P).forEach(o => { if (fits(o) && (o[0] >= 4 || st >= 1)) cand.set(o[0], 0); })); if (!cand.size) oris(q[0], P).forEach(o => cand.set(o[0], 0));
+      for (const dd of cand.keys()){ let s = 0; for (const u of w0){ if (oris(u, P).some(o => o[0] <= dd && o[0] >= dd - 2 && fits(o))) s += u.v; } cand.set(dd, s); }
+      d = [...cand.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0]; }
+    else d = oris(q[0], P)[0][0];
+    if (x0 + d > NL){ d = NL - x0; last = true; if (d < 3) break; }
+    const hm = new Int16Array(NW), cap = new Uint8Array(NW), top = new Int32Array(NW).fill(-1), front = q[0]; let n = 0;
+    for (;;){ let best = null; const lim = Math.min(P.K, q.length), sf = q.length ? q[0].s : 0; let rem = 0; if (P.lifo) for (let i = 0; i < q.length && q[i].s === sf; i++) rem++; const sNext = P.lifo && rem <= 12 && rem < q.length ? q[rem].s : sf;
+      for (let pass = 0; pass < (P.cap ? 2 : 1) && !best; pass++)
+      for (let wi = 0; wi < lim; wi++){ const u = q[wi]; if (P.lifo && u.s !== sf && u.s !== sNext) continue; if (kg + u.kg > T.kg) continue; if (P.cap && (u.frag && u.kg <= HEAVY) !== (pass === 1)) continue;
+        for (const o of oris(u, P)){ const dx = o[0], dy = o[1], dz = o[2]; if (dx > d || dz > NW || dy > NH) continue;
+          for (let z = 0; z + dz <= NW; z++){ let base = 0; for (let k = z; k < z + dz; k++) if (hm[k] > base) base = hm[k];
+            if (base + dy > NH) continue;
+            if (base > 0){ let s = 0, bad = false; for (let k = z; k < z + dz; k++){ if (hm[k] === base){ s++; if (P.cap && cap[k] && u.kg > HEAVY) bad = true; } } if (bad || s < P.sup * dz) continue; }
+            const sc = base * 400000 + (P.match ? (d - dx) * 4000 : 0) + wi * 300 + z;
+            if (!best || sc < best.sc) best = { sc, wi, dx, dy, dz, z, base }; } }
+        if (!P.match && !P.best && best) break; }
+      if (!best) break;
+      const u = q.splice(best.wi, 1)[0], pl = { u, x: x0, y: best.base, z: best.z, dx: best.dx, dy: best.dy, dz: best.dz, wall, on: [] };
+      for (let k = best.z; k < best.z + best.dz; k++){ if (hm[k] === best.base && top[k] >= 0 && !pl.on.includes(top[k])) pl.on.push(top[k]); hm[k] = best.base + best.dy; cap[k] = u.frag ? 1 : 0; top[k] = placed.length; }
+      placed.push(pl); kg += u.kg; n++; }
+    if (q.length && q[0] === front) stuck.set(front.id, (stuck.get(front.id) || 0) + 1);
+    if (n){ x0 += d; wall++; } else if (!q.length || st < 1) { if (P.match) { stuck.set(q[0].id, (stuck.get(q[0].id) || 0)); } else break; }
+    if (x0 >= NL) break; }
+  const left = skip.concat(q), vol = sum(placed.map(p => p.u.v)) / 1e6;
+  placed.forEach((p, i) => p.i = i);
+  const crushed = new Set(); placed.forEach(p => { if (p.u.kg > HEAVY) p.on.forEach(j => { if (placed[j].u.frag) crushed.add(j); }); });
+  return { placed, left, kg, vol, fill: vol / T.vol, walls: wall, crushed: crushed.size }; }
+
+/* rehandles: units of later drops sitting nearer the door than the deepest unit of an earlier drop */
+function rehandles(placed){ const by = {}; placed.forEach(p => { (by[p.u.s] = by[p.u.s] || []).push(p); }); let n = 0; const detail = {};
+  Object.keys(by).map(Number).sort().forEach(s => { const minX = Math.min(...by[s].map(p => p.x)); const blk = placed.filter(p => p.u.s > s && p.x > minX); detail[s] = blk.map(p => p.i); n += blk.length; });
+  return { n, detail }; }
+
+/* ---------- forecast: declared manifest vs ML (seller correction + late pickups + bagging) ---------- */
+function forecast(P, Uu, S, seed){ const R = mulberry32(seed), out = {};
+  const sf = S.map(s => { const ps = P.filter(p => p.s === s.i); const r = ps.length ? Math.exp(mean(ps.map(p => Math.log(p.vol / p.dvol)))) : 1.15; return r * (1 + gauss(R) * .02); });
+  HUBS.forEach(h => { const ps = P.filter(p => p.d === h.k), man = ps.filter(p => p.man), us = Uu.filter(u => u.d === h.k);
+    const act = sum(us.map(u => u.v)) / 1e6, pv = sum(ps.map(p => p.vol)) / 1e6, kload = act / pv;
+    const decl = sum(man.map(p => p.dvol)) / 1e6 * 1.3;
+    const late = 1 - man.length / ps.length, lateE = clamp(late * (1 + gauss(R) * .12), 0, .4);
+    const corr = sum(man.map(p => p.dvol * sf[p.s])) / 1e6 / (1 - lateE) * kload * (1 + gauss(R) * .02);
+    out[h.k] = { decl, ml: corr, act, kgA: sum(us.map(u => u.kg)), parcels: ps.length, man: man.length }; });
+  return out; }
+
+/* ---------- booking ---------- */
+const TYPES = ['32', '24', '20', '17'];
+function bookBefore(route, F){ const decl = sum(route.drops.map(d => F[d].decl)), far = HK[route.drops[route.drops.length - 1]].km, t = far > 600 ? '32' : '24';
+  return range(Math.max(1, Math.ceil(decl / (TT[t].vol * .8)))).map(() => t); }
+function bookAfter(route, F, eff){ const vols = route.drops.map(d => ({ d, v: F[d].ml, km: HK[d].km })).reverse(); let best = null;
+  const combos = []; TYPES.forEach(a => { combos.push([a]); TYPES.forEach(b => { if (TT[b].vol <= TT[a].vol){ combos.push([a, b]); TYPES.forEach(c => { if (TT[c].vol <= TT[b].vol) combos.push([a, b, c]); }); } }); });
+  combos.forEach(cb => { const rem = vols.map(x => ({ ...x })); let cost = 0, i = 0;
+    cb.forEach(t => { let capL = TT[t].vol * eff, km = 0; while (capL > 1e-6 && i < rem.length){ const take = Math.min(capL, rem[i].v); if (take > 0) km = Math.max(km, rem[i].km); rem[i].v -= take; capL -= take; if (rem[i].v <= 1e-6) i++; } cost += FIX + TT[t].rate * (km || 0); });
+    if (i >= rem.length && (!best || cost < best.cost)) best = { cb, cost }; });
+  return best ? best.cb : ['32', '32']; }
+
+function sortPlanned(us){ const out = [];   // farthest drop first; heavy and dense first; fragile spread through each drop so it rides on top of every wall
+  [...new Set(us.map(u => u.s))].sort((a, b) => b - a).forEach(s => { const nf = us.filter(u => u.s === s && !u.frag).sort((a, b) => b.kg / b.v - a.kg / a.v || b.v - a.v), fr = us.filter(u => u.s === s && u.frag).sort((a, b) => b.v - a.v);
+    const tot = nf.length + fr.length; let j = 0; for (let i = 0; i < tot; i++){ const want = Math.floor((i + 1) * fr.length / tot); if (j < want) out.push(fr[j++]); else if (nf.length) out.push(nf.shift()); else out.push(fr[j++]); } });
+  return out; }
+function sortArrival(us){ return us.slice().sort((a, b) => a.t - b.t); }
+
+function runNight(mode, D){ const trucks = [], released = []; let offload = [];
+  ROUTES.forEach(r => { const us = D.U.filter(u => u.r === r.k), book = mode === 'before' ? bookBefore(r, D.F) : bookAfter(r, D.F, D.eff), P = mode === 'before' ? ASIS : PLAN;
+    let q = mode === 'before' ? sortArrival(us) : sortPlanned(us);
+    const load = (t, spot) => { const T = TT[t], inp = q, res = packTruck(q, T, P); q = res.left; if (!res.placed.length){ released.push(t); return; } const far = Math.max(0, ...res.placed.map(p => HK[p.u.d].km)); const rh = rehandles(res.placed);
+      trucks.push({ id: trucks.length, r: r.k, t, T, spot, res, inp, plan: mode, km: far, cost: FIX + T.rate * far * (spot ? SPOT : 1), rh, drops: [...new Set(res.placed.map(p => p.u.d))] }); };
+    book.forEach(t => load(t, false));
+    let guard = 0; while (q.length && guard++ < 3){ const v = sum(q.map(u => u.v)) / 1e6; if (v < 1.2) break; const t = ['17', '20', '24', '32'].find(k => TT[k].vol * (mode === 'before' ? .62 : .8) >= v) || '32'; load(t, true); }
+    offload = offload.concat(q); });
+  const vol = sum(trucks.map(t => t.res.vol)), cap = sum(trucks.map(t => t.T.vol)), cost = sum(trucks.map(t => t.cost));
+  const ch = sum(trucks.flatMap(t => t.res.placed.flatMap(p => p.u.ps.map(i => D.P[i].tch))));
+  return { mode, trucks, released, offload, vol, cap, fill: vol / cap, cost, cpk: cost / ch, spot: trucks.filter(t => t.spot).length, contract: trucks.filter(t => !t.spot).length,
+    offP: sum(offload.map(u => u.n)), rh: sum(trucks.map(t => t.rh.n)), crushed: sum(trucks.map(t => t.res.crushed)), co2: sum(trucks.map(t => t.T.co2 * t.km)), km: sum(trucks.map(t => t.km)) }; }
+
+/* ---------- billing summary ---------- */
+function billing(P){ const under = P.filter(p => p.tch > p.dch), leak = sum(under.map(p => p.ttar - p.dtar)), reb = P.filter(p => p.rebill), rec = sum(reb.map(p => p.mtar - p.dtar));
+  return { n: P.length, under: under.length, leak, reb: reb.length, rec, gapKg: mean(under.map(p => p.tch - p.dch)), rev0: sum(P.map(p => p.dtar)), rev1: sum(P.map(p => p.btar)), tru: sum(P.map(p => p.ttar)) }; }
+
+function buildWorld(){ const S = genSellers(11), P = genParcels(7200, 23, S), Uu = buildUnits(P), F = forecast(P, Uu, S, 31);
+  const D = { S, P, U: Uu, F, eff: .81 }; D.bill = billing(P); return D; }
+
+/* =====================================================================
+   3D TRUCK · cutaway container, dock, parcels loaded wall by wall
+   1 scene unit = 10 cm · placement cells are 5 cm
+   ===================================================================== */
+const T3 = { ok: false };
+const TYPEC = { bag: '#D8C79E', box: '#C99A62', frag: '#E58FA0', tv: '#8EA6C0', heavy: '#8A6A45' };
+const FY = 13;                       // container floor height (1.3 m)
+let TR = null;                       // current truck view state
+const lerpC = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+function texCanvas(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+
+function build3T(){ const el = $('truck'); if (!has3){ el.insertAdjacentHTML('beforeend', '<div class="no3d">The 3D truck needs WebGL and an internet connection to load three.js. The plan, numbers and loader sheet below still work.</div>'); return; }
+  const cv = $('trCv'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xDCE4EC); scene.fog = new THREE.Fog(0xDCE4EC, 260, 520);
+  const camera = new THREE.PerspectiveCamera(38, 2, 1, 1500), controls = new THREE.OrbitControls(camera, cv); controls.enableDamping = true; controls.dampingFactor = .08; controls.maxPolarAngle = Math.PI * .495; controls.minDistance = 20; controls.maxDistance = 360;
+  const hemi = new THREE.HemisphereLight(0xEAF1F8, 0x7A7468, .78), sun = new THREE.DirectionalLight(0xFFF3E0, .78); sun.position.set(-60, 140, 90); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 70, bottom: -70, near: 20, far: 400 }); sun.shadow.bias = -.0008; scene.add(hemi, sun);
+  const fill = new THREE.PointLight(0xFFFFFF, .35, 200); fill.position.set(0, FY + 30, 30); scene.add(fill);
+  const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0 }, o || {}));
+  /* yard and dock */
+  const yard = texCanvas(256, 256, (g, w, h) => { g.fillStyle = '#9A9EA3'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++){ g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},${Math.random() * .06})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }); yard.wrapS = yard.wrapT = THREE.RepeatWrapping; yard.repeat.set(30, 30);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), std(0xffffff, { map: yard })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  [-1, 1].forEach(sd => { const ln = new THREE.Mesh(new THREE.PlaneGeometry(160, .7), std(0xF2C230)); ln.rotation.x = -Math.PI / 2; ln.position.set(-20, .05, sd * 22); scene.add(ln); });
+  const dock = new THREE.Group(); scene.add(dock);
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(46, FY, 130), std(0xB8B6B0)); plat.position.set(23, FY / 2, 0); plat.castShadow = plat.receiveShadow = true; dock.add(plat);
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 130), std(0xF2C230)); edge.position.set(.6, FY - .7, 0); dock.add(edge);
+  const shut = texCanvas(64, 256, (g, w, h) => { g.fillStyle = '#C9CFD6'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.12)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 2); });
+  const wallB = new THREE.Mesh(new THREE.BoxGeometry(2, 62, 130), std(0xE6E8EB)); wallB.position.set(47, FY + 31, 0); wallB.receiveShadow = true; dock.add(wallB);
+  [-36, 0, 36].forEach(z => { const s = new THREE.Mesh(new THREE.PlaneGeometry(26, 34), std(0xffffff, { map: shut })); s.rotation.y = -Math.PI / 2; s.position.set(45.9, FY + 17, z); dock.add(s); });
+  const lev = new THREE.Mesh(new THREE.BoxGeometry(5, .5, 22), std(0x5D6670, { metalness: .4, roughness: .5 })); lev.position.set(-1.4, FY - .1, 0); dock.add(lev);
+  /* cages of parcels waiting on the dock */
+  const cageMat = std(0xC99A62);
+  for (let i = 0; i < 9; i++){ const c = new THREE.Mesh(new THREE.BoxGeometry(5 + (i % 3), 4 + (i % 2) * 2, 5), cageMat); c.position.set(20 + (i % 3) * 8, FY + 2 + (i % 2), 30 + Math.floor(i / 3) * 8); c.castShadow = true; dock.add(c); }
+  /* materials for parcels */
+  const boxTex = texCanvas(128, 128, (g, w, h) => { g.fillStyle = '#F7EEDF'; g.fillRect(0, 0, w, h); g.fillStyle = '#FFFFFF'; g.fillRect(w * .42, 0, w * .16, h); g.strokeStyle = 'rgba(70,45,20,.55)'; g.lineWidth = 7; g.strokeRect(3, 3, w - 6, h - 6); });
+  const bagTex = texCanvas(128, 128, (g, w, h) => { g.fillStyle = '#F5F1E6'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(90,70,40,.18)'; g.lineWidth = 2; for (let i = -h; i < w; i += 7){ g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); } g.strokeStyle = 'rgba(70,50,25,.5)'; g.lineWidth = 9; g.strokeRect(4, 4, w - 8, h - 8); });
+  const ro = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }; ro(); addEventListener('resize', ro);
+  Object.assign(T3, { ok: true, renderer, scene, camera, controls, std, boxMat: std(0xffffff, { map: boxTex, roughness: .9 }), bagMat: std(0xffffff, { map: bagTex, roughness: 1 }), resize: ro, cam: 'side' });
+  let vis = false, last = performance.now(); if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis){ last = performance.now(); requestAnimationFrame(loop); } }, { threshold: .05 }).observe(cv); else vis = true;
+  function loop(now){ if (!vis) return; const dt = Math.min(.1, (now - last) / 1000); last = now; tick3(dt); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); }
+  if (!io) requestAnimationFrame(loop);
+}
+
+function logoTex(){ return texCanvas(1024, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#0E2C54'; g.font = 'italic 900 150px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('COURIER', w / 2, h / 2 + 6); }); }
+function paintLogo(tex){ const el = document.querySelector('.logos img.cl.dt'); if (!el) return; const im = new Image(); im.onload = () => { const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height, lh = h * .62, lw = lh * im.width / im.height; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(im, (w - lw) / 2, (h - lh) / 2, lw, lh); tex.needsUpdate = true; }; im.src = el.src; }
+
+/* build the truck body for a truck type */
+function truckBody(T){ const g = new THREE.Group(), std = T3.std, Lu = T.L / 10, Wu = T.W / 10, Hu = T.H / 10, x0 = -Lu, lt = logoTex(); paintLogo(lt);
+  const corr = texCanvas(256, 64, (c, w, h) => { c.fillStyle = '#E9EDF1'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16){ c.fillStyle = 'rgba(0,0,0,.07)'; c.fillRect(x, 0, 6, h); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 7, 0, 2, h); } }); corr.wrapS = THREE.RepeatWrapping; corr.repeat.set(Lu / 8, 1);
+  const wallM = std(0xffffff, { map: corr, roughness: .6, metalness: .15 }), glassM = new THREE.MeshStandardMaterial({ color: 0xDCE6F2, transparent: true, opacity: .1, depthWrite: false, roughness: .2 });
+  const add = (geo, mat, x, y, z, shadow) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (shadow !== false){ m.castShadow = true; m.receiveShadow = true; } g.add(m); return m; };
+  const cx = x0 + Lu / 2;
+  add(new THREE.BoxGeometry(Lu + .4, .5, Wu + .4), std(0x8B6A4A), cx, FY - .25, 0);
+  const far = add(new THREE.BoxGeometry(Lu + .4, Hu, .3), wallM, cx, FY + Hu / 2, -Wu / 2 - .15);
+  add(new THREE.BoxGeometry(.3, Hu, Wu + .6), wallM, x0 - .15, FY + Hu / 2, 0);
+  const near = add(new THREE.BoxGeometry(Lu + .4, Hu, .3), glassM, cx, FY + Hu / 2, Wu / 2 + .15, false), roof = add(new THREE.BoxGeometry(Lu + .4, .3, Wu + .6), glassM, cx, FY + Hu + .15, 0, false);
+  const fr = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(Lu + .4, Hu + .3, Wu + .6)), new THREE.LineBasicMaterial({ color: 0x0E2C54 })); fr.position.set(cx, FY + Hu / 2, 0); g.add(fr);
+  [0, .25, .5, .75, 1].forEach(f => { const r = add(new THREE.BoxGeometry(.25, Hu + .3, .25), std(0xB8C2CC, { metalness: .4 }), x0 + f * Lu, FY + Hu / 2, Wu / 2 + .2, false); r.material.transparent = true; r.material.opacity = .5; });
+  /* chassis, wheels, cab */
+  add(new THREE.BoxGeometry(Lu + 30, 1.6, Wu - 5), std(0x22272E), x0 + (Lu - 30) / 2 + 2, FY - 1.3, 0);
+  const wheel = new THREE.CylinderGeometry(5, 5, 3, 22), wm = std(0x1B1D21, { roughness: .9 }), hub = std(0xB9C0C8, { metalness: .6, roughness: .35 });
+  const axles = Lu > 80 ? [x0 + Lu - 12, x0 + Lu - 23, x0 - 14] : [x0 + Lu - 13, x0 - 14];
+  axles.forEach(ax => [-1, 1].forEach(sd => { const w = add(wheel, wm, ax, 5, sd * (Wu / 2 - 1.2)); w.rotation.x = Math.PI / 2; const h = add(new THREE.CylinderGeometry(2.2, 2.2, 3.2, 16), hub, ax, 5, sd * (Wu / 2 - 1.2)); h.rotation.x = Math.PI / 2; }));
+  const cabX = x0 - 14, cab = new THREE.Group(); cab.position.set(cabX, 0, 0); g.add(cab);
+  const cb = new THREE.Mesh(new THREE.BoxGeometry(20, 22, Wu + 1), std(0x0E2C54, { roughness: .45, metalness: .25 })); cb.position.set(0, 9 + 11, 0); cb.castShadow = true; cab.add(cb);
+  const st = new THREE.Mesh(new THREE.BoxGeometry(20.2, 1.6, Wu + 1.2), std(0xDB0031, { roughness: .5 })); st.position.set(0, 13.5, 0); cab.add(st);
+  const ws = new THREE.Mesh(new THREE.PlaneGeometry(Wu - 2, 8), std(0x1A2733, { roughness: .1, metalness: .5 })); ws.rotation.y = -Math.PI / 2; ws.position.set(-10.05, 25, 0); cab.add(ws);
+  [-1, 1].forEach(sd => { const lg = new THREE.Mesh(new THREE.PlaneGeometry(15, 3.75), new THREE.MeshBasicMaterial({ map: lt })); lg.position.set(1, 21, sd * (Wu / 2 + .55)); if (sd < 0) lg.rotation.y = Math.PI; cab.add(lg);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(7, 6), std(0x1A2733, { roughness: .1, metalness: .5 })); win.position.set(-5, 26, sd * (Wu / 2 + .56)); if (sd < 0) win.rotation.y = Math.PI; cab.add(win); });
+  const bump = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3, Wu + 1.4), std(0x2A2F36)); bump.position.set(-10.6, 7.5, 0); cab.add(bump);
+  [-1, 1].forEach(sd => { const hl = new THREE.Mesh(new THREE.BoxGeometry(.5, 1.6, 3), new THREE.MeshBasicMaterial({ color: 0xFFF6D6 })); hl.position.set(-10.4, 11, sd * (Wu / 2 - 2.5)); cab.add(hl); });
+  return { g, near, roof, far, Lu, Wu, Hu, x0 }; }
+
+/* ---------- set a truck + plan into the scene ---------- */
+function unitColor(u, mode){ if (mode === 'drop') return DROPC[u.s - 1] || '#999';
+  if (mode === 'kg') return '#' + lerpC('#FFF1C2', '#7A2A06', Math.min(1, Math.sqrt(u.kg / 24))).getHexString();
+  return u.c === 'tv' ? TYPEC.tv : u.frag ? TYPEC.frag : u.kind === 'bag' ? TYPEC.bag : u.kg > 15 ? TYPEC.heavy : TYPEC.box; }
+function setTruck3(tr, opts){ if (!T3.ok) return; const S = T3.scene; if (TR){ S.remove(TR.body.g, TR.bags, TR.boxes); TR.bags.geometry.dispose(); TR.boxes.geometry.dispose(); }
+  const body = truckBody(tr.T); S.add(body.g);
+  const pl = tr.res.placed, nB = pl.filter(p => p.u.kind === 'bag').length, nX = pl.length - nB;
+  const bags = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), T3.bagMat, Math.max(1, nB)), boxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), T3.boxMat, Math.max(1, nX));
+  bags.castShadow = boxes.castShadow = true; bags.receiveShadow = boxes.receiveShadow = true; bags.count = boxes.count = 0; S.add(bags, boxes);
+  const items = []; let ib = 0, ix = 0;
+  pl.forEach((p, k) => { const isBag = p.u.kind === 'bag', mesh = isBag ? bags : boxes, idx = isBag ? ib++ : ix++;
+    const pos = new THREE.Vector3(body.x0 + (p.x + p.dx / 2) * .5, FY + (p.y + p.dy / 2) * .5 + (isBag ? -.04 : 0), -body.Wu / 2 + (p.z + p.dz / 2) * .5), sc = new THREE.Vector3(p.dx * .5 - .07, p.dy * .5 - (isBag ? .14 : .07), p.dz * .5 - .07);
+    items.push({ k, p, mesh, idx, pos, sc, cur: new THREE.Vector3(10, FY + 3, 0), on: false }); });
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  TR = { tr, body, bags, boxes, items, m4, q, t: 0, playing: false, rate: 48, done: 0, mode: opts.mode || 'drop', tw: [], phase: 'idle', nB, nX };
+  bags.count = nB; boxes.count = nX; items.forEach(it => hideItem(it)); recolor(); camPreset(T3.cam, true); hud3(); }
+function writeItem(it, pos, s){ TR.m4.compose(pos, TR.q, s || it.sc); it.mesh.setMatrixAt(it.idx, TR.m4); it.mesh.instanceMatrix.needsUpdate = true; }
+function hideItem(it){ TR.m4.makeScale(0, 0, 0); it.mesh.setMatrixAt(it.idx, TR.m4); it.mesh.instanceMatrix.needsUpdate = true; it.on = false; }
+function recolor(hl){ if (!TR) return; const c = new THREE.Color(); TR.items.forEach(it => { c.set(hl && hl.has(it.k) ? '#FF3355' : unitColor(it.p.u, TR.mode)); it.mesh.setColorAt(it.idx, c); }); [TR.bags, TR.boxes].forEach(m => { if (m.instanceColor) m.instanceColor.needsUpdate = true; }); legend3(); }
+function legend3(){ const el = $('tLeg'); if (!el || !TR) return; let h = '';
+  if (TR.mode === 'drop'){ const r = RK[TR.tr.r]; h = r.drops.map((d, i) => TR.tr.drops.includes(d) ? `<span><i style="background:${DROPC[i]}"></i>${i + 1} · ${HK[d].n}</span>` : '').join(''); }
+  else if (TR.mode === 'type') h = [['Bags', TYPEC.bag], ['Cartons', TYPEC.box], ['Heavy cartons', TYPEC.heavy], ['Fragile', TYPEC.frag], ['TV crates', TYPEC.tv]].map(([a, b]) => `<span><i style="background:${b}"></i>${a}</span>`).join('');
+  else h = `<span><i style="background:#FFF1C2"></i>Light</span><span><i style="background:#C0632A"></i>12 kg</span><span><i style="background:#7A2A06"></i>24 kg+</span>`;
+  el.innerHTML = h; }
+
+/* ---------- animation ---------- */
+const DOCK = () => new THREE.Vector3(TR.body.x0 + TR.body.Lu + 10, FY + 3, 0);
+function load3(){ if (!TR) return; TR.tw = []; TR.items.forEach(hideItem); recolor(); TR.t = 0; TR.done = 0; TR.phase = 'load'; TR.playing = true; const r = TR.rate;
+  TR.items.forEach((it, i) => { const st = DOCK().add(new THREE.Vector3(Math.random() * 3, 0, (Math.random() - .5) * 14)); TR.tw.push({ it, t0: i / r, dur: .45, from: st, to: it.pos.clone(), arc: 4 + Math.random() * 2, show: true }); });
+  msg3('Loading wall by wall from the cab end…'); }
+function skip3(){ if (!TR) return; TR.tw = []; TR.items.forEach(it => { it.cur.copy(it.pos); writeItem(it, it.pos); it.on = true; }); TR.done = TR.items.length; TR.phase = 'loaded'; TR.playing = false; recolor(); hud3(true); msg3(TR.tr.plan === 'after' ? 'Loaded. Each stop\'s parcels sit together, the first stop at the door.' : 'Loaded as they came: every stop is mixed through the truck.'); }
+function unload3(){ if (!TR) return; if (TR.phase !== 'loaded' && TR.phase !== 'unloaded') skip3(); TR.items.forEach(it => { if (!it.on){ it.cur.copy(it.pos); writeItem(it, it.pos); it.on = true; } });
+  const s1 = Math.min(...TR.items.map(it => it.p.u.s)), A = TR.items.filter(it => it.p.u.s === s1), bset = new Set(TR.tr.rh.detail[s1] || []), B = TR.items.filter(it => bset.has(it.k));
+  recolor(bset); TR.tw = []; const r = Math.max(30, TR.rate * 1.5), stage = (i) => DOCK().add(new THREE.Vector3(6 + (i % 8) * 3.2, Math.floor(i / 64) * 3, -18 + Math.floor(i / 8) % 8 * 4.6));
+  let t = .3; B.slice().sort((a, b) => b.p.x - a.p.x || b.p.y - a.p.y).forEach((it, i) => { TR.tw.push({ it, t0: t + i / r, dur: .4, from: it.pos.clone(), to: stage(i), arc: 3 }); }); t += B.length / r + .5;
+  A.slice().sort((a, b) => b.p.x - a.p.x || b.p.y - a.p.y).forEach((it, i) => { TR.tw.push({ it, t0: t + i / r, dur: .45, from: it.pos.clone(), to: DOCK().add(new THREE.Vector3(14, 0, 30)), arc: 3, hide: true }); }); t += A.length / r + .5;
+  B.forEach((it, i) => { TR.tw.push({ it, t0: t + i / r, dur: .4, from: stage(i), to: it.pos.clone(), arc: 3, back: true }); });
+  TR.t = 0; TR.phase = 'unload'; TR.playing = true; TR.ul = { s1, A: A.length, B: B.length, name: HK[TR.tr.drops.find(d => HK[d].s === s1) || RK[TR.tr.r].drops[s1 - 1]].n };
+  msg3(B.length ? `<b>${TR.ul.name}:</b> ${B.length} bags and cartons for later stops must come out first, then go back in.` : `<b>${TR.ul.name}:</b> all ${A.length} units are at the door. Nothing else moves.`, B.length > 20); hud3(true); }
+function tick3(dt){ if (!TR || !TR.playing || !TR.tw.length) return; TR.t += dt; let active = 0, done = 0;
+  for (const w of TR.tw){ if (TR.t < w.t0){ active++; continue; } const p = Math.min(1, (TR.t - w.t0) / w.dur);
+    if (w.fin) { done++; continue; }
+    const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, pos = w.from.clone().lerp(w.to, e); pos.y += Math.sin(Math.PI * p) * w.arc;
+    if (w.show && !w.it.on) w.it.on = true;
+    if (p >= 1){ w.fin = true; if (w.hide){ hideItem(w.it); } else writeItem(w.it, w.to); if (w.show) TR.done++; if (w.back){ const c = new THREE.Color(unitColor(w.it.p.u, TR.mode)); w.it.mesh.setColorAt(w.it.idx, c); w.it.mesh.instanceColor.needsUpdate = true; } done++; }
+    else { writeItem(w.it, pos, w.hide && p > .8 ? w.it.sc.clone().multiplyScalar((1 - p) * 5) : null); active++; } }
+  hud3();
+  if (!active){ TR.playing = false; TR.tw = [];
+    if (TR.phase === 'load'){ TR.phase = 'loaded'; msg3(TR.tr.plan === 'after' ? 'Loaded. Each stop\'s parcels sit together, the first stop at the door.' : 'Loaded as they came: every stop is mixed through the truck.'); }
+    else if (TR.phase === 'unload'){ TR.phase = 'unloaded'; const u = TR.ul; msg3(u.B ? `<b>${u.name} done.</b> ${u.A} units delivered; ${u.B} units for later stops came out and went back in.` : `<b>${u.name} done.</b> ${u.A} units straight off the back, nothing moved twice.`, u.B > 20); } } }
+function msg3(h, warn){ const el = $('tMsg'); if (!el) return; el.innerHTML = h; el.classList.toggle('warn', !!warn); }
+let hudT = 0;
+function hud3(force){ if (!TR) return; const now = performance.now(); if (!force && now - hudT < 120) return; hudT = now;
+  const tr = TR.tr, n = TR.phase === 'load' ? TR.done : TR.phase === 'idle' ? 0 : TR.items.length, sub = tr.res.placed.slice(0, n), vol = sum(sub.map(p => p.u.v)) / 1e6, kg = sum(sub.map(p => p.u.kg)), wall = sub.length ? sub[sub.length - 1].wall + 1 : 0;
+  $('tPct').textContent = Math.round(vol / tr.T.vol * 100) + '% full'; $('tWall').textContent = n ? `Wall ${wall} of ${tr.res.walls}` + (tr.plan === 'after' ? ' · planned' : ' · as they came') : 'Empty';
+  $('tRoute').textContent = `${RK[tr.r].n} · ${tr.T.n}${tr.spot ? ' · market truck' : ''}`;
+  $('tHud').innerHTML = `<div><b>${n}</b><span>Units in</span></div><div><b>${(kg / 1000).toFixed(1)} t</b><span>of ${(tr.T.kg / 1000).toFixed(1)} t</span></div><div class="${tr.rh.n > 20 ? 'r' : 'g'}"><b>${tr.rh.n}</b><span>Handled twice</span></div><div class="${tr.res.crushed ? 'r' : 'g'}"><b>${tr.res.crushed}</b><span>Fragile under heavy</span></div>`; }
+function camPreset(m, snap){ if (!T3.ok || !TR) return; T3.cam = m; document.querySelectorAll('[data-cm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cm === m)); const b = TR.body, cx = b.x0 + b.Lu / 2 - 8, asp = T3.camera.aspect || 2, tf = Math.tan(19 * Math.PI / 180), dist = (b.Lu + 36) / 2 / (tf * asp) * 1.04;
+  b.near.visible = m !== 'side'; b.roof.visible = m !== 'top';
+  let pos, tgt;
+  if (m === 'top'){ pos = new THREE.Vector3(cx, FY + dist * .98, 6); tgt = new THREE.Vector3(cx, FY, 0); }
+  else if (m === 'door'){ const dd = Math.max(30, 22 / Math.min(1.4, asp) * 1.6); pos = new THREE.Vector3(b.x0 + b.Lu + dd, FY + 20, b.Wu * .55); tgt = new THREE.Vector3(b.x0 + b.Lu * .55, FY + 9, 0); }
+  else { pos = new THREE.Vector3(cx, FY + 12 + dist * .36, dist * .95); tgt = new THREE.Vector3(cx, FY + 6, 0); }
+  T3.camera.position.copy(pos); T3.controls.target.copy(tgt); T3.controls.update(); }
+
+/* =====================================================================
+   PAGE · modules, charts, GenAI, Python, hero
+   ===================================================================== */
+const D = buildWorld(), SN = D.S.map(s => s.n);
+let SIM = null;
+function sims(){ if (!SIM) SIM = { before: runNight('before', D), after: runNight('after', D) }; return SIM; }
+const ITEM = { app: ['Kurta', 'T-shirt pack', 'Saree'], shoe: ['Running shoes', 'Sandals'], book: ['Paperbacks', 'Textbook'], bty: ['Skincare kit', 'Hair dryer'], elec: ['Earbuds', 'Power bank', 'Phone case'], home: ['Cushion covers', 'Bedsheet set', 'Curtains'], toy: ['Building blocks', 'Board game'], kit: ['Mixer grinder', 'Pressure cooker', 'Air fryer'], deco: ['Table lamp', 'Glass vase', 'Wall clock'], fit: ['Dumbbell set', 'Yoga kit'], tv: ['32-inch TV'], furn: ['Study table, flat-pack', 'Bookshelf, flat-pack'], b2b: ['Auto parts carton', 'Pharma carton'] };
+const itemOf = p => ITEM[p.c][p.i % ITEM[p.c].length];
+const f1 = v => (Math.round(v * 10) / 10).toFixed(1), rs = v => '₹' + fmtIN(v);
+const vw = (L, W, H) => L * W * H / DIV;
+
+/* ---------- 01 · camera dimensioner ---------- */
+const SAMP = [['kit', p => p.rebill && p.mch - p.dch >= 3], ['home', p => p.rebill && p.mch / p.dch > 2.2], ['book', p => !p.rebill && p.mch === p.dch], ['shoe', p => !p.rebill && p.mch > p.dch], ['fit', p => p.rebill && p.mkg > p.dkg + 2], ['deco', p => p.rebill], ['b2b', p => !p.rebill && p.mch <= p.dch], ['app', p => !p.rebill && p.mch === p.dch]]
+  .map(([c, f]) => D.P.find(p => p.c === c && f(p)) || D.P.find(p => p.c === c));
+const CAM = { p: SAMP[0], ph: 'idle', t: 0, off: 0, raf: 0, th: 0 };
+function camSize(){ const cv = $('cam'), r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); if (!r.width) return null; if (cv.width !== Math.round(r.width * dpr)){ cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); } return { g: cv.getContext('2d'), W: cv.width, H: cv.height, dpr }; }
+function boxCorners(p, cx, cy, s, th){ const L = p.mL * s, W = p.mW * s, c = Math.cos(th), sn = Math.sin(th); return [[-L / 2, -W / 2], [L / 2, -W / 2], [L / 2, W / 2], [-L / 2, W / 2]].map(([x, y]) => [cx + x * c - y * sn, cy + x * sn + y * c]); }
+function drawParcel(g, p, cx, cy, s, th, camX, camY, Hc){ const isBag = p.vol <= 30000 && p.kg <= 8 && !p.up && p.c === 'app', base = boxCorners(p, cx, cy, s, th), k = Hc / (Hc - p.mH), top = base.map(([x, y]) => [camX + (x - camX) * k, camY + (y - camY) * k]);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); base.forEach(([x, y], i) => i ? g.lineTo(x + 6 * s, y + 8 * s) : g.moveTo(x + 6 * s, y + 8 * s)); g.closePath(); g.fill();
+  if (isBag){ g.fillStyle = '#C9CED6'; g.beginPath(); top.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2 * s; for (let i = 1; i < 5; i++){ const a = top[0], b = top[3], f = i / 5, x1 = a[0] + (top[1][0] - a[0]) * f, y1 = a[1] + (top[1][1] - a[1]) * f; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(x1 + 8 * s, (y1 + b[1]) / 2, x1 + (b[0] - a[0]) * .9, y1 + (b[1] - a[1]) * .9); g.stroke(); } }
+  else { for (let i = 0; i < 4; i++){ const j = (i + 1) % 4; g.fillStyle = i % 2 ? '#8F6B3E' : '#A47E4E'; g.beginPath(); g.moveTo(...base[i]); g.lineTo(...base[j]); g.lineTo(...top[j]); g.lineTo(...top[i]); g.closePath(); g.fill(); }
+    g.fillStyle = '#C9A06A'; g.beginPath(); top.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
+    const m = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], t1 = m(top[0], top[3], .43), t2 = m(top[1], top[2], .43), t3 = m(top[1], top[2], .57), t4 = m(top[0], top[3], .57);
+    g.fillStyle = 'rgba(232,212,170,.85)'; g.beginPath(); g.moveTo(...t1); g.lineTo(...t2); g.lineTo(...t3); g.lineTo(...t4); g.closePath(); g.fill(); }
+  // shipping label
+  const c0 = top[0], u = [(top[1][0] - c0[0]) / p.mL, (top[1][1] - c0[1]) / p.mL], v = [(top[3][0] - c0[0]) / p.mW, (top[3][1] - c0[1]) / p.mW], P = (a, b) => [c0[0] + u[0] * a + v[0] * b, c0[1] + u[1] * a + v[1] * b];
+  const lw = Math.min(14, p.mL * .45), lh = Math.min(9, p.mW * .38), lx = p.mL * .12, ly = p.mW * .1;
+  g.fillStyle = '#FAFAF7'; g.beginPath(); [P(lx, ly), P(lx + lw, ly), P(lx + lw, ly + lh), P(lx, ly + lh)].forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fill();
+  g.strokeStyle = '#222'; for (let i = 0; i < 22; i++){ const a = lx + 1 + i * (lw - 2) / 22, w2 = (i * 7 % 3 + 1) * .12; g.lineWidth = Math.max(.6, w2 * s * 2); g.beginPath(); g.moveTo(...P(a, ly + lh * .45)); g.lineTo(...P(a, ly + lh * .88)); g.stroke(); }
+  g.fillStyle = '#DB0031'; g.beginPath(); [P(lx + 1, ly + 1), P(lx + 5, ly + 1), P(lx + 5, ly + 3), P(lx + 1, ly + 3)].forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fill();
+  if (p.frag){ g.fillStyle = '#D92B2B'; const fx = p.mL * .62, fy = p.mW * .62; g.beginPath(); [P(fx, fy), P(fx + Math.min(10, p.mL * .3), fy), P(fx + Math.min(10, p.mL * .3), fy + 4), P(fx, fy + 4)].forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fill(); }
+  return { base, top }; }
+function drawCam(){ const S = camSize(); if (!S) return; const { g, W, H, dpr } = S, p = CAM.p, s = H / 100, camX = W / 2, camY = H / 2, Hc = 190;
+  g.fillStyle = '#0B1320'; g.fillRect(0, 0, W, H);
+  const by = H * .14, bh = H * .72; g.fillStyle = '#1E2631'; g.fillRect(0, by, W, bh);
+  g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 2 * dpr; const sp = 9 * s; for (let x = -sp + (CAM.off % sp); x < W; x += sp){ g.beginPath(); g.moveTo(x, by); g.lineTo(x, by + bh); g.stroke(); }
+  [by - 5 * s, by + bh].forEach(y => { g.fillStyle = '#2B2F36'; g.fillRect(0, y, W, 5 * s); g.save(); g.beginPath(); g.rect(0, y + s, W, 3 * s); g.clip(); for (let x = -40 + (CAM.off * .5 % 40); x < W + 40; x += 6 * s){ g.fillStyle = '#F2C230'; g.beginPath(); g.moveTo(x, y + s); g.lineTo(x + 3 * s, y + s); g.lineTo(x, y + 4 * s); g.lineTo(x - 3 * s, y + 4 * s); g.fill(); } g.restore(); });
+  const prog = CAM.ph === 'in' ? Math.min(1, CAM.t / .9) : 1, e = 1 - Math.pow(1 - prog, 3), cx = CAM.ph === 'idle' ? camX : -W * .35 + (camX + W * .35) * e;
+  const geo = drawParcel(g, p, cx, camY + 2 * s, s, CAM.th, camX, camY, Hc);
+  g.strokeStyle = 'rgba(120,200,255,.22)'; g.lineWidth = 1 * dpr; g.beginPath(); g.moveTo(camX - 10 * dpr, camY); g.lineTo(camX + 10 * dpr, camY); g.moveTo(camX, camY - 10 * dpr); g.lineTo(camX, camY + 10 * dpr); g.stroke();
+  if (CAM.ph === 'scan'){ const f = Math.min(1, CAM.t / .8), x = W * (.08 + .84 * f); const gr = g.createLinearGradient(x - 40 * dpr, 0, x + 6 * dpr, 0); gr.addColorStop(0, 'rgba(255,40,70,0)'); gr.addColorStop(1, 'rgba(255,40,70,.35)'); g.fillStyle = gr; g.fillRect(x - 40 * dpr, by, 46 * dpr, bh); g.fillStyle = '#FF3355'; g.fillRect(x, by, 2 * dpr, bh);
+    for (let i = 0; i < 40; i++){ const yy = by + (i + .5) * bh / 40; g.fillStyle = 'rgba(255,90,110,.8)'; g.fillRect(x - 2 * dpr, yy, 3 * dpr, 2 * dpr); } }
+  if (CAM.ph === 'done'){ const t = geo.top, cyan = '#4FE3FF', a = Math.min(1, CAM.t / .4); g.globalAlpha = a;
+    g.strokeStyle = cyan; g.lineWidth = 2 * dpr; g.setLineDash([6 * dpr, 4 * dpr]); g.beginPath(); t.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); g.setLineDash([]);
+    t.forEach(([x, y]) => { g.fillStyle = cyan; g.beginPath(); g.arc(x, y, 3.5 * dpr, 0, 7); g.fill(); });
+    const lab = (a1, b1, txt, off) => { const mx = (a1[0] + b1[0]) / 2, my = (a1[1] + b1[1]) / 2, dx = b1[0] - a1[0], dy = b1[1] - a1[1], n = Math.hypot(dx, dy), nx = -dy / n * off, ny = dx / n * off; g.strokeStyle = cyan; g.lineWidth = 1.2 * dpr; g.beginPath(); g.moveTo(a1[0] + nx, a1[1] + ny); g.lineTo(b1[0] + nx, b1[1] + ny); g.stroke(); g.font = `700 ${11 * dpr}px DM Mono, monospace`; const w = g.measureText(txt).width + 10 * dpr; g.fillStyle = 'rgba(6,22,48,.85)'; g.fillRect(mx + nx * 1.6 - w / 2, my + ny * 1.6 - 9 * dpr, w, 18 * dpr); g.fillStyle = cyan; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, mx + nx * 1.6, my + ny * 1.6); };
+    lab(t[0], t[1], `L ${f1(p.mL)} cm`, -16 * dpr); lab(t[1], t[2], `W ${f1(p.mW)} cm`, -16 * dpr);
+    g.font = `700 ${11 * dpr}px DM Mono, monospace`; g.textAlign = 'left'; g.textBaseline = 'top'; const pad = 10 * dpr, ln = 16 * dpr, rows = [`BOX DETECTED  conf 0.${96 + p.i % 4}`, `θ ${(CAM.th * 180 / Math.PI).toFixed(1)}°   H ${f1(p.mH)} cm (depth)`, `SCALE  ${p.mkg.toFixed(2)} kg`];
+    const bw = Math.max(...rows.map(r => g.measureText(r).width)) + 2 * pad; g.fillStyle = 'rgba(6,22,48,.82)'; g.fillRect(W - bw - pad, pad + 26 * dpr, bw, rows.length * ln + pad); g.fillStyle = cyan; rows.forEach((r, i) => g.fillText(r, W - bw, pad + 26 * dpr + pad / 2 + i * ln));
+    const iw = W * .2, ih = iw * .62, ix = pad, iy = H - ih - pad; g.fillStyle = '#081a3a'; g.fillRect(ix, iy, iw, ih); const sc = iw / W; g.save(); g.translate(ix, iy); g.scale(sc, ih / H); const gr = g.createRadialGradient(camX, camY, 0, camX, camY, W * .35); gr.addColorStop(0, '#FF6A3D'); gr.addColorStop(1, '#F2C230'); g.fillStyle = gr; g.beginPath(); t.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.restore(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.strokeRect(ix, iy, iw, ih); g.fillStyle = '#CFE3FF'; g.font = `700 ${9 * dpr}px DM Mono, monospace`; g.fillText('DEPTH', ix + 4 * dpr, iy + 3 * dpr);
+    g.globalAlpha = 1; }
+  if (CAM.ph === 'idle'){ g.fillStyle = 'rgba(207,227,255,.75)'; g.font = `700 ${11 * Math.min(2, devicePixelRatio || 1)}px DM Mono, monospace`; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText('READY · press Measure', W - 12, H - 10); } }
+function camAnim(){ cancelAnimationFrame(CAM.raf); let last = performance.now(); const step = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; CAM.t += dt; if (CAM.ph === 'in') CAM.off += dt * 260;
+    if (CAM.ph === 'in' && CAM.t >= .9){ CAM.ph = 'scan'; CAM.t = 0; } else if (CAM.ph === 'scan' && CAM.t >= .8){ CAM.ph = 'done'; CAM.t = 0; showReading(CAM.p, true); } drawCam();
+    if (CAM.ph !== 'done' || CAM.t < .5) CAM.raf = requestAnimationFrame(step); }; CAM.raf = requestAnimationFrame(step); }
+function measure(p){ CAM.p = p; CAM.th = ((p.i * 37 % 17) - 8) * Math.PI / 180; if (reduce){ CAM.ph = 'done'; CAM.t = 1; drawCam(); showReading(p, true); return; } CAM.ph = 'in'; CAM.t = 0; showReading(p, false); camAnim(); }
+function showReading(p, shown){ const sl = D.S[p.s], h = HK[p.d]; $('mTitle').textContent = `${itemOf(p)} · ${sl.n}`; $('mSub').textContent = `AWB ${p.awb} · to ${h.n} (${h.z === 'R' ? 'regional' : 'national'} rate) · ${CK[p.c].n}`;
+  const dv = vw(p.dL, p.dW, p.dH), mv = vw(p.mL, p.mW, p.mH), m = shown, rows = [['Length (cm)', p.dL, f1(p.mL), p.mL > p.dL * 1.05], ['Width (cm)', p.dW, f1(p.mW), p.mW > p.dW * 1.05], ['Height (cm)', p.dH, f1(p.mH), p.mH > p.dH * 1.05], ['Actual weight (kg)', p.dkg.toFixed(1), p.mkg.toFixed(2), p.mkg > p.dkg * 1.05], ['Volumetric (L×W×H ÷ 5000)', f1(dv), f1(mv), mv > dv * 1.05], ['Chargeable weight (kg)', p.dch.toFixed(1), p.mch.toFixed(1), p.mch > p.dch, 1], ['Freight', rs(p.dtar), rs(p.mtar), p.mtar > p.dtar]];
+  $('mRes').querySelector('tbody').innerHTML = rows.map(r => `<tr class="${r[4] ? 'hi' : ''}"><td>${r[0]}</td><td class="r">${r[1]}</td><td class="r ${m && r[3] ? 'up' : ''}">${m ? r[2] : '…'}</td></tr>`).join('');
+  const el = $('mDec'); if (!m){ el.innerHTML = '<div class="dec a"><div><b>Measuring…</b>Camera and scale reading in progress.</div></div>'; return; }
+  const gap = p.mch - p.dch, why = mv > p.mkg ? 'the box is bigger than declared, so volumetric weight applies' : 'it is heavier than declared';
+  el.innerHTML = p.rebill ? `<div class="dec r"><div><b>Re-bill · chargeable ${p.dch.toFixed(1)} → ${p.mch.toFixed(1)} kg</b>Gap ${gap.toFixed(1)} kg (${Math.round(gap / p.dch * 100)}%): ${why}. Above the 0.5 kg and 10% tolerance, so the invoice line is corrected with the photo and reading attached.</div><span class="amt">+${rs(p.mtar - p.dtar)}</span></div>`
+    : gap > 0 ? `<div class="dec a"><div><b>Within tolerance · billed as declared</b>Measured ${p.mch.toFixed(1)} kg against ${p.dch.toFixed(1)} kg declared. The gap is under 0.5 kg or 10%, so no re-bill and no dispute.</div></div>`
+    : `<div class="dec g"><div><b>Matches the declaration</b>Chargeable weight ${p.mch.toFixed(1)} kg as declared. The reading still goes to tonight's load forecast.</div></div>`; }
+function renderPick(){ $('pk').innerHTML = SAMP.map((p, i) => `<button type="button" data-i="${i}" class="${p === CAM.p ? 'on' : ''}">${esc(itemOf(p))}${p.rebill ? ' <b>!</b>' : ''}</button>`).join('');
+  $('pk').querySelectorAll('button').forEach(b => b.onclick = () => { CAM.p = SAMP[+b.dataset.i]; renderPick(); CAM.ph = 'idle'; CAM.th = 0; drawCam(); showReading(CAM.p, false); $('mDec').innerHTML = '<p class="note">Press Measure to run the camera and scale.</p>'; }); }
+function tally(run){ const B = D.bill, items = [['Parcels measured', fmtIN(B.n), 'tonight'], ['Under-declared', fmtIN(B.under), Math.round(B.under / B.n * 100) + '% of parcels'], ['Re-billed', fmtIN(B.reb), 'above tolerance'], ['Billed tonight', '+₹' + (B.rec / 1e5).toFixed(2) + ' lakh', 'was missing'], ['Average gap', B.gapKg.toFixed(1) + ' kg', 'per under-declared parcel'], ['A month', '₹' + lakh(B.rec * 30) + ' lakh', '30 nights']];
+  $('tally').innerHTML = items.map((x, i) => `<div class="ms"><div class="k">${x[0]}</div><div class="v ${i === 3 || i === 5 ? 'pos' : ''}" data-i="${i}">${run ? '0' : '—'}</div><div class="s">${x[2]}</div></div>`).join('');
+  if (!run) return; const targets = [B.n, B.under, B.reb, B.rec, B.gapKg, B.rec * 30], fmt = [v => fmtIN(v), v => fmtIN(v), v => fmtIN(v), v => '+₹' + (v / 1e5).toFixed(2) + ' lakh', v => v.toFixed(1) + ' kg', v => '₹' + lakh(v) + ' lakh'], t0 = performance.now();
+  (function st(now){ const pr = reduce ? 1 : Math.min(1, (now - t0) / 1600), e = 1 - Math.pow(1 - pr, 3); $('tally').querySelectorAll('.v').forEach((el, i) => el.textContent = fmt[i](targets[i] * e)); if (pr < 1) requestAnimationFrame(st); })(t0);
+  catBars(); }
+function catBars(){ const el = $('catBars'); if (!hasD3){ el.innerHTML = ''; return; } const rows = CATS.map(c => { const ps = D.P.filter(p => p.c === c.k); return { n: c.n, v: ps.filter(p => p.tch > p.dch).length / ps.length, g: mean(ps.filter(p => p.rebill).map(p => p.mch - p.dch)) || 0 }; }).sort((a, b) => b.v - a.v).slice(0, 8);
+  const W = 420, rh = 19, H = rows.length * rh + 22, ml = 148, svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`), x = d3.scaleLinear().domain([0, 1]).range([ml, W - 92]);
+  svg.append('text').attr('x', 0).attr('y', 11).attr('class', 'bl-lab').attr('fill', 'var(--muted)').text('Share of parcels under-declared, by category');
+  const g = svg.selectAll('g.r').data(rows).join('g').attr('transform', (d, i) => `translate(0,${20 + i * rh})`);
+  g.append('text').attr('x', ml - 6).attr('y', 12).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--deep)').text(d => d.n);
+  g.append('rect').attr('x', ml).attr('y', 3).attr('height', 12).attr('rx', 3).attr('fill', 'var(--pri)').attr('opacity', .85).attr('width', 0).transition().duration(reduce ? 0 : 900).attr('width', d => x(d.v) - ml);
+  g.append('text').attr('x', d => x(d.v) + 4).attr('y', 12.5).attr('font-size', 10).attr('fill', 'var(--muted)').text(d => Math.round(d.v * 100) + '%' + (d.g ? ` · +${d.g.toFixed(1)} kg` : '')); }
+
+/* ---------- 02 · weight desk ---------- */
+const SELL = D.S.map(s => { const ps = D.P.filter(p => p.s === s.i), un = ps.filter(p => p.tch > p.dch), rb = ps.filter(p => p.rebill), volDriven = rb.filter(p => vw(p.mL, p.mW, p.mH) > p.mkg).length / Math.max(1, rb.length), main = s.cats[0];
+  const rec = sum(rb.map(p => p.mtar - p.dtar)) * 30, share = ps.length ? un.length / ps.length : 0;
+  const act = share < .08 ? ['Clean', 'g'] : ['home', 'toy', 'kit', 'deco'].includes(main) && volDriven > .6 ? ['Packaging fix', 'b'] : s.hon === 'catalogue' ? ['Re-bill + call', 'r'] : ['Re-bill + nudge', 'a'];
+  return { s, ps, n: ps.length, share, gap: mean(rb.map(p => p.mch - p.dch)) || 0, rec, act, main, volDriven }; }).filter(x => x.n >= 20).sort((a, b) => b.rec - a.rec).slice(0, 14);
+const catLow = k => k === 'b2b' ? 'B2B carton' : k === 'tv' ? 'TV' : CK[k].n.toLowerCase();
+const SHRINK = { home: [.78, .76, .4, 'a vacuum-sealed pack'], toy: [.9, .88, .8, 'a box sized to the toy'], kit: [.92, .92, .9, 'a fitted box with corner inserts'], deco: [.92, .92, .92, 'a fitted box with moulded pulp'] };
+function packAdvice(x){ const el = $('pack'), ps = x.ps.filter(p => p.c === x.main), med = k => { const a = ps.map(p => p[k]).sort((m, n) => m - n); return a[Math.floor(a.length / 2)] || 0; };
+  const L = med('mL'), W = med('mW'), H = med('mH'), kg = med('mkg'), dL = med('dL'), dW = med('dW'), dH = med('dH'), now = chg(L, W, H, kg), z = 'N';
+  if (SHRINK[x.main] && x.volDriven > .4){ const [a, b, c, how] = SHRINK[x.main], nL = Math.round(L * a), nW = Math.round(W * b), nH = Math.round(H * c), nw = chg(nL, nW, nH, kg), save = tariff(now, z) - tariff(nw, z);
+    el.innerHTML = `<h5>Packaging check · ${esc(x.s.n)}</h5><p class="sub">Typical ${esc(catLow(x.main))} parcel, measured at the dock</p><div class="fields"><div class="fld"><div class="k">Box we measure</div><div class="v">${Math.round(L)}×${Math.round(W)}×${Math.round(H)} cm · ${now.toFixed(1)} kg chargeable</div></div><div class="fld"><div class="k">Suggested</div><div class="v">${nL}×${nW}×${nH} cm, ${how} · ${nw.toFixed(1)} kg</div></div><div class="fld"><div class="k">Seller saves</div><div class="v" style="color:var(--good)">${rs(save)} a parcel · ${rs(save * x.n * 30)} a month</div></div><div class="fld"><div class="k">Why it helps us</div><div class="v">Fewer disputes, ${Math.round((1 - nL * nW * nH / (L * W * H)) * 100)}% less truck space</div></div></div>`; }
+  else el.innerHTML = `<h5>Declaration check · ${esc(x.s.n)}</h5><p class="sub">Typical ${esc(catLow(x.main))} parcel</p><div class="fields"><div class="fld"><div class="k">Declared</div><div class="v">${dL}×${dW}×${dH} cm</div></div><div class="fld"><div class="k">Measured</div><div class="v">${Math.round(L)}×${Math.round(W)}×${Math.round(H)} cm</div></div><div class="fld full"><div class="k">Suggested action</div><div class="v">${x.share < .08 ? 'Declarations match the dock. Nothing to do.' : `Declarations run ${Math.round((1 - dL * dW * dH / (L * W * H)) * 100)}% under the boxes we measure. Offer to pre-fill their booking screen from our camera readings of their last 30 parcels.`}</div></div></div>`; }
+function renderSellers(){ $('sTab').querySelector('tbody').innerHTML = SELL.map((x, i) => `<tr data-i="${i}" class="${i === 0 ? 'on' : ''}"><td><b>${esc(x.s.n)}</b></td><td class="r">${x.n}</td><td class="r">${Math.round(x.share * 100)}%</td><td class="r">${x.gap ? '+' + x.gap.toFixed(1) + ' kg' : '–'}</td><td class="r">${rs(x.rec)}</td><td><span class="tag ${x.act[1]}">${x.act[0]}</span></td></tr>`).join('');
+  $('sTab').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => { $('sTab').querySelectorAll('tr').forEach(r => r.classList.toggle('on', r === tr)); packAdvice(SELL[+tr.dataset.i]); }); packAdvice(SELL[0]); }
+const DISP = [
+  { id: 'DSP-2481', who: 'Kaveri Kitchenware', item: 'Mixer grinder, 750 W', z: 'N', dest: 'Mumbai', when: 'Today, 10:12', msg: 'Why have you charged us 9 kg for a mixer grinder? Our product is 3 kg and we declared 35×25×25 cm. Please reverse the extra charge.', dec: [35, 25, 25, 3.0], mea: [42.1, 31.2, 33.0, 4.10], bay: 'DIM-02', cal: 12, v: 'uphold' },
+  { id: 'DSP-2484', who: 'Neel Home', item: 'Cushion cover set of 5', z: 'N', dest: 'Kolkata', when: 'Today, 09:40', msg: 'Charged 14.5 kg for cushion covers that weigh 1.2 kg?? This is wrong. We will move to another courier if this continues.', dec: [30, 25, 10, 1.2], mea: [50.4, 40.2, 35.1, 1.31], bay: 'DIM-01', cal: 5, v: 'pack' },
+  { id: 'DSP-2487', who: 'Tulsi Books', item: 'Book set, 3 paperbacks', z: 'R', dest: 'Jaipur', when: 'Yesterday, 18:05', msg: 'Our book set is 1 kg, we weigh every parcel before dispatch. You billed 2 kg. Kindly check.', dec: [28, 20, 8, 1.0], mea: [28.2, 20.1, 8.1, 1.62], bay: 'DIM-03', cal: 41, v: 'refund' },
+  { id: 'DSP-2490', who: 'Peak Fitness', item: 'Dumbbell pair, 2 × 6 kg', z: 'R', dest: 'Chandigarh', when: 'Yesterday, 16:22', msg: 'Box size is the same as declared. Why did the weight change from 8 kg to 12.5 kg?', dec: [40, 20, 15, 8.0], mea: [40.3, 20.2, 15.1, 12.42], bay: 'DIM-02', cal: 12, v: 'uphold' },
+  { id: 'DSP-2493', who: 'Saffron Decor', item: 'Ceramic table lamp', z: 'N', dest: 'Ahmedabad', when: 'Yesterday, 11:47', msg: 'We always use the same 40×30×30 box. Please explain the 9.5 kg charge.', dec: [40, 30, 30, 2.5], mea: [44.2, 31.0, 33.5, 2.62], bay: 'DIM-01', cal: 5, v: 'goodwill', first: true }]
+  .map((d, i) => { const dch = chg(...d.dec), mch = chg(...d.mea); return Object.assign(d, { awb: 'D' + (7184402210 + i * 7919), dch, mch, diff: tariff(mch, d.z) - tariff(dch, d.z), vol: vw(d.mea[0], d.mea[1], d.mea[2]) }); });
+let DI = 0;
+const VERD = { uphold: ['Uphold the charge', 'r'], pack: ['Uphold + packaging advice', 'b'], refund: ['Refund: our scale was out', 'g'], goodwill: ['Waive once, as goodwill', 'a'] };
+function dispRules(d){ const [L, W, H, kg] = d.mea, dims = `${L}×${W}×${H} cm`, base = `Thank you for writing in about AWB ${d.awb} (${d.item}).`;
+  const ev = `Our dock camera and scale recorded **${dims} and ${kg.toFixed(2)} kg** at ${d.bay} (photo attached). Chargeable weight is the higher of actual weight and volumetric weight (L×W×H ÷ 5000 = ${d.vol.toFixed(1)} kg), so **${d.mch.toFixed(1)} kg** against the ${d.dch.toFixed(1)} kg declared.`;
+  if (d.v === 'refund') return `${base}\n\nYou're right. Scale ${d.bay} was overdue for calibration and read 0.6 kg heavy on this morning's test weight. **We have reversed the ₹${fmtIN(d.diff)}** on this parcel and on every parcel weighed on ${d.bay} since its last calibration. Sorry for the trouble.\n\n- Tip: no action needed from you; the corrected invoice follows today.`;
+  if (d.v === 'goodwill') return `${base}\n\n${ev} The box sides bulge about 3–4 cm beyond 40×30×30, which raises the volumetric weight. As this is your first query, **we've waived the ₹${fmtIN(d.diff)} this time.**\n\n- Tip: a stiffer 5-ply box, or declaring 44×31×34 cm, will keep future charges predictable.`;
+  const tail = d.v === 'pack' ? `\n\n- Tip: the box is much larger than the product. A 40×30×12 cm vacuum-sealed pack would bring these parcels to about 3 kg chargeable, saving you roughly ₹780 a parcel. We can share sizes for your top items.` : `\n\n- Tip: declare the packed box size and weight; we can share our camera readings of your parcels each week.`;
+  return `${base}\n\n${ev} The difference is above our tolerance of 0.5 kg and 10%, so **the charge of ₹${fmtIN(d.diff)} stands.**${tail}`; }
+function thumb(cv, d){ const g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), r = cv.getBoundingClientRect(); cv.width = Math.round((r.width || 120) * dpr); cv.height = Math.round((r.height || 90) * dpr); const W = cv.width, H = cv.height;
+  g.fillStyle = '#1E2631'; g.fillRect(0, 0, W, H); const p = { mL: d.mea[0], mW: d.mea[1], mH: d.mea[2], i: 3, c: 'x', frag: d.item.includes('lamp'), vol: 1e9, kg: 9, up: true }, s = Math.min(W / (p.mL * 1.6), H / (p.mW * 1.9));
+  const geo = drawParcel(g, p, W / 2, H / 2 + 2 * s, s, .06, W / 2, H / 2, 190); g.strokeStyle = '#4FE3FF'; g.lineWidth = 1.4 * dpr; g.setLineDash([4 * dpr, 3 * dpr]); g.beginPath(); geo.top.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#4FE3FF'; g.font = `700 ${8 * dpr}px DM Mono, monospace`; g.fillText(`${d.bay} · ${d.mea.slice(0, 3).join('×')}`, 4 * dpr, H - 5 * dpr); }
+function renderInbox(){ $('dList').innerHTML = DISP.map((d, i) => `<button type="button" data-i="${i}" class="${i === DI ? 'on' : ''}"><b>${esc(d.who)} · ${d.id}</b><span class="tag n">${d.when}</span><span class="sn">${esc(d.msg)}</span></button>`).join('');
+  $('dList').querySelectorAll('button').forEach(b => b.onclick = () => { DI = +b.dataset.i; renderInbox(); }); renderDisp(); }
+function renderDisp(){ const d = DISP[DI], [L, W, H, kg] = d.mea, [dl, dw, dh, dk] = d.dec;
+  $('dDet').innerHTML = `<p class="quote">“${esc(d.msg)}”<br><span class="note">${esc(d.who)} · ${d.when} · to ${d.dest}</span></p><div class="ev"><canvas id="dPh" aria-label="Dock photo of the parcel"></canvas><div class="fields"><div class="fld"><div class="k">Declared</div><div class="v">${dl}×${dw}×${dh} cm · ${dk.toFixed(1)} kg</div></div><div class="fld"><div class="k">Measured</div><div class="v">${L}×${W}×${H} cm · ${kg.toFixed(2)} kg</div></div><div class="fld"><div class="k">Chargeable</div><div class="v">${d.dch.toFixed(1)} → ${d.mch.toFixed(1)} kg · ${rs(d.diff)}</div></div><div class="fld ${d.cal > 30 ? 'bad' : ''}"><div class="k">${d.bay} calibration</div><div class="v">${d.cal} days ago${d.cal > 30 ? ' · overdue' : ' · in date'}</div></div><div class="fld full"><div class="k">Decision</div><div class="v"><span class="tag ${VERD[d.v][1]}">${VERD[d.v][0]}</span>${d.first ? ' · first query from this seller' : ''}</div></div></div></div>`;
+  thumb($('dPh'), d); $('dOut').innerHTML = '<p class="note">Press Draft the reply. The evidence, decision and policy clause go into the reply.</p>'; }
+function draftReply(){ const d = DISP[DI], sys = 'You are the weight-dispute desk at a courier gateway hub in Delhi NCR. Write a short, courteous reply to the seller (under 130 words). Use only the evidence given; do not invent numbers. State the decision in bold in the first lines. Explain chargeable weight in one plain sentence. End with one practical tip as a bullet. If the hub was wrong, apologise plainly.',
+    user = JSON.stringify({ seller: d.who, message: d.msg, awb: d.awb, item: d.item, declared_cm_kg: d.dec, measured_cm_kg: d.mea, station: d.bay, scale_calibrated_days_ago: d.cal, policy: 'Re-bill only if measured chargeable weight exceeds declared by at least 0.5 kg and 10%. Chargeable = max(actual, L×W×H/5000), rounded up to 0.5 kg. Scales calibrated every 30 days.', chargeable_declared: d.dch, chargeable_measured: d.mch, amount_inr: d.diff, decision: VERD[d.v][0], first_query: !!d.first });
+  streamOrRules($('dOut'), $('dGo'), sys, user, dispRules(d)); }
+function deskKpi(){ const B = D.bill, n = Math.round(B.reb * 30 * .004); $('dKpi').innerHTML = [['Re-bills tonight', fmtIN(B.reb), 'photo on every one'], ['Disputes a month', fmtIN(n), `${(n / (B.reb * 30) * 100).toFixed(1)}% of re-bills`], ['Upheld', '72%', 'evidence settles it'], ['Refunded or waived', '28%', 'when we were wrong'], ['Reply time', 'Same day', 'was about 6 days'], ['Scales overdue', '1 of 4', 'DIM-03 flagged']].map((x, i) => `<div class="ms"><div class="k">${x[0]}</div><div class="v ${i === 4 ? 'pos' : i === 5 ? 'neg' : ''}">${x[1]}</div><div class="s">${x[2]}</div></div>`).join(''); }
+
+/* ---------- 03 · booking ---------- */
+let BK = 'after', ERR = 'W';
+const RCOL = { W: '#CC1F36', N: '#2F6FD6', E: '#13A89E', C: '#F5A524' };
+const lakhs = v => '₹' + (v / 1e5).toFixed(2) + ' lakh';
+function m3(){ const S = sims(), A = S[BK], O = S[BK === 'after' ? 'before' : 'after'], tag = (a, b, lowGood, f) => { const d = a - b; if (Math.abs(d) < 1e-9) return 'same as the other plan'; const good = lowGood ? d < 0 : d > 0; return `<b class="${good ? 'pos' : 'neg'}">${d > 0 ? '+' : '−'}${f(Math.abs(d))}</b> vs ${BK === 'after' ? 'declared' : 'forecast'}`; };
+  $('bKpi').innerHTML = [['Trucks', A.contract + A.spot, tag(A.contract + A.spot, O.contract + O.spot, true, v => v)], ['Market trucks', A.spot, A.spot ? 'hired at night, +25%' : 'none needed'], ['Space used', Math.round(A.fill * 100) + '%', tag(A.fill * 100, O.fill * 100, false, v => Math.round(v) + ' pts')], ['Linehaul cost', lakhs(A.cost), tag(A.cost, O.cost, true, v => '₹' + fmtIN(v))], ['Cost per kg', '₹' + A.cpk.toFixed(2), tag(A.cpk, O.cpk, true, v => '₹' + v.toFixed(2))], ['Left behind', A.offP, 'parcels missing tonight']]
+    .map((x, i) => `<div class="ms"><div class="k">${x[0]}</div><div class="v ${i === 1 && x[1] ? 'neg' : ''}">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('');
+  const decl = sum(HUBS.map(h => D.F[h.k].decl)), ml = sum(HUBS.map(h => D.F[h.k].ml)), act = sum(HUBS.map(h => D.F[h.k].act));
+  $('bkNote').textContent = BK === 'after' ? `Forecast ${ml.toFixed(0)} m³ at 3 pm; ${act.toFixed(0)} m³ came.` : `Declared ${decl.toFixed(0)} m³ at 3 pm; ${act.toFixed(0)} m³ came.`;
+  const mx = Math.max(...S.before.trucks.map(t => t.T.vol)), byR = ROUTES.map(r => ({ r, ts: A.trucks.filter(t => t.r === r.k) }));
+  $('bkVis').innerHTML = byR.map(({ r, ts }) => `<div class="bkr" data-r="${r.k}" style="cursor:pointer"><div class="rn">${r.n}<span>${r.drops.map(d => HK[d].n).join(' → ')}</span></div><div class="tks">${ts.map(t => `<div class="tkb ${t.spot ? 'spot' : ''}" style="width:${Math.round(34 + t.T.vol / mx * 110)}px" title="${t.T.n}${t.spot ? ' (market truck)' : ''}: ${Math.round(t.res.fill * 100)}% full, ${rs(t.cost)}"><i style="width:${Math.round(t.res.fill * 100)}%"></i><em>${t.T.n.split(' ')[0]} ft · ${Math.round(t.res.fill * 100)}%</em></div>`).join('')}<span class="out2">${rs(sum(ts.map(t => t.cost)))}</span></div></div>`).join('');
+  $('bkVis').querySelectorAll('.bkr').forEach(el => el.onclick = () => { ERR = el.dataset.r; drawErr(); });
+  drawFc(); }
+function drawFc(){ const el = $('fcR'); if (!hasD3) return; const rows = []; ROUTES.forEach(r => r.drops.forEach(d => rows.push({ r: r.k, d, ...D.F[d] })));
+  const W = 520, rh = 22, gap = 10, ml = 92, H = rows.length * rh + (ROUTES.length - 1) * gap + 26, svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`), x = d3.scaleLinear().domain([0, d3.max(rows, d => Math.max(d.ml, d.act)) * 1.12]).range([ml, W - 14]);
+  let y = 4; rows.forEach((d, i) => { if (i && rows[i - 1].r !== d.r) y += gap; d.y = y; y += rh; });
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - 20})`).call(d3.axisBottom(x).ticks(5).tickFormat(v => v + ' m³'));
+  const g = svg.selectAll('g.row').data(rows).join('g').attr('transform', d => `translate(0,${d.y})`);
+  g.append('text').attr('x', ml - 6).attr('y', 14).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--deep)').text(d => HK[d.d].n);
+  g.append('rect').attr('x', ml).attr('y', 3).attr('height', 7).attr('rx', 2).attr('fill', '#C5CCD6').attr('width', d => x(d.decl) - ml);
+  g.append('rect').attr('x', ml).attr('y', 11).attr('height', 7).attr('rx', 2).attr('fill', 'var(--acc)').attr('width', d => x(d.ml) - ml);
+  g.append('rect').attr('x', d => x(d.act) - 1.5).attr('y', 0).attr('width', 3).attr('height', 21).attr('fill', 'var(--deep)');
+  g.append('rect').attr('x', ml).attr('y', 0).attr('width', W - ml).attr('height', rh).attr('fill', 'transparent').on('mousemove', (ev, d) => showTip(`<div class="t">${HK[d.d].n}</div>Declared ${d.decl.toFixed(1)} m³ · forecast ${d.ml.toFixed(1)} m³<br>Actual <b>${d.act.toFixed(1)} m³</b> · ${fmtIN(d.parcels)} parcels`, ev)).on('mouseleave', hideTip); }
+function errSeries(rk){ const R = mulberry32(rk.charCodeAt(0) * 97); return range(30).map(n => ({ n: n + 1, dec: (-27 + gauss(R) * 3.2 + (n % 7 === 5 ? -4 : 0)), ml: gauss(R) * 3.1 + (n % 7 === 5 ? 1.5 : 0) })); }
+function drawErr(){ const el = $('err'); if (!hasD3) return; $('errRt').textContent = RK[ERR].n; const s = errSeries(ERR), W = 520, H = 190, m = { l: 40, r: 26, t: 10, b: 24 }, svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`), x = d3.scaleLinear().domain([1, 30]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([-40, 12]).range([H - m.b, m.t]);
+  svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', y(5)).attr('height', y(-5) - y(5)).attr('fill', 'rgba(47,111,214,.08)');
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(v => 'Night ' + v));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => v + '%'));
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--deep)').attr('stroke-dasharray', '3 3');
+  [['dec', '#AEB7C3'], ['ml', 'var(--acc)']].forEach(([k, c]) => { svg.append('path').attr('d', d3.line().x(d => x(d.n)).y(d => y(d[k]))(s)).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 2.2); svg.selectAll('c' + k).data(s).join('circle').attr('cx', d => x(d.n)).attr('cy', d => y(d[k])).attr('r', 2.4).attr('fill', c); });
+  const mape = k => mean(s.map(d => Math.abs(d[k])));
+  svg.append('text').attr('x', W - m.r).attr('y', y(-38)).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', '#6B7480').text(`Declared: ${mape('dec').toFixed(0)}% under, every night`);
+  svg.append('text').attr('x', W - m.r).attr('y', y(5) - 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--acc)').attr('font-weight', 700).text(`ML forecast: within ${mape('ml').toFixed(1)}% on average`); }
+const FIMP = [['Seller’s size gap, last 30 nights', .34], ['Declared volume', .21], ['Category', .14], ['Pickups still to come', .12], ['Day of week and sale days', .08], ['Seller’s packaging type', .07], ['Destination', .04]];
+function drawFimp(){ const el = $('fimp'); if (!hasD3) return; const W = 520, rh = 21, ml = 196, H = FIMP.length * rh + 6, svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`), x = d3.scaleLinear().domain([0, .36]).range([ml, W - 40]);
+  const g = svg.selectAll('g').data(FIMP).join('g').attr('transform', (d, i) => `translate(0,${i * rh})`);
+  g.append('text').attr('x', ml - 6).attr('y', 14).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--deep)').text(d => d[0]);
+  g.append('rect').attr('x', ml).attr('y', 4).attr('height', 12).attr('rx', 3).attr('fill', (d, i) => i ? 'var(--acc)' : 'var(--pri)').attr('width', d => x(d[1]) - ml);
+  g.append('text').attr('x', d => x(d[1]) + 4).attr('y', 14).attr('font-size', 10).attr('fill', 'var(--muted)').text(d => Math.round(d[1] * 100) + '%'); }
+const ML_CODE = `<span class="c"># Tonight's volume per destination, from the 3 pm manifest</span>
+<span class="k">import</span> pandas <span class="k">as</span> pd
+<span class="k">from</span> sklearn.ensemble <span class="k">import</span> HistGradientBoostingRegressor
+<span class="k">from</span> sklearn.model_selection <span class="k">import</span> TimeSeriesSplit, cross_val_score
+
+hist = pd.read_parquet(<span class="s">"dock_readings_90d.parquet"</span>)   <span class="c"># one row per parcel: declared vs camera</span>
+hist[<span class="s">"gap30"</span>] = hist.groupby(<span class="s">"seller"</span>)[<span class="s">"true_by_declared"</span>].transform(
+    <span class="k">lambda</span> s: s.shift().rolling(<span class="s">"30D"</span>).median())         <span class="c"># seller's habit, no peeking</span>
+X = hist[[<span class="s">"declared_cm3"</span>, <span class="s">"declared_kg"</span>, <span class="s">"gap30"</span>, <span class="s">"category"</span>, <span class="s">"packaging"</span>, <span class="s">"dest"</span>, <span class="s">"dow"</span>, <span class="s">"sale_day"</span>]]
+y = hist[<span class="s">"true_cm3"</span>]
+
+model = HistGradientBoostingRegressor(categorical_features=<span class="s">"from_dtype"</span>, max_iter=<span class="k">400</span>, learning_rate=<span class="k">.05</span>)
+print(cross_val_score(model, X, y, cv=TimeSeriesSplit(<span class="k">5</span>), scoring=<span class="s">"neg_mean_absolute_percentage_error"</span>))
+model.fit(X, y)
+
+<span class="c"># 3 pm: manifest parcels + expected late pickups, converted to bags and cartons</span>
+man = pd.read_csv(<span class="s">"manifest_today.csv"</span>)
+man[<span class="s">"pred_cm3"</span>] = model.predict(man[X.columns])
+fc = man.groupby(<span class="s">"dest"</span>)[<span class="s">"pred_cm3"</span>].sum() / (<span class="k">1</span> - late_share) * load_factor / <span class="k">1e6</span>   <span class="c"># m³</span>`;
+
+/* ---------- 04 · 3D truck ---------- */
+let RT = 'W', PL = 'after', TI = 0;
+function curTruck(){ const ts = sims()[PL].trucks.filter(t => t.r === RT); return ts[Math.min(TI, ts.length - 1)]; }
+function m4(){ const ts = sims()[PL].trucks.filter(t => t.r === RT); if (TI >= ts.length) TI = 0;
+  $('trSel').innerHTML = ts.length > 1 ? ts.map((t, i) => `<button type="button" data-ti="${i}" aria-pressed="${i === TI}">${t.T.n.split(' ')[0]} ft${t.spot ? ' market truck' : ''}</button>`).join('') : `<button type="button" aria-pressed="true">${ts[0].T.n}</button>`;
+  $('trSel').querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { TI = +b.dataset.ti; m4(); });
+  const tr = curTruck(), s1 = Math.min(...tr.res.placed.map(p => p.u.s)), first = HK[RK[tr.r].drops[s1 - 1]].n; $('ulB').textContent = `Unload at ${first}`;
+  const kgs = sum(tr.res.placed.map(p => p.u.kg));
+  $('tKpi').innerHTML = [['Space used', Math.round(tr.res.fill * 100) + '%', `${tr.res.vol.toFixed(1)} of ${tr.T.vol.toFixed(0)} m³`], ['Bags and cartons', tr.res.placed.length, `${fmtIN(sum(tr.res.placed.map(p => p.u.n)))} parcels`], ['Weight', (kgs / 1000).toFixed(1) + ' t', `limit ${(tr.T.kg / 1000).toFixed(1)} t`], ['Walls', tr.res.walls, 'cab end to door'], ['Handled twice', tr.rh.n, 'at the stops'], ['Fragile under heavy', tr.res.crushed, 'items over 6 kg on top']]
+    .map((x, i) => `<div class="ms"><div class="k">${x[0]}</div><div class="v ${(i === 4 && x[1] > 20) || (i === 5 && x[1] > 0) ? 'neg' : i >= 4 ? 'pos' : ''}">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('');
+  if (T3.ok){ setTruck3(tr, { mode: TR ? TR.mode : 'drop' }); TR.rate = +$('spd').value * 4; if (!reduce) load3(); else skip3(); }
+  $('lsOut').innerHTML = '<p class="note">The sheet appears here.</p>'; }
+function sheetData(){ const tr = sims().after.trucks.filter(t => t.r === RT)[0], by = {}; tr.res.placed.forEach(p => { const k = p.u.s; (by[k] = by[k] || []).push(p); });
+  return { tr, groups: Object.keys(by).map(Number).sort((a, b) => b - a).map(s => { const ps = by[s]; return { s, stop: HK[RK[RT].drops[s - 1]].n, w0: Math.min(...ps.map(p => p.wall)) + 1, w1: Math.max(...ps.map(p => p.wall)) + 1, n: ps.length, bags: ps.filter(p => p.u.kind === 'bag').length, heavy: ps.filter(p => p.u.kg > 15).length, frag: ps.filter(p => p.u.frag).length, tv: ps.filter(p => p.u.c === 'tv').length, parcels: sum(ps.map(p => p.u.n)) }; }) }; }
+function sheetRules(){ const { tr, groups } = sheetData(), last = groups[groups.length - 1];
+  const hi = groups.map((g, i) => { const pv = groups[i - 1], sh = pv && g.w0 <= pv.w1 ? [g.w0, pv.w1, pv.stop] : null; return `- **दीवार ${g.w0}–${g.w1}${i === 0 ? ' (केबिन की तरफ़)' : i === groups.length - 1 ? ' (दरवाज़े की तरफ़)' : ''}: ${g.stop}** · ${g.n} यूनिट (${g.bags} बोरे)। ${g.heavy ? `${g.heavy} भारी कार्टन सबसे नीचे, ` : ''}बोरे बीच में${g.frag ? `, ${g.frag} नाज़ुक पैकेट सबसे ऊपर` : ''}${g.tv ? `, ${g.tv} टीवी क्रेट खड़े रखें` : ''}।${sh ? ` (दीवार ${sh[0]}–${sh[1]} में ${sh[2]} का माल भी)` : ''}\n  Walls ${g.w0}–${g.w1}: ${g.stop}, ${g.n} units. Heavy cartons at the bottom, bags in the middle${g.frag ? ', fragile on top' : ''}.${sh ? ` Walls ${sh[0]}–${sh[1]} are shared with ${sh[2]}.` : ''}`; }).join('\n');
+  return `**${RK[RT].n} · ${tr.T.n} · ${tr.res.walls} दीवारें / walls**\n\n${hi}\n- **नियम:** हर दीवार पूरी चौड़ाई में भरें; नाज़ुक सामान पर 6 किलो से भारी कुछ न रखें; ${last.stop} का माल आख़िर में, दरवाज़े के पास।\n  Rules: fill each wall across the full width; nothing over 6 kg on fragile items; ${last.stop} goes in last, at the door.\n- **गिनती:** ${fmtIN(sum(groups.map(g => g.parcels)))} पार्सल, ${(tr.res.kg / 1000).toFixed(1)} टन। सील से पहले सुपरवाइज़र को फ़ोटो भेजें।\n  Count: ${fmtIN(sum(groups.map(g => g.parcels)))} parcels, ${(tr.res.kg / 1000).toFixed(1)} t. Photo to the supervisor before sealing.`; }
+function writeSheet(){ const { tr, groups } = sheetData(), sys = 'You write loading sheets for truck loaders at an Indian parcel hub. Write in simple Hindi (Devanagari), one bullet per wall group, each followed by a short English line. Mention which stop each wall group is for, where heavy, bags and fragile items go, and the TV crates if any. Finish with three short rules and the parcel count. No jargon, under 170 words. Use only the numbers given.';
+  streamOrRules($('lsOut'), $('lsGo'), sys, JSON.stringify({ route: RK[RT].n, truck: tr.T.n, walls: tr.res.walls, weight_t: +(tr.res.kg / 1000).toFixed(1), groups }), sheetRules()); }
+
+/* Python packer via Pyodide */
+const PY_SRC = `# Wall-building truck packer: the same logic the hub planner runs every evening.
+# Truck axes: x = length (nose -> door), y = height, z = width. 5 cm cells.
+K, SUP, HEAVY = 80, 0.75, 6.0
+
+def oris(u):
+    a, b, c = u["L"] // 5, u["W"] // 5, u["H"] // 5
+    if u["up"]:                      # this side up: turn it, never tip it
+        return [(a, c, b), (b, c, a)]
+    return [(a, c, b), (b, c, a), (a, b, c), (c, b, a), (b, a, c), (c, a, b)]
+
+def pack(units, T):
+    NL, NW, NH = T["L"] // 5, T["W"] // 5, T["H"] // 5
+    q, placed, skip, stuck = list(units), [], [], {}
+    x0 = kg = wall = 0
+    last = False
+    fits = lambda o: o[2] <= NW and o[1] <= NH
+    while q and not last:
+        s0 = q[0]["s"]
+        w0 = [u for u in q[:K] if u["s"] == s0]          # this drop only: last stop loads first
+        st = stuck.get(q[0]["id"], 0)
+        if st >= 3:
+            skip.append(q.pop(0)); continue
+        # wall depth: the depth that suits most of the parcels in view
+        src = [q[0]] if st >= 1 else w0
+        cand = {}
+        for u in src:
+            for o in oris(u):
+                if fits(o) and (o[0] >= 4 or st >= 1):
+                    cand[o[0]] = 0
+        if not cand:
+            for o in oris(q[0]): cand[o[0]] = 0
+        for dd in cand:
+            cand[dd] = sum(u["v"] for u in w0 if any(dd - 2 <= o[0] <= dd and fits(o) for o in oris(u)))
+        d = sorted(cand.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+        if x0 + d > NL:
+            d = NL - x0; last = True
+            if d < 3: break
+        hm, cap, top = [0] * NW, [0] * NW, [-1] * NW
+        front, n = q[0], 0
+        while True:
+            best = None
+            lim = min(K, len(q))
+            sf = q[0]["s"] if q else 0
+            rem = 0
+            while rem < len(q) and q[rem]["s"] == sf: rem += 1
+            snext = q[rem]["s"] if (rem <= 12 and rem < len(q)) else sf
+            for pas in (0, 1):                             # sturdy parcels first, light fragile on top
+                if best: break
+                for wi in range(lim):
+                    u = q[wi]
+                    if u["s"] != sf and u["s"] != snext: continue
+                    if kg + u["kg"] > T["kg"]: continue
+                    if (u["frag"] and u["kg"] <= HEAVY) != (pas == 1): continue
+                    for dx, dy, dz in oris(u):
+                        if dx > d or dz > NW or dy > NH: continue
+                        for z in range(NW - dz + 1):
+                            seg = hm[z:z + dz]
+                            base = max(seg)
+                            if base + dy > NH: continue
+                            if base > 0:
+                                s = seg.count(base)
+                                if s < SUP * dz: continue
+                                if u["kg"] > HEAVY and any(cap[k] and hm[k] == base for k in range(z, z + dz)): continue
+                            sc = base * 400000 + (d - dx) * 4000 + wi * 300 + z
+                            if best is None or sc < best[0]:
+                                best = (sc, wi, dx, dy, dz, z, base)
+            if not best: break
+            sc, wi, dx, dy, dz, z, base = best
+            u = q.pop(wi)
+            for k in range(z, z + dz):
+                hm[k] = base + dy; cap[k] = 1 if u["frag"] else 0; top[k] = len(placed)
+            placed.append(dict(id=u["id"], s=u["s"], x=x0, y=base, z=z, dx=dx, dy=dy, dz=dz, wall=wall))
+            kg += u["kg"]; n += 1
+        if q and q[0] is front:
+            stuck[front["id"]] = stuck.get(front["id"], 0) + 1
+        if n:
+            x0 += d; wall += 1
+        if x0 >= NL: break
+    return placed, skip + q, kg, wall
+`;
+let PYO = null;
+const pyHtml = s => esc(s).replace(/(#[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|break|continue|True|False|None|is|with|from|as|elif)\b/g, '<span class="k">$1</span>');
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const tr = sims().after.trucks.filter(t => t.r === RT)[0], log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; };
+  out.textContent = ''; try {
+    if (!PYO){ log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+      const t0 = performance.now(); PYO = await loadPyodide(); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); }
+    log(`Packing ${RK[RT].n} · ${tr.T.n} · ${tr.inp.length} bags and cartons…`);
+    const data = { truck: { L: tr.T.L, W: tr.T.W, H: tr.T.H, kg: tr.T.kg, vol: tr.T.vol }, names: Object.fromEntries(RK[RT].drops.map((d, i) => [i + 1, HK[d].n])), units: tr.inp.map(u => ({ id: u.id, s: u.s, L: u.L, W: u.W, H: u.H, kg: u.kg, frag: u.frag, up: u.up, v: u.v })), js: tr.res.placed.map(p => [p.u.id, p.x, p.y, p.z, p.dx, p.dy, p.dz]) };
+    PYO.globals.set('DATA', JSON.stringify(data)); PYO.setStdout({ batched: s => log(s) });
+    await PYO.runPythonAsync(PY_SRC + `
+import json, time
+data = json.loads(DATA)
+t0 = time.time()
+placed, left, kg, walls = pack(data["units"], data["truck"])
+dt = time.time() - t0
+ids = {p["id"] for p in placed}
+vol = sum(u["v"] for u in data["units"] if u["id"] in ids) / 1e6
+print(f"Packed {len(placed)} of {len(data['units'])} in {walls} walls · {dt:.2f} s")
+print(f"Space used {vol / data['truck']['vol']:.1%} · weight {kg / 1000:.1f} t · left on dock {len(left)}")
+for s in sorted({p["s"] for p in placed}, reverse=True):
+    ws = [p["wall"] + 1 for p in placed if p["s"] == s]
+    print(f"  walls {min(ws):>2}-{max(ws):>2}  {data['names'][str(s)]:<10} {len(ws):>4} units")
+same = data["js"] == [[p["id"], p["x"], p["y"], p["z"], p["dx"], p["dy"], p["dz"]] for p in placed]
+print("Same plan as the 3D truck, box for box." if same else "Python plan differs from the 3D truck.")
+`);
+  } catch (e){ log('Could not run Python here: ' + e.message + '\nThe JavaScript planner above uses the same logic.'); }
+  btn.disabled = false; }
+
+/* ---------- impact charts ---------- */
+const BA = D.P.filter((p, i) => i % 9 === 0);
+function drawBA(mode){ const el = $('ba'); if (!hasD3) return; const W = 560, H = 330, m = { l: 46, r: 16, t: 14, b: 38 };
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'ax'); svg.append('g').attr('class', 'ay'); svg.append('g').attr('class', 'band'); svg.append('g').attr('class', 'pts'); svg.append('g').attr('class', 'lines'); svg.append('text').attr('class', 'xl').attr('x', (W + m.l) / 2).attr('y', H - 4).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('fill', 'var(--muted)').text('Average of billed and true chargeable weight (kg, log scale)'); }
+  const x = d3.scaleLog().domain([.4, 40]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([-85, 35]).range([H - m.b, m.t]);
+  const pts = BA.map(p => { const b = mode === 'before' ? p.dc : (p.rebill ? p.mc : p.dc), t = p.tc; return { p, x: (b + t) / 2, y: clamp((b - t) / t * 100, -84, 34) }; }), dif = pts.map(d => d.y), mu = mean(dif), sd = Math.sqrt(mean(dif.map(v => (v - mu) ** 2))), lo = mu - 1.96 * sd, hi = mu + 1.96 * sd;
+  svg.select('.ax').attr('class', 'ax axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([.5, 1, 2, 5, 10, 20]).tickFormat(d3.format('~g')));
+  svg.select('.ay').attr('class', 'ay axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(v => (v > 0 ? '+' : '') + v + '%'));
+  const T = svg.transition().duration(reduce ? 0 : 750);
+  svg.select('.band').selectAll('rect').data([0]).join('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('fill', 'rgba(204,31,54,.07)').transition(T).attr('y', y(hi)).attr('height', Math.max(1, y(lo) - y(hi)));
+  svg.select('.pts').selectAll('circle').data(pts, d => d.p.i).join(en => en.append('circle').attr('r', 2.6).attr('cx', d => x(d.x)).attr('cy', y(0)).attr('opacity', .55)).on('mousemove', (ev, d) => showTip(`<div class="t">${esc(itemOf(d.p))}</div>True ${d.p.tch.toFixed(1)} kg · billed <b>${(mode === 'before' ? d.p.dch : d.p.bch).toFixed(1)} kg</b>`, ev)).on('mouseleave', hideTip)
+    .transition(T).attr('cx', d => x(d.x)).attr('cy', d => y(d.y)).attr('fill', d => d.y < -10 ? 'var(--pri)' : 'var(--acc)');
+  const L = [[0, 'var(--deep)', '3 3', 'Billed = true'], [mu, 'var(--pri)', null, `Bias ${mu > 0 ? '+' : ''}${mu.toFixed(1)}%`], [lo, '#8B95A3', '5 4', `−1.96 SD ${lo.toFixed(0)}%`], [hi, '#8B95A3', '5 4', `+1.96 SD ${hi > 0 ? '+' : ''}${hi.toFixed(0)}%`]];
+  const lg = svg.select('.lines').selectAll('g').data(L).join(en => { const g = en.append('g'); g.append('line'); g.append('text'); return g; });
+  lg.select('line').attr('x1', m.l).attr('x2', W - m.r).attr('stroke', d => d[1]).attr('stroke-width', (d, i) => i === 1 ? 2 : 1.2).attr('stroke-dasharray', d => d[2]).transition(T).attr('y1', d => y(d[0])).attr('y2', d => y(d[0]));
+  lg.select('text').attr('paint-order', 'stroke').attr('stroke', '#fff').attr('stroke-width', 3.5).attr('stroke-linejoin', 'round').attr('x', (d, i) => i === 1 ? m.l + 6 : W - m.r - 4).attr('text-anchor', (d, i) => i === 1 ? 'start' : 'end').attr('font-size', 10.5).attr('font-weight', (d, i) => i === 1 ? 800 : 600).attr('fill', d => d[1]).text(d => d[3]).transition(T).attr('y', (d, i) => y(d[0]) + (i === 2 ? 13 : i === 1 && Math.abs(d[0]) < 4 ? 13 : -5)); }
+function drawVW(mode){ const el = $('vw'); if (!hasD3) return; const S = sims(), ts = S[mode].trucks, W = 560, H = 330, m = { l: 40, r: 12, t: 18, b: 40 }, tot = sum(S.before.trucks.map(t => t.T.vol)), x = d3.scaleLinear().domain([0, tot]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+  let cum = 0; const bars = ts.map(t => { const b = { t, x0: cum, x1: cum + t.T.vol }; cum += t.T.vol; return b; });
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('defs').html('<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#CC1F36" opacity=".85"/><line x1="0" y1="0" x2="0" y2="6" stroke="#fff" stroke-width="2" opacity=".5"/></pattern>'); svg.append('g').attr('class', 'ax'); svg.append('g').attr('class', 'ay'); svg.append('g').attr('class', 'bars'); svg.append('g').attr('class', 'ref'); svg.append('text').attr('x', (W + m.l) / 2).attr('y', H - 4).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('fill', 'var(--muted)').text('Truck capacity hired tonight (m³)'); }
+  svg.select('.ax').attr('class', 'ax axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6));
+  svg.select('.ay').attr('class', 'ay axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+  const T = svg.transition().duration(reduce ? 0 : 750);
+  const g = svg.select('.bars').selectAll('g.b').data(bars, (d, i) => i).join(en => { const g = en.append('g').attr('class', 'b'); g.append('rect').attr('class', 'cap'); g.append('rect').attr('class', 'f'); g.append('text').attr('class', 'l1'); g.append('text').attr('class', 'l2'); return g; });
+  g.select('.cap').attr('fill', '#EEF1F5').attr('stroke', '#fff').transition(T).attr('x', d => x(d.x0)).attr('width', d => x(d.x1) - x(d.x0)).attr('y', y(1)).attr('height', y(0) - y(1));
+  g.select('.f').attr('stroke', '#fff').attr('stroke-width', 1.5).on('mousemove', (ev, d) => showTip(`<div class="t">${RK[d.t.r].n} · ${d.t.T.n}${d.t.spot ? ' · market truck' : ''}</div>${d.t.res.vol.toFixed(1)} of ${d.t.T.vol.toFixed(1)} m³ used · <b>${Math.round(d.t.res.fill * 100)}%</b><br>${d.t.drops.map(k => HK[k].n).join(', ')} · ${rs(d.t.cost)}`, ev)).on('mouseleave', hideTip)
+    .transition(T).attr('x', d => x(d.x0)).attr('width', d => x(d.x1) - x(d.x0)).attr('y', d => y(d.t.res.fill)).attr('height', d => y(0) - y(d.t.res.fill)).attr('fill', d => d.t.spot ? 'url(#hatch)' : RCOL[d.t.r]);
+  g.select('.l1').attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', '#fff').text(d => Math.round(d.t.res.fill * 100) + '%').transition(T).attr('x', d => (x(d.x0) + x(d.x1)) / 2).attr('y', d => y(d.t.res.fill) + 14);
+  g.select('.l2').attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', 'var(--deep)').text(d => d.t.r + ' · ' + d.t.T.n.split(' ')[0] + (d.t.spot ? '★' : '')).transition(T).attr('x', d => (x(d.x0) + x(d.x1)) / 2).attr('y', y(1) - 4);
+  const fill = S[mode].fill, spare = tot - cum;
+  svg.select('.ref').selectAll('text.spare').data(spare > 5 ? [spare] : []).join('text').attr('class', 'spare').attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--good)').attr('x', (x(cum) + x(tot)) / 2).attr('y', y(.5)).text(d => `${d.toFixed(0)} m³ less`).append('tspan').attr('x', (x(cum) + x(tot)) / 2).attr('dy', 15).attr('font-weight', 600).attr('fill', 'var(--muted)').text('truck hired');
+  const rf = svg.select('.ref').selectAll('g').data([fill]).join(en => { const gg = en.append('g'); gg.append('line'); gg.append('text'); return gg; });
+  rf.select('line').attr('x1', m.l).attr('stroke', 'var(--deep)').attr('stroke-dasharray', '4 3').transition(T).attr('x2', x(cum)).attr('y1', y(fill)).attr('y2', y(fill));
+  rf.select('text').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', 'var(--deep)').text(`Average ${Math.round(fill * 100)}% · ${ts.length} trucks · ${cum.toFixed(0)} m³ hired${S[mode].spot ? ' · ★ market truck' : ''}`).transition(T).attr('x', Math.min(x(cum), W - m.r) - 4).attr('text-anchor', 'end').attr('y', y(fill) - 6); }
+
+/* ---------- hero: parcels through the scan arch into a truck ---------- */
+function hero(){ const cv = $('heroCv'); if (!cv) return; const g = cv.getContext('2d'); let W = 0, H = 0, dpr = 1;
+  const size = () => { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = Math.round(r.width * dpr); H = cv.height = Math.round(r.height * dpr); }; size(); addEventListener('resize', size);
+  const C30 = Math.cos(Math.PI / 6), S30 = .5; let sc = 1, ox = 0, oy = 0;
+  const iso = (x, y, z) => [ox + (x - z) * C30 * sc, oy + (x + z) * S30 * sc - y * sc];
+  const poly = (pts, f, s) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); if (f){ g.fillStyle = f; g.fill(); } if (s){ g.strokeStyle = s; g.lineWidth = dpr; g.stroke(); } };
+  const cube = (x, y, z, a, b, c, col) => { const t = [iso(x, y + c, z), iso(x + a, y + c, z), iso(x + a, y + c, z + b), iso(x, y + c, z + b)], r = [iso(x + a, y, z), iso(x + a, y + c, z), iso(x + a, y + c, z + b), iso(x + a, y, z + b)], l = [iso(x, y, z + b), iso(x + a, y, z + b), iso(x + a, y + c, z + b), iso(x, y + c, z + b)];
+    poly(l, col[2]); poly(r, col[1]); poly(t, col[0]); };
+  const BOX = [['#E2BC86', '#B98E58', '#9E7646'], ['#F0CF9C', '#C79C64', '#A9804C'], ['#D9C7A6', '#B3A07E', '#98876A']];
+  const slots = []; for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < 2; z++) slots.push([x, y, z]); slots.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  let t0 = performance.now(), vis = true; if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(draw); }).observe(cv);
+  function draw(now){ if (!vis) return; const t = reduce ? 9 : (now - t0) / 1000; g.clearRect(0, 0, W, H); sc = Math.min(W / 45, H / 25); ox = W * .16 + 10.4 * C30 * sc; oy = H * .32;
+    // floor grid
+    g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = dpr; for (let i = -4; i <= 30; i += 2){ g.beginPath(); g.moveTo(...iso(i, 0, -6)); g.lineTo(...iso(i, 0, 10)); g.stroke(); g.beginPath(); g.moveTo(...iso(-4, 0, i - 10)); g.lineTo(...iso(30, 0, i - 10)); g.stroke(); }
+    // truck container (open side)
+    const TX = 14, TL = 13, TW = 4.4, TH = 5;
+    poly([iso(TX, 0, 0), iso(TX + TL, 0, 0), iso(TX + TL, 0, TW), iso(TX, 0, TW)], 'rgba(255,255,255,.08)');
+    poly([iso(TX, 0, 0), iso(TX + TL, 0, 0), iso(TX + TL, TH, 0), iso(TX, TH, 0)], 'rgba(255,255,255,.1)', 'rgba(255,255,255,.3)');
+    poly([iso(TX + TL, 0, 0), iso(TX + TL, 0, TW), iso(TX + TL, TH, TW), iso(TX + TL, TH, 0)], 'rgba(255,255,255,.12)', 'rgba(255,255,255,.3)');
+    cube(TX + TL, 0, -.2, 4, TW + .4, 4.2, ['#2C4A7A', '#1D3963', '#0E2C54']); poly([iso(TX + TL + .2, 2.1, TW + .21), iso(TX + TL + 3.8, 2.1, TW + .21), iso(TX + TL + 3.8, 2.6, TW + .21), iso(TX + TL + .2, 2.6, TW + .21)], '#DB0031');
+    // stacked loads fill in walls from the cab end
+    const cyc = 14, ph = t % cyc, n = Math.min(slots.length, Math.floor(ph / (cyc * .8) * slots.length));
+    slots.slice(0, n).sort((a, b) => (a[0] + a[2]) - (b[0] + b[2]) || a[1] - b[1]).forEach(([x, y, z]) => { const sx = TX + TL - 2.1 - x * 2.05, c = BOX[(x + y + z) % 3]; cube(sx, y * 1.6, .2 + z * 2.1, 2, 2, 1.55, c); });
+    poly([iso(TX, 0, 0), iso(TX, TH, 0), iso(TX, TH, TW), iso(TX, 0, TW)], null, 'rgba(255,255,255,.35)');
+    poly([iso(TX, TH, 0), iso(TX + TL, TH, 0), iso(TX + TL, TH, TW), iso(TX, TH, TW)], null, 'rgba(255,255,255,.25)');
+    // conveyor
+    poly([iso(-6, 1, 1.2), iso(TX, 1, 1.2), iso(TX, 1, 3.2), iso(-6, 1, 3.2)], 'rgba(255,255,255,.1)', 'rgba(255,255,255,.22)');
+    for (let i = 0; i < 20; i++){ const xx = -6 + ((i * 1.1 + t * 2.2) % 20); if (xx < TX){ g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(...iso(xx, 1, 1.2)); g.lineTo(...iso(xx, 1, 3.2)); g.stroke(); } }
+    // scan arch
+    const AX = 4; [[1, .9], [3.5, .9]].forEach(([z]) => { cube(AX, 0, z - .15, .3, .3, 5, ['#9DB0CC', '#6E85A8', '#566E93']); }); cube(AX, 4.7, .75, .3, 3.1, .3, ['#9DB0CC', '#6E85A8', '#566E93']);
+    // moving parcels
+    for (let k = 0; k < 6; k++){ const xx = -6 + ((t * 2.2 + k * 3.4) % 20); if (xx > TX - 1.4) continue; const sz = [1.3 + (k % 3) * .35, 1.1 + (k % 2) * .4, .8 + (k % 3) * .3]; cube(xx, 1, 2.2 - sz[1] / 2, sz[0], sz[1], sz[2], BOX[k % 3]);
+      if (Math.abs(xx + sz[0] / 2 - AX) < .9){ const a = 1 - Math.abs(xx + sz[0] / 2 - AX) / .9; poly([iso(AX + .15, 1, .9), iso(AX + .15, 4.7, .9), iso(AX + .15, 4.7, 3.5), iso(AX + .15, 1, 3.5)], `rgba(255,51,85,${.28 * a})`); g.strokeStyle = `rgba(79,227,255,${a})`; g.lineWidth = 1.5 * dpr; const tp = [iso(xx, 1 + sz[2], 2.2 - sz[1] / 2), iso(xx + sz[0], 1 + sz[2], 2.2 - sz[1] / 2), iso(xx + sz[0], 1 + sz[2], 2.2 + sz[1] / 2), iso(xx, 1 + sz[2], 2.2 + sz[1] / 2)]; g.setLineDash([4 * dpr, 3 * dpr]); poly(tp, null, `rgba(79,227,255,${a})`); g.setLineDash([]);
+        g.fillStyle = `rgba(79,227,255,${a})`; g.font = `700 ${11 * dpr}px DM Mono, monospace`; const [lx, ly] = iso(AX, 6.2, 1); g.fillText(`${Math.round(sz[0] * 25)}×${Math.round(sz[1] * 25)}×${Math.round(sz[2] * 25)} cm`, lx, ly); } }
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.font = `700 ${10 * dpr}px DM Sans, sans-serif`; const [px, py] = iso(TX + 1, TH + .6, 0); g.fillText(`${Math.round(n / slots.length * 74)}% full`, px, py);
+    if (!reduce) requestAnimationFrame(draw); }
+  requestAnimationFrame(draw); }
+
+/* ---------- boot ---------- */
+(function boot(){
+  hero(); renderPick(); showReading(CAM.p, false); $('mDec').innerHTML = '<p class="note">Press Measure to run the camera and scale.</p>'; tally(false);
+  requestAnimationFrame(drawCam); addEventListener('resize', () => { if (CAM.ph === 'idle' || CAM.ph === 'done') drawCam(); });
+  $('measB').onclick = () => measure(CAM.p);
+  $('nextB').onclick = () => { const p = D.P[Math.floor(Math.random() * D.P.length)]; CAM.p = p; renderPick(); measure(p); };
+  $('runT').onclick = () => tally(true);
+  deskKpi(); renderSellers(); renderInbox(); $('dGo').onclick = draftReply; $('dCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('dOut').innerText).then(() => toast('Reply copied')); };
+  $('mlCode').innerHTML = ML_CODE; $('pyCode').innerHTML = pyHtml(PY_SRC);
+  segBind('bk', v => { BK = v; m3(); });
+  segBind('rt', v => { RT = v; TI = 0; ERR = v; m4(); drawErr(); });
+  segBind('pl', v => { PL = v; TI = 0; m4(); });
+  segBind('cl', v => { if (TR){ TR.mode = v; recolor(); } });
+  segBind('cm', v => camPreset(v));
+  segBind('ba', drawBA); segBind('vw', drawVW);
+  $('ldB').onclick = () => { if (TR){ TR.rate = +$('spd').value * 4; load3(); } };
+  $('skB').onclick = () => skip3(); $('ulB').onclick = () => unload3();
+  $('spd').oninput = e => { if (TR) TR.rate = +e.target.value * 4; };
+  $('lsGo').onclick = writeSheet; $('pyGo').onclick = runPy;
+  drawBA('after'); drawFimp();
+  setTimeout(() => { sims(); m3(); drawErr(); drawVW('after'); build3T(); whenVisible($('truck'), () => m4()); if (!T3.ok) m4(); }, 60);
+  window.__dtl = { D, sims, T3, get TR(){ return TR; } };
+})();
+
+})();
+
+</script>
+</body>
+</html>

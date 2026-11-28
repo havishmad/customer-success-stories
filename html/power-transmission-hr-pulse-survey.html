@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power Transmission Company · Engagement Pulse Rebuilt | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting rebuilt Power Transmission Company's engagement pulse analysis from respondent-level data: any filter, item benchmarks, heatmaps, spider and driver charts, and function and employee development plans.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#2F3E9E; --deep:#141936; --acc:#F29A2E; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(47,62,158,.15); --acc-15:rgba(242,154,46,.18);
+  --bg:#F5F6FA; --text:#141936; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(20,25,54,.06),0 8px 24px rgba(20,25,54,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#2F3E9E 0%,#1B2463 45%,#0C1030 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#F6C453}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#F6C453}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#F6C453;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#F6C453;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#6B4A2A 0%,#2A1C12 50%,#120C08 100%)}
+.hero .eyebrow,.hero .pill span{color:#F6C453}
+.hero h1 em{color:#F6C453;font-style:italic}
+.badge{color:#F6C453}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#141936 0%,#2F3E9E 38%,#F6C453 50%,#2F3E9E 62%,#141936 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E9EBF7;color:#2F3E9E}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#F6C453;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#2F3E9E,#F29A2E,#3B82C4,#23915F,#2F3E9E) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F4F5FB}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F4F5FB;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F9F9FD}
+
+/* ---------- Power Transmission Company · engagement pulse rebuild ---------- */
+.logos img.cl.lm{height:38px}@media (max-width:640px){.logos img.cl.lm{height:28px}}
+.wm{display:flex;flex-direction:column;line-height:1;font:800 1.18rem var(--sans);letter-spacing:.12em;color:#1F2433}.wm small{font:700 .5rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-top:4px}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cmpk.c3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+.kmrow{display:flex;gap:8px;align-items:center;font-size:.76rem;color:var(--muted)}.kmrow b{color:var(--deep);font-size:1rem}.kmrow input{flex:1;accent-color:var(--pri)}
+.use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.use div{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}.use b{display:block;font-size:.8rem;color:var(--deep)}.use span{font-size:.7rem;color:var(--muted)}
+.key{margin-top:12px;border-left:4px solid var(--acc);background:#FDF3E6;border-radius:0 10px 10px 0;padding:10px 12px;font-size:.78rem;line-height:1.5}.key b{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}
+.steps8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pst{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;position:relative}.pst .n{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font:800 .8rem var(--sans);margin-bottom:6px}.pst h6{margin:0 0 4px;font:700 .86rem var(--sans);color:var(--deep)}.pst p{margin:0;font-size:.72rem;line-height:1.45}.pst .why{margin-top:6px;color:var(--muted);font-style:italic}
+.surf{position:relative;height:420px;border-radius:12px;overflow:hidden;background:#F7F8FA}.surf canvas{width:100%;height:100%;display:block;touch-action:none}#sLbl{position:absolute;inset:0;pointer-events:none}#sLbl span{position:absolute;left:0;top:0;font:700 .62rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px}#sLbl span.e{background:#F2B705;color:#1F2433}#sLbl span.b{background:var(--pri);color:#fff}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem}
+.tab tr.ts td{color:var(--muted);background:#F7F8FA}.tab tr.best td{background:#E5F3F2}.tab tr.cur td{background:#FDF3E6}.tab small{color:var(--muted);font-size:.64rem}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.wb{font-size:.74rem}.wbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.wbh b{font-size:.86rem;color:var(--deep)}.tagx{font:700 .6rem var(--sans);background:#FDF1D3;color:#8A6200;border-radius:99px;padding:2px 8px}
+.wbr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}.wbr span{color:var(--muted);font-size:.7rem}.wbr code{font:500 .7rem var(--mono);color:var(--ink);white-space:normal}.wbr code b{color:var(--deep);font-size:.78rem}.wbr.lv span{color:var(--deep);font-weight:700}.wbr.tr span{color:#7C4DB4;font-weight:700}.wbr.se span{color:var(--pri);font-weight:700}
+.dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-bottom:6px}.dials label{font-size:.7rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}.dials b{color:var(--deep);font-family:var(--mono)}.dials input{accent-color:var(--pri)}
+.eqg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .68rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pri)}.eqc math{font-size:1.18rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc.sm math{font-size:1.02rem}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}.eqc.leg p{color:var(--ink)}
+.mchips{display:flex;flex-wrap:wrap;gap:5px}.mc{font:700 .64rem var(--sans);border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:99px;padding:4px 9px;cursor:pointer}.mc.on{background:var(--c);color:#fff}
+.wtu td{white-space:normal;font-size:.74rem;vertical-align:top}
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+pre.code{background:#1F2433;color:#E8ECF2;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#F6D365}pre.code .c{color:#9AA7B8}
+pre.con{background:#10202A;color:#BFF1EA;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);overflow:auto;margin:0;white-space:pre-wrap}
+select.inp{min-width:220px}
+.qz{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}.qz p{margin:0 0 6px;font-size:.78rem}.qz button{display:block;width:100%;text-align:left;margin:4px 0;font:500 .74rem var(--sans);border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#F8F9FB;cursor:pointer;color:var(--ink)}.qz button.ok{background:#DCF3EC;border-color:#2F9E7E;font-weight:700}.qz button.no{background:#FDE5DD;border-color:var(--acc)}.qx{font-size:.72rem;color:var(--muted);margin-top:4px}.qs{font:700 .8rem var(--sans);color:var(--deep);margin-top:4px}
+@media (max-width:980px){.steps8{grid-template-columns:repeat(2,minmax(0,1fr))}.eqg{grid-template-columns:minmax(0,1fr)}.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.steps8{grid-template-columns:minmax(0,1fr)}.use{grid-template-columns:minmax(0,1fr)}.cmpk,.cmpk.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.dials{grid-template-columns:minmax(0,1fr)}.wbr{grid-template-columns:minmax(0,1fr)}.surf{height:340px}.chart.wide{overflow-x:auto}.chart.wide svg{min-width:640px}select.inp{min-width:0;width:100%}.wm{font-size:.92rem}.eqc math{font-size:.95rem}}
+.rfm3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rfm3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.rfm3 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--pri);color:#fff;font:800 1rem var(--sans)}.rfm3 h6{margin:6px 0 2px;font:700 .84rem var(--sans);color:var(--deep)}.rfm3 p{margin:0;font-size:.72rem;line-height:1.45;color:var(--muted)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.simc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.simst{display:flex;gap:4px;flex-wrap:wrap;flex:1}.simst button{font:700 .66rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;cursor:pointer;color:var(--muted)}.simst button.done{color:var(--deep);border-color:#CBD0EE}.simst button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.simbox{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}.simbox canvas{display:block;width:100%;height:520px}.simcap{padding:12px 14px;border-top:1px solid var(--line);font-size:.8rem;line-height:1.5;background:#F8F8FD}.codes{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:.7rem}.codes i{font-style:normal;font-weight:700}
+.cinfo{position:absolute;left:10px;bottom:10px;background:rgba(30,21,48,.88);color:#fff;border-radius:10px;padding:8px 11px;font-size:.7rem;max-width:80%;display:none}
+#cLbl{position:absolute;inset:0;pointer-events:none}#cLbl span{position:absolute;left:0;top:0;font:700 .64rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px}
+.ms2{display:flex;align-items:center;gap:6px;min-width:150px}.ms2 i{display:block;height:7px;border-radius:99px}.ms2 em{font-style:normal;font-size:.66rem;color:var(--muted)}
+.tab tr.sel td{background:#E9EBF7}.tab tr.tot td{border-top:2px solid var(--deep)}.neg{color:#C0392B}.pos{color:#0F7B6C}
+@media (max-width:980px){.g3{grid-template-columns:minmax(0,1fr)}.rfm3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.simbox canvas{height:460px}}
+
+.eqg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .84rem var(--sans);color:var(--deep)}.eqc math{font-size:1.12rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}
+.big4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.big4 div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.big4 span{display:block;font:700 .64rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.big4 b{display:block;font:800 1.5rem var(--sans);color:var(--deep);margin:4px 0 2px;word-break:break-all;line-height:1.1}.big4 em{font-style:normal;font-size:.7rem;color:var(--muted);display:block;line-height:1.35}.big4 div.hot{border-color:var(--acc);background:#FDF3E6}.big4 div.hot b{color:var(--acc)}
+.nrow{display:flex;gap:12px;align-items:center;margin-bottom:12px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}.nrow input{flex:1;min-width:180px;accent-color:var(--pri)}.nrow b{font:800 1.4rem var(--sans);color:var(--pri);min-width:34px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:3px}.ich{display:inline-block;font:600 .64rem var(--sans);padding:2px 7px;border-radius:99px;color:#fff;white-space:nowrap}
+.q3{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.q3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.q3 h6{margin:0 0 3px;font:700 .84rem var(--sans);color:var(--deep)}.q3 p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}
+.calc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:.8rem}.calc select.inp{min-width:170px}
+.ct{width:100%;border-collapse:collapse;font-size:.76rem;margin-top:8px}.ct th,.ct td{border:1px solid var(--line);padding:6px 8px;text-align:right}.ct th{background:#F5F6FA;font-weight:700;color:var(--deep)}.ct td.hl{background:#E9EBF7;font-weight:800;color:var(--pri)}
+.mres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.mres div{border-radius:10px;padding:9px 11px;background:#F5F6FA}.mres span{display:block;font:700 .62rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.mres b{display:block;font:800 1.2rem var(--sans);color:var(--deep)}.mres em{font-style:normal;font-size:.68rem;color:var(--muted);line-height:1.35;display:block}
+.aprow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:.76rem;color:var(--muted)}.aprow input{accent-color:var(--pri);width:160px}.aprow b{color:var(--deep)}
+.apv{border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px;min-height:300px}
+.flt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:.74rem;color:var(--muted)}.flt input[type=range]{accent-color:var(--pri);width:130px}.flt b{color:var(--deep)}.flt select.inp{min-width:150px}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.act{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;border-top:4px solid var(--pri)}.act .t{font:700 .62rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}.act h6{margin:4px 0 6px;font:700 .88rem var(--sans);color:var(--deep);line-height:1.3}.act p{margin:0;font-size:.72rem;line-height:1.45;color:var(--ink)}.act .m{margin-top:8px;font-size:.68rem;color:var(--muted)}
+#nLbl{position:absolute;inset:0;pointer-events:none}#nLbl span{position:absolute;left:0;top:0;font:700 .6rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.82);padding:1px 5px;border-radius:4px}#nLbl span.dim{opacity:.3}
+.nleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.68rem;color:var(--muted);margin-top:6px}.nleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.tab tr.sel td{background:#E9EBF7}
+@media (max-width:980px){.eqg{grid-template-columns:minmax(0,1fr)}.big4{grid-template-columns:repeat(2,minmax(0,1fr))}.acts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.mres{grid-template-columns:minmax(0,1fr)}.acts{grid-template-columns:minmax(0,1fr)}.big4 b{font-size:1.15rem}.calc select.inp{min-width:0;width:100%}.eqc math{font-size:.95rem}}
+
+/* ===== Power Transmission engagement ===== */
+.logos img.cl.st{height:30px}
+.flow5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.flow5>div{position:relative;margin-right:16px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--pri);border-radius:10px;padding:11px 12px}.flow5>div:not(:last-child)::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--pri);font-weight:800}.flow5 b{display:block;font:800 .8rem var(--sans);color:var(--deep)}.flow5 span{display:block;font-size:.7rem;color:var(--muted);margin-top:4px;line-height:1.45}
+.fbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}.fbar label{display:block;font:700 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.fbar select{width:100%;margin-top:3px;font-size:.76rem;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}.fbar select.on{border-color:var(--pri);background:#E9EBF7;font-weight:700}.fbar .fx{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:.74rem;color:var(--muted)}
+.kt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}.kt div{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#fff}.kt span{display:block;font:700 .62rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.kt b{display:block;font:800 1.4rem var(--sans);color:var(--deep);margin:3px 0 1px}.kt em{font-style:normal;font-size:.7rem;color:var(--muted)}.kt .up{color:#1E8A4C;font-weight:700}.kt .dn{color:#C0392B;font-weight:700}
+.bdot{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.hier{display:flex;flex-direction:column;align-items:center;gap:5px}.hier div{border-radius:8px;color:#fff;padding:9px 12px;text-align:center}.hier b{display:block;font:800 .82rem var(--sans)}.hier span{font-size:.68rem;opacity:.92}.hier strong{font:800 1.05rem var(--sans);margin-left:6px}
+table.hm{border-collapse:separate;border-spacing:2px;font-size:.7rem;width:100%}table.hm th{font:700 .62rem var(--sans);color:var(--muted);padding:4px 3px;text-align:center;position:sticky;top:0;background:#fff;z-index:1;vertical-align:bottom}table.hm th.rl{text-align:left}table.hm td{text-align:center;padding:6px 3px;border-radius:4px;font-weight:700;min-width:38px}table.hm td.rl{text-align:left;font-weight:600;background:none;white-space:nowrap;padding-right:10px}table.hm td.n{color:var(--muted);font-weight:500;background:none}table.hm tr.ov td.rl{font-weight:800}table.hm td.gm{outline:2px solid var(--deep);outline-offset:-2px}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.7rem;color:var(--muted);margin-top:8px}
+.sp3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.sp3 div{display:flex;flex-direction:column;gap:3px;border-left:4px solid;padding-left:6px}.sp3 select{font-size:.72rem;padding:4px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
+.sw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.sw h6{margin:0 0 6px;font:800 .72rem var(--sans);letter-spacing:.08em;text-transform:uppercase}.sw ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.sw li{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:.74rem;background:#fff}.sw li b{display:block;color:var(--deep)}.sw li small{color:var(--muted)}
+.tp{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:9px 12px;margin-bottom:8px;background:#fff}.tp b{display:block;font-size:.82rem;color:var(--deep)}.tp span{display:block;font-size:.72rem;color:var(--muted);margin-top:2px}.tp em{display:block;font-style:normal;font-size:.76rem;color:var(--ink);margin-top:5px}
+.qctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:.76rem;color:var(--muted)}.qctl select.inp{min-width:200px}
+@media (max-width:980px){.flow5{grid-template-columns:minmax(0,1fr)}.flow5>div{margin:0 0 14px}.flow5>div:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-16px;transform:translateX(-50%) rotate(90deg)}.fbar{grid-template-columns:repeat(3,minmax(0,1fr))}.kt{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.fbar{grid-template-columns:repeat(2,minmax(0,1fr))}.kt{grid-template-columns:repeat(2,minmax(0,1fr))}.sp3{grid-template-columns:minmax(0,1fr)}.sw{grid-template-columns:minmax(0,1fr)}.qctl select.inp{min-width:0;width:100%}.kt b{font-size:1.15rem}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F5F6FA}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F4F5FB;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#F6C453}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#2A1C12!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#F6C453} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Engagement Pulse Rebuild</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Power Transmission Company × Havish M Consulting · HR &amp; Engagement</div>
+    <h1>Engagement data, rebuilt so <em>every leader can slice it.</em></h1>
+    <p class="sub">Power Transmission Company ran its engagement pulse on a vendor platform. The reports looked polished but came in fixed cuts. HR couldn't combine 9-box placement with function, follow a leader's whole organisation, or compare management trainees by tenure. HMC rebuilt the analysis from respondent-level data: the same measures, every item read against its own benchmark bands, any filter in any combination, and a development plan for every function and employee. Everything on this page uses masked, dummy data.</p>
+    <div class="pills">
+      <span class="pill"><span>Client</span>Power Transmission Company</span>
+      <span class="pill"><span>Function</span>HR · Engagement &amp; OD</span>
+      <span class="pill"><span>Theme</span>Survey Rebuild, People Analytics &amp; IDPs</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Engagement grand mean</div><div class="val"><span class="count" data-to="4.01" data-dp="2">0</span></div><div class="delta">▲ from 3.84 in the last pulse</div></div>
+      <div class="card kpi reveal"><div class="label">Engaged employees</div><div class="val"><span class="count" data-to="39">0</span><small>%</small></div><div class="delta">▲ from 30%; actively disengaged 16% → 12%</div></div>
+      <div class="card kpi reveal"><div class="label">Ways to cut the data</div><div class="val"><span class="count" data-to="12">0</span><small> dims</small></div><div class="delta">▲ any combination, up from 6 fixed cuts</div></div>
+      <div class="card kpi reveal"><div class="label">Teams with an action plan</div><div class="val"><span class="count" data-to="113">0</span></div><div class="delta">▲ every manager team with 4+ responses</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>Good survey, locked-up answers</h2>
+      <p class="lead">Response rates were high and the questions were sound. The problem was getting from the vendor's PDFs to a decision for one team.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></div><h3>Fixed cuts only</h3><p>The portal offered set views by business unit, function or age. "Top-L performers in project sites under two years' tenure" was not possible.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 8l3.5 8M16.5 8L13 16"/></svg></div><h3>Leader chains not followed</h3><p>Exco, N-1 and N-2 leaders wanted their whole organisation, direct and indirect. The rollups didn't match the current reporting lines.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M7 15h3M7 11h7M7 7h11"/></svg></div><h3>Means read the wrong way</h3><p>A 3.9 on recognition is above the benchmark median; a 3.9 on clear expectations is in the bottom quarter. Leaders compared raw means across items.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><h3>No path to action</h3><p>Reports ended at scores. There was no function plan, no manager plan, and nothing an employee could use in a development conversation.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>Rebuild the measures, then open every door</h2>
+      <p class="lead">Recreate each number the vendor reported, prove it matches, then add the cuts and plans the vendor couldn't.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">1 week</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">1 week</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">6 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Every pulse</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · What leaders couldn't see</h3><p>Interviews with the CHRO, HR business partners and five Exco members.</p><ul><li>Listed 40 questions leaders asked that the portal couldn't answer.</li><li>Collected the respondent file, the aggregate export and the employee master.</li><li>Agreed confidentiality rules before anything was built.</li></ul><p class="deliv"><b>Deliverable:</b> Question bank and data inventory.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · Measures and guard-rails</h3><p>Every measure defined once, with its formula and suppression rule.</p><ul><li>Mean, top box, distribution, grand mean, percentile rank and engagement index.</li><li>Benchmark bands stored per item, because each item has its own median.</li><li>No result shown for fewer than 4 responses; no distribution under 10.</li></ul><p class="deliv"><b>Deliverable:</b> Measure dictionary and data model.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Model, dashboard and plans</h3><p>One model behind every view.</p><ul><li>Employee master joined to responses by survey ID, then masked.</li><li>Reconciled to the vendor's own aggregates, team by team, before anything went live.</li><li>Dashboard, heatmap, spider and driver views, function and employee IDPs.</li></ul><p class="deliv"><b>Deliverable:</b> Rebuilt engagement dashboard.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · Plans with owners</h3><p>Results reviewed function by function within six weeks.</p><ul><li>Each function head picked two focus items and three actions.</li><li>Every manager team with 4+ responses got its own page.</li><li>Employees used their own answers in development conversations, by choice.</li></ul><p class="deliv"><b>Deliverable:</b> Function and team action plans.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Same model, every pulse</h3><p>The next pulse drops into the same model.</p><ul><li>Change vs last pulse shown for every item, filter and team.</li><li>Employee master refreshed so leader chains follow the current organisation.</li><li>Action plans checked against the items they targeted.</li></ul><p class="deliv"><b>Deliverable:</b> Pulse-on-pulse tracking.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution · and how it is calculated</div>
+      <h2>The engagement pulse, rebuilt from the ground up</h2>
+      <p class="lead">930 dummy employees with masked IDs, two pulse waves, and illustrative benchmark bands. The twelve engagement items are shown by theme only: their wording belongs to the survey vendor and isn't reproduced. Power Transmission Company's own five items are shown in full.</p>
+    </div>
+    <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · Why rebuild</a><a href="#m2">2 · Data model</a><a href="#m3">3 · Benchmarks</a><a href="#m4">4 · Dashboard</a><a href="#m5">5 · Heatmap</a><a href="#m6">6 · Spider &amp; drivers</a><a href="#m7">7 · Function IDP</a><a href="#m8">8 · Employee IDP</a></nav>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the plans</h3>
+        <p class="note">Optional. Every chart and plan works without a key, using built-in rules. Add your OpenAI key to have GenAI write the function action plan and the employee development plan.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · Why rebuild</div><h3>From a vendor portal to a model HR owns</h3><p>The vendor's numbers were right. What leaders needed was the freedom to ask their own questions of those numbers, with the same rules applied every time.</p></div></div>
+      <div class="flow5"><div><b>1 · Employee master</b><span>HRMS export: grade, function, location, leader chain, 9-box, tenure.</span></div><div><b>2 · Responses</b><span>One row per respondent, items scored 1–5, linked by survey ID.</span></div><div><b>3 · Mask &amp; join</b><span>Names and emails dropped; IDs replaced; join checked for gaps.</span></div><div><b>4 · Measures</b><span>Mean, top box, grand mean, percentile rank, engagement index, change.</span></div><div><b>5 · Views &amp; plans</b><span>Any filter, heatmap, spider, drivers, function and employee IDPs.</span></div></div>
+      <div class="tile" style="margin-top:12px"><h5>What the portal gave, what HR needed</h5><div style="overflow-x:auto"><table class="tab" id="cap"></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · Data model</div><h3>Three tables and eight measures</h3><p>The employee master (like the client's BaseData sheet), the response file and the item dictionary (MetaData). Every number on this page is computed from these three, using the formulas below.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>Employee master · BaseData (masked)</h5><p class="sub">First 60 of 930 rows · same columns as the client file, dummy values</p><div class="scroll" style="max-height:420px"><table class="tab" id="bd"></table></div><div style="margin-top:8px"><button class="btn sm" id="bdCsv" type="button">⬇ Download BaseData + responses (CSV, dummy)</button></div></div>
+        <div class="tile"><h5>Item dictionary · MetaData</h5><p class="sub">Codes, themes and groups · engagement items by theme only</p><div class="scroll" style="max-height:470px"><table class="tab" id="md"></table></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><h5>Measure dictionary</h5><p class="sub">Formula, rule and why it matters</p><div style="overflow-x:auto"><table class="tab" id="meas"></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · Benchmarks</div><h3>Every item has its own median</h3><p>Each item is compared with a benchmark of other workgroups, split into five percentile bands. The cut-offs are different for every item, so the same mean can be good on one item and poor on another. The bands here are illustrative, not the vendor's database.</p></div></div>
+      <div class="tile"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h5 id="bandTitle" style="text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--deep)"></h5><p class="sub">Benchmark bands by item, with Power Transmission Company's mean this pulse and last pulse · axis from 3.0</p></div><div class="seg" role="group" aria-label="Order"><button type="button" data-bo="survey" aria-pressed="true">Survey order</button><button type="button" data-bo="pct" aria-pressed="false">Weakest first</button></div></div><div class="chart" id="bands"></div><div class="key" id="bandKey"></div></div>
+      <div class="tile" style="margin-top:12px"><h5>Cut-off table</h5><p class="sub">Upper edge of each band · the 50th percentile column moves item by item</p><div style="overflow-x:auto"><table class="tab" id="cut"></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · Dashboard</div><h3>Any filter, any combination</h3><p>Combine as many filters as you like. Results under 4 responses are hidden, and distributions under 10 responses, so no one can be identified.</p></div></div>
+      <div class="fbar" id="fbar"></div>
+      <div class="kt" id="kt"></div>
+      <div class="g2">
+        <div class="tile"><h5>Item means against their benchmark</h5><p class="sub">Dot colour = percentile band · hollow dot = last pulse · change of 0.20 or more in bold</p><div class="chart" id="itm"></div></div>
+        <div class="tile"><h5>How people answered</h5><p class="sub">Diverging bars centred on neutral · right column = % favourable (4–5)</p><div class="chart" id="dist"></div></div>
+      </div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5>Engagement hierarchy</h5><p class="sub">Average of the items in each level · needs are met from the bottom up</p><div id="hier"></div></div>
+        <div class="tile"><h5>Engagement index</h5><p class="sub">Engaged · not engaged · actively disengaged (HMC classification, shown at 30+ responses)</p><div class="chart" id="eiC"></div><p class="note" style="margin-top:6px">HMC rule: engaged = average of the twelve items ≥ 4.2 with no item below 3; actively disengaged = average ≤ 3.0 or four or more items at 1–2. A transparent approximation, not the vendor's method.</p></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m5">
+      <div class="mod-head"><div><div class="badge">05 · Heatmap</div><h3>Every group, every item, one view</h3><p>Pick a dimension. Colour by benchmark band (as the vendor's heatmap does) or by difference from the company, which shows where a group stands inside Power Transmission Company.</p></div>
+        <div class="seg" role="group" aria-label="Colour"><button type="button" data-hm="band" aria-pressed="true">Benchmark band</button><button type="button" data-hm="diff" aria-pressed="false">vs company</button></div></div>
+      <div class="qctl"><span>Rows</span><select class="inp" id="hmD" aria-label="Dimension"></select><span>Sort by</span><select class="inp" id="hmS" aria-label="Sort"><option value="name">Name</option><option value="gm">Grand mean</option><option value="n">Responses</option></select><span class="note" id="hmN"></span></div>
+      <div class="tile"><div class="scroll" style="max-height:620px"><table class="hm" id="hm"></table></div><div class="lgd" id="hmL"></div></div>
+    </div>
+
+    <div class="module reveal" id="m6">
+      <div class="mod-head"><div><div class="badge">06 · Spider &amp; drivers</div><h3>Compare shapes, then find what matters</h3><p>The spider chart compares up to three groups on the twelve items, against the benchmark median. The driver chart shows which items move intent to stay the most, and how well Power Transmission Company does on each.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>Spider chart</h5><div class="sp3" id="spSel"></div><div class="chart" id="spi"></div></div>
+        <div class="tile"><h5>Key drivers of intent to stay</h5><p class="sub">x = percentile rank (how we do) · y = correlation with "plan to stay two years" (how much it matters)</p><div class="chart" id="drv"></div><div class="key" id="drvKey"></div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m7">
+      <div class="mod-head"><div><div class="badge">07 · Function IDP</div><h3>A development plan for each function</h3><p>Each function head gets a profile: where the function stands on each item, its strengths to protect, and two or three focus items with actions, owners, dates and a target for the next pulse.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="qctl"><span>Function</span><select class="inp" id="fS" aria-label="Function"></select></div>
+      <div class="kt" id="fK"></div>
+      <div class="g2">
+        <div class="tile"><h5>Function vs company vs benchmark median</h5><div class="chart" id="fSp"></div></div>
+        <div class="tile"><h5>Strengths and focus areas</h5><p class="sub">Ranked by percentile rank, with the biggest gaps to the company</p><div id="fSW"></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><h5>Function development plan</h5><p class="sub">Two focus items · actions · owner · by when · target for the next pulse</p><div style="overflow-x:auto"><table class="tab" id="fP"></table></div></div>
+      <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><h5 style="margin:0">Note to the function head</h5><p class="sub" style="margin:2px 0 0">Written from the profile above</p></div><button class="btn sm ai" id="fGo" type="button">✦ Write the note</button></div><div class="out" id="fOut" style="margin-top:10px" aria-live="polite"><p class="note">The note appears here.</p></div></div>
+    </div>
+
+    <div class="module reveal" id="m8">
+      <div class="mod-head"><div><div class="badge">08 · Employee IDP</div><h3>An individual development plan the employee owns</h3><p>Individual answers are never shown to managers. An employee can choose to open their own answers next to their team and the company, and take the gaps into a development conversation. Pick one of the consented sample employees.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="qctl"><span>Employee</span><select class="inp" id="eS" aria-label="Employee"></select><span class="note" id="eMeta"></span></div>
+      <div class="g2">
+        <div class="tile"><h5>My answers, my team, the company</h5><p class="sub">Dot = my answer · bar = team mean · tick = company mean</p><div class="chart" id="eC"></div></div>
+        <div class="tile"><h5>What to talk about</h5><p class="sub">My three lowest items, with a question to open each conversation</p><div id="eT"></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><h5>Individual development plan</h5><p class="sub">Goal · actions · support needed · check-in</p><div style="overflow-x:auto"><table class="tab" id="eP"></table></div></div>
+      <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><h5 style="margin:0">Draft my IDP</h5><p class="sub" style="margin:2px 0 0">For the employee to edit before the conversation</p></div><button class="btn sm ai" id="eGo" type="button">✦ Draft the IDP</button></div><div class="out" id="eOut" style="margin-top:10px" aria-live="polite"><p class="note">The draft appears here.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>From reading scores to acting on them</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Item by item, pulse to pulse</h3><p class="sub">Arrow chart: each item's mean · arrow from last pulse to this one</p></div>
+          <div class="seg" role="group" aria-label="Pulse"><button type="button" data-ar="before" aria-pressed="false">Before · last pulse</button><button type="button" data-ar="after" aria-pressed="true">After · this pulse</button></div></div>
+        <div class="chart" id="ar"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Engaged and disengaged by age</h3><p class="sub">Population pyramid: actively disengaged to the left, engaged to the right</p></div>
+          <div class="seg" role="group" aria-label="Pulse"><button type="button" data-py="before" aria-pressed="false">Before · last pulse</button><button type="button" data-py="after" aria-pressed="true">After · this pulse</button></div></div>
+        <div class="chart" id="py"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How Power Transmission Company uses its pulse now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Cuts available</th><td class="b">6 fixed views in the portal</td><td class="a">12 dimensions, any combination</td></tr>
+          <tr><th scope="row">Leader view</th><td class="b">Rollups on last year's lines</td><td class="a">Current leader chains from the HRMS</td></tr>
+          <tr><th scope="row">Reading a score</th><td class="b">Raw means compared across items</td><td class="a">Each item against its own benchmark bands</td></tr>
+          <tr><th scope="row">New question from a leader</th><td class="b">Ticket to the vendor, days</td><td class="a">Answered in the meeting</td></tr>
+          <tr><th scope="row">Confidentiality</th><td class="b">Vendor rules, unseen</td><td class="a">n ≥ 4 for means, n ≥ 10 for distributions, applied to every view</td></tr>
+          <tr><th scope="row">Action</th><td class="b">PDF shared, discussion optional</td><td class="a">Function IDP with owners; employee IDP by choice</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The engagement analytics stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Vendor respondent export <em>responses and aggregates</em></span>
+      <span class="chip"><i></i>HRMS employee master <em>leader chains, 9-box, grades</em></span>
+      <span class="chip"><i></i>Excel &amp; Power Query <em>masking, joins, reconciliation</em></span>
+      <span class="chip"><i></i>Engagement dashboard <em>filters, heatmap, spider, drivers</em></span>
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>function notes and IDP drafts</em></span>
+      <span class="chip"><i></i>D3.js <em>charts on this page</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any HR team can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Own the model, not just the report</h3><p>With respondent-level data and a measure dictionary, every leader's question becomes a filter instead of a vendor ticket.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Read each item against its own bar</h3><p>Benchmarks differ by item. Percentile bands stop leaders from fixing the item that looks lowest instead of the one that is weakest.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>End every view with a plan</h3><p>A function IDP and an employee IDP turn a survey into conversations, with owners and a target for the next pulse.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_stq_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_stq_key', k); else localStorage.removeItem('hmc_stq_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Function notes and IDP drafts now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_stq_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* =====================================================================
+   ENGINE · Power Transmission Company engagement pulse, rebuilt from respondent level
+   Dummy employees (masked), dummy responses, illustrative benchmark bands.
+   Item wording is not reproduced: the Q12 items are Gallup proprietary.
+   ===================================================================== */
+const fmtN = v => Math.round(v).toLocaleString('en-IN'), pct = (v, d = 0) => (v * 100).toFixed(d) + '%', f2 = v => v == null ? '–' : v.toFixed(2);
+const gauss = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+/* items: code, short theme label (HMC wording), group */
+const ITEMS = [['Q00', 'Overall satisfaction', 'sat'], ['Q01', 'Clear expectations', 'basic'], ['Q02', 'Tools and resources', 'basic'], ['Q03', 'Using my strengths', 'ind'], ['Q04', 'Recent recognition', 'ind'], ['Q05', 'Someone cares', 'ind'], ['Q06', 'Development support', 'ind'], ['Q07', 'My voice counts', 'team'], ['Q08', 'Sense of purpose', 'team'], ['Q09', 'Quality-minded team', 'team'], ['Q10', 'Close friendship at work', 'team'], ['Q11', 'Progress conversations', 'grow'], ['Q12', 'Learning and growth', 'grow'],
+  ['C01', 'Proud to work here', 'cus'], ['C02', 'Would recommend as an employer', 'cus'], ['C03', 'Plan to stay two years', 'cus'], ['C04', 'Confidence in leadership', 'cus'], ['C05', 'Action planning after last survey', 'cus']];
+const NI = ITEMS.length, Q12 = range(12).map(i => i + 1), IDX = Object.fromEntries(ITEMS.map((t, i) => [t[0], i]));
+const GROUPS = { basic: ['Basic needs', 'What do I get?', '#5C6BC0'], ind: ['Individual', 'What do I give?', '#26A69A'], team: ['Teamwork', 'Do I belong?', '#F29A2E'], grow: ['Growth', 'How can I grow?', '#E2574C'] };
+/* illustrative benchmark cut-offs per item: upper edge of the <25, 25–49, 50–74, 75–89 bands (dummy, not the vendor database) */
+const BANDS = { Q00: [3.64, 4.0, 4.36, 4.66], Q01: [4.12, 4.44, 4.7, 4.9], Q02: [3.7, 4.1, 4.47, 4.75], Q03: [3.69, 4.08, 4.44, 4.74], Q04: [3.16, 3.7, 4.25, 4.67], Q05: [3.8, 4.22, 4.6, 4.86], Q06: [3.49, 3.95, 4.4, 4.74], Q07: [3.41, 3.85, 4.28, 4.67], Q08: [3.7, 4.13, 4.48, 4.79], Q09: [3.77, 4.15, 4.48, 4.77], Q10: [3.16, 3.72, 4.28, 4.7], Q11: [3.47, 3.98, 4.5, 4.81], Q12: [3.67, 4.11, 4.48, 4.8], GM: [3.65, 4.0, 4.36, 4.65] };
+const PB = [['< 25', '#D2694F'], ['25–49', '#EBC37D'], ['50–74', '#CFDDA6'], ['75–89', '#86BC93'], ['≥ 90', '#3D8A62']];
+const bandOf = (code, m) => { const b = BANDS[code]; if (!b || m == null) return -1; let k = 0; while (k < 4 && m > b[k]) k++; return k; };
+const prank = (code, m) => { const b = BANDS[code]; if (!b || m == null) return null; const xs = [1, ...b, 5], ps = [0, 25, 50, 75, 90, 100]; for (let k = 0; k < 5; k++) if (m <= xs[k + 1]) return ps[k] + (ps[k + 1] - ps[k]) * (m - xs[k]) / (xs[k + 1] - xs[k]); return 100; };
+/* organisation (masked leaders; real-style structure) */
+const BU = [['Global Infrastructure', .46], ['Solutions', .44], ['Corporate', .06], ['Convergence', .04]];
+const FUNCS = [['Projects', .13, .05, 0], ['Finance', .12, .1, 2], ['Manufacturing', .11, -.12, 1], ['QHSE', .09, .02, 1], ['Supply Chain', .08, -.05, 0], ['HR & Admin', .06, .15, 2], ['O&M', .05, -.08, 0], ['Project Operations', .05, -.15, 0], ['Business Acquisition', .04, .12, 0], ['Sales', .07, .06, 1], ['IT & Digital', .03, .18, 2], ['Design & Engineering', .04, .0, 0], ['Front Creation', .03, .1, 1], ["CEO's Office", .02, .25, 2], ['Legal & Secretarial', .03, -.02, 2]];
+const LOCS = [['Delhi Office', .4], ['Piparia Plant', .09], ['Mumbai Office', .06], ['Haridwar Plant', .06], ['Rakholi Plant', .06], ['São Paulo Office', .05], ['Jharsuguda Plant', .04], ['Project Sites', .24]];
+const GRADES = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'], GBAND = g => +g.slice(1) <= 3 ? 'Senior (M1–M3)' : +g.slice(1) <= 6 ? 'Middle (M4–M6)' : 'Junior (M7–M9)';
+const AGES = [['21–28 years', .32], ['29–35 years', .34], ['36–40 years', .17], ['41–49 years', .13], ['50 and above', .04]], TEN = [['Less than 1 year', .3], ['1–5 years', .44], ['6–10 years', .19], ['More than 10 years', .07]];
+const NINE = [['Top L', .14], ['Mid Diagonal', .52], ['Bottom L', .09], ['Not rated', .25]];
+const LEADERS = ['Leader A', 'Leader B', 'Leader C', 'Leader D', 'Leader E', 'Leader F', 'Leader G', 'Leader H'];
+const pickW = (R, arr) => { let u = R(); for (const a of arr){ u -= a[1]; if (u <= 0) return a[0]; } return arr[arr.length - 1][0]; };
+/* target item means for the two waves (dummy) */
+const TGT = { w2: [3.94, 4.18, 4.01, 4.09, 3.71, 4.12, 3.88, 3.98, 4.27, 4.15, 3.92, 3.76, 4.05, 4.36, 4.11, 4.02, 4.03, 3.97], w1: [3.80, 4.11, 3.88, 3.97, 3.31, 3.90, 3.72, 3.85, 4.18, 4.03, 3.68, 3.59, 3.90, 4.29, 4.02, 3.93, 3.96, 3.74] };
+const TH = [-1.75, -1.0, -.25, .6];
+const LOAD = [1, .8, .7, 1, 1.1, 1, 1, 1.1, .8, .7, .6, 1, 1, .9, 1, .7, .9, .8], GLOAD = [.2, 0, 0, .1, .3, .1, .6, .2, 0, 0, .1, .7, .7, .1, .3, .95, .25, .2];
+const cat = z => z < TH[0] ? 1 : z < TH[1] ? 2 : z < TH[2] ? 3 : z < TH[3] ? 4 : 5;
+function makeEmployees(seed){ const R = mulberry32(seed), E = []; const N = 930;
+  const mgrs = range(118).map(k => ({ id: 'MGR-' + String(301 + k * 3), lead: LEADERS[k % 8], fx: gauss(R) * .28 }));
+  for (let i = 0; i < N; i++){ const fnm = pickW(R, FUNCS.map(f => [f[0], f[1]])), fn = FUNCS.find(f => f[0] === fnm), g = GRADES[Math.min(8, Math.max(0, Math.round(4.6 + gauss(R) * 1.6)))], m = mgrs[Math.floor(R() * mgrs.length)];
+    const age = pickW(R, AGES), ten = pickW(R, TEN), nine = pickW(R, NINE), loc = fn[0] === 'Manufacturing' ? pickW(R, [['Piparia Plant', .3], ['Haridwar Plant', .3], ['Rakholi Plant', .25], ['Jharsuguda Plant', .15]]) : ['Projects', 'Project Operations', 'O&M', 'QHSE'].includes(fn[0]) && R() < .6 ? 'Project Sites' : pickW(R, LOCS.filter(l => !/Plant|Sites/.test(l[0])).map(l => [l[0], l[1] / .51]));
+    const bu = fn[0] === 'Manufacturing' || fn[0] === 'Sales' ? 'Solutions' : ['Projects', 'Project Operations', 'O&M', 'Business Acquisition', 'Front Creation'].includes(fn[0]) ? 'Global Infrastructure' : pickW(R, BU);
+    const th = .1 + fn[2] + m.fx + ({ 'Top L': .22, 'Mid Diagonal': 0, 'Bottom L': -.2, 'Not rated': -.03 })[nine] + ({ 'Less than 1 year': .12, '1–5 years': -.06, '6–10 years': -.02, 'More than 10 years': .15 })[ten] + (({ '50 and above': .3, '41–49 years': .15 })[age] || 0);
+    E.push({ id: 'SP' + String(250100 + i * 7), mgr: m.id, lead: m.lead, grade: g, gb: GBAND(g), bu, fn: fn[0], loc, age, ten, gen: R() < .12 ? 'Female' : 'Male', nine, mt: R() < .06 ? 'Yes' : 'No', th: th + gauss(R) * .62, gr: gauss(R) * .55, joined: ten === 'Less than 1 year' && R() < .6, r: {} }); }
+  return { E, mgrs }; }
+/* item intercepts solved by bisection so the dummy organisation hits the target means */
+function respond(E, wave, seed){ const R = mulberry32(seed), tg = TGT[wave], resp = E.filter(e => wave === 'w2' ? R() < .95 : !e.joined && R() < .9), noise = resp.map(() => ITEMS.map(() => gauss(R) * .78)), miss = resp.map(() => ITEMS.map((t, j) => R() < (j >= 13 ? .03 : .015)));
+  const shift = wave === 'w1' ? -.05 : 0, A = ITEMS.map((t, j) => { let lo = -3, hi = 3; for (let it = 0; it < 40; it++){ const mid = (lo + hi) / 2; let s = 0, n = 0; resp.forEach((e, i) => { if (miss[i][j]) return; s += cat(LOAD[j] * (e.th + shift) + GLOAD[j] * e.gr + mid + noise[i][j]); n++; }); if (s / n < tg[j]) lo = mid; else hi = mid; } return (lo + hi) / 2; });
+  resp.forEach((e, i) => { e.r[wave] = ITEMS.map((t, j) => miss[i][j] ? null : cat(LOAD[j] * (e.th + shift) + GLOAD[j] * e.gr + A[j] + noise[i][j])); }); return resp; }
+const ORG = makeEmployees(2019), EMP = ORG.E;
+const W2 = respond(EMP, 'w2', 41), W1 = respond(EMP, 'w1', 17);
+/* ---------- measures ---------- */
+const DIMS = { fn: 'Function', loc: 'Location', bu: 'Business unit', gb: 'Grade band', grade: 'Grade', age: 'Age bracket', ten: 'Tenure', gen: 'Gender', nine: '9-box placement', mt: 'Management trainee', lead: 'Leader (N-1)', mgr: 'Manager team' };
+function stats(pop, wave = 'w2'){ const P = pop.filter(e => e.r[wave]), o = { n: P.length, m: [], tb: [], dist: [], nn: [] };
+  ITEMS.forEach((t, j) => { const v = P.map(e => e.r[wave][j]).filter(x => x != null), n = v.length, d = [0, 0, 0, 0, 0]; v.forEach(x => d[x - 1]++); o.nn.push(n); o.m.push(n >= 4 ? sum(v) / n : null); o.tb.push(n >= 4 ? d[4] / n : null); o.dist.push(n >= 10 ? d.map(x => x / n) : null); });
+  const q = Q12.map(j => o.m[j]); o.gm = q.every(x => x != null) ? sum(q) / 12 : null; o.pr = o.gm == null ? null : sum(Q12.map(j => prank(ITEMS[j][0], o.m[j]))) / 12;
+  const cls = P.map(e => engClass(e.r[wave])).filter(Boolean); o.ei = cls.length >= 30 ? ['E', 'N', 'A'].map(c => cls.filter(x => x === c).length / cls.length) : null;
+  o.grp = Object.fromEntries(Object.keys(GROUPS).map(g => { const js = Q12.filter(j => ITEMS[j][2] === g), ms = js.map(j => o.m[j]); return [g, ms.every(x => x != null) ? sum(ms) / ms.length : null]; })); return o; }
+/* HMC engagement classification (transparent approximation, not the vendor algorithm):
+   engaged = Q01–Q12 average ≥ 4.2 and no item below 3; actively disengaged = average ≤ 3.0 or four or more items at 1–2 */
+function engClass(r){ const v = Q12.map(j => r[j]).filter(x => x != null); if (v.length < 10) return null; const a = sum(v) / v.length, low = v.filter(x => x <= 2).length; return a <= 3 || low >= 4 ? 'A' : a >= 4.2 && v.every(x => x >= 3) ? 'E' : 'N'; }
+const filt = (E, F) => E.filter(e => Object.entries(F).every(([k, v]) => !v || e[k] === v));
+const levels = (k, P = EMP) => [...new Set(P.map(e => e[k]))].sort((a, b) => k === 'grade' ? a.localeCompare(b) : k === 'age' ? AGES.findIndex(x => x[0] === a) - AGES.findIndex(x => x[0] === b) : k === 'ten' ? TEN.findIndex(x => x[0] === a) - TEN.findIndex(x => x[0] === b) : a.localeCompare(b));
+/* key-driver: correlation of each Q01–Q12 item with intent to stay (C03) */
+function corr(xs, ys){ const n = xs.length, mx = sum(xs) / n, my = sum(ys) / n; let a = 0, b = 0, c = 0; for (let i = 0; i < n; i++){ a += (xs[i] - mx) * (ys[i] - my); b += (xs[i] - mx) ** 2; c += (ys[i] - my) ** 2; } return a / Math.sqrt(b * c); }
+function drivers(pop, target = IDX.C03){ const P = pop.filter(e => e.r.w2 && e.r.w2[target] != null); return Q12.map(j => { const Q = P.filter(e => e.r.w2[j] != null); return Q.length >= 20 ? corr(Q.map(e => e.r.w2[j]), Q.map(e => e.r.w2[target])) : null; }); }
+
+/* =====================================================================
+   01–05 · why rebuild, data model, benchmarks, dashboard, heatmap
+   ===================================================================== */
+const CO2 = stats(EMP, 'w2'), CO1 = stats(EMP, 'w1');
+const lab = j => `${ITEMS[j][0]} · ${ITEMS[j][1]}`, bcol = (code, m) => { const b = bandOf(code, m); return b < 0 ? 'var(--pri)' : PB[b][1]; };
+const arrow = (a, b) => a == null || b == null ? '' : a - b >= .2 ? '<span class="up">▲</span>' : b - a >= .2 ? '<span class="dn">▼</span>' : '';
+/* ---------- 01 ---------- */
+function drawCap(){ const R = [['Cuts available', '6 fixed views (business unit, function, age, gender, tenure, location)', '12 dimensions in any combination, down to a manager team'], ['Leader rollups', 'Direct and rollup on the reporting lines at survey time', 'Exco, N-1 and manager chains from the current HRMS'], ['9-box and MT batch', 'Not available together with other cuts', 'Any filter, combined with function, grade or tenure'], ['Benchmark reading', 'Band shown per item in the PDF', 'Bands stored per item; colour and percentile rank in every view'], ['Pulse-on-pulse change', 'Company and fixed views only', 'Every item, every filter, every team'], ['Suppression', 'Applied by the vendor, rules not visible', 'n ≥ 4 for means, n ≥ 10 for distributions, written in the model'], ['Action planning', 'Outside the tool', 'Function IDP and employee IDP built from the same data'], ['Export', 'PDF, one report at a time', 'Any view to Excel; one model for HR']];
+  $('cap').innerHTML = `<thead><tr><th>Need</th><th>Vendor portal</th><th>Rebuilt model</th></tr></thead><tbody>${R.map(r => `<tr><td><b>${r[0]}</b></td><td><small>${r[1]}</small></td><td><small>${r[2]}</small></td></tr>`).join('')}</tbody>`; }
+/* ---------- 02 ---------- */
+const FIRST = ['A', 'B', 'D', 'K', 'M', 'N', 'P', 'R', 'S', 'V'];
+const mask = e => `${FIRST[+e.id.slice(-2) % 10]}•••••`;
+function drawData(){ $('bd').innerHTML = `<thead><tr><th>External_ID</th><th>First_Name</th><th>email</th><th>Manager_ID</th><th>Grade</th><th>Business unit</th><th>Function</th><th>Location</th><th>Age bracket</th><th>Gender</th><th>Tenure</th><th>MT</th><th>9-box</th><th>Leader (N-1)</th></tr></thead><tbody>${EMP.slice(0, 60).map(e => `<tr><td>${e.id}</td><td>${mask(e)}</td><td><small>${e.id.toLowerCase()}@masked.in</small></td><td>${e.mgr}</td><td>${e.grade}</td><td><small>${e.bu}</small></td><td><small>${esc(e.fn)}</small></td><td><small>${e.loc}</small></td><td><small>${e.age}</small></td><td>${e.gen}</td><td><small>${e.ten}</small></td><td>${e.mt}</td><td><small>${e.nine}</small></td><td>${e.lead}</td></tr>`).join('')}</tbody>`;
+  $('md').innerHTML = `<thead><tr><th>Code</th><th>Theme</th><th>Group</th><th>Type</th></tr></thead><tbody>${ITEMS.map(t => `<tr><td><b>${t[0]}</b></td><td>${esc(t[1])}</td><td><small>${t[2] === 'sat' ? 'Overall (not in grand mean)' : t[2] === 'cus' ? 'Power Transmission Company custom item' : GROUPS[t[2]][0]}</small></td><td><small>Likert 1–5</small></td></tr>`).join('')}<tr><td><b>V01</b></td><td>What is going well</td><td><small>Open comment</small></td><td><small>Verbatim</small></td></tr><tr><td><b>V02</b></td><td>What could be done better</td><td><small>Open comment</small></td><td><small>Verbatim</small></td></tr></tbody>`;
+  const M = [['Mean', 'Sum of answers ÷ number answering (blanks excluded)', 'Hidden below 4 responses', 'The headline score for each item'], ['Top box', 'Share answering 5', 'Hidden below 4 responses', 'Separates strong agreement from polite agreement'], ['Distribution', 'Share answering 1, 2, 3, 4, 5', 'Hidden below 10 responses', 'Shows polarisation a mean hides'], ['Grand mean', 'Average of the twelve engagement item means (Q01–Q12); overall satisfaction excluded', 'Needs all twelve means', 'One number per group'], ['Percentile rank', 'Item mean placed inside its own benchmark bands, linear between band edges; group rank = average of the twelve', 'Per item cut-offs', 'Makes items comparable'], ['Engagement index', 'Each respondent classed engaged, not engaged or actively disengaged (rule in chapter 4)', 'Shown at 30+ responses', 'People, not averages'], ['Change', 'This pulse minus last pulse, same filter', 'Flagged at ±0.20', 'Separates movement from noise'], ['Key-driver strength', 'Correlation of each item with intent to stay, across respondents', '20+ responses', 'Where effort pays most']];
+  $('meas').innerHTML = `<thead><tr><th>Measure</th><th>Formula</th><th>Rule</th><th>Why</th></tr></thead><tbody>${M.map(r => `<tr><td><b>${r[0]}</b></td><td><small>${r[1]}</small></td><td><small>${r[2]}</small></td><td><small>${r[3]}</small></td></tr>`).join('')}</tbody>`; }
+function csv(){ const q = s => '"' + String(s).replace(/"/g, '""') + '"', H = ['External_ID', 'Manager_ID', 'Grade', 'Business_unit', 'Function', 'Location', 'Age_bracket', 'Gender', 'Tenure', 'MT', 'Nine_box', 'Leader_N1', ...ITEMS.map(t => t[0] + '_this_pulse'), ...ITEMS.map(t => t[0] + '_last_pulse')];
+  const rows = [H.join(',')].concat(EMP.map(e => [e.id, e.mgr, e.grade, e.bu, e.fn, e.loc, e.age, e.gen, e.ten, e.mt, e.nine, e.lead, ...ITEMS.map((t, j) => e.r.w2 ? e.r.w2[j] ?? '' : ''), ...ITEMS.map((t, j) => e.r.w1 ? e.r.w1[j] ?? '' : '')].map(q).join(',')));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'power-transmission-pulse-dummy-respondents.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast('930 dummy rows downloaded'); }
+/* ---------- 03 ---------- */
+const CC = { ink: '#2B2F42', mut: '#7A7F93', grid: '#E6E8EF', navy: '#141936' };
+let BORD = 'survey';
+function drawBands(){ if (!hasD3) return; let js = range(13); if (BORD === 'pct') js = js.slice().sort((a, b) => prank(ITEMS[a][0], CO2.m[a]) - prank(ITEMS[b][0], CO2.m[b]));
+  const rh = 31, W = 820, top = 62, H = top + js.length * rh + 30, X0 = 250, X1 = 610, x = d3.scaleLinear().domain([3, 5]).range([X0, X1]), cV = 650, cD = 712, cP = 778;
+  const svg = d3.select($('bands')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('font-family', 'inherit');
+  const hd = (t, xx, anc) => svg.append('text').attr('x', xx).attr('y', top - 14).attr('text-anchor', anc).attr('font-size', 9.5).attr('font-weight', 700).attr('letter-spacing', '.06em').attr('fill', CC.mut).text(t);
+  hd('ITEM', 0, 'start'); hd('BENCHMARK BANDS AND SCORE', X0, 'start'); hd('MEAN', cV, 'middle'); hd('CHANGE', cD, 'middle'); hd('PERCENTILE', cP, 'middle');
+  PB.forEach((p, k) => { const lx = X0 + 120 + k * 52; svg.append('rect').attr('x', lx).attr('y', 6).attr('width', 10).attr('height', 8).attr('fill', p[1]); svg.append('text').attr('x', lx + 13).attr('y', 13.5).attr('font-size', 8.5).attr('fill', CC.mut).text(p[0]); });
+  [['●', CC.navy, 'This pulse'], ['○', CC.mut, 'Last pulse'], ['┃', CC.navy, 'Benchmark median']].forEach(([g, c, t], k) => { svg.append('text').attr('x', k * 96).attr('y', 14).attr('font-size', 10).attr('fill', c).text(g); svg.append('text').attr('x', k * 96 + 13).attr('y', 14).attr('font-size', 9.5).attr('fill', CC.mut).text(t); });
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', top - 6).attr('y2', top - 6).attr('stroke', CC.ink).attr('stroke-width', 1);
+  js.forEach((j, i) => { const c = ITEMS[j][0], b = [3, ...BANDS[c], 5], cy = top + i * rh + rh / 2, v = CO2.m[j], v0 = CO1.m[j], d = v - v0, pr = prank(c, v), bd = bandOf(c, v);
+    if (i % 2 === 0) svg.append('rect').attr('x', 0).attr('y', cy - rh / 2).attr('width', W).attr('height', rh).attr('fill', '#F7F8FB');
+    svg.append('text').attr('x', 0).attr('y', cy + 4).attr('font-size', 10).attr('fill', CC.mut).text(c); svg.append('text').attr('x', 30).attr('y', cy + 4).attr('font-size', 11.5).attr('fill', CC.ink).text(ITEMS[j][1]);
+    for (let k = 0; k < 5; k++){ const a0 = Math.max(3, b[k]), a1 = b[k + 1]; if (a1 <= 3) continue; svg.append('rect').attr('x', x(a0)).attr('width', Math.max(0, x(a1) - x(a0) - 1)).attr('y', cy - 4).attr('height', 8).attr('fill', PB[k][1]); }
+    svg.append('line').attr('x1', x(BANDS[c][1])).attr('x2', x(BANDS[c][1])).attr('y1', cy - 9).attr('y2', cy + 9).attr('stroke', CC.navy).attr('stroke-width', 1.6);
+    svg.append('line').attr('x1', x(v0)).attr('x2', x(v)).attr('y1', cy).attr('y2', cy).attr('stroke', CC.navy).attr('stroke-width', 1.4);
+    svg.append('circle').attr('cx', x(v0)).attr('cy', cy).attr('r', 3.6).attr('fill', '#fff').attr('stroke', CC.mut).attr('stroke-width', 1.4);
+    svg.append('circle').attr('cx', x(v)).attr('cy', cy).attr('r', 5.2).attr('fill', CC.navy).attr('stroke', '#fff').attr('stroke-width', 1.4).on('mousemove', e => showTip(`<b>${lab(j)}</b><br>this pulse ${f2(v)} · last ${f2(v0)}<br>${Math.round(pr)}th percentile (${PB[bd][0]} band)<br>benchmark median ${BANDS[c][1].toFixed(2)}`, e)).on('mouseleave', hideTip);
+    svg.append('text').attr('x', cV).attr('y', cy + 4).attr('text-anchor', 'middle').attr('font-size', 11.5).attr('font-weight', 700).attr('fill', CC.ink).text(f2(v));
+    svg.append('text').attr('x', cD).attr('y', cy + 4).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', Math.abs(d) >= .2 ? 800 : 500).attr('fill', d >= .2 ? '#2E7D57' : d <= -.2 ? '#B4442E' : CC.mut).text((d >= 0 ? '+' : '') + d.toFixed(2));
+    svg.append('rect').attr('x', cP - 21).attr('y', cy - 9).attr('width', 42).attr('height', 18).attr('rx', 9).attr('fill', PB[bd][1]); svg.append('text').attr('x', cP).attr('y', cy + 4).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', bd >= 4 || bd === 0 ? '#fff' : CC.ink).text(Math.round(pr)); });
+  const yb = top + js.length * rh + 4; svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', yb).attr('y2', yb).attr('stroke', CC.grid);
+  [3, 3.5, 4, 4.5, 5].forEach(t => { svg.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', yb).attr('y2', yb + 4).attr('stroke', CC.mut); svg.append('text').attr('x', x(t)).attr('y', yb + 16).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(t.toFixed(1)); });
+  const pr = Q12.map(j => [j, prank(ITEMS[j][0], CO2.m[j])]).sort((a, b) => a[1] - b[1]), dl = Q12.map(j => [j, CO2.m[j] - CO1.m[j]]).sort((a, b) => b[1] - a[1]);
+  $('bandTitle').textContent = `${ITEMS[pr[0][0]][1]} and ${ITEMS[pr[1][0]][1].toLowerCase()} sit lowest against benchmark; ${ITEMS[dl[0][0]][1].toLowerCase()} improved most (+${dl[0][1].toFixed(2)})`;
+  const r4 = CO2.m[4], r1 = CO2.m[1]; $('bandKey').innerHTML = `<b>Why bands matter</b> Recent recognition scores ${f2(r4)} and sits at the ${Math.round(prank('Q04', r4))}th percentile. Clear expectations scores higher, ${f2(r1)}, yet sits at the ${Math.round(prank('Q01', r1))}th. Ranking by raw mean would put recognition last; ranking by benchmark puts clear expectations last.`;
+  $('cut').innerHTML = `<thead><tr><th>Item</th>${PB.map(p => `<th class="r"><span class="bdot" style="background:${p[1]}"></span>${p[0]}</th>`).join('')}<th class="r">This pulse</th><th class="r">Percentile</th></tr></thead><tbody>${[...range(13), 'GM'].map(j => { const c = j === 'GM' ? 'GM' : ITEMS[j][0], b = BANDS[c], v = j === 'GM' ? CO2.gm : CO2.m[j], ed = [1, ...b, 5]; return `<tr><td><b>${j === 'GM' ? 'Grand mean' : lab(j)}</b></td>${range(5).map(k => `<td class="r"><small>${k ? (ed[k] + .01).toFixed(2) : '0.00'} – ${ed[k + 1].toFixed(2)}</small></td>`).join('')}<td class="r"><b>${f2(v)}</b></td><td class="r"><span class="bdot" style="background:${PB[bandOf(c, v)][1]}"></span>${Math.round(prank(c, v))}</td></tr>`; }).join('')}</tbody>`; }
+
+/* ---------- 04 ---------- */
+const FKEYS = ['fn', 'loc', 'bu', 'gb', 'age', 'ten', 'gen', 'nine', 'lead', 'mt'], F = {};
+function drawFbar(){ $('fbar').innerHTML = FKEYS.map(k => `<label>${DIMS[k]}<select data-k="${k}" aria-label="${DIMS[k]}"><option value="">All</option>${levels(k).map(v => `<option>${esc(v)}</option>`).join('')}</select></label>`).join('') + `<div class="fx"><span id="fDesc">All employees</span><button class="btn sm" id="fClr" type="button">Clear filters</button></div>`;
+  $('fbar').querySelectorAll('select').forEach(s => s.onchange = () => { F[s.dataset.k] = s.value; s.classList.toggle('on', !!s.value); drawDash(); });
+  $('fClr').onclick = () => { FKEYS.forEach(k => F[k] = ''); $('fbar').querySelectorAll('select').forEach(s => { s.value = ''; s.classList.remove('on'); }); drawDash(); }; }
+function drawDash(){ const P = filt(EMP, F), s2 = stats(P, 'w2'), s1 = stats(P, 'w1'), inv = P.length, act = Object.entries(F).filter(([k, v]) => v);
+  $('fDesc').textContent = act.length ? act.map(([k, v]) => `${DIMS[k]}: ${v}`).join(' · ') : 'All employees';
+  const sup = s2.n < 4, d = s2.gm != null && s1.gm != null ? s2.gm - s1.gm : null;
+  $('kt').innerHTML = `<div><span>Responses</span><b>${s2.n}</b><em>${inv} invited · ${inv ? pct(s2.n / inv) : '–'} response</em></div><div><span>Grand mean</span><b>${sup ? '*' : f2(s2.gm)}</b><em>${d == null ? 'no last pulse' : `${d >= 0 ? '+' : ''}${d.toFixed(2)} vs last ${f2(s1.gm)}`}</em></div><div><span>Percentile rank</span><b>${s2.pr == null ? '*' : Math.round(s2.pr)}</b><em>${s2.pr == null ? '' : `<span class="bdot" style="background:${PB[bandOf('GM', s2.gm)][1]}"></span>${PB[bandOf('GM', s2.gm)][0]} band`}</em></div><div><span>Engaged</span><b>${s2.ei ? pct(s2.ei[0]) : '*'}</b><em>${s2.ei ? `actively disengaged ${pct(s2.ei[2])}` : 'needs 30+ responses'}</em></div><div><span>Plan to stay 2 years</span><b>${f2(s2.m[IDX.C03])}</b><em>top box ${s2.tb[IDX.C03] == null ? '*' : pct(s2.tb[IDX.C03])}</em></div>`;
+  drawItems(s2, s1); drawDist(s2); drawHier(s2); drawEI(s2, s1); }
+function drawItems(s2, s1){ if (!hasD3) return; const js = range(NI), rh = 29, W = 480, top = 30, H = top + js.length * rh + 26, X0 = 186, X1 = 380, x = d3.scaleLinear().domain([2.5, 5]).range([X0, X1]), cV = 414, cD = 458;
+  const svg = d3.select($('itm')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+  [['ITEM', 0, 'start'], ['SCORE (AXIS FROM 2.5)', X0, 'start'], ['MEAN', cV, 'middle'], ['CHANGE', cD, 'middle']].forEach(([t, xx, a]) => svg.append('text').attr('x', xx).attr('y', top - 12).attr('text-anchor', a).attr('font-size', 8.5).attr('font-weight', 700).attr('letter-spacing', '.06em').attr('fill', CC.mut).text(t));
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', top - 5).attr('y2', top - 5).attr('stroke', CC.ink);
+  [3, 3.5, 4, 4.5, 5].forEach(t => svg.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', top - 2).attr('y2', top + js.length * rh).attr('stroke', CC.grid).attr('stroke-dasharray', t === 4 ? null : '2 3'));
+  js.forEach((j, i) => { const v = s2.m[j], v0 = s1.m[j], c = ITEMS[j][0], cy = top + i * rh + rh / 2; if (j === 13) svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', cy - rh / 2).attr('y2', cy - rh / 2).attr('stroke', CC.mut).attr('stroke-dasharray', '3 3');
+    svg.append('text').attr('x', 0).attr('y', cy + 4).attr('font-size', 9).attr('fill', CC.mut).text(c); svg.append('text').attr('x', 27).attr('y', cy + 4).attr('font-size', 10.5).attr('fill', CC.ink).text(ITEMS[j][1].length > 27 ? ITEMS[j][1].slice(0, 26) + '…' : ITEMS[j][1]);
+    if (v == null){ svg.append('text').attr('x', X0).attr('y', cy + 4).attr('font-size', 10).attr('fill', CC.mut).text('* fewer than 4 responses'); return; }
+    const col = BANDS[c] ? PB[bandOf(c, v)][1] : '#2F3E9E';
+    if (v0 != null){ svg.append('line').attr('x1', x(Math.max(2.5, v0))).attr('x2', x(v)).attr('y1', cy).attr('y2', cy).attr('stroke', CC.mut).attr('stroke-width', 1.2); svg.append('circle').attr('cx', x(Math.max(2.5, v0))).attr('cy', cy).attr('r', 3.4).attr('fill', '#fff').attr('stroke', CC.mut).attr('stroke-width', 1.3); }
+    svg.append('circle').attr('cx', x(Math.max(2.5, v))).attr('cy', cy).attr('r', 6).attr('fill', col).attr('stroke', CC.navy).attr('stroke-width', 1).on('mousemove', e => showTip(`<b>${lab(j)}</b><br>mean ${f2(v)} (n ${s2.nn[j]}) · last ${f2(v0)}${BANDS[c] ? `<br>${Math.round(prank(c, v))}th percentile` : '<br>custom item, no benchmark'}`, e)).on('mouseleave', hideTip);
+    svg.append('text').attr('x', cV).attr('y', cy + 4).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 700).attr('fill', CC.ink).text(f2(v));
+    const d = v0 == null ? null : v - v0; svg.append('text').attr('x', cD).attr('y', cy + 4).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', d != null && Math.abs(d) >= .2 ? 800 : 500).attr('fill', d == null ? CC.mut : d >= .2 ? '#2E7D57' : d <= -.2 ? '#B4442E' : CC.mut).text(d == null ? '–' : (d >= 0 ? '+' : '') + d.toFixed(2)); });
+  const yb = top + js.length * rh + 2; [3, 4, 5].forEach(t => svg.append('text').attr('x', x(t)).attr('y', yb + 14).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(t.toFixed(1))); }
+
+const LK = ['#B4442E', '#E3A08F', '#D5D8E2', '#9CC8AA', '#2E7D57'];
+function drawDist(s2){ if (!hasD3) return; const js = range(NI), rh = 29, W = 480, top = 30, H = top + js.length * rh + 26, X0 = 70, X1 = 420, mid = (X0 + X1) / 2, x = d3.scaleLinear().domain([-1, 1]).range([X0, X1]);
+  const svg = d3.select($('dist')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+  [['UNFAVOURABLE (1–2)', X0, 'start'], ['FAVOURABLE (4–5)', X1, 'end'], ['FAV.', 452, 'middle']].forEach(([t, xx, a]) => svg.append('text').attr('x', xx).attr('y', top - 12).attr('text-anchor', a).attr('font-size', 8.5).attr('font-weight', 700).attr('letter-spacing', '.06em').attr('fill', CC.mut).text(t));
+  svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', top - 5).attr('y2', top - 5).attr('stroke', CC.ink);
+  js.forEach((j, i) => { const d = s2.dist[j], cy = top + i * rh + rh / 2, bh = 15; svg.append('text').attr('x', 0).attr('y', cy + 4).attr('font-size', 10).attr('fill', CC.mut).text(ITEMS[j][0]);
+    if (!d){ svg.append('text').attr('x', X0).attr('y', cy + 4).attr('font-size', 10).attr('fill', CC.mut).text('* fewer than 10 responses'); return; }
+    let a = -(d[0] + d[1] + d[2] / 2); d.forEach((p, k) => { svg.append('rect').attr('x', x(a)).attr('width', Math.max(0, x(a + p) - x(a) - .6)).attr('y', cy - bh / 2).attr('height', bh).attr('fill', LK[k]).on('mousemove', e => showTip(`<b>${lab(j)}</b><br>answered ${k + 1}: ${pct(p, 1)}`, e)).on('mouseleave', hideTip); a += p; });
+    const un = d[0] + d[1], fv = d[3] + d[4]; svg.append('text').attr('x', x(-(un + d[2] / 2)) - 4).attr('y', cy + 4).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#B4442E').text(pct(un));
+    svg.append('text').attr('x', 452).attr('y', cy + 4).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 700).attr('fill', CC.ink).text(pct(fv)); });
+  svg.append('line').attr('x1', mid).attr('x2', mid).attr('y1', top - 2).attr('y2', top + js.length * rh).attr('stroke', CC.ink).attr('stroke-width', 1);
+  const lg = svg.append('g').attr('transform', `translate(${X0},${top + js.length * rh + 12})`); ['1', '2', '3 (neutral, split)', '4', '5'].forEach((t, k) => { const xx = [0, 34, 68, 180, 214][k]; lg.append('rect').attr('x', xx).attr('y', 0).attr('width', 10).attr('height', 9).attr('fill', LK[k]); lg.append('text').attr('x', xx + 13).attr('y', 8.5).attr('font-size', 9).attr('fill', CC.mut).text(t); }); }
+
+function drawHier(s2){ const order = ['grow', 'team', 'ind', 'basic'], sh = { grow: '#141936', team: '#2F3E9E', ind: '#6673C4', basic: '#A9B0DD' }, w = { grow: 52, team: 68, ind: 84, basic: 100 };
+  $('hier').innerHTML = `<div class="hier">${order.map(g => { const v = s2.grp[g], js = Q12.filter(j => ITEMS[j][2] === g); return `<div style="width:${w[g]}%;background:${sh[g]};color:${g === 'basic' ? '#141936' : '#fff'};display:flex;justify-content:space-between;align-items:center;text-align:left"><span style="opacity:1"><b style="display:inline">${GROUPS[g][0]}</b> · ${GROUPS[g][1]}<br><small style="opacity:.8">${js.map(j => ITEMS[j][1]).join(', ')}</small></span><strong>${f2(v)}</strong></div>`; }).join('')}</div><p class="note" style="margin-top:8px">Weakest level: <b>${GROUPS[order.filter(g => s2.grp[g] != null).sort((a, b) => s2.grp[a] - s2.grp[b])[0]][0]}</b>. Needs build from the base up: fix the lowest level before investing above it.</p>`; }
+
+function drawEI(s2, s1){ if (!hasD3) return; const W = 480, H = 150, m = { l: 80, r: 14, t: 24, b: 22 }, rows = [['Last pulse', s1.ei], ['This pulse', s2.ei]], x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]), y = d3.scaleBand().domain(rows.map(r => r[0])).range([m.t, H - m.b]).padding(.3), C = ['#2E7D57', '#D5D8E2', '#B4442E'], L = ['Engaged', 'Not engaged', 'Actively disengaged'];
+  const svg = d3.select($('eiC')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); L.forEach((t, k) => { svg.append('rect').attr('x', m.l + k * 120).attr('y', 4).attr('width', 10).attr('height', 10).attr('rx', 2).attr('fill', C[k]); svg.append('text').attr('x', m.l + 14 + k * 120).attr('y', 13).attr('font-size', 10).attr('fill', 'var(--muted)').text(t); });
+  rows.forEach(([n, e]) => { svg.append('text').attr('x', m.l - 8).attr('y', y(n) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 600).attr('fill', 'var(--ink)').text(n); if (!e){ svg.append('text').attr('x', m.l + 4).attr('y', y(n) + y.bandwidth() / 2 + 4).attr('font-size', 10).attr('fill', 'var(--muted)').text('* fewer than 30 responses'); return; } let a = 0; e.forEach((p, k) => { svg.append('rect').attr('x', x(a)).attr('width', x(a + p) - x(a)).attr('y', y(n)).attr('height', y.bandwidth()).attr('fill', C[k]); if (p > .06) svg.append('text').attr('x', x(a + p / 2)).attr('y', y(n) + y.bandwidth() / 2 + 4).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', k === 1 ? '#333' : '#fff').text(pct(p)); a += p; }); }); }
+/* ---------- 05 ---------- */
+let HM = 'band';
+function drawHM(){ const k = $('hmD').value, srt = $('hmS').value, cols = [...range(13), 13, 14, 15, 16, 17];
+  let rows = levels(k).map(v => { const P = filt(EMP, { [k]: v }); return { v, s: stats(P, 'w2'), s1: stats(P, 'w1') }; }); const hidden = rows.filter(r => r.s.n < 4).length; rows = rows.filter(r => r.s.n >= 4);
+  if (srt === 'gm') rows.sort((a, b) => (b.s.gm || 0) - (a.s.gm || 0)); if (srt === 'n') rows.sort((a, b) => b.s.n - a.s.n);
+  $('hmN').textContent = `${rows.length} groups${hidden ? ` · ${hidden} hidden (fewer than 4 responses)` : ''}`;
+  const cell = (code, v, base) => { if (v == null) return '<td style="background:#F1F2F6;color:#999">*</td>'; if (HM === 'band' && BANDS[code]){ const b = bandOf(code, v); return `<td style="background:${PB[b][1]};color:${b >= 1 && b <= 3 ? '#222' : '#fff'}" title="${Math.round(prank(code, v))}th percentile">${f2(v)}</td>`; } const d = v - base, a = Math.min(1, Math.abs(d) / .4); return `<td style="background:${d >= 0 ? `rgba(46,125,87,${a * .8})` : `rgba(180,68,46,${a * .8})`};color:${a > .55 ? '#fff' : '#222'}" title="${d >= 0 ? '+' : ''}${d.toFixed(2)} vs company">${f2(v)}</td>`; };
+  const tr = (name, s, cls = '') => `<tr class="${cls}"><td class="rl">${esc(name)}</td><td class="n">${s.n}</td>${cell('GM', s.gm, CO2.gm).replace('<td', '<td class="gm"')}${cols.map(j => cell(ITEMS[j][0], s.m[j], CO2.m[j])).join('')}</tr>`;
+  $('hm').innerHTML = `<thead><tr><th class="rl">${DIMS[k]}</th><th>N</th><th>Grand mean</th>${cols.map(j => `<th title="${esc(ITEMS[j][1])}">${ITEMS[j][0]}<br><span style="font-weight:500">${esc(ITEMS[j][1].split(' ').slice(0, 2).join(' '))}</span></th>`).join('')}</tr></thead><tbody>${tr('Power Transmission Company (all)', CO2, 'ov')}${rows.map(r => tr(r.v, r.s)).join('')}</tbody>`;
+  $('hmL').innerHTML = HM === 'band' ? PB.map(p => `<span><span class="bdot" style="background:${p[1]}"></span>${p[0]} percentile</span>`).join('') + '<span>Custom items (C01–C05) have no benchmark and are coloured against the company</span>' : '<span><span class="bdot" style="background:#E25B4C"></span>below the company</span><span><span class="bdot" style="background:#1E8A4C"></span>above the company</span><span>Full colour at ±0.40</span>'; }
+
+/* =====================================================================
+   06–08 · spider, drivers, function IDP, employee IDP · impact · boot
+   ===================================================================== */
+const SHORT = ['Expectations', 'Tools', 'Strengths', 'Recognition', 'Cares', 'Development', 'Voice', 'Purpose', 'Quality', 'Friendship', 'Progress', 'Learning'], SPC = ['#141936', '#2F3E9E', '#F29A2E'], MED = Q12.map(j => BANDS[ITEMS[j][0]][1]);
+function spider(el, series, opt = {}){ if (!hasD3) return; const W = opt.w || 460, H = opt.h || 470, cx = W / 2, cy = (H - 40) / 2 + 6, R = Math.min(W, H - 40) / 2 - 58, r = d3.scaleLinear().domain([3, 5]).range([0, R]).clamp(true), ang = k => -Math.PI / 2 + k * 2 * Math.PI / 12, pt = (k, v) => [cx + Math.cos(ang(k)) * r(v), cy + Math.sin(ang(k)) * r(v)];
+  const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+  [3.5, 4, 4.5, 5].forEach(v => { svg.append('path').attr('d', d3.line()(range(12).map(k => pt(k, v))) + 'Z').attr('fill', 'none').attr('stroke', '#E1E3EC'); svg.append('text').attr('x', cx + 3).attr('y', cy - r(v) + 3).attr('font-size', 8.5).attr('fill', 'var(--muted)').text(v.toFixed(1)); });
+  range(12).forEach(k => { const [x, y] = pt(k, 5.18); svg.append('line').attr('x1', cx).attr('y1', cy).attr('x2', pt(k, 5)[0]).attr('y2', pt(k, 5)[1]).attr('stroke', '#E1E3EC'); svg.append('text').attr('x', x).attr('y', y + 3).attr('text-anchor', Math.abs(x - cx) < 10 ? 'middle' : x > cx ? 'start' : 'end').attr('font-size', 9.5).attr('font-weight', 600).attr('fill', 'var(--ink)').text(SHORT[k]); });
+  svg.append('path').attr('d', d3.line()(range(12).map(k => pt(k, MED[k]))) + 'Z').attr('fill', 'none').attr('stroke', '#8A8FA3').attr('stroke-width', 1.6).attr('stroke-dasharray', '5 4');
+  series.forEach((s, i) => { if (s.v.some(x => x == null)) return; const p = svg.append('path').attr('d', d3.line()(range(12).map(k => pt(k, s.v[k]))) + 'Z').attr('fill', s.c).attr('fill-opacity', i ? .07 : .04).attr('stroke', s.c).attr('stroke-width', 1.8); if (!reduce){ p.attr('opacity', 0).transition().duration(600).delay(i * 150).attr('opacity', 1); }
+    range(12).forEach(k => svg.append('circle').attr('cx', pt(k, s.v[k])[0]).attr('cy', pt(k, s.v[k])[1]).attr('r', 3.2).attr('fill', s.c).on('mousemove', e => showTip(`<b>${esc(s.n)}</b><br>${lab(k + 1)}: ${f2(s.v[k])} · ${Math.round(prank(ITEMS[k + 1][0], s.v[k]))}th percentile`, e)).on('mouseleave', hideTip)); });
+  const lg = svg.append('g').attr('transform', `translate(8,${H - 14 * (series.length + 1) + 4})`); [...series.map(s => [s.n + (s.v.some(x => x == null) ? ' (too few responses)' : ''), s.c, '']), ['Benchmark median', '#8A8FA3', '5 4']].forEach(([t, c, da], i) => { lg.append('line').attr('x1', 0).attr('x2', 16).attr('y1', i * 14).attr('y2', i * 14).attr('stroke', c).attr('stroke-width', 2.2).attr('stroke-dasharray', da || null); lg.append('text').attr('x', 21).attr('y', i * 14 + 3.5).attr('font-size', 9.5).attr('fill', 'var(--ink)').text(t.length > 46 ? t.slice(0, 45) + '…' : t); }); }
+const SP = [['', ''], ['fn', 'Finance'], ['fn', 'O&M']];
+function drawSpSel(){ $('spSel').innerHTML = SP.map((s, i) => `<div style="border-color:${SPC[i]}"><select data-i="${i}" class="d" aria-label="Dimension ${i + 1}"><option value="">Whole company</option>${Object.entries(DIMS).filter(([k]) => k !== 'mgr').map(([k, n]) => `<option value="${k}" ${k === s[0] ? 'selected' : ''}>${n}</option>`).join('')}</select><select data-i="${i}" class="v" aria-label="Group ${i + 1}" ${s[0] ? '' : 'disabled'}>${s[0] ? levels(s[0]).map(v => `<option ${v === s[1] ? 'selected' : ''}>${esc(v)}</option>`).join('') : '<option>All</option>'}</select></div>`).join('');
+  $('spSel').querySelectorAll('select.d').forEach(x => x.onchange = () => { const i = +x.dataset.i; SP[i] = [x.value, x.value ? levels(x.value)[0] : '']; drawSpSel(); drawSpi(); });
+  $('spSel').querySelectorAll('select.v').forEach(x => x.onchange = () => { SP[+x.dataset.i][1] = x.value; drawSpi(); }); }
+function drawSpi(){ spider($('spi'), SP.map(([k, v], i) => { const s = k ? stats(filt(EMP, { [k]: v })) : CO2; return { n: k ? `${DIMS[k]}: ${v} (n ${s.n})` : `Power Transmission Company (n ${s.n})`, v: Q12.map(j => s.m[j]), c: SPC[i] }; })); }
+const DRV = drivers(EMP);
+function drawDrv(){ if (!hasD3) return; const W = 480, H = 400, m = { l: 46, r: 16, t: 20, b: 38 }, pts = Q12.map((j, k) => ({ j, x: prank(ITEMS[j][0], CO2.m[j]), y: DRV[k] })), my = d3.median(pts, p => p.y), x = d3.scaleLinear().domain([0, 100]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([d3.min(pts, p => p.y) - .03, d3.max(pts, p => p.y) + .03]).range([H - m.b, m.t]);
+  const svg = d3.select($('drv')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+  [[0, 50, my, 1, 'FIX FIRST', '#B4442E'], [50, 100, my, 1, 'PROTECT', '#2E7D57'], [0, 50, 0, my, 'WATCH', '#7A7F93'], [50, 100, 0, my, 'MAINTAIN', '#7A7F93']].forEach(([x0, x1, y0, y1, t, c]) => { const yy0 = Math.max(y.domain()[0], y0), yy1 = Math.min(y.domain()[1], y1); svg.append('rect').attr('x', x(x0)).attr('y', y(yy1)).attr('width', x(x1) - x(x0)).attr('height', y(yy0) - y(yy1)).attr('fill', t === 'FIX FIRST' ? '#B4442E' : '#7A7F93').attr('fill-opacity', t === 'FIX FIRST' ? .06 : .025); svg.append('text').attr('x', x0 ? x(x1) - 6 : x(x0) + 6).attr('y', y1 === 1 ? y(yy1) + 14 : y(yy0) - 6).attr('text-anchor', x0 ? 'end' : 'start').attr('font-size', 10).attr('font-weight', 800).attr('fill', c).text(t); });
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5)); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.2f')));
+  svg.append('text').attr('x', W - m.r).attr('y', H - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--muted)').text('Percentile rank →'); svg.append('text').attr('transform', `translate(11,${m.t + 90})rotate(-90)`).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', 'var(--muted)').text('Link to intent to stay →');
+  svg.append('line').attr('x1', x(50)).attr('x2', x(50)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', '#8A8FA3').attr('stroke-dasharray', '4 3'); svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(my)).attr('y2', y(my)).attr('stroke', '#8A8FA3').attr('stroke-dasharray', '4 3');
+  const g = svg.selectAll('g.p').data(pts).join('g').attr('class', 'p').attr('transform', p => `translate(${x(p.x)},${y(p.y)})`).on('mousemove', (e, p) => showTip(`<b>${lab(p.j)}</b><br>${Math.round(p.x)}th percentile · correlation ${p.y.toFixed(2)}`, e)).on('mouseleave', hideTip);
+  const placed = []; pts.slice().sort((a, b) => b.y - a.y).forEach(p => { p.dy = 4; const px = x(p.x), py = y(p.y); for (let g = 0; g < 6; g++){ const hit = placed.find(q => Math.abs(q[0] - px) < 90 && Math.abs(q[1] + q[2] - (py + p.dy)) < 11); if (!hit) break; p.dy = hit[1] + hit[2] - py + 12; } placed.push([px, py, p.dy]); });
+  const isFix = p => p.x < 50 && p.y >= my; g.append('circle').attr('r', p => isFix(p) ? 6.5 : 5).attr('fill', p => isFix(p) ? '#F29A2E' : '#2F3E9E').attr('stroke', '#fff').attr('stroke-width', 1.2); g.append('text').attr('x', 9).attr('y', p => p.dy).attr('font-size', 9.5).attr('font-weight', p => isFix(p) ? 800 : 500).attr('fill', p => isFix(p) ? '#141936' : '#4A4F63').text(p => ITEMS[p.j][1]);
+  const fix = pts.filter(p => p.x < 50 && p.y >= my).sort((a, b) => b.y - a.y); $('drvKey').innerHTML = `<b>Where to act first</b> ${fix.length ? fix.map(p => `${esc(ITEMS[p.j][1].toLowerCase())} (${Math.round(p.x)}th percentile, r = ${p.y.toFixed(2)})`).join('; ') : 'none'}: below the benchmark median and among the strongest links to intent to stay.`; }
+/* ---------- 07 · function IDP ---------- */
+const ACT = { Q01: ['Agree 3–5 written priorities with each person every quarter', 'Ten-minute Monday huddle on the week\'s priorities', 'Clarify hand-offs between site and office teams'], Q02: ['Two-week "what slows you down" log across the team', 'Fix the top three tool and resource gaps, each with a named owner', 'Agree a turnaround time for IT and admin requests'], Q03: ['Map each person\'s strengths in one team session', 'Move one task per person towards their strengths', 'Use stretch assignments on live projects'], Q04: ['A recognition round in every weekly team meeting', 'Each manager recognises one person specifically every week', 'Peer recognition channel on Teams'], Q05: ['Monthly one-to-one that starts with the person, not the work', 'Regular check-ins for site staff posted away from family', 'Manager training on supportive conversations'], Q06: ['Every person names one development goal this quarter', 'Pair each junior with a mentor outside their reporting line', 'Track learning hours by team'], Q07: ['Ask for ideas before decisions and close the loop on each', 'A "you said, we did" board', 'Rotate who runs the team meeting'], Q08: ['Link each team\'s work to a live transmission project outcome', 'Site visits for office-based teams', 'Monthly story of grid impact from a project'], Q09: ['Agree team quality standards together', 'Blame-free review of one quality miss a month', 'Recognise quality catches, not just speed'], Q10: ['Cross-team lunches and time together at sites', '90-day buddy for every new joiner', 'One team off-site a year'], Q11: ['A logged progress conversation for everyone every six months', 'Use the IDP template in each conversation', 'Train managers on progress feedback'], Q12: ['One new skill per person per year, with budget', 'Rotations between plant, site and office roles', 'Internal teach-ins by in-house experts'] };
+const OWN = ['Function head', 'Line managers', 'HRBP'], WHEN = ['30 days', '60 days', '90 days'];
+function fnProfile(fn){ const P = filt(EMP, { fn }), s = stats(P), s1 = stats(P, 'w1'), dv = drivers(P), rows = Q12.map((j, k) => ({ j, m: s.m[j], pr: s.m[j] == null ? null : prank(ITEMS[j][0], s.m[j]), d: s.m[j] == null ? null : s.m[j] - CO2.m[j], imp: DRV[k] }));
+  const ok = rows.filter(r => r.pr != null), str = ok.slice().sort((a, b) => b.pr - a.pr).slice(0, 3), foc = ok.slice().sort((a, b) => (100 - b.pr) * b.imp - (100 - a.pr) * a.imp).slice(0, 2); return { P, s, s1, rows, str, foc }; }
+const tgt = (code, m) => { const b = BANDS[code], nx = b.find(x => x > m + .02); return Math.min(m + .3, Math.max(m + .15, nx != null ? nx + .01 : m + .2)); };
+function drawFn(){ const fn = $('fS').value, F = fnProfile(fn), s = F.s;
+  $('fK').innerHTML = `<div><span>Responses</span><b>${s.n}</b><em>${F.P.length} people</em></div><div><span>Grand mean</span><b>${f2(s.gm)}</b><em>company ${f2(CO2.gm)} · last ${f2(F.s1.gm)}</em></div><div><span>Percentile rank</span><b>${s.pr == null ? '*' : Math.round(s.pr)}</b><em>company ${Math.round(CO2.pr)}</em></div><div><span>Engaged</span><b>${s.ei ? pct(s.ei[0]) : '*'}</b><em>${s.ei ? 'actively disengaged ' + pct(s.ei[2]) : 'fewer than 30 responses'}</em></div><div><span>Plan to stay 2 years</span><b>${f2(s.m[IDX.C03])}</b><em>company ${f2(CO2.m[IDX.C03])}</em></div>`;
+  spider($('fSp'), [{ n: 'Power Transmission Company', v: Q12.map(j => CO2.m[j]), c: '#141936' }, { n: fn, v: Q12.map(j => s.m[j]), c: '#2F3E9E' }]);
+  const li = r => `<li><b>${lab(r.j)}</b><small>${f2(r.m)} · ${Math.round(r.pr)}th percentile · ${r.d >= 0 ? '+' : ''}${r.d.toFixed(2)} vs company</small></li>`;
+  $('fSW').innerHTML = `<div class="sw"><div><h6 style="color:#1E8A4C">Strengths to protect</h6><ul>${F.str.map(li).join('')}</ul></div><div><h6 style="color:#E25B4C">Focus areas</h6><ul>${F.foc.map(li).join('')}</ul><p class="note" style="margin-top:6px">Focus = low percentile rank × strength of link to intent to stay.</p></div></div>`;
+  $('fP').innerHTML = `<thead><tr><th>Focus item</th><th>Now</th><th>Action</th><th>Owner</th><th>By</th><th>Target next pulse</th></tr></thead><tbody>${F.foc.map(r => ACT[ITEMS[r.j][0]].map((a, i) => `<tr>${i ? '' : `<td rowspan="3"><b>${lab(r.j)}</b></td><td rowspan="3">${f2(r.m)}<br><small>${Math.round(r.pr)}th pct</small></td>`}<td>${esc(a)}</td><td><small>${OWN[i]}</small></td><td><small>${WHEN[i]}</small></td>${i ? '' : `<td rowspan="3"><b>${tgt(ITEMS[r.j][0], r.m).toFixed(2)}</b><br><small>${PB[bandOf(ITEMS[r.j][0], tgt(ITEMS[r.j][0], r.m))][0]} band</small></td>`}</tr>`).join('')).join('')}</tbody>`; }
+function fnData(){ const fn = $('fS').value, F = fnProfile(fn), s = F.s; return { function: fn, responses: s.n, grand_mean: f2(s.gm), company_grand_mean: f2(CO2.gm), last_pulse: f2(F.s1.gm), percentile_rank: s.pr == null ? null : Math.round(s.pr), engaged: s.ei ? pct(s.ei[0]) : 'n<30', strengths: F.str.map(r => `${ITEMS[r.j][1]} ${f2(r.m)} (${Math.round(r.pr)}th pct)`), focus: F.foc.map(r => ({ item: ITEMS[r.j][1], mean: f2(r.m), percentile: Math.round(r.pr), target: tgt(ITEMS[r.j][0], r.m).toFixed(2), actions: ACT[ITEMS[r.j][0]] })), plan_to_stay: f2(s.m[IDX.C03]) }; }
+function fnRules(d){ return `**${d.function}: grand mean ${d.grand_mean} (company ${d.company_grand_mean}, last pulse ${d.last_pulse})${d.percentile_rank != null ? `, ${d.percentile_rank}th percentile` : ''}.**\n- **Protect:** ${d.strengths.join('; ')}.\n- **Focus 1 · ${d.focus[0].item}:** ${d.focus[0].mean} (${d.focus[0].percentile}th percentile). ${d.focus[0].actions[0]}. ${d.focus[0].actions[1]}. Target ${d.focus[0].target} next pulse.\n${d.focus[1] ? `- **Focus 2 · ${d.focus[1].item}:** ${d.focus[1].mean} (${d.focus[1].percentile}th percentile). ${d.focus[1].actions[0]}. ${d.focus[1].actions[2]}. Target ${d.focus[1].target}.\n` : ''}- **Engaged:** ${d.engaged}; plan to stay two years ${d.plan_to_stay}.\n- **Next step:** share results with each manager team in two weeks; each team picks one action from the plan.`; }
+async function fnGo(){ const d = fnData(); await streamOrRules($('fOut'), $('fGo'), 'You write a short engagement note to a function head at Power Transmission Company, a power transmission company in India, from the HR analytics team. Use only the data given. Do not quote survey item wording; use the themes as given. One bold headline line, then bullets with bold labels: Protect, Focus 1, Focus 2, Engaged, Next step. Practical, no jargon.', JSON.stringify(d), fnRules(d)); }
+/* ---------- 08 · employee IDP ---------- */
+const ASK = { Q01: 'What would make your priorities for the next quarter clearer?', Q02: 'What one tool or resource would make the biggest difference to your work?', Q03: 'Which parts of your job use your strengths, and which don\'t?', Q04: 'When did you last feel your work was noticed, and how would you like it recognised?', Q05: 'What support would help you most right now?', Q06: 'Where do you want to be in two years, and who could help you get there?', Q07: 'Which decision would you most like to have a say in?', Q08: 'How does your work connect to the projects we deliver?', Q09: 'Where does the team\'s quality fall short, and what would you change?', Q10: 'Who do you work best with, and how can we make more of that?', Q11: 'What feedback on your progress would be most useful to you?', Q12: 'What would you like to learn this year?' };
+const GOAL = { Q01: ['Agree written priorities for the quarter with my manager', 'Review them together every month'], Q02: ['List the tools or access I am missing', 'Agree a date for each with IT or admin'], Q03: ['Name my top three strengths', 'Take on one task that uses them more'], Q04: ['Share my wins in the weekly team meeting', 'Ask my manager for specific feedback on one piece of work'], Q05: ['Hold a monthly one-to-one about how I am doing, not just the work', 'Name one thing that would make work easier for me'], Q06: ['Set one development goal for the year', 'Find a mentor outside my reporting line'], Q07: ['Bring one improvement idea to each team meeting', 'Ask to join one decision that affects my work'], Q08: ['Visit a live project site or meet a project team', 'Write down how my work affects project delivery'], Q09: ['Agree quality standards for my own work', 'Join the monthly quality review'], Q10: ['Join one cross-team activity a month', 'Buddy a new joiner'], Q11: ['Ask for a progress conversation in the next 30 days', 'Track progress against my goals monthly'], Q12: ['Pick one skill to build this year', 'Complete one course or project rotation'] };
+const SAMPLE = (() => { const R = mulberry32(77), pool = EMP.filter(e => e.r.w2 && Q12.every(j => e.r.w2[j] != null) && filt(EMP, { mgr: e.mgr }).filter(x => x.r.w2).length >= 4); return range(12).map(() => pool[Math.floor(R() * pool.length)]); })();
+function empView(e){ const T = stats(filt(EMP, { mgr: e.mgr })), mine = Q12.map(j => e.r.w2[j]), low = Q12.map((j, k) => ({ j, v: mine[k], t: T.m[j] })).sort((a, b) => a.v - b.v || a.t - b.t).slice(0, 3), hi = Q12.map((j, k) => ({ j, v: mine[k] })).filter(x => x.v === 5).slice(0, 3); return { T, mine, low, hi }; }
+function drawEmp(){ const e = SAMPLE[+$('eS').value], V = empView(e); $('eMeta').textContent = `${e.grade} · ${e.fn} · ${e.loc} · ${e.ten} · team of ${V.T.n} respondents`;
+  if (hasD3){ const W = 480, H = 400, m = { l: 180, r: 16, t: 24, b: 26 }, x = d3.scaleLinear().domain([1, 5]).range([m.l, W - m.r]), y = d3.scaleBand().domain(Q12).range([m.t, H - m.b]).padding(.3), svg = d3.select($('eC')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(4));
+    [['My answer', '#F29A2E', 'c'], ['Team mean', '#CDD1E8', 'r'], ['Company', '#141936', 'l']].forEach(([t, c, s], i) => { const gx = m.l + i * 92; if (s === 'c') svg.append('circle').attr('cx', gx + 5).attr('cy', 9).attr('r', 5).attr('fill', c); else if (s === 'r') svg.append('rect').attr('x', gx).attr('y', 4).attr('width', 12).attr('height', 10).attr('fill', c); else svg.append('line').attr('x1', gx + 5).attr('x2', gx + 5).attr('y1', 2).attr('y2', 16).attr('stroke', c).attr('stroke-width', 2.5); svg.append('text').attr('x', gx + 16).attr('y', 13).attr('font-size', 10).attr('fill', 'var(--muted)').text(t); });
+    Q12.forEach((j, k) => { const cy = y(j) + y.bandwidth() / 2, lowItem = V.low.some(l => l.j === j); svg.append('text').attr('x', m.l - 8).attr('y', cy + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', lowItem ? 800 : 500).attr('fill', lowItem ? '#C0392B' : 'var(--ink)').text(lab(j));
+      svg.append('rect').attr('x', m.l).attr('y', y(j)).attr('height', y.bandwidth()).attr('rx', 3).attr('fill', '#CDD1E8').attr('width', x(V.T.m[j]) - m.l);
+      svg.append('line').attr('x1', x(CO2.m[j])).attr('x2', x(CO2.m[j])).attr('y1', y(j) - 3).attr('y2', y(j) + y.bandwidth() + 3).attr('stroke', '#141936').attr('stroke-width', 2.5);
+      svg.append('circle').attr('cx', x(V.mine[k])).attr('cy', cy).attr('r', 7).attr('fill', '#F29A2E').attr('stroke', '#fff').attr('stroke-width', 1.5).on('mousemove', ev => showTip(`<b>${lab(j)}</b><br>me ${V.mine[k]} · team ${f2(V.T.m[j])} · company ${f2(CO2.m[j])}`, ev)).on('mouseleave', hideTip); }); }
+  $('eT').innerHTML = V.low.map(l => `<div class="tp"><b>${lab(l.j)}</b><span>My answer ${l.v} · team ${f2(l.t)} · company ${f2(CO2.m[l.j])}</span><em>"${esc(ASK[ITEMS[l.j][0]])}"</em></div>`).join('') + (V.hi.length ? `<p class="note">Strengths to build on: ${V.hi.map(h => esc(ITEMS[h.j][1].toLowerCase())).join(', ')}.</p>` : '');
+  $('eP').innerHTML = `<thead><tr><th>Area</th><th>Goal</th><th>Actions</th><th>Support needed</th><th>Check-in</th></tr></thead><tbody>${V.low.map((l, i) => { const g = GOAL[ITEMS[l.j][0]]; return `<tr><td><b>${esc(ITEMS[l.j][1])}</b></td><td>${esc(g[0])}</td><td><small>${esc(g[1])}</small></td><td><small>${['Manager: monthly one-to-one', 'HRBP: connect to programme or mentor', 'Manager: time in the weekly plan'][i]}</small></td><td><small>${WHEN[i]}</small></td></tr>`; }).join('')}</tbody>`; }
+function empData(){ const e = SAMPLE[+$('eS').value], V = empView(e); return { grade: e.grade, function: e.fn, tenure: e.ten, lowest_items: V.low.map(l => ({ item: ITEMS[l.j][1], my_answer: l.v, team: f2(l.t), company: f2(CO2.m[l.j]) })), strengths: V.hi.map(h => ITEMS[h.j][1]), plan_to_stay_answer: e.r.w2[IDX.C03] }; }
+function empRules(d){ return `**My development plan · ${d.function}, ${d.grade}**\n${d.lowest_items.map((l, i) => { const k = ITEMS.find(t => t[1] === l.item)[0]; return `- **${l.item}** (me ${l.my_answer}, team ${l.team}): ${GOAL[k][0]}. ${GOAL[k][1]}. Check in after ${WHEN[i]}.`; }).join('\n')}\n- **Build on:** ${d.strengths.length ? d.strengths.join(', ').toLowerCase() : 'ask my manager what they see as my strengths'}.\n- **Opening question for my manager:** "${ASK[ITEMS.find(t => t[1] === d.lowest_items[0].item)[0]]}"\n\n*This plan is mine. I choose what to share.*`; }
+async function empGo(){ const d = empData(); await streamOrRules($('eOut'), $('eGo'), 'You help an employee at Power Transmission Company draft their own individual development plan from their engagement pulse answers. Write in the first person. Do not quote survey item wording; use the themes as given. A bold title line, then one bullet per low item with a goal, two actions and a check-in time, a "Build on" bullet for strengths, and an opening question for their manager. End with one italic line saying the plan belongs to the employee.', JSON.stringify(d), empRules(d)); }
+
+/* =====================================================================
+   IMPACT · arrow chart, population pyramid
+   ===================================================================== */
+function drawAr(mode){ if (!hasD3) return; const js = range(13), W = 520, H = 420, m = { l: 190, r: 40, t: 24, b: 28 }, x = d3.scaleLinear().domain([3.2, 4.4]).range([m.l, W - m.r]), y = d3.scaleBand().domain(js).range([m.t, H - m.b]).padding(.3);
+  let svg = d3.select($('ar')).select('svg'); if (svg.empty()){ svg = d3.select($('ar')).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('defs').append('marker').attr('id', 'ah').attr('viewBox', '0 0 10 10').attr('refX', 8).attr('refY', 5).attr('markerWidth', 6).attr('markerHeight', 6).attr('orient', 'auto').append('path').attr('d', 'M0,0L10,5L0,10z').attr('fill', '#2F3E9E');
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(d3.format('.1f'))); js.forEach(j => svg.append('text').attr('x', m.l - 8).attr('y', y(j) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--ink)').text(lab(j))); svg.append('g').attr('class', 'ln'); svg.append('g').attr('class', 'd0'); svg.append('g').attr('class', 'vl');
+    [['Last pulse', '#fff'], ['This pulse', '#2F3E9E']].forEach(([t, c], i) => { svg.append('circle').attr('cx', m.l + 6 + i * 90).attr('cy', 9).attr('r', 5).attr('fill', c).attr('stroke', '#2F3E9E').attr('stroke-width', 1.5); svg.append('text').attr('x', m.l + 15 + i * 90).attr('y', 13).attr('font-size', 10).attr('fill', 'var(--muted)').text(t); }); }
+  const cy = j => y(j) + y.bandwidth() / 2, tt = reduce ? 0 : 700, aft = mode === 'after';
+  svg.select('.ln').selectAll('line').data(js).join('line').attr('y1', cy).attr('y2', cy).attr('x1', j => x(CO1.m[j])).attr('stroke', '#2F3E9E').attr('stroke-width', 2).attr('marker-end', aft ? 'url(#ah)' : null).transition().duration(tt).attr('x2', j => x(aft ? CO2.m[j] - .012 : CO1.m[j]));
+  svg.select('.d0').selectAll('circle').data(js).join('circle').attr('cy', cy).attr('r', 5).attr('cx', j => x(CO1.m[j])).attr('fill', aft ? '#fff' : '#2F3E9E').attr('stroke', '#2F3E9E').attr('stroke-width', 1.5);
+  svg.select('.vl').selectAll('text').data(js).join('text').attr('y', j => cy(j) + 4).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', j => CO2.m[j] - CO1.m[j] >= .2 && aft ? '#2E7D57' : 'var(--deep)').text(j => aft ? `${f2(CO2.m[j])} (${CO2.m[j] - CO1.m[j] >= 0 ? '+' : ''}${(CO2.m[j] - CO1.m[j]).toFixed(2)})` : f2(CO1.m[j])).transition().duration(tt).attr('x', j => x(aft ? CO2.m[j] : CO1.m[j]) + 8); }
+function drawPy(mode){ if (!hasD3) return; const w = mode === 'after' ? 'w2' : 'w1', ages = AGES.map(a => a[0]), D = ages.map(a => ({ a, s: stats(filt(EMP, { age: a }), w) })), W = 520, H = 330, mid = W / 2, m = { t: 34, b: 28 }, half = 170, x = d3.scaleLinear().domain([0, .6]).range([0, half]), y = d3.scaleBand().domain(ages).range([m.t, H - m.b]).padding(.25);
+  let svg = d3.select($('py')).select('svg'); if (svg.empty()){ svg = d3.select($('py')).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('text').attr('x', mid - 50).attr('y', 18).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 800).attr('fill', '#B4442E').text('← Actively disengaged'); svg.append('text').attr('x', mid + 50).attr('y', 18).attr('font-size', 11).attr('font-weight', 800).attr('fill', '#2E7D57').text('Engaged →'); ages.forEach(a => svg.append('text').attr('x', mid).attr('y', y(a) + y.bandwidth() / 2 + 4).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--ink)').text(a.replace(' years', ''))); svg.append('g').attr('class', 'L'); svg.append('g').attr('class', 'R'); svg.append('g').attr('class', 'T'); }
+  const tt = reduce ? 0 : 650, g0 = 45, ok = D.filter(d => d.s.ei);
+  svg.select('.L').selectAll('rect').data(ok, d => d.a).join('rect').attr('y', d => y(d.a)).attr('height', y.bandwidth()).attr('rx', 2).attr('fill', '#B4442E').transition().duration(tt).attr('x', d => mid - g0 - x(d.s.ei[2])).attr('width', d => x(d.s.ei[2]));
+  svg.select('.R').selectAll('rect').data(ok, d => d.a).join('rect').attr('y', d => y(d.a)).attr('height', y.bandwidth()).attr('rx', 2).attr('fill', '#2E7D57').attr('x', mid + g0).transition().duration(tt).attr('width', d => x(d.s.ei[0]));
+  svg.select('.T').selectAll('text').data(ok.flatMap(d => [{ k: d.a + 'L', d, l: 1 }, { k: d.a + 'R', d, l: 0 }]), t => t.k).join('text').attr('y', t => y(t.d.a) + y.bandwidth() / 2 + 4).attr('font-size', 10).attr('font-weight', 800).attr('fill', 'var(--deep)').attr('text-anchor', t => t.l ? 'end' : 'start').text(t => pct(t.l ? t.d.s.ei[2] : t.d.s.ei[0])).transition().duration(tt).attr('x', t => t.l ? mid - g0 - x(t.d.s.ei[2]) - 4 : mid + g0 + x(t.d.s.ei[0]) + 4); }
+/* ---------- hero: a heatmap assembling itself ---------- */
+function hero(){ const cv = $('heroCv'); if (!cv) return; const g = cv.getContext('2d'); let W = 0, H = 0; const size = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); }; size(); addEventListener('resize', size);
+  const fns = levels('fn').slice(0, 12), M = fns.map(f => { const s = stats(filt(EMP, { fn: f })); return Q12.map(j => bandOf(ITEMS[j][0], s.m[j])); }); let t0 = performance.now(), vis = true; if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(draw); }).observe(cv);
+  function draw(now){ if (!vis) return; const t = reduce ? 99 : (now - t0) / 1000; g.clearRect(0, 0, W, H); const c = Math.min((W > 700 ? W * .4 : W * .86) / 12, H * .7 / 12), x0 = W > 700 ? W * .56 : (W - c * 12) / 2, y0 = (H - c * 12) / 2; g.globalAlpha = W > 700 ? 1 : .25;
+    M.forEach((r, i) => r.forEach((b, j) => { const k = (t * 14 - (i + j)) / 6, a = Math.max(0, Math.min(1, k)), pulse = .75 + .25 * Math.sin(t * 1.4 + i * .7 + j * .4); g.globalAlpha = (W > 700 ? 1 : .25) * a * pulse; g.fillStyle = b < 0 ? '#555' : PB[b][1]; g.beginPath(); g.roundRect ? g.roundRect(x0 + j * c + 2, y0 + i * c + 2, c - 4, c - 4, 3) : g.rect(x0 + j * c + 2, y0 + i * c + 2, c - 4, c - 4); g.fill(); }));
+    g.globalAlpha = 1; if (!reduce) requestAnimationFrame(draw); }
+  requestAnimationFrame(draw); }
+
+/* ---------- boot ---------- */
+(function boot(){ hero(); drawCap(); drawData(); $('bdCsv').onclick = csv; drawBands(); segBind('bo', m => { BORD = m; drawBands(); });
+  drawFbar(); drawDash();
+  $('hmD').innerHTML = Object.entries(DIMS).map(([k, n]) => `<option value="${k}" ${k === 'fn' ? 'selected' : ''}>${n}</option>`).join(''); $('hmD').onchange = drawHM; $('hmS').onchange = drawHM; segBind('hm', m => { HM = m; drawHM(); }); drawHM();
+  drawSpSel(); drawSpi(); drawDrv();
+  $('fS').innerHTML = levels('fn').map(f => `<option ${f === 'O&M' ? 'selected' : ''}>${esc(f)}</option>`).join(''); $('fS').onchange = drawFn; drawFn(); $('fGo').onclick = fnGo;
+  $('eS').innerHTML = SAMPLE.map((e, i) => `<option value="${i}">${e.id} · ${esc(e.fn)} · ${e.grade}</option>`).join(''); $('eS').onchange = drawEmp; drawEmp(); $('eGo').onclick = empGo;
+  segBind('ar', drawAr); segBind('py', drawPy); drawAr('after'); drawPy('after');
+  window.__sp = { EMP, CO2, CO1, DRV };
+})();
+
+})();
+
+</script>
+</body>
+</html>

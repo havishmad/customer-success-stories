@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Loyalty · RFM Segmentation | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting found the best loyalty members with RFM analysis: the data, a step-by-step simulation, the Python, and a campaign for every segment.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#8E2C8A; --deep:#1E1530; --acc:#F2A541; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(142,44,138,.15); --acc-15:rgba(242,165,65,.18);
+  --bg:#F6F4F8; --text:#1E1530; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(30,21,48,.06),0 8px 24px rgba(30,21,48,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FFD38A}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FFD38A}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FFD38A;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FFD38A;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#4A1748 0%,#2A0F2D 50%,#140716 100%)}
+.hero .eyebrow,.hero .pill span{color:#FFD38A}
+.hero h1 em{color:#FFD38A;font-style:italic}
+.badge{color:#FFD38A}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#1E1530 0%,#8E2C8A 38%,#FFD38A 50%,#8E2C8A 62%,#1E1530 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#F3E6F2;color:#8E2C8A}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FFD38A;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#8E2C8A,#F2A541,#3B82C4,#23915F,#8E2C8A) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F8F1F7}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F8F1F7;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#FBF8FB}
+
+/* ---------- Retail loyalty · RFM ---------- */
+.wm{display:flex;flex-direction:column;line-height:1;font:800 1.18rem var(--sans);letter-spacing:.12em;color:#1F2433}.wm small{font:700 .5rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-top:4px}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cmpk.c3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+.kmrow{display:flex;gap:8px;align-items:center;font-size:.76rem;color:var(--muted)}.kmrow b{color:var(--deep);font-size:1rem}.kmrow input{flex:1;accent-color:var(--pri)}
+.use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.use div{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}.use b{display:block;font-size:.8rem;color:var(--deep)}.use span{font-size:.7rem;color:var(--muted)}
+.key{margin-top:12px;border-left:4px solid var(--acc);background:#FFF5EF;border-radius:0 10px 10px 0;padding:10px 12px;font-size:.78rem;line-height:1.5}.key b{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}
+.steps8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pst{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;position:relative}.pst .n{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font:800 .8rem var(--sans);margin-bottom:6px}.pst h6{margin:0 0 4px;font:700 .86rem var(--sans);color:var(--deep)}.pst p{margin:0;font-size:.72rem;line-height:1.45}.pst .why{margin-top:6px;color:var(--muted);font-style:italic}
+.surf{position:relative;height:420px;border-radius:12px;overflow:hidden;background:#F7F8FA}.surf canvas{width:100%;height:100%;display:block;touch-action:none}#sLbl{position:absolute;inset:0;pointer-events:none}#sLbl span{position:absolute;left:0;top:0;font:700 .62rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px}#sLbl span.e{background:#F2B705;color:#1F2433}#sLbl span.b{background:var(--pri);color:#fff}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem}
+.tab tr.ts td{color:var(--muted);background:#F7F8FA}.tab tr.best td{background:#E5F3F2}.tab tr.cur td{background:#FFF5EF}.tab small{color:var(--muted);font-size:.64rem}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.wb{font-size:.74rem}.wbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.wbh b{font-size:.86rem;color:var(--deep)}.tagx{font:700 .6rem var(--sans);background:#FDF1D3;color:#8A6200;border-radius:99px;padding:2px 8px}
+.wbr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}.wbr span{color:var(--muted);font-size:.7rem}.wbr code{font:500 .7rem var(--mono);color:var(--ink);white-space:normal}.wbr code b{color:var(--deep);font-size:.78rem}.wbr.lv span{color:var(--deep);font-weight:700}.wbr.tr span{color:#7C4DB4;font-weight:700}.wbr.se span{color:var(--pri);font-weight:700}
+.dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-bottom:6px}.dials label{font-size:.7rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}.dials b{color:var(--deep);font-family:var(--mono)}.dials input{accent-color:var(--pri)}
+.eqg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .68rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pri)}.eqc math{font-size:1.18rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc.sm math{font-size:1.02rem}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}.eqc.leg p{color:var(--ink)}
+.mchips{display:flex;flex-wrap:wrap;gap:5px}.mc{font:700 .64rem var(--sans);border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:99px;padding:4px 9px;cursor:pointer}.mc.on{background:var(--c);color:#fff}
+.wtu td{white-space:normal;font-size:.74rem;vertical-align:top}
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+pre.code{background:#1F2433;color:#E8ECF2;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#F6D365}pre.code .c{color:#9AA7B8}
+pre.con{background:#10202A;color:#BFF1EA;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);overflow:auto;margin:0;white-space:pre-wrap}
+select.inp{min-width:220px}
+.qz{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}.qz p{margin:0 0 6px;font-size:.78rem}.qz button{display:block;width:100%;text-align:left;margin:4px 0;font:500 .74rem var(--sans);border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#F8F9FB;cursor:pointer;color:var(--ink)}.qz button.ok{background:#DCF3EC;border-color:#2F9E7E;font-weight:700}.qz button.no{background:#FDE5DD;border-color:var(--acc)}.qx{font-size:.72rem;color:var(--muted);margin-top:4px}.qs{font:700 .8rem var(--sans);color:var(--deep);margin-top:4px}
+@media (max-width:980px){.steps8{grid-template-columns:repeat(2,minmax(0,1fr))}.eqg{grid-template-columns:minmax(0,1fr)}.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.steps8{grid-template-columns:minmax(0,1fr)}.use{grid-template-columns:minmax(0,1fr)}.cmpk,.cmpk.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.dials{grid-template-columns:minmax(0,1fr)}.wbr{grid-template-columns:minmax(0,1fr)}.surf{height:340px}.chart.wide{overflow-x:auto}.chart.wide svg{min-width:640px}select.inp{min-width:0;width:100%}.wm{font-size:.92rem}.eqc math{font-size:.95rem}}
+.rfm3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rfm3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.rfm3 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--pri);color:#fff;font:800 1rem var(--sans)}.rfm3 h6{margin:6px 0 2px;font:700 .84rem var(--sans);color:var(--deep)}.rfm3 p{margin:0;font-size:.72rem;line-height:1.45;color:var(--muted)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.simc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.simst{display:flex;gap:4px;flex-wrap:wrap;flex:1}.simst button{font:700 .66rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;cursor:pointer;color:var(--muted)}.simst button.done{color:var(--deep);border-color:#D9C6DA}.simst button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.simbox{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}.simbox canvas{display:block;width:100%;height:520px}.simcap{padding:12px 14px;border-top:1px solid var(--line);font-size:.8rem;line-height:1.5;background:#FBF8FB}.codes{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:.7rem}.codes i{font-style:normal;font-weight:700}
+.cinfo{position:absolute;left:10px;bottom:10px;background:rgba(30,21,48,.88);color:#fff;border-radius:10px;padding:8px 11px;font-size:.7rem;max-width:80%;display:none}
+#cLbl{position:absolute;inset:0;pointer-events:none}#cLbl span{position:absolute;left:0;top:0;font:700 .64rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px}
+.ms2{display:flex;align-items:center;gap:6px;min-width:150px}.ms2 i{display:block;height:7px;border-radius:99px}.ms2 em{font-style:normal;font-size:.66rem;color:var(--muted)}
+.tab tr.sel td{background:#F3E6F2}.tab tr.tot td{border-top:2px solid var(--deep)}.neg{color:#C0392B}.pos{color:#0F7B6C}
+@media (max-width:980px){.g3{grid-template-columns:minmax(0,1fr)}.rfm3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.simbox canvas{height:460px}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F6F4F8}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F8F1F7;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FFD38A}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#2A0F2D!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FFD38A} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+.lmk .sect{font:800 1.12rem var(--sans);letter-spacing:.06em;color:var(--deep);text-transform:uppercase}
+.lmk{display:flex;flex-direction:column;align-items:flex-start;line-height:1}.lmk small{font:700 .5rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-top:4px}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>RFM: Best Customers</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Retail Loyalty × Havish M Consulting · Multi-brand loyalty · UAE</div>
+    <h1>Who are our best customers? <em>Three numbers from the receipts tell you.</em></h1>
+    <p class="sub">The loyalty programme knows every purchase its members make across six brands: department store, kidswear, home furnishings, baby, fashion and footwear. Every quarter it still sent the same 10% voucher to everyone. Members who would have bought anyway got a discount they didn't need. Members who were drifting away got the same email as everyone else. HMC grouped members by RFM: how <b>recently</b> they bought, how <b>often</b>, and how <b>much</b> they spent. Each segment now gets its own campaign. The page is also a short course: the data, a step-by-step simulation of how RFM is found, the Python, and what to do with each segment.</p>
+    <div class="pills">
+      <span class="pill"><span>Sector</span>Multi-brand Retail · Loyalty</span>
+      <span class="pill"><span>Function</span>CRM &amp; Loyalty Marketing</span>
+      <span class="pill"><span>Theme</span>RFM Segmentation, Python &amp; GenAI</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Share of spend from Champions</div><div class="val"><span class="count" data-to="61">0</span><small>%</small></div><div class="delta">▲ from 1 member in 5</div></div>
+      <div class="card kpi reveal"><div class="label">Discount given away per quarter</div><div class="val"><span class="count" data-to="52">0</span><small>% less</small></div><div class="delta">▼ no vouchers for those buying anyway</div></div>
+      <div class="card kpi reveal"><div class="label">Sales the campaigns added</div><div class="val"><small>+</small><span class="count" data-to="61">0</span><small>%</small></div><div class="delta">▲ AED 120,000 → 193,000 per 6,000 members</div></div>
+      <div class="card kpi reveal"><div class="label">Lapsing members won back</div><div class="val"><span class="count" data-to="42">0</span><small>%</small></div><div class="delta">▲ from 24% with the blanket voucher</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>One voucher for 6,000 different members</h2>
+      <p class="lead">The loyalty data knew who was who. The campaigns didn't use it.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 12l8-8 8 8-8 8z"/><path d="M9 12h6"/></svg></div><h3>Discounts for people buying anyway</h3><p>The best members shop every few weeks. A 10% voucher for them was mostly margin given away.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div><h3>Lapsing members noticed too late</h3><p>A member who used to buy every month and stopped looked the same as everyone else on the mailing list.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></div><h3>Total spend hides the story</h3><p>Ranking by lifetime spend put a big spender from 2024 who has since left above a newer member who buys every week.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></div><h3>No way to tell what worked</h3><p>Every member got the same offer, so there was no comparison to show which kinds of member responded.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>Score every member, then talk to each group differently</h2>
+      <p class="lead">RFM needs only the receipts. It is simple to explain, quick to refresh, and every score can be traced back to a purchase.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One quarter</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All markets</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · What the receipts hold</h3><p>Two years of loyalty receipts across six brands.</p><ul><li>Removed returns, staff purchases and duplicate receipts.</li><li>Joined members who had more than one card.</li><li>Measured what last quarter's blanket voucher really added.</li></ul><p class="deliv"><b>Deliverable:</b> Clean receipts and the number to beat.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · Rules everyone can explain</h3><p>Choices made with the CRM team before any code.</p><ul><li>Recency over two years; frequency and spend over the last 12 months.</li><li>Scores 1 to 5 by equal-sized groups, refreshed every month.</li><li>Ten segment names and one campaign for each.</li></ul><p class="deliv"><b>Deliverable:</b> RFM rules and segment playbook.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Python, segments, campaigns</h3><p>A short Python job on top of the loyalty database.</p><ul><li>RFM scores and segments for every member, every month.</li><li>Segment flags pushed to the email and SMS platform.</li><li>GenAI drafts each segment's campaign in English and Arabic.</li></ul><p class="deliv"><b>Deliverable:</b> Monthly RFM job and campaign drafts.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · One quarter, with a control group</h3><p>Measured properly this time.</p><ul><li>One member in ten kept on the old blanket voucher as a control.</li><li>Incremental sales and discount cost tracked by segment.</li><li>Store teams told which Champions to welcome by name.</li></ul><p class="deliv"><b>Deliverable:</b> Quarter results.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Every market, every brand</h3><p>The same job runs for any market with receipts.</p><ul><li>Saudi Arabia, Bahrain, Kuwait and Oman next.</li><li>Brand-level RFM for the home furnishings brand's big-ticket buyers.</li><li>RFM as the first input to a churn and lifetime value model.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution · and a short course</div>
+      <h2>RFM, start to finish</h2>
+      <p class="lead">6,000 loyalty members in the UAE and their 82,000 receipts over two years, up to 1 November 2026. The malls are real; brands are shown by category; the members and receipts are synthetic. RFM is calculated live on this page, the simulation steps through how it works, and the same code runs as real Python in your browser, checked against pandas.</p>
+    </div>
+    <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · Why RFM</a><a href="#m2">2 · The process</a><a href="#m3">3 · The data</a><a href="#m4">4 · The simulation</a><a href="#m5">5 · The segments</a><a href="#m6">6 · Python</a><a href="#m7">7 · Act on it</a></nav>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the campaigns</h3>
+        <p class="note">Optional. The scores, simulation and charts work without a key, using built-in rules. Add your OpenAI key to have GenAI write each segment's campaign in English and Arabic.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · Why RFM</div><h3>A few members bring most of the sales</h3><p>Rank every member by what they spent in the last year and split them into ten equal groups. The top tenth spends more than the bottom half put together. Knowing who they are, and who is about to stop buying, decides where the marketing money should go.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>Spend by tenth of members</h5><p class="sub">Members ranked by spend in the last 12 months · share of all spend</p><div class="chart" id="dec"></div></div>
+        <div class="tile"><h5>Three questions about every member</h5><p class="sub">Each one predicts what the member does next</p>
+          <div class="rfm3"><div><b>R</b><h6>Recency</h6><p>How many days since the last purchase? Someone who bought last week is far likelier to buy again than someone last seen a year ago.</p></div><div><b>F</b><h6>Frequency</h6><p>How many purchases in the last 12 months? Habits repeat.</p></div><div><b>M</b><h6>Monetary</h6><p>How much did they spend in the last 12 months? It shows what a member is worth.</p></div></div>
+          <div class="key"><b>Key idea</b> RFM needs nothing but receipts. No survey, no model training, and every score can be explained to a marketer in one sentence.</div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · The process</div><h3>Eight steps from receipts to campaigns</h3><p>Scoring is the easy part. The decisions around it (which receipts count, which window, what each segment gets, and how to measure it) are what make RFM pay.</p></div></div>
+      <div class="steps8" id="procSteps"></div>
+    </div>
+
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · The data</div><h3>82,000 receipts, one row each</h3><p>This is all RFM needs: who bought, when, and for how much. Below, the three numbers worked out for every member. All three are lopsided: most members bought a while ago, bought rarely and spent little, while a few did a lot of each. That is why RFM uses ranks rather than raw values.</p></div></div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn sm" id="dCsv" type="button">⬇ Download all receipts (CSV)</button></div>
+      <div class="g2">
+        <div class="tile"><h5>Sample receipts</h5><p class="sub">The most recent receipts first</p><div class="scroll" style="max-height:420px"><table class="tab" id="rTab"></table></div></div>
+        <div class="tile"><h5>Per member: recency, frequency, monetary</h5><p class="sub">Receipts rolled up to one row per member · the RFM code comes in chapter 4</p><div class="scroll" style="max-height:420px"><table class="tab" id="mTab"></table></div></div>
+      </div>
+      <div class="g3" style="margin-top:12px"><div class="tile"><h5>Recency</h5><p class="sub">Days since last purchase · members</p><div class="chart" id="hR"></div></div><div class="tile"><h5>Frequency</h5><p class="sub">Purchases in the last 12 months · members</p><div class="chart" id="hF"></div></div><div class="tile"><h5>Monetary</h5><p class="sub">Spend in the last 12 months (AED) · members</p><div class="chart" id="hM"></div></div></div>
+    </div>
+
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · The simulation</div><h3>How RFM is found, one step at a time</h3><p>Follow ten members from their receipts to their segment, then watch all 6,000 get scored. Press Next to move through the seven steps, or Play to run them all.</p></div></div>
+      <div class="simc"><button class="btn sm" id="sBack" type="button">‹ Back</button><div class="simst" id="sSteps"></div><button class="btn sm" id="sNext" type="button">Next ›</button><button class="btn sm go" id="sPlay" type="button">▶ Play</button></div>
+      <div class="simbox"><canvas id="sim" aria-label="Simulation of RFM scoring"></canvas><div class="simcap" id="sCap"></div></div>
+    </div>
+
+    <div class="module reveal" id="m5">
+      <div class="mod-head"><div><div class="badge">05 · The segments</div><h3>Ten segments from 125 possible scores</h3><p>Three scores from 1 to 5 give 125 combinations, from 111 to 555. The 3D cube shows how many members have each one. The grid squeezes them into ten named segments using recency against the average of frequency and spend. Click a cell, a cube or a row.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>The RFM cube</h5><p class="sub">One block per score · size = members · colour = segment · drag to turn</p><div class="surf" id="cube"><canvas id="cCv" aria-label="3D cube of RFM scores"></canvas><div id="cLbl"></div><div class="cinfo" id="cInfo"></div></div></div>
+        <div class="tile"><h5>The segment grid</h5><p class="sub">Across: recency score · up: average of frequency and spend scores · number = members</p><div class="chart" id="grid"></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><h5>What each segment looks like</h5><p class="sub">Typical values in each segment · share of members against share of spend</p><div class="scroll"><table class="tab" id="sTab"></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m6">
+      <div class="mod-head"><div><div class="badge">06 · Python</div><h3>RFM in 40 lines of Python, checked with pandas</h3><p>The code below is the RFM on this page, written out so you can read every step. It runs in your browser with Pyodide and checks that all 6,000 members get the same code and segment. Then the usual pandas version (groupby, rank, qcut) runs on the same receipts to show it gives the same answer.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>rfm.py</h5><p class="sub">Pure Python, no libraries · the pandas version is printed when it runs</p><pre class="code" id="pyCode" style="max-height:560px"></pre></div>
+        <div class="tile"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h5 style="margin:0">Output</h5><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button><button class="btn sm" id="pdGo" type="button">+ Check with pandas</button></div></div><p class="sub">6,000 members, 82,000 receipts</p><pre class="con" id="pyOut" style="min-height:500px">Python output appears here. The first run downloads Python (about 10 MB) and takes 10–20 seconds; pandas adds about 15 MB more.</pre></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m7">
+      <div class="mod-head"><div><div class="badge">07 · Act on it</div><h3>A campaign for each segment</h3><p>Champions don't need a discount; they need to feel recognised. Lapsing members are worth a real offer and a phone call. Lost members are not worth much more than a cheap SMS. Below, the playbook and what it did in one quarter compared with the blanket 10% voucher. Pick a segment to have GenAI write its campaign.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="tile"><h5>One quarter: blanket voucher against the playbook</h5><p class="sub">Per segment · added sales = sales the offer created beyond what members would have bought anyway · cost = discount given plus cost of contact</p><div class="scroll"><table class="tab" id="pTab"></table></div></div>
+      <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><select class="inp" id="cSeg" aria-label="Segment"></select><button class="btn sm ai" id="cGo" type="button">✦ Write the campaign</button></div><div class="out" id="cOut" style="margin-top:10px" aria-live="polite"><p class="note">The campaign appears here.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>The right members, the right offer</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Who to contact first</h3><p class="sub">Cumulative gains chart: contact members in order of score · line = share of next quarter's sales from the members contacted · diagonal = picking at random</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-gn="before" aria-pressed="false">Before</button><button type="button" data-gn="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="gain"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Where the discount went</h3><p class="sub">Icicle chart: all discount given in one quarter, split by member group, then segment · height = AED</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-ic="before" aria-pressed="false">Before</button><button type="button" data-ic="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="ice"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How loyalty campaigns work now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Who gets what</th><td class="b">10% off for every member</td><td class="a">Ten segments, ten campaigns</td></tr>
+          <tr><th scope="row">Best customers</th><td class="b">The same voucher as everyone</td><td class="a">Early access and recognition, no discount</td></tr>
+          <tr><th scope="row">Lapsing members</th><td class="b">Spotted after they had gone</td><td class="a">Flagged monthly; 20% win-back and a call</td></tr>
+          <tr><th scope="row">How members are ranked</th><td class="b">Lifetime spend</td><td class="a">Recency, frequency and spend, scored 1–5</td></tr>
+          <tr><th scope="row">Discount per quarter</th><td class="b">AED 114,000 per 6,000 members</td><td class="a">AED 54,000</td></tr>
+          <tr><th scope="row">Campaign profit per quarter</th><td class="b">−AED 61,000</td><td class="a">+AED 24,000</td></tr>
+          <tr><th scope="row">Knowing what worked</th><td class="b">No control group</td><td class="a">A tenth of members held back to compare</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The RFM stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Loyalty receipts <em>two years, six brands</em></span>
+      <span class="chip"><i></i>Python and pandas <em>RFM scores and segments every month</em></span>
+      <span class="chip"><i></i>Email and SMS platform <em>segment flags and campaigns</em></span>
+      <span class="chip"><i></i>Control groups <em>one member in ten held back</em></span>
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>campaign drafts in English and Arabic</em></span>
+      <span class="chip"><i></i>Pyodide, three.js &amp; D3.js <em>Python in the browser, 3D cube and charts</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any loyalty programme can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Recency beats lifetime spend</h3><p>A member who bought last week is worth more next quarter than one who spent a lot two years ago. Rank on all three numbers, not on total spend.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Don't pay people to do what they already do</h3><p>Half the blanket discount went to members who would have bought anyway. Recognition costs less than vouchers.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>Simple first, then smarter</h3><p>RFM takes weeks, not months, and anyone can explain it. It is also the best starting point for a churn or lifetime value model later.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_rfm_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_rfm_key', k); else localStorage.removeItem('hmc_rfm_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Campaign drafts now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_rfm_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* =====================================================================
+   ENGINE · 6,000 loyalty members in the UAE, two years of receipts (synthetic)
+   receipts → recency, frequency, monetary → scores 1–5 → segments → a campaign for each
+   ===================================================================== */
+const D0 = Date.UTC(2026, 10, 1), DAY = 864e5, HIST = 730;                  // analysis date 1 Nov 2026, two years of history
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dLab = d => { const t = new Date(D0 - d * DAY); return `${t.getUTCDate()} ${MON[t.getUTCMonth()]} ${String(t.getUTCFullYear()).slice(2)}`; };   // d = days before the analysis date
+const fmtAED = v => 'AED ' + Math.round(v).toLocaleString('en-US'), fmtN = v => Math.round(v).toLocaleString('en-US');
+const gauss = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const BRANDS = [{ n: 'Department store', w: .26, b: 1 }, { n: 'Kidswear', w: .22, b: .7 }, { n: 'Home furnishings', w: .14, b: 2.6 }, { n: 'Baby & kids', w: .14, b: 1.1 }, { n: 'Fashion', w: .12, b: 1 }, { n: 'Footwear', w: .12, b: 1.2 }];
+const MALLS = ['Dubai Mall', 'Mall of the Emirates', 'Deira City Centre', 'Ibn Battuta', 'Yas Mall', 'Al Wahda', 'Sahara Centre', 'City Centre Ajman'];
+/* kinds of member that really exist (RFM is never told this) */
+const KIND = { champ: [.08, 2.2, 420, 0, 0], loyal: [.12, 1.15, 330, 0, 0], bigt: [.05, .35, 950, 0, 0], new: [.07, .9, 300, 0, 0, 90], prom: [.08, .5, 280, 0, 0, 270], slip: [.12, 1.0, 340, 90, 200], cant: [.04, 1.8, 620, 120, 260], hib: [.2, .25, 230, 0, 0], lost: [.24, .45, 260, 380, 700] };
+function makeMembers(seed, N){ const R = mulberry32(seed), M = [], TX = [], keys = Object.keys(KIND);
+  for (let i = 0; i < N; i++){ let u = R(), k = keys[0]; for (const q of keys){ u -= KIND[q][0]; if (u <= 0){ k = q; break; } } const p = KIND[k];
+    const rate = p[1] * Math.exp(.25 * gauss(R)) / 30.4, bask = p[2] * Math.exp(.3 * gauss(R)), start = p[5] ? Math.round(p[5] * (.3 + .7 * R())) : HIST, stop = p[3] ? Math.round(p[3] + R() * (p[4] - p[3])) : 0, m = { i, id: 'SH' + String(104231 + i * 7).padStart(7, '0'), k, rate, bask, start, stop, mall: MALLS[(R() * MALLS.length) | 0], tx: [] };
+    let d = start - Math.round(R() * 10); if (k !== 'new' && k !== 'prom') d = HIST - Math.round(R() * 60);
+    while (true){ d -= Math.max(1, Math.round(-Math.log(1 - R()) / rate)); if (d < stop) break; let bu = R(), b = BRANDS[0]; for (const q of BRANDS){ bu -= q.w; if (bu <= 0){ b = q; break; } } const amt = Math.round(bask * b.b * Math.exp(.35 * gauss(R)) / 5) * 5; m.tx.push({ d, amt, b: b.n }); TX.push({ m: i, d, amt, b: b.n }); }
+    if (!m.tx.length){ const d2 = Math.max(stop, Math.round(stop + 5 + R() * 40)); m.tx.push({ d: d2, amt: Math.round(bask / 5) * 5, b: 'Department store' }); TX.push({ m: i, d: d2, amt: Math.round(bask / 5) * 5, b: 'Department store' }); }
+    M.push(m); }
+  return { M, TX }; }
+
+/* ---------- RFM, step by step (the Python on this page is the same) ---------- */
+function rfmValues(M){ return M.map(m => { let last = 1e9, f = 0, s = 0; for (const t of m.tx){ if (t.d < last) last = t.d; if (t.d < 365){ f++; s += t.amt; } } return { r: last, f, m: s }; }); }
+function quint(vals, better){ const n = vals.length, idx = range(n).sort((a, b) => (better === 'low' ? vals[b] - vals[a] : vals[a] - vals[b]) || a - b), sc = new Array(n);   // worst first; ties broken by member order
+  idx.forEach((i, rank) => { sc[i] = Math.floor(rank * 5 / n) + 1; }); return sc; }
+const SEG = [{ k: 'champ', n: 'Champions', c: '#0F7B6C', d: 'Bought recently, buy often, spend the most' }, { k: 'loyal', n: 'Loyal', c: '#2E9E6A', d: 'Buy often and spend well, a little less recent' }, { k: 'pot', n: 'Potential loyalists', c: '#7CC36B', d: 'Recent, middling frequency and spend' }, { k: 'new', n: 'New and promising', c: '#4AA3DF', d: 'Recent, but only one or two purchases so far' },
+  { k: 'att', n: 'Need attention', c: '#E9C46A', d: 'Average on everything, starting to drift' }, { k: 'sleep', n: 'About to sleep', c: '#F4A261', d: 'Middling recency, low frequency and spend' }, { k: 'cant', n: 'Can\'t lose them', c: '#B5179E', d: 'Used to buy often and big; not seen for months' }, { k: 'risk', n: 'At risk', c: '#E63946', d: 'Good customers who have gone quiet' },
+  { k: 'hib', n: 'Hibernating', c: '#8D99AE', d: 'Long gap, few purchases, low spend' }, { k: 'lost', n: 'Lost', c: '#5C677D', d: 'Longest gap, lowest value' }];
+const SK = Object.fromEntries(SEG.map(s => [s.k, s]));
+function segOf(r, fm){ if ((r === 5 && fm >= 4) || (r === 4 && fm === 5)) return 'champ'; if ((r === 4 && fm === 4) || (r === 3 && fm >= 4)) return 'loyal'; if (r >= 4 && fm === 3) return 'pot'; if (r >= 4) return 'new'; if (r === 3 && fm === 3) return 'att'; if (r === 3) return 'sleep'; if (fm === 5) return 'cant'; if (fm >= 3) return 'risk'; if (r === 2) return 'hib'; return 'lost'; }
+function rfm(M){ const V = rfmValues(M), R = quint(V.map(v => v.r), 'low'), F = quint(V.map(v => v.f), 'high'), Mm = quint(V.map(v => v.m), 'high');
+  return V.map((v, i) => { const fm = Math.round((F[i] + Mm[i]) / 2 + 1e-9), s = segOf(R[i], fm); return { ...v, R: R[i], F: F[i], M: Mm[i], fm, code: `${R[i]}${F[i]}${Mm[i]}`, s }; }); }
+
+/* ---------- the next three months: what each member does, and what a campaign changes ---------- */
+const NOW_RATE = m => m.stop > 0 ? 0 : m.rate;
+const OFFER = { none: { n: 'No offer', disc: 0, up: { champ: 0, loyal: 0, bigt: 0, new: 0, prom: 0, slip: 0, cant: 0, hib: 0, lost: 0 } },
+  blanket: { n: '10% off for everyone', disc: .1, up: { champ: .02, loyal: .04, bigt: .03, new: .06, prom: .06, slip: .06, cant: .07, hib: .04, lost: .015 } },
+  early: { n: 'Early access, no discount', disc: 0, up: { champ: .05, loyal: .04, bigt: .03, new: .02, prom: .02, slip: .01, cant: .02, hib: .005, lost: 0 } },
+  points: { n: 'Double loyalty points', disc: .03, up: { champ: .05, loyal: .08, bigt: .05, new: .05, prom: .06, slip: .04, cant: .05, hib: .02, lost: .005 } },
+  second: { n: '15% off the next purchase', disc: .15, up: { champ: .03, loyal: .06, bigt: .05, new: .16, prom: .14, slip: .08, cant: .08, hib: .05, lost: .02 } },
+  winback: { n: '20% win-back and a call', disc: .2, up: { champ: .03, loyal: .07, bigt: .06, new: .08, prom: .08, slip: .2, cant: .24, hib: .07, lost: .03 } },
+  sms: { n: 'Reminder SMS only', disc: 0, up: { champ: .01, loyal: .01, bigt: .01, new: .02, prom: .02, slip: .03, cant: .03, hib: .03, lost: .01 } } };
+const PLAY = { champ: 'early', loyal: 'early', pot: 'points', new: 'second', att: 'second', sleep: 'sms', cant: 'winback', risk: 'winback', hib: 'sms', lost: 'none' };
+const CONTACT = { none: 0, sms: .4, early: 1, points: 2, second: 2, winback: 18, blanket: 1.2 };   // AED per member contacted
+function quarter(M, S, plan){ return M.map((m, i) => { const off = plan === 'before' ? 'blanket' : PLAY[S[i].s], O = OFFER[off], p0 = 1 - Math.exp(-NOW_RATE(m) * 91) + (m.stop ? .04 : 0), p = p0 + O.up[m.k] * (1 - p0) * 1.6, trips = 1 + NOW_RATE(m) * 91 * .6, rev = p0 * m.bask * trips + (p - p0) * m.bask * Math.max(trips, 1.8);
+  return { off, p0, p, rev, base: p0 * m.bask * trips, disc: p * m.bask * O.disc, contact: CONTACT[off] }; }); }
+function summary(Q){ const rev = sum(Q.map(q => q.rev)), base = sum(Q.map(q => q.base)), disc = sum(Q.map(q => q.disc)), con = sum(Q.map(q => q.contact)); return { rev, base, inc: rev - base, disc, con, profit: (rev - base) * .5 - disc - con }; }
+
+function buildAll(){ const { M, TX } = makeMembers(2026, 6000), S = rfm(M), Q = { before: quarter(M, S, 'before'), after: quarter(M, S, 'after') };
+  return { M, TX, S, Q, sum: { before: summary(Q.before), after: summary(Q.after) } }; }
+
+/* =====================================================================
+   01–04 · WHY, PROCESS, DATA, SIMULATION
+   ===================================================================== */
+const A = buildAll(), NM = A.M.length;
+const segC = k => SK[k].c;
+/* ---------- 01 · spend by tenth ---------- */
+function drawDec(){ if (!hasD3) return; const v = A.S.map(s => s.m).sort((a, b) => b - a), T = sum(v), dec = range(10).map(k => sum(v.slice(k * NM / 10, (k + 1) * NM / 10)) / T), W = 480, H = 250, m = { l: 40, r: 10, t: 14, b: 34 };
+  const x = d3.scaleBand().domain(range(10)).range([m.l, W - m.r]).padding(.2), y = d3.scaleLinear().domain([0, d3.max(dec) * 1.15]).range([H - m.b, m.t]), svg = d3.select($('dec')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickFormat(k => k === 0 ? 'Top 10%' : k === 9 ? 'Bottom' : (k + 1))); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.0%')));
+  svg.selectAll('rect').data(dec).join('rect').attr('x', (d, k) => x(k)).attr('width', x.bandwidth()).attr('rx', 3).attr('fill', (d, k) => k < 2 ? 'var(--pri)' : '#CFC6D6').attr('y', H - m.b).attr('height', 0).transition().duration(reduce ? 0 : 800).delay((d, k) => reduce ? 0 : k * 60).attr('y', d => y(d)).attr('height', d => H - m.b - y(d));
+  svg.selectAll('text.v').data(dec).join('text').attr('class', 'v').attr('x', (d, k) => x(k) + x.bandwidth() / 2).attr('y', d => y(d) - 4).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', 'var(--ink)').text(d => (d * 100).toFixed(0) + '%');
+  svg.append('text').attr('x', W - m.r).attr('y', m.t + 4).attr('text-anchor', 'end').attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--pri)').text(`Top 20% of members: ${((dec[0] + dec[1]) * 100).toFixed(0)}% of spend`); }
+/* ---------- 02 · process ---------- */
+const PROC = [['Collect receipts', 'Member, date, amount and brand for two years.', 'RFM needs nothing else.'], ['Clean', 'Remove returns, staff purchases and duplicate receipts; join double cards.', 'A returned sofa is not a purchase.'], ['Choose the window', 'Recency over two years; frequency and spend over the last 12 months; date it.', 'The window decides what "often" means.'], ['Calculate R, F and M', 'One row per member: days since last purchase, purchases, spend.', 'Three plain numbers anyone can check.'],
+  ['Score 1 to 5', 'Rank members and split them into five equal groups for each number.', 'Ranks stop a few huge spenders from skewing everything.'], ['Combine', 'Join the scores into a code, 111 to 555.', '125 combinations are too many to act on.'], ['Name segments', 'Map recency against frequency and spend to ten named segments.', 'A name tells the team what to do.'], ['Act and measure', 'A campaign per segment, with a control group; rescore monthly.', 'Members move between segments; the plan should follow.']];
+/* ---------- 03 · data ---------- */
+function drawData(){ const tx = A.TX.slice().sort((a, b) => a.d - b.d).slice(0, 150);
+  $('rTab').innerHTML = `<thead><tr><th>Receipt</th><th>Member</th><th>Date</th><th>Brand</th><th>Mall</th><th class="r">AED</th></tr></thead><tbody>${tx.map((t, k) => `<tr><td>R${String(9100432 - k * 13).slice(-7)}</td><td>${A.M[t.m].id}</td><td>${dLab(t.d)}</td><td>${t.b}</td><td>${A.M[t.m].mall}</td><td class="r">${fmtN(t.amt)}</td></tr>`).join('')}</tbody>`;
+  $('mTab').innerHTML = `<thead><tr><th>Member</th><th class="r">Recency (days)</th><th class="r">Frequency</th><th class="r">Monetary (AED)</th><th class="r">Receipts, 2 years</th></tr></thead><tbody>${range(150).map(i => { const s = A.S[i]; return `<tr><td>${A.M[i].id}</td><td class="r">${s.r}</td><td class="r">${s.f}</td><td class="r">${fmtN(s.m)}</td><td class="r">${A.M[i].tx.length}</td></tr>`; }).join('')}</tbody>`;
+  if (!hasD3) return; [['hR', A.S.map(s => s.r), 0, 730, 30], ['hF', A.S.map(s => s.f), 0, 40, 20], ['hM', A.S.map(s => s.m), 0, 20000, 25]].forEach(([id, v, lo, hi, nb]) => { const W = 320, H = 170, m = { l: 36, r: 8, t: 8, b: 24 }, x = d3.scaleLinear().domain([lo, hi]).range([m.l, W - m.r]), bins = d3.bin().domain([lo, hi]).thresholds(nb)(v.map(z => Math.min(z, hi - 1e-6))), y = d3.scaleLinear().domain([0, d3.max(bins, b => b.length)]).range([H - m.b, m.t]);
+    const svg = d3.select($(id)).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(4).tickFormat(d3.format('~s'))); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3));
+    svg.selectAll('rect').data(bins).join('rect').attr('x', b => x(b.x0) + .5).attr('width', b => Math.max(0, x(b.x1) - x(b.x0) - 1)).attr('y', b => y(b.length)).attr('height', b => H - m.b - y(b.length)).attr('fill', 'var(--pri)').attr('opacity', .8); }); }
+function csv(){ const rows = ['member_id,date,brand,mall,amount_aed']; A.TX.slice().sort((a, b) => b.d - a.d).forEach(t => { const d = new Date(D0 - t.d * DAY); rows.push([A.M[t.m].id, d.toISOString().slice(0, 10), t.b, A.M[t.m].mall, t.amt].join(',')); });
+  const b = new Blob([rows.join('\n')], { type: 'text/csv' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'loyalty-receipts-synthetic.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+
+/* ---------- 04 · the simulation ---------- */
+const SIM = { st: 0, t0: 0, play: false, dots: [], vis: false };
+const LANES = (() => { const want = ['champ', 'loyal', 'bigt', 'new', 'prom', 'slip', 'cant', 'hib', 'lost', 'loyal'], used = new Set(); return want.map(k => { const i = A.M.findIndex((m, j) => m.k === k && !used.has(j) && m.tx.length >= (k === 'new' ? 2 : 3) && (k !== 'loyal' || A.S[j].s === 'loyal' || A.S[j].s === 'champ')); used.add(i); return i; }); })();
+const SAMP = (() => { const R = mulberry32(17); return range(NM).filter(() => R() < .1); })();
+const STEPS = [['Receipts', 'Each row is one member; each dot is one receipt over the last two years, sized by its amount. Today is 1 November 2026, on the right.'], ['Recency', 'Count the days from each member\'s last receipt to today. Fewer days is better.'], ['Frequency', 'Count the receipts in the last 12 months, the shaded area.'], ['Monetary', 'Add up what was spent in the last 12 months.'],
+  ['Score recency', 'Now all members (a sample of 600 is drawn). Line them up by recency and cut them into five equal-sized groups. The most recent fifth scores 5, the longest-gone fifth scores 1. The groups are not equally wide because most members bought a while ago.'], ['Score frequency and spend', 'Do the same for frequency and for spend. Every member now has three scores from 1 to 5. Many members bought nothing in the last 12 months, so they tie at zero and fill the lowest groups; ties are split by member number.'], ['Combine and name', 'Put each member on a grid: recency across, the average of frequency and spend up. Each area of the grid is a named segment.']];
+const sq = v => Math.sqrt(Math.max(0, v));
+function simLayout(){ const cv = $('sim'), r = cv.getBoundingClientRect(), W = r.width, H = r.height; SIM.W = W; SIM.H = H; const dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; SIM.g = cv.getContext('2d'); SIM.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  SIM.m = { l: W < 560 ? 70 : 118, r: W < 560 ? 70 : 120, t: 24, b: 28 }; const st = SIM.st, m = SIM.m;
+  const strip = (k, n) => { const h = (H - m.t - m.b) / n; return [m.t + k * h + 26, m.t + (k + 1) * h - 10]; };
+  const axes = { r: v => m.l + (1 - sq(v) / sq(730)) * (W - m.l - m.r), f: v => m.l + sq(v) / sq(45) * (W - m.l - m.r), m: v => m.l + sq(Math.min(v, 30000)) / sq(30000) * (W - m.l - m.r) }; SIM.axes = axes;
+  const R = mulberry32(5); SIM.dots = SAMP.flatMap(i => ['R', 'F', 'M'].map((q, j) => { const s = A.S[i]; let x, y, c, a = 1; const jit = R(), jit2 = R();
+    if (st === 4){ if (q !== 'R'){ a = 0; } const [y0, y1] = strip(0, 1); x = axes.r(s.r); y = y0 + jit * (y1 - y0); c = SC[s.R]; }
+    else if (st === 5){ const [y0, y1] = strip(j, 3); x = q === 'R' ? axes.r(s.r) : q === 'F' ? axes.f(s.f) : axes.m(s.m); y = y0 + jit * (y1 - y0); c = SC[s[q]]; }
+    else { if (q !== 'R') a = 0; const gw = Math.min(W - m.l - m.r, (H - m.t - m.b) * 1.5), cw = gw / 5, ch = (H - m.t - m.b - 20) / 5, gx = (W - gw) / 2; x = gx + (s.R - 1) * cw + 6 + jit * (cw - 12); y = m.t + (5 - s.fm) * ch + 6 + jit2 * (ch - 12); c = segC(s.s); SIM.grid = { gx, cw, ch, gw }; }
+    return { i, q, x, y, c, a }; }));
+  SIM.dots.forEach((d, k) => { const o = SIM.prev && SIM.prev[k]; d.x0 = o ? o.cx : d.x; d.y0 = o ? o.cy : (st >= 4 && SIM.prevSt < 4 ? H / 2 : d.y); d.a0 = o ? o.ca : 0; }); SIM.t0 = performance.now(); SIM.prevSt = st; }
+const SC = [null, '#CFC6D6', '#B9A3C4', '#A07AB0', '#8E2C8A', '#5E1A66'];
+function simDraw(now){ const g = SIM.g, W = SIM.W, H = SIM.H, m = SIM.m, st = SIM.st, p = clamp((now - SIM.t0) / (reduce ? 1 : 1100), 0, 1), e = p < .5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2; g.clearRect(0, 0, W, H); const font = getComputedStyle(document.body).fontFamily;
+  g.font = '600 11px ' + font; g.textBaseline = 'middle';
+  if (st <= 3){ const x = d => m.l + (1 - d / 730) * (W - m.l - m.r), lh = (H - m.t - m.b) / LANES.length;
+    if (st >= 2){ g.fillStyle = 'rgba(142,44,138,.08)'; g.fillRect(x(365), m.t - 6, x(0) - x(365), H - m.t - m.b + 6); g.fillStyle = 'var(--muted)'; g.fillStyle = '#8E2C8A'; g.fillText('last 12 months', x(365) + 6, m.t - 12); }
+    g.strokeStyle = '#E3DDE8'; g.lineWidth = 1; [730, 548, 365, 183, 0].forEach(d => { g.beginPath(); g.moveTo(x(d), m.t - 6); g.lineTo(x(d), H - m.b); g.stroke(); g.fillStyle = '#6B7280'; g.textAlign = 'center'; g.fillText(d ? dLab(d) : 'Today', x(d), H - m.b + 14); });
+    const sweep = st === 0 ? 730 * (1 - e) : 0;
+    LANES.forEach((i, k) => { const y = m.t + k * lh + lh / 2, mm = A.M[i], s = A.S[i]; g.fillStyle = '#1E1530'; g.textAlign = 'right'; g.fillText(mm.id, m.l - 10, y); g.strokeStyle = '#EEE9F2'; g.beginPath(); g.moveTo(m.l, y); g.lineTo(W - m.r, y); g.stroke();
+      mm.tx.forEach(t => { if (t.d < sweep) return; const inW = t.d < 365; g.fillStyle = st >= 2 && !inW ? 'rgba(142,44,138,.25)' : '#8E2C8A'; g.beginPath(); g.arc(x(t.d), y, 2 + Math.sqrt(t.amt) / 9, 0, 7); g.fill(); });
+      g.textAlign = 'left'; const lx = W - m.r + 8;
+      if (st === 1){ g.strokeStyle = '#F2A541'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x(s.r), y); g.lineTo(x(s.r) + (x(0) - x(s.r)) * e, y); g.stroke(); g.lineWidth = 1; g.fillStyle = '#B86E00'; g.fillText(`R: ${s.r} days`, lx, y); }
+      if (st === 2){ g.fillStyle = '#8E2C8A'; g.fillText(`F: ${s.f} receipts`, lx, y); }
+      if (st === 3){ const bw = (m.r - 14) * clamp(s.m / 15000, .02, 1) * e; g.fillStyle = 'rgba(242,165,65,.85)'; g.fillRect(lx, y - 7, bw, 14); g.fillStyle = '#1E1530'; g.fillText(`AED ${fmtN(s.m)}`, lx + 2, y + (W < 560 ? 14 : 0)); } }); return p < 1; }
+  /* stages 4–6: dots */
+  if (st === 4 || st === 5){ const rows = st === 4 ? ['R'] : ['R', 'F', 'M'], n = rows.length, h = (H - m.t - m.b) / n;
+    rows.forEach((q, k) => { const top = m.t + k * h, vals = A.S.map(s => q === 'R' ? s.r : q === 'F' ? s.f : s.m), sc = A.S.map(s => s[q]), ax = SIM.axes[q.toLowerCase()];
+      g.fillStyle = '#1E1530'; g.textAlign = 'left'; g.font = '700 12px ' + font; g.fillText({ R: 'Recency: days since last purchase', F: 'Frequency: purchases in 12 months', M: 'Monetary: AED in 12 months' }[q], m.l, top + 10); g.font = '600 11px ' + font;
+      for (let s = 1; s <= 5; s++){ const v = vals.filter((z, i) => sc[i] === s), lo = Math.min(...v), hi = Math.max(...v), x0 = ax(q === 'R' ? hi : lo), x1 = ax(q === 'R' ? lo : hi);
+        g.fillStyle = SC[s] + '22'; g.fillRect(Math.min(x0, x1), top + 22, Math.abs(x1 - x0) + 1, h - 30); g.fillStyle = SC[s]; g.textAlign = 'center'; g.font = '800 13px ' + font; g.globalAlpha = e; g.fillText(s, (x0 + x1) / 2, top + h - 2); g.globalAlpha = 1; g.font = '600 11px ' + font;
+        if (s < 5){ const xb = q === 'R' ? ax(lo) : ax(hi); g.strokeStyle = '#1E1530'; g.setLineDash([4, 3]); g.globalAlpha = e; g.beginPath(); g.moveTo(xb, top + 20); g.lineTo(xb, top + h - 10); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; } }
+      g.fillStyle = '#6B7280'; g.textAlign = 'left'; g.fillText(q === 'R' ? '← two years ago' : 'less', m.l - (W < 560 ? 64 : 104), top + h / 2); g.textAlign = 'right'; g.fillText(q === 'R' ? 'today →' : 'more →', W - m.r + (W < 560 ? 64 : 104), top + h / 2); }); }
+  if (st === 6){ const G = SIM.grid; for (let r = 1; r <= 5; r++) for (let f = 1; f <= 5; f++){ const k = segOf(r, f), x = G.gx + (r - 1) * G.cw, y = m.t + (5 - f) * G.ch; g.fillStyle = segC(k) + '24'; g.fillRect(x + 1, y + 1, G.cw - 2, G.ch - 2); }
+    g.fillStyle = '#6B7280'; g.textAlign = 'center'; for (let r = 1; r <= 5; r++) g.fillText('R ' + r, G.gx + (r - .5) * G.cw, H - m.b + 6); g.textAlign = 'right'; for (let f = 1; f <= 5; f++) g.fillText('FM ' + f, G.gx - 6, m.t + (5 - f + .5) * G.ch); }
+  SIM.dots.forEach(d => { d.cx = d.x0 + (d.x - d.x0) * e; d.cy = d.y0 + (d.y - d.y0) * e; d.ca = d.a0 + (d.a - d.a0) * e; if (d.ca < .02) return; g.globalAlpha = d.ca * .8; g.fillStyle = d.c; g.beginPath(); g.arc(d.cx, d.cy, 2.4, 0, 7); g.fill(); }); g.globalAlpha = 1;
+  if (st === 6 && p > .6){ const G = SIM.grid, done = new Set(); g.font = (W < 560 ? '800 8.5px ' : '800 11px ') + font; g.textAlign = 'center'; for (let r = 5; r >= 1; r--) for (let f = 5; f >= 1; f--){ const k = segOf(r, f); if (done.has(k)) continue; done.add(k); const x = G.gx + (r - .5) * G.cw, y = m.t + (5 - f + .5) * G.ch; g.globalAlpha = (p - .6) / .4; const tw = g.measureText(SK[k].n).width + 10; g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(x - tw / 2, y - 9, tw, 18); g.fillStyle = SK[k].c; g.fillText(SK[k].n, x, y); } g.globalAlpha = 1; }
+  return p < 1; }
+function simCap(){ const st = SIM.st; $('sSteps').innerHTML = STEPS.map((s, k) => `<button type="button" class="${k === st ? 'on' : k < st ? 'done' : ''}" data-k="${k}">${k + 1}. ${s[0]}</button>`).join(''); $('sSteps').querySelectorAll('button').forEach(b => b.onclick = () => simGo(+b.dataset.k));
+  let extra = ''; if (st === 6) extra = `<div class="codes">${LANES.map(i => { const s = A.S[i]; return `<span><b>${A.M[i].id}</b> R${s.R} F${s.F} M${s.M} → <b>${s.code}</b> → <i style="color:${SK[s.s].c}">${SK[s.s].n}</i></span>`; }).join('')}</div>`;
+  $('sCap').innerHTML = `<b>Step ${st + 1} · ${STEPS[st][0]}.</b> ${STEPS[st][1]}${extra}`; }
+function simGo(k){ SIM.prev = SIM.st >= 4 && k >= 4 ? SIM.dots : null; SIM.st = clamp(k, 0, 6); simLayout(); simCap(); requestAnimationFrame(simLoop); }
+function simLoop(now){ if (simDraw(now)) requestAnimationFrame(simLoop); }
+function simPlay(){ if (SIM.play){ SIM.play = false; clearInterval(SIM.iv); $('sPlay').textContent = '▶ Play'; return; } SIM.play = true; $('sPlay').textContent = '❚❚ Pause'; simGo(0); SIM.iv = setInterval(() => { if (SIM.st >= 6){ SIM.play = false; clearInterval(SIM.iv); $('sPlay').textContent = '▶ Play'; return; } simGo(SIM.st + 1); }, reduce ? 800 : 3200); }
+
+/* ---------- 05 · the RFM cube ---------- */
+const CUBE = { ok: false };
+function build3D(){ const el = $('cube'); if (!has3){ el.insertAdjacentHTML('beforeend', '<div class="no3d">The 3D cube needs WebGL and three.js.</div>'); return; }
+  const cv = $('cCv'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); const scene = new THREE.Scene(); scene.background = new THREE.Color('#F7F5F9');
+  const camera = new THREE.PerspectiveCamera(36, 1, .5, 400), controls = new THREE.OrbitControls(camera, cv); camera.position.set(11, 9, 13); controls.target.set(0, 0, 0); controls.enableDamping = true; controls.autoRotate = !reduce; controls.autoRotateSpeed = .7;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8D7F99, .9)); const dl = new THREE.DirectionalLight(0xffffff, .6); dl.position.set(8, 14, 10); scene.add(dl);
+  const cnt = {}; A.S.forEach(s => { const k = s.code; cnt[k] = (cnt[k] || 0) + 1; }); const mx = Math.max(...Object.values(cnt)), P = v => (v - 3) * 1.6, boxes = [];
+  for (let r = 1; r <= 5; r++) for (let f = 1; f <= 5; f++) for (let m = 1; m <= 5; m++){ const n = cnt[`${r}${f}${m}`] || 0; if (!n) continue; const s = .22 + 1.05 * Math.cbrt(n / mx), seg = segOf(r, Math.round((f + m) / 2 + 1e-9)), b = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshStandardMaterial({ color: SK[seg].c, roughness: .5, transparent: true, opacity: .92 }));
+    b.position.set(P(r), P(m), P(f)); b.userData = { r, f, m, n, seg }; scene.add(b); boxes.push(b); }
+  const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(8, 8, 8)), new THREE.LineBasicMaterial({ color: 0xCFC6D6 })); scene.add(frame);
+  const ro = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }; ro(); addEventListener('resize', ro);
+  const L = $('cLbl'), labs = [['Recency →', [5.2, -4.4, -4]], ['Monetary ↑', [-4.4, 4.6, -4]], ['Frequency →', [-4.4, -4.4, 5.2]], ['555', [P(5), P(5) + 1.2, P(5)]], ['111', [P(1), P(1) - 1, P(1)]]].map(([t, p]) => ({ t, p: new THREE.Vector3(...p) })); L.innerHTML = labs.map(l => `<span>${l.t}</span>`).join('');
+  const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(); let down = null; cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; }); cv.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const r = cv.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(v2, camera); const h = ray.intersectObjects(boxes)[0]; if (h) cubeInfo(h.object.userData); });
+  Object.assign(CUBE, { ok: true, boxes }); let vis = false; if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(loop); }).observe(cv); else { vis = true; requestAnimationFrame(loop); }
+  const v = new THREE.Vector3(); function loop(){ if (!vis) return; controls.update(); renderer.render(scene, camera); const W = cv.clientWidth, H = cv.clientHeight; labs.forEach((l, k) => { v.copy(l.p).project(camera); L.children[k].style.transform = `translate(${(v.x * .5 + .5) * W}px,${(-v.y * .5 + .5) * H}px) translate(-50%,-50%)`; }); requestAnimationFrame(loop); } }
+function cubeInfo(u){ const ms = A.S.filter(s => s.R === u.r && s.F === u.f && s.M === u.m); $('cInfo').style.display = ''; $('cInfo').innerHTML = `<b>${u.r}${u.f}${u.m}</b> · <span style="color:${SK[u.seg].c};font-weight:700">${SK[u.seg].n}</span><br>${fmtN(u.n)} members · typical ${Math.round(d3.median(ms, s => s.r))} days since last purchase, ${d3.median(ms, s => s.f)} purchases, ${fmtAED(d3.median(ms, s => s.m))} a year`;
+  if (CUBE.ok) CUBE.boxes.forEach(b => { b.material.opacity = (b.userData.seg === u.seg) ? .95 : .18; }); }
+
+/* =====================================================================
+   05 · GRID AND SEGMENT TABLE
+   ===================================================================== */
+const SEGSTAT = SEG.map(g => { const idx = range(NM).filter(i => A.S[i].s === g.k), T = sum(A.S.map(s => s.m)); return { ...g, cnt: idx.length, sh: idx.length / NM, sp: sum(idx.map(i => A.S[i].m)) / T, r: d3 ? d3.median(idx, i => A.S[i].r) : 0, f: d3 ? d3.median(idx, i => A.S[i].f) : 0, m: d3 ? d3.median(idx, i => A.S[i].m) : 0, idx }; });
+let SEL = null;
+function drawGrid(){ if (!hasD3) return; const W = 460, H = 400, m = { l: 46, r: 8, t: 8, b: 36 }, cw = (W - m.l - m.r) / 5, ch = (H - m.t - m.b) / 5, cnt = {}; A.S.forEach(s => { const k = s.R + '-' + s.fm; cnt[k] = (cnt[k] || 0) + 1; });
+  const cells = []; for (let r = 1; r <= 5; r++) for (let f = 1; f <= 5; f++) cells.push({ r, f, k: segOf(r, f), n: cnt[r + '-' + f] || 0 });
+  const svg = d3.select($('grid')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`), mx = d3.max(cells, c => c.n);
+  const g = svg.selectAll('g.c').data(cells).join('g').attr('class', 'c').attr('transform', c => `translate(${m.l + (c.r - 1) * cw},${m.t + (5 - c.f) * ch})`).style('cursor', 'pointer').on('click', (e, c) => pickSeg(c.k)).on('mousemove', (e, c) => showTip(`<b>${SK[c.k].n}</b><br>Recency score ${c.r} · frequency + spend ${c.f}<br>${fmtN(c.n)} members`, e)).on('mouseleave', hideTip);
+  g.append('rect').attr('width', cw - 3).attr('height', ch - 3).attr('rx', 6).attr('fill', c => SK[c.k].c).attr('opacity', c => SEL && SEL !== c.k ? .15 : .35 + .6 * Math.sqrt(c.n / mx));
+  g.append('text').attr('x', cw / 2).attr('y', ch / 2 + 4).attr('text-anchor', 'middle').attr('font-size', 11.5).attr('font-weight', 800).attr('fill', '#fff').text(c => c.n ? fmtN(c.n) : '');
+  const lab = new Set(); cells.slice().sort((a, b) => b.n - a.n).forEach(c => { if (lab.has(c.k)) return; lab.add(c.k); svg.append('text').attr('x', m.l + (c.r - .5) * cw).attr('y', m.t + (5 - c.f) * ch + 14).attr('text-anchor', 'middle').attr('font-size', 8.5).attr('font-weight', 700).attr('fill', '#fff').attr('pointer-events', 'none').text(SK[c.k].n); });
+  range(5).forEach(k => { svg.append('text').attr('x', m.l + (k + .5) * cw).attr('y', H - m.b + 16).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', 'var(--muted)').text(k + 1); svg.append('text').attr('x', m.l - 10).attr('y', m.t + (4 - k + .5) * ch + 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--muted)').text(k + 1); });
+  svg.append('text').attr('x', m.l + (W - m.l - m.r) / 2).attr('y', H - 4).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', 'var(--ink)').text('Recency score → more recent'); svg.append('text').attr('transform', `translate(12,${m.t + (H - m.t - m.b) / 2})rotate(-90)`).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', 'var(--ink)').text('Frequency + spend score ↑'); }
+function drawSegTab(){ $('sTab').innerHTML = `<thead><tr><th>Segment</th><th>What it means</th><th class="r">Members</th><th>Members vs spend</th><th class="r">Days since last</th><th class="r">Purchases</th><th class="r">Spend (AED)</th><th>Campaign</th></tr></thead><tbody>${SEGSTAT.map(s => `<tr data-k="${s.k}" class="${SEL === s.k ? 'sel' : ''}" style="cursor:pointer"><td><span class="dot" style="background:${s.c}"></span><b>${s.n}</b></td><td><small>${s.d}</small></td><td class="r">${fmtN(s.cnt)}</td><td><div class="ms2"><i style="width:${s.sh * 100 * 1.5}%;background:#CFC6D6"></i><em>${(s.sh * 100).toFixed(0)}%</em></div><div class="ms2"><i style="width:${Math.min(100, s.sp * 100 * 1.5)}%;background:${s.c}"></i><em>${(s.sp * 100).toFixed(0)}%</em></div></td><td class="r">${fmtN(s.r)}</td><td class="r">${fmtN(s.f)}</td><td class="r">${fmtN(s.m)}</td><td>${OFFER[PLAY[s.k]].n}</td></tr>`).join('')}</tbody>`;
+  $('sTab').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => pickSeg(tr.dataset.k)); }
+function pickSeg(k){ SEL = SEL === k ? null : k; drawGrid(); drawSegTab(); if (CUBE.ok) CUBE.boxes.forEach(b => { b.material.opacity = !SEL || b.userData.seg === SEL ? .92 : .15; }); if (SEL){ $('cSeg').value = SEL; } }
+
+/* =====================================================================
+   06 · PYTHON
+   ===================================================================== */
+const PY_SRC = `# RFM: who are the best customers?
+# From two years of receipts, three numbers per member:
+#   Recency   - days since the last purchase (fewer is better)
+#   Frequency - purchases in the last 12 months
+#   Monetary  - spend in the last 12 months (AED)
+# Each is turned into a score from 1 to 5 by splitting members into five equal groups,
+# and the scores are combined into named segments.
+import math
+
+def rfm_values(receipts, n):                 # receipts: (member, days_ago, amount)
+    last = [10 ** 9] * n; f = [0] * n; m = [0] * n
+    for i, d, amt in receipts:
+        if d < last[i]: last[i] = d
+        if d < 365: f[i] += 1; m[i] += amt
+    return last, f, m
+
+def quintiles(values, better):               # 5 equal groups; worst group scores 1
+    n = len(values)
+    if better == "low": key = lambda i: (-values[i], i)
+    else: key = lambda i: (values[i], i)
+    score = [0] * n
+    for rank, i in enumerate(sorted(range(n), key=key)):
+        score[i] = rank * 5 // n + 1
+    return score
+
+def segment(r, fm):                          # the classic RFM grid: recency against frequency + money
+    if (r == 5 and fm >= 4) or (r == 4 and fm == 5): return "Champions"
+    if (r == 4 and fm == 4) or (r == 3 and fm >= 4): return "Loyal"
+    if r >= 4 and fm == 3: return "Potential loyalists"
+    if r >= 4: return "New and promising"
+    if r == 3 and fm == 3: return "Need attention"
+    if r == 3: return "About to sleep"
+    if fm == 5: return "Can't lose them"
+    if fm >= 3: return "At risk"
+    if r == 2: return "Hibernating"
+    return "Lost"
+
+def rfm(receipts, n):
+    last, f, m = rfm_values(receipts, n)
+    R, F, M = quintiles(last, "low"), quintiles(f, "high"), quintiles(m, "high")
+    out = []
+    for i in range(n):
+        fm = math.floor((F[i] + M[i]) / 2 + 0.5)
+        out.append(dict(r=last[i], f=f[i], m=m[i], R=R[i], F=F[i], M=M[i], code=f"{R[i]}{F[i]}{M[i]}", seg=segment(R[i], fm)))
+    return out
+`;
+let PYO = null, PD = false;
+const pyHtml = s => esc(s).replace(/(#[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|break|continue|True|False|None|is|with|from|as|elif)\b/g, '<span class="k">$1</span>');
+async function pyLoad(log){ if (PYO) return; log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+  const t0 = performance.now(); PYO = await loadPyodide(); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); PYO.setStdout({ batched: s => log(s) }); }
+const pyData = () => JSON.stringify({ TX: A.TX.map(t => [t.m, t.d, t.amt]), n: NM, js: A.S.map(s => [s.code, SK[s.s].n]) });
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }; out.textContent = '';
+  try { await pyLoad(log); PYO.globals.set('DATA', pyData()); await PYO.runPythonAsync(PY_SRC + `
+import json, time
+from collections import Counter
+d = json.loads(DATA); t0 = time.time(); n = d["n"]
+out = rfm(d["TX"], n)
+print(f"{len(d['TX']):,} receipts → {n:,} members scored in {time.time() - t0:.2f} s")
+for i in range(3):
+    o = out[i]; print(f"  member {i}: {o['r']} days, {o['f']} purchases, AED {o['m']:,} → R{o['R']} F{o['F']} M{o['M']} = {o['code']} → {o['seg']}")
+tot = sum(o["m"] for o in out)
+print("")
+print(f"{'Segment':<22}{'members':>8}{'spend':>8}")
+for seg, k in sorted(Counter(o["seg"] for o in out).items(), key=lambda x: -x[1]):
+    sp = sum(o["m"] for o in out if o["seg"] == seg)
+    print(f"{seg:<22}{k:>8,}{sp / tot:>8.0%}")
+same = all([o["code"], o["seg"]] == j for o, j in zip(out, d["js"]))
+print(f"Every member has the same code and segment as on the page: {'yes' if same else 'no'}")
+`); } catch (e){ log('Could not run Python here: ' + e.message + '\nThe JavaScript on this page calculates the same RFM.'); } btn.disabled = false; }
+const PD_SRC = `import pandas as pd
+df = pd.DataFrame(d["TX"], columns=["member", "days_ago", "aed"])
+r = df.groupby("member").days_ago.min().rename("recency")
+last12 = df[df.days_ago < 365].groupby("member").aed.agg(frequency="size", monetary="sum")
+rfm = pd.concat([r, last12], axis=1).fillna(0)
+rfm["R"] = pd.qcut((-rfm.recency).rank(method="first"), 5, labels=[1, 2, 3, 4, 5])
+rfm["F"] = pd.qcut(rfm.frequency.rank(method="first"), 5, labels=[1, 2, 3, 4, 5])
+rfm["M"] = pd.qcut(rfm.monetary.rank(method="first"), 5, labels=[1, 2, 3, 4, 5])
+rfm["code"] = rfm.R.astype(str) + rfm.F.astype(str) + rfm.M.astype(str)`;
+async function runPd(){ const out = $('pyOut'), btn = $('pdGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; };
+  try { await pyLoad(log); if (!PD){ log('Loading pandas…'); const t0 = performance.now(); await PYO.loadPackage('pandas'); PYO.runPython('import pandas'); PD = true; log(`pandas ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); } PYO.globals.set('DATA', pyData());
+    log('\nThe pandas version:\n' + PD_SRC + '\n'); await PYO.runPythonAsync(`import json\nd = json.loads(DATA)\n${PD_SRC}\nsame = (rfm.code.tolist() == [j[0] for j in d["js"]])\nprint(rfm.head(3).to_string())\nprint(f"pandas gives every member the same RFM code as the hand-written version: {'yes' if same else 'no'}")`); }
+  catch (e){ log(/pandas|numpy|integrity|fetch/i.test(e.message) ? 'pandas could not be downloaded here. It needs internet access to cdn.jsdelivr.net; the hand-written RFM above does not.' : 'Could not run pandas here: ' + String(e.message).split('\n').slice(-2).join(' ')); } btn.disabled = false; }
+
+/* =====================================================================
+   07 · PLAYBOOK AND CAMPAIGN
+   ===================================================================== */
+function drawPlay(){ const row = (k, p) => { const Q = A.Q[p].filter((q, i) => A.S[i].s === k), inc = sum(Q.map(q => q.rev - q.base)), cost = sum(Q.map(q => q.disc + q.contact)); return { inc, cost, pr: inc * .5 - cost }; }, f = v => (v < 0 ? '−' : '') + fmtN(Math.abs(v));
+  const rows = SEG.map(g => ({ g, b: row(g.k, 'before'), a: row(g.k, 'after') })), tb = { inc: sum(rows.map(r => r.b.inc)), cost: sum(rows.map(r => r.b.cost)), pr: sum(rows.map(r => r.b.pr)) }, ta = { inc: sum(rows.map(r => r.a.inc)), cost: sum(rows.map(r => r.a.cost)), pr: sum(rows.map(r => r.a.pr)) };
+  $('pTab').innerHTML = `<thead><tr><th>Segment</th><th>Playbook offer</th><th class="r">Added sales, blanket</th><th class="r">Cost, blanket</th><th class="r">Added sales, playbook</th><th class="r">Cost, playbook</th><th class="r">Profit, blanket → playbook</th></tr></thead><tbody>${rows.map(r => `<tr><td><span class="dot" style="background:${r.g.c}"></span><b>${r.g.n}</b></td><td>${OFFER[PLAY[r.g.k]].n}</td><td class="r">${f(r.b.inc)}</td><td class="r">${f(r.b.cost)}</td><td class="r">${f(r.a.inc)}</td><td class="r">${f(r.a.cost)}</td><td class="r"><span class="${r.b.pr < 0 ? 'neg' : ''}">${f(r.b.pr)}</span> → <b class="${r.a.pr < 0 ? 'neg' : 'pos'}">${f(r.a.pr)}</b></td></tr>`).join('')}<tr class="tot"><td><b>All members</b></td><td></td><td class="r"><b>${f(tb.inc)}</b></td><td class="r"><b>${f(tb.cost)}</b></td><td class="r"><b>${f(ta.inc)}</b></td><td class="r"><b>${f(ta.cost)}</b></td><td class="r"><b class="neg">${f(tb.pr)}</b> → <b class="pos">${f(ta.pr)}</b></td></tr></tbody>`;
+  $('pTab').insertAdjacentHTML('afterend', '') ; }
+function campData(k){ const s = SEGSTAT.find(x => x.k === k), Q = A.Q.after.filter((q, i) => A.S[i].s === k); return { segment: s.n, meaning: s.d, members: s.cnt, share_of_members_pct: Math.round(s.sh * 100), share_of_spend_pct: Math.round(s.sp * 100), typical_days_since_last_purchase: s.r, typical_purchases_12m: s.f, typical_spend_12m_aed: Math.round(s.m), offer: OFFER[PLAY[k]].n, expected_response_pct: Math.round(mean(Q.map(q => q.p)) * 100), brands: 'department store, kidswear, home furnishings, baby & kids, fashion, footwear', loyalty_programme: 'multi-brand retail loyalty programme', date: 'November 2026' }; }
+function campRules(B){ const T = { champ: ['Make them feel first in line', 'Early access to the winter collection two days before everyone else, and a thank-you from the store team. No discount.', 'You\'re first. Shop the new winter collection 48 hours early at your favourite store.', 'Email and app push; store teams greet them by name'], loyal: ['Keep the habit going', 'Early access and a reminder of their points balance. No discount.', 'Your loyalty points are waiting, and the winter collection is in early for you.', 'App push and email'],
+  pot: ['Turn regulars into loyalists', 'Double loyalty points on the next two visits.', 'Double points on your next two visits to any of our stores. This month only.', 'App push and SMS'], new: ['Win the second purchase', '15% off the next purchase within 30 days.', 'Welcome to the programme. Enjoy 15% off your next visit, valid for 30 days.', 'SMS and email within a week of the first purchase'], att: ['Bring them back before they drift', '15% off the next purchase, with picks from the brand they bought last.', 'We picked a few things for you, with 15% off this week.', 'Email with personalised picks'],
+  sleep: ['A light nudge', 'Reminder SMS only; no discount.', 'New arrivals at your nearest store. See you soon.', 'SMS'], cant: ['Win them back, personally', '20% win-back voucher and a call from the customer team.', 'We miss you. Here is 20% off, and we would love to hear how we can do better.', 'Phone call, then email'], risk: ['Win them back', '20% win-back voucher for 30 days.', 'It has been a while. Come back for 20% off, valid 30 days.', 'Email and SMS'], hib: ['Cheap reminder', 'Reminder SMS only.', 'Your loyalty points are still here. Use them on new arrivals.', 'SMS'], lost: ['Let them rest', 'No spend this quarter; include in the next season launch email.', '—', 'Season launch email only'] }[Object.keys(SK).find(k => SK[k].n === B.segment)];
+  return `**${B.segment} · ${fmtN(B.members)} members · ${B.share_of_spend_pct}% of spend**\n\n- **Goal:** ${T[0]}.\n- **Offer:** ${T[1]}\n- **Message:** "${T[2]}"\n- **Channel:** ${T[3]}.\n- **Expect:** about ${B.expected_response_pct}% to buy this quarter. Hold back one member in ten to measure the difference.`; }
+async function campGo(){ const B = campData($('cSeg').value); await streamOrRules($('cOut'), $('cGo'), 'You write a CRM campaign brief for the loyalty programme of a multi-brand retail group in the UAE, for one RFM segment. Use only the data given. Start with a bold headline line, then bullets each starting with a bold label: Goal, Offer (use the offer given), Message in English (under 25 words), Message in Arabic (natural Gulf-friendly Modern Standard Arabic, under 25 words), Channel and timing, How to measure (with a control group). No other text.', JSON.stringify(B), campRules(B)); }
+
+/* =====================================================================
+   IMPACT · cumulative gains and icicle
+   ===================================================================== */
+const FUT = A.Q.after.map(q => q.base), FT = sum(FUT), LIFE = A.M.map(m => sum(m.tx.map(t => t.amt)));
+const gainCurve = sc => { const o = range(NM).sort((a, b) => sc[b] - sc[a] || a - b); let c = 0; return [0].concat(o.map(i => (c += FUT[i]) / FT)); };
+const GAIN = { before: gainCurve(LIFE), after: gainCurve(A.S.map(s => s.R + s.F + s.M + s.R * .01)) };
+function drawGain(mode){ const el = $('gain'); if (!hasD3) return; const W = 560, H = 400, m = { l: 50, r: 16, t: 30, b: 40 }, x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]), pts = c => c.filter((v, k) => k % 30 === 0 || k === NM).map((v, k, a) => [k / (a.length - 1), v]);
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.0%'))); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+    svg.append('line').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(1)).attr('y2', y(1)).attr('stroke', '#B8B0C2').attr('stroke-dasharray', '5 4'); svg.append('path').attr('class', 'ar').attr('fill', 'rgba(142,44,138,.12)'); svg.append('path').attr('class', 'ln').attr('fill', 'none').attr('stroke-width', 3);
+    svg.append('line').attr('class', 'm20').attr('stroke', 'var(--acc)').attr('stroke-dasharray', '3 3'); svg.append('circle').attr('class', 'pt').attr('r', 6).attr('fill', 'var(--acc)').attr('stroke', '#fff').attr('stroke-width', 2); svg.append('text').attr('class', 'lb').attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--ink)');
+    svg.append('text').attr('x', (W + m.l) / 2).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('fill', 'var(--muted)').text('Share of members contacted, best first'); svg.append('text').attr('class', 'ft').attr('x', m.l).attr('y', 14).attr('font-size', 11).attr('font-weight', 700).attr('fill', 'var(--ink)'); }
+  const P = pts(GAIN[mode]), T = svg.transition().duration(reduce ? 0 : 700), v20 = GAIN[mode][NM / 5];
+  svg.select('.ln').attr('stroke', mode === 'after' ? 'var(--pri)' : '#6B7280').transition(T).attr('d', d3.line().x(p => x(p[0])).y(p => y(p[1]))(P)); svg.select('.ar').transition(T).attr('d', d3.area().x(p => x(p[0])).y0(p => y(p[0])).y1(p => y(p[1]))(P));
+  svg.select('.m20').attr('x1', x(.2)).attr('x2', x(.2)).attr('y1', y(0)).transition(T).attr('y2', y(v20)); svg.select('.pt').attr('cx', x(.2)).transition(T).attr('cy', y(v20)); svg.select('.lb').attr('x', x(.2) + 10).transition(T).attr('y', y(v20) + 4).text(`Top 20% → ${(v20 * 100).toFixed(0)}% of next quarter's sales`);
+  svg.select('.ft').text(mode === 'after' ? 'Ranked by RFM score (R + F + M)' : 'Ranked by lifetime spend'); }
+const GROUPS = { Best: ['champ', 'loyal'], Growing: ['pot', 'new'], Drifting: ['att', 'sleep', 'cant', 'risk'], Gone: ['hib', 'lost'] };
+function drawIce(mode){ const el = $('ice'); if (!hasD3) return; const disc = k => sum(A.Q[mode].filter((q, i) => A.S[i].s === k).map(q => q.disc)), root = d3.hierarchy({ name: 'All members', children: Object.entries(GROUPS).map(([g, ks]) => ({ name: g, children: ks.map(k => ({ name: SK[k].n, k, value: Math.max(1, disc(k)) })) })) }).sum(d => d.value).sort((a, b) => b.value - a.value);
+  const W = 560, H = 400, tot = sum(SEG.map(g => disc(g.k))), mx = Math.max(...['before', 'after'].map(p => sum(A.Q[p].map(q => q.disc)))), bh = (H - 50) * tot / mx; d3.partition().size([bh, W - 20])(root);
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'n').attr('transform', 'translate(10,30)'); svg.append('text').attr('class', 'ft').attr('x', 10).attr('y', 16).attr('font-size', 11).attr('font-weight', 700).attr('fill', 'var(--ink)'); }
+  const gc = { Best: '#0F7B6C', Growing: '#4AA3DF', Drifting: '#E63946', Gone: '#5C677D' }, col = d => d.depth === 0 ? '#1E1530' : d.depth === 1 ? gc[d.data.name] : SK[d.data.k].c;
+  const nodes = svg.select('.n').selectAll('g').data(root.descendants(), d => d.data.name).join(en => { const g = en.append('g'); g.append('rect').attr('rx', 3); g.append('text').attr('class', 't1'); g.append('text').attr('class', 't2'); return g; });
+  nodes.on('mousemove', (e, d) => showTip(`<b>${d.data.name}</b><br>Discount given: ${fmtAED(d.value)} (${(d.value / tot * 100).toFixed(0)}%)`, e)).on('mouseleave', hideTip);
+  const T = svg.transition().duration(reduce ? 0 : 700), hh = d => d.x1 - d.x0, ww = d => d.y1 - d.y0;
+  nodes.transition(T).attr('transform', d => `translate(${d.y0},${d.x0})`);
+  nodes.select('rect').attr('fill', col).transition(T).attr('width', d => Math.max(0, ww(d) - 2)).attr('height', d => Math.max(0, hh(d) - 1.5));
+  nodes.select('.t1').attr('x', 6).attr('y', 13).attr('font-size', 10).attr('font-weight', 800).attr('fill', '#fff').text(d => d.data.name).transition(T).attr('opacity', d => hh(d) > 16 ? 1 : 0);
+  nodes.select('.t2').attr('x', 6).attr('y', 26).attr('font-size', 9.5).attr('fill', 'rgba(255,255,255,.9)').text(d => fmtAED(d.value)).transition(T).attr('opacity', d => hh(d) > 30 ? 1 : 0);
+  svg.select('.ft').text(`${mode === 'after' ? 'Playbook' : '10% off for everyone'} · ${fmtAED(tot)} of discount in one quarter`); }
+
+/* ---------- hero: receipts falling into five piles ---------- */
+function hero(){ const cv = $('heroCv'); if (!cv) return; const g = cv.getContext('2d'); let W = 0, H = 0, ps = []; const size = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); }; size(); addEventListener('resize', size);
+  const R = mulberry32(8), cols = ['#5C677D', '#8D99AE', '#E9C46A', '#7CC36B', '#0F7B6C']; let vis = true, t0 = performance.now(), last = t0; if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis){ last = performance.now(); requestAnimationFrame(draw); } }).observe(cv);
+  const cnt = [0, 0, 0, 0, 0];
+  function draw(now){ if (!vis) return; const dt = Math.min(.05, (now - last) / 1000); last = now; g.clearRect(0, 0, W, H); const x0 = W > 700 ? W * .45 : W * .05, w = W - x0 - 20, bw = w / 5;
+    if (!reduce && R() < .5) ps.push({ x: x0 + R() * w, y: -10, s: R() * 4 | 0, v: 60 + R() * 60, k: Math.min(4, Math.floor(Math.pow(R(), .7) * 5)) });
+    ps.forEach(p => { const tx = x0 + (p.k + .5) * bw, ty = H * .78; p.y += p.v * dt; p.x += (tx - p.x) * Math.min(1, dt * 1.2); });
+    ps = ps.filter(p => { if (p.y > H * .76){ cnt[p.k] = Math.min(cnt[p.k] + 1, 400); return false; } return true; });
+    g.globalAlpha = W > 700 ? 1 : .35; ps.forEach(p => { g.fillStyle = cols[p.k]; g.fillRect(p.x - 4, p.y - 6, 8, 12); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(p.x - 2.5, p.y - 3, 5, 1); g.fillRect(p.x - 2.5, p.y, 5, 1); });
+    cnt.forEach((c, k) => { const h = Math.min(H * .32, 6 + c * .4 + (reduce ? 30 + k * 18 : 0)); g.fillStyle = cols[k]; g.globalAlpha = (W > 700 ? .9 : .3); g.fillRect(x0 + k * bw + bw * .18, H * .78 - h, bw * .64, h); g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '800 13px ' + getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.fillText(k + 1, x0 + (k + .5) * bw, H * .78 + 18); });
+    g.globalAlpha = 1; if (!reduce) requestAnimationFrame(draw); }
+  requestAnimationFrame(draw); }
+
+/* ---------- boot ---------- */
+(function boot(){ hero(); drawDec(); $('procSteps').innerHTML = PROC.map((p, i) => `<div class="pst"><div class="n">${i + 1}</div><h6>${p[0]}</h6><p>${esc(p[1])}</p><p class="why">${esc(p[2])}</p></div>`).join('');
+  drawData(); $('dCsv').onclick = csv;
+  $('sBack').onclick = () => simGo(SIM.st - 1); $('sNext').onclick = () => simGo(SIM.st + 1); $('sPlay').onclick = simPlay; simCap(); whenVisible($('sim'), () => { simGo(0); }); addEventListener('resize', () => { simLayout(); requestAnimationFrame(simLoop); });
+  whenVisible($('cube'), build3D); drawGrid(); drawSegTab();
+  $('pyCode').innerHTML = pyHtml(PY_SRC); $('pyGo').onclick = runPy; $('pdGo').onclick = runPd;
+  drawPlay(); $('cSeg').innerHTML = SEG.map(s => `<option value="${s.k}">${esc(s.n)}</option>`).join(''); $('cSeg').value = 'risk'; $('cGo').onclick = campGo;
+  segBind('gn', drawGain); segBind('ic', drawIce); drawGain('after'); drawIce('after');
+  window.__rf = { A, SIM, SEGSTAT, GAIN };
+})();
+
+})();
+
+</script>
+</body>
+</html>

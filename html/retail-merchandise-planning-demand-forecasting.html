@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fashion Retail · Kidswear Demand Forecasting | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting forecast weekly kidswear sales for a fashion retailer's stores in Bahrain and the UAE with Holt-Winters and a festival calendar, explained step by step with data, equations and model comparisons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#0B7A75; --deep:#1F2433; --acc:#E4572E; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(11,122,117,.15); --acc-15:rgba(228,87,46,.18);
+  --bg:#F4F6F7; --text:#1F2433; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(31,36,51,.06),0 8px 24px rgba(31,36,51,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#F6D365}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#F6D365}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#F6D365;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#F6D365;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#0E4A4D 0%,#0A2C33 50%,#05171C 100%)}
+.hero .eyebrow,.hero .pill span{color:#F6D365}
+.hero h1 em{color:#F6D365;font-style:italic}
+.badge{color:#F6D365}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#1F2433 0%,#0B7A75 38%,#F6D365 50%,#0B7A75 62%,#1F2433 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E5F3F2;color:#0B7A75}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#F6D365;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#0B7A75,#E4572E,#3B82C4,#23915F,#0B7A75) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#EFF7F6}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#EFF7F6;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F8FBFB}
+
+/* ---------- Fashion retail · kidswear forecasting ---------- */
+.wm{display:flex;flex-direction:column;line-height:1;font:800 1.18rem var(--sans);letter-spacing:.12em;color:#1F2433}.wm small{font:700 .5rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-top:4px}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cmpk.c3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+.kmrow{display:flex;gap:8px;align-items:center;font-size:.76rem;color:var(--muted)}.kmrow b{color:var(--deep);font-size:1rem}.kmrow input{flex:1;accent-color:var(--pri)}
+.use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.use div{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}.use b{display:block;font-size:.8rem;color:var(--deep)}.use span{font-size:.7rem;color:var(--muted)}
+.key{margin-top:12px;border-left:4px solid var(--acc);background:#FFF5EF;border-radius:0 10px 10px 0;padding:10px 12px;font-size:.78rem;line-height:1.5}.key b{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}
+.steps8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pst{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;position:relative}.pst .n{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font:800 .8rem var(--sans);margin-bottom:6px}.pst h6{margin:0 0 4px;font:700 .86rem var(--sans);color:var(--deep)}.pst p{margin:0;font-size:.72rem;line-height:1.45}.pst .why{margin-top:6px;color:var(--muted);font-style:italic}
+.surf{position:relative;height:420px;border-radius:12px;overflow:hidden;background:#F7F8FA}.surf canvas{width:100%;height:100%;display:block;touch-action:none}#sLbl{position:absolute;inset:0;pointer-events:none}#sLbl span{position:absolute;left:0;top:0;font:700 .62rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px}#sLbl span.e{background:#F2B705;color:#1F2433}#sLbl span.b{background:var(--pri);color:#fff}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem}
+.tab tr.ts td{color:var(--muted);background:#F7F8FA}.tab tr.best td{background:#E5F3F2}.tab tr.cur td{background:#FFF5EF}.tab small{color:var(--muted);font-size:.64rem}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.wb{font-size:.74rem}.wbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.wbh b{font-size:.86rem;color:var(--deep)}.tagx{font:700 .6rem var(--sans);background:#FDF1D3;color:#8A6200;border-radius:99px;padding:2px 8px}
+.wbr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}.wbr span{color:var(--muted);font-size:.7rem}.wbr code{font:500 .7rem var(--mono);color:var(--ink);white-space:normal}.wbr code b{color:var(--deep);font-size:.78rem}.wbr.lv span{color:var(--deep);font-weight:700}.wbr.tr span{color:#7C4DB4;font-weight:700}.wbr.se span{color:var(--pri);font-weight:700}
+.dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-bottom:6px}.dials label{font-size:.7rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}.dials b{color:var(--deep);font-family:var(--mono)}.dials input{accent-color:var(--pri)}
+.eqg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .68rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pri)}.eqc math{font-size:1.18rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc.sm math{font-size:1.02rem}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}.eqc.leg p{color:var(--ink)}
+.mchips{display:flex;flex-wrap:wrap;gap:5px}.mc{font:700 .64rem var(--sans);border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:99px;padding:4px 9px;cursor:pointer}.mc.on{background:var(--c);color:#fff}
+.wtu td{white-space:normal;font-size:.74rem;vertical-align:top}
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+pre.code{background:#1F2433;color:#E8ECF2;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#F6D365}pre.code .c{color:#9AA7B8}
+pre.con{background:#10202A;color:#BFF1EA;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);overflow:auto;margin:0;white-space:pre-wrap}
+select.inp{min-width:220px}
+.qz{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}.qz p{margin:0 0 6px;font-size:.78rem}.qz button{display:block;width:100%;text-align:left;margin:4px 0;font:500 .74rem var(--sans);border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#F8F9FB;cursor:pointer;color:var(--ink)}.qz button.ok{background:#DCF3EC;border-color:#2F9E7E;font-weight:700}.qz button.no{background:#FDE5DD;border-color:var(--acc)}.qx{font-size:.72rem;color:var(--muted);margin-top:4px}.qs{font:700 .8rem var(--sans);color:var(--deep);margin-top:4px}
+@media (max-width:980px){.steps8{grid-template-columns:repeat(2,minmax(0,1fr))}.eqg{grid-template-columns:minmax(0,1fr)}.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.steps8{grid-template-columns:minmax(0,1fr)}.use{grid-template-columns:minmax(0,1fr)}.cmpk,.cmpk.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.dials{grid-template-columns:minmax(0,1fr)}.wbr{grid-template-columns:minmax(0,1fr)}.surf{height:340px}.chart.wide{overflow-x:auto}.chart.wide svg{min-width:640px}select.inp{min-width:0;width:100%}.wm{font-size:.92rem}.eqc math{font-size:.95rem}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F4F6F7}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#EFF7F6;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#F6D365}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#0A2C33!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#F6D365} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+.lmk .sect{font:800 1.12rem var(--sans);letter-spacing:.06em;color:var(--deep);text-transform:uppercase}
+.lmk{display:flex;flex-direction:column;align-items:flex-start;line-height:1}.lmk small{font:700 .5rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-top:4px}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Demand Forecasting</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Fashion Retail × Havish M Consulting · Kidswear · Bahrain and UAE</div>
+    <h1>Eid moves every year. <em>Now the forecast moves with it.</em></h1>
+    <p class="sub">The retailer planned kidswear stock store by store from last year's sales for the same week, plus growth. That works for back to school and the winter sale, which come at the same time every year. Eid does not: it falls about 11 days earlier each year, so last year's peak was always in the wrong week. HMC built weekly forecasts for six stores with Holt-Winters exponential smoothing, after taking the moving festivals out of the history and putting them back on this year's dates. The page is also a short course: what Holt-Winters is, the equations, the data, and how it compares with other models.</p>
+    <div class="pills">
+      <span class="pill"><span>Sector</span>Fashion Retail · Kidswear</span>
+      <span class="pill"><span>Function</span>Merchandise Planning · Demand Forecasting</span>
+      <span class="pill"><span>Theme</span>Holt-Winters, Python &amp; GenAI</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Weekly forecast error, six stores</div><div class="val"><span class="count" data-to="6.2" data-dp="1">0</span><small>%</small></div><div class="delta">▼ from 10.2% with last year + growth</div></div>
+      <div class="card kpi reveal"><div class="label">Error in Eid weeks</div><div class="val"><span class="count" data-to="7.7" data-dp="1">0</span><small>%</small></div><div class="delta">▼ from 22.8%, when last year's peak was 11 days off</div></div>
+      <div class="card kpi reveal"><div class="label">Sales lost to empty rails</div><div class="val"><span class="count" data-to="69">0</span><small>% less</small></div><div class="delta">▼ AED 170,000 → 53,000 over 36 weeks</div></div>
+      <div class="card kpi reveal"><div class="label">Cost of marking down extra stock</div><div class="val"><span class="count" data-to="23">0</span><small>% less</small></div><div class="delta">▼ AED 584,000 → 450,000 over 36 weeks</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>Last year's week was the wrong week</h2>
+      <p class="lead">In the Gulf, the biggest kidswear weeks of the year are the ones before Eid. A forecast copied from last year puts them in the wrong place.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></svg></div><h3>Eid moves 11 days a year</h3><p>The Islamic calendar is shorter than the Gregorian one. Copying last year's same week put the Eid peak more than a week late, every year.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4z"/><path d="M4 10h16M9 5v15"/></svg></div><h3>One spreadsheet per store</h3><p>Planners copied last year, added a growth number and adjusted by hand. Nobody could say how good the forecast was until the season was over.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 10l9-5 9 5-9 5z"/><path d="M7 12v5c3 2 7 2 10 0v-5"/></svg></div><h3>Every country has its own calendar</h3><p>Back to school starts in late August in the UAE and in September in Bahrain. Summer empties both countries in July and August.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M6 6h12l-1 14H7z"/><path d="M9 6a3 3 0 0 1 6 0"/></svg></div><h3>Empty rails, then markdowns</h3><p>Stock arrived after the Eid rush and sat until the next sale. Kidswear went out of stock in the busiest week and was marked down two weeks later.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>A forecast you can test before you trust it</h2>
+      <p class="lead">Every model was tested on 36 weeks it had never seen, against the method the planners already used.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">5 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One season</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All categories</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · What the history says</h3><p>Four years of weekly sales by store and category.</p><ul><li>Cleaned out stock-out weeks, store refits and data gaps.</li><li>Sat with planners to see how the forecast was built and used.</li><li>Measured how wrong last year + growth had been, week by week.</li></ul><p class="deliv"><b>Deliverable:</b> Clean history and the error to beat.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · Calendar and test</h3><p>Decide how a forecast will be judged before building one.</p><ul><li>A festival calendar: Ramadan, Eid al-Fitr, Eid al-Adha, school terms, sale events.</li><li>Hold back the last 36 weeks as an exam no model sees while learning.</li><li>One score for everyone: weighted absolute percentage error (WAPE).</li></ul><p class="deliv"><b>Deliverable:</b> Calendar, test plan and error measure.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Nine models, one winner</h3><p>Simple baselines first, then exponential smoothing, then regression.</p><ul><li>Holt-Winters in Python, tuned for each store.</li><li>Festival weeks taken out before fitting and put back on this year's dates.</li><li>GenAI turns each store's forecast into a note for the store manager.</li></ul><p class="deliv"><b>Deliverable:</b> Weekly forecast for six stores.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · Forecast every Monday</h3><p>Planners review the forecast instead of building it.</p><ul><li>Refit every week with the newest sales.</li><li>Planners can override, with a reason, and overrides are scored too.</li><li>Store managers get the next eight weeks in plain words.</li></ul><p class="deliv"><b>Deliverable:</b> Season results.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Every category, every store</h3><p>The same pipeline for any weekly series.</p><ul><li>Womenswear, footwear and accessories next.</li><li>Other brands in the group with the same festival calendar.</li><li>Forecasts feed allocation and replenishment directly.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution · and a short course</div>
+      <h2>Forecasting with Holt-Winters, start to finish</h2>
+      <p class="lead">Six stores in Bahrain, Dubai, Abu Dhabi and Sharjah. Kidswear sales by week, January 2023 to November 2026: 202 weeks per store. The festival dates are real; the sales are synthetic. Every model on this page is fitted live in your browser, and the Holt-Winters code also runs as real Python, checked against the statsmodels library.</p>
+    </div>
+    <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · Why forecast</a><a href="#m2">2 · The process</a><a href="#m3">3 · The data</a><a href="#m4">4 · Holt-Winters</a><a href="#m5">5 · The equations</a><a href="#m6">6 · Compare models</a><a href="#m7">7 · Python</a><a href="#m8">8 · Use it</a></nav>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the forecast</h3>
+        <p class="note">Optional. All the models, charts and the quiz work without a key, using built-in rules. Add your OpenAI key to have GenAI write each store manager's note on the next eight weeks.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · Why forecast</div><h3>Every stock decision is a forecast</h3><p>Buying, allocating stock to stores, replenishing and rostering staff all start from a guess about next week's sales. A forecast that is too high leaves stock to mark down; one that is too low leaves empty rails in the busiest week. Move the slider to see what forecast error costs one year of kidswear across the six stores.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>What forecast error costs</h5><p class="sub">Each week's stock = forecast + 10% cover · short weeks lose the sale · extra stock is marked down by 35%</p>
+          <div class="kmrow" style="margin:6px 0 10px"><label style="white-space:nowrap">Forecast error <b id="ceV">10%</b></label><input type="range" id="ceS" min="2" max="30" step="1" value="10" aria-label="Forecast error"></div>
+          <div class="cmpk c3" id="ceK"></div><div class="chart" id="ceCh"></div></div>
+        <div class="tile"><h5>Who uses the forecast</h5><p class="sub">One number, many decisions</p>
+          <div class="use"><div><b>Buying</b><span>How much to order from suppliers, months ahead</span></div><div><b>Allocation</b><span>Which store gets how much of each delivery</span></div><div><b>Replenishment</b><span>What to send each store this week</span></div><div><b>Markdowns</b><span>When to cut prices to clear what is left</span></div><div><b>Staffing</b><span>How many people on the floor in the Eid rush</span></div><div><b>Finance</b><span>The sales number the month will close on</span></div></div>
+          <div class="key"><b>Key idea</b> A forecast is never exactly right. The goal is to be less wrong than the method you use today, and to know how wrong you are likely to be.</div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · The process</div><h3>Eight steps from raw sales to a forecast people use</h3><p>The model is one step of eight. Most forecasting projects fail at the steps around it: messy history, no fair test, or a forecast nobody looks at.</p></div></div>
+      <div class="steps8" id="procSteps"></div>
+    </div>
+
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · The data</div><h3>Four years of kidswear, week by week</h3><p>Pick a store. The shaded weeks are Ramadan, the marked peaks are the weeks before Eid, and the last 36 weeks are held back as the test. Below, the same sales are stacked year on year in 3D: back to school forms a straight ridge, while the Eid ridge runs diagonally because the festival comes earlier every year.</p></div></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><select class="inp" id="dStore" aria-label="Store"></select><button class="btn sm" id="dCsv" type="button">⬇ Download all six stores (CSV)</button></div>
+      <div class="tile"><h5 id="dTitle">Weekly sales</h5><p class="sub">AED a week · purple bands = Ramadan · gold dots = the week before Eid · grey = test weeks held back</p><div class="chart wide" id="dCh"></div></div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5>The year in 3D</h5><p class="sub">Across: week of the year · back: 2023 to 2026 · height: sales against the store's average · drag to turn</p><div class="surf" id="surf"><canvas id="sCv" aria-label="3D surface of weekly sales by year"></canvas><div id="sLbl"></div></div></div>
+        <div class="tile"><h5>Sample rows</h5><p class="sub">What the model actually gets: one number per store per week, plus the calendar</p><div class="scroll" style="max-height:420px"><table class="tab" id="dTab"></table></div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · Holt-Winters, explained</div><h3>Three running estimates, updated every week</h3><p>Holt-Winters keeps three numbers about a store and updates them as each week's sales come in. The <b>level</b> is how big a normal week is right now. The <b>trend</b> is how much the level grows each week. The <b>season</b> is how this week of the year usually compares with normal: 1.4 means 40% busier. Next week's forecast is the level, plus the trend, times next week's season. Each update blends the new week with the old estimate. Three settings, α, β and γ, decide how much weight the new week gets.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>Week by week</h5><p class="sub">Step through the history and watch the three numbers update</p>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><button class="btn sm" id="wbBack" type="button">‹</button><input type="range" id="wbS" min="52" max="165" step="1" value="66" style="flex:1;accent-color:var(--pri)" aria-label="Week"><button class="btn sm" id="wbFwd" type="button">›</button><button class="btn sm go" id="wbPlay" type="button">▶ Play</button></div>
+          <div class="wb" id="wbBox"></div></div>
+        <div class="tile"><h5>Turn the dials</h5><p class="sub">Fit to the training weeks with your α, β, γ · the optimiser's choice is marked</p>
+          <div class="dials"><label>α level <b id="alV"></b><input type="range" id="alS" min="0.01" max="0.99" step="0.01"></label><label>β trend <b id="beV"></b><input type="range" id="beS" min="0.01" max="0.5" step="0.01"></label><label>γ season <b id="gaV"></b><input type="range" id="gaS" min="0.01" max="0.99" step="0.01"></label><button class="btn sm" id="dlBest" type="button">Use the optimiser's best</button></div>
+          <div class="chart" id="dlCh"></div><div class="note" id="dlNote"></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><h5>Pulling a series apart</h5><p class="sub">What Holt-Winters sees in one store's sales: the level with its trend, and the season index for each week · after the festivals are taken out</p><div class="chart wide" id="dcCh"></div></div>
+    </div>
+
+    <div class="module reveal" id="m5">
+      <div class="mod-head"><div><div class="badge">05 · The equations</div><h3>Holt-Winters on one page</h3><p>The multiplicative form fits retail best: the season scales with the size of the store, so a 40% Eid lift is 40% whether the store sells AED 30,000 or AED 60,000 a week. The additive form adds a fixed amount instead. The worked example below puts the first real weeks of data through the equations.</p></div></div>
+      <div class="seg sm" role="group" aria-label="Form" style="margin-bottom:10px"><button type="button" data-eq="mul" aria-pressed="true">Multiplicative</button><button type="button" data-eq="add" aria-pressed="false">Additive</button></div>
+      <div class="eqg" id="eqBox"></div>
+      <div class="tile" style="margin-top:12px"><h5>Worked example</h5><p class="sub" id="weSub">The first 10 weeks after the first year, with the optimiser's α, β and γ</p><div class="scroll"><table class="tab" id="weTab"></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m6">
+      <div class="mod-head"><div><div class="badge">06 · Compare the models</div><h3>Nine models, one exam</h3><p>Each model learns from the first 166 weeks and forecasts the next 36 in one go, March to November 2026. The exam covers Eid al-Fitr, Eid al-Adha, the summer slump and back to school. Turn models on and off to compare them.</p></div></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><select class="inp" id="cStore" aria-label="Store"></select><div class="mchips" id="cChips"></div></div>
+      <div class="tile"><h5 id="cTitle">The 36 test weeks</h5><p class="sub">Black = what really sold · coloured = each model's forecast, made before the test began</p><div class="chart wide" id="cCh"></div></div>
+      <div class="tile" style="margin-top:12px"><h5>Scores</h5><p class="sub">WAPE = total error ÷ total sales · bias = over (+) or under (−) forecasting · lower is better · six stores together and the store above</p><div class="scroll"><table class="tab" id="cTab"></table></div></div>
+      <div class="tile" style="margin-top:12px"><h5>When to use which</h5><p class="sub">The models on this page, and the ones you will hear about next</p><div class="scroll"><table class="tab wtu"><thead><tr><th>Model</th><th>What it does</th><th>Good for</th><th>Watch out for</th></tr></thead><tbody>
+        <tr><td><b>Naive, last year</b></td><td>Repeat the last week, or the same week last year</td><td>The baseline every model must beat</td><td>Moving festivals, any change in trend</td></tr>
+        <tr><td><b>Moving average</b></td><td>Average of recent weeks</td><td>Steady items with no season</td><td>Lags every rise and fall</td></tr>
+        <tr><td><b>Exponential smoothing</b></td><td>Weighted average, newest weeks count most</td><td>Short, steady series</td><td>Ignores trend and season</td></tr>
+        <tr><td><b>Holt</b></td><td>Adds a trend</td><td>Growing or shrinking items, no season</td><td>Trend can run away over long horizons</td></tr>
+        <tr><td><b>Holt-Winters</b></td><td>Adds a season</td><td>Weekly or monthly retail with a yearly pattern; easy to explain</td><td>Needs two full seasons; fixed-date seasons only, unless festivals are handled</td></tr>
+        <tr><td><b>Regression with calendar</b></td><td>Sales explained by trend, seasonal waves and event flags</td><td>Known events, promotions, prices</td><td>Needs someone to choose the inputs</td></tr>
+        <tr><td><b>ARIMA / SARIMA</b></td><td>Models how each week depends on past weeks and past errors</td><td>Stable series with patterns in their errors</td><td>Harder to explain and tune; weekly seasons of 52 are slow</td></tr>
+        <tr><td><b>Prophet</b></td><td>Trend plus yearly waves plus a holiday list</td><td>Daily data with many holidays, quick to set up</td><td>Can overfit; often no better than Holt-Winters on weekly data</td></tr>
+        <tr><td><b>Gradient boosting</b> (LightGBM, XGBoost)</td><td>Learns from many series and inputs at once</td><td>Thousands of items, prices, promotions, weather</td><td>Needs feature work and lots of history</td></tr>
+        <tr><td><b>Deep learning</b> (N-BEATS, TFT)</td><td>Neural networks trained on many series</td><td>Very large catalogues, rich data</td><td>Hard to explain; costly to run and maintain</td></tr>
+        <tr><td><b>Croston</b></td><td>Forecasts how often and how much separately</td><td>Slow movers that sell in some weeks only</td><td>Not for busy items</td></tr></tbody></table></div>
+        <div class="key"><b>Key idea</b> Start with the simplest model that beats your current method. Here, plain Holt-Winters is no better than last year + growth. Adding the festival calendar is what makes the difference.</div></div>
+    </div>
+
+    <div class="module reveal" id="m7">
+      <div class="mod-head"><div><div class="badge">07 · Python</div><h3>The same Holt-Winters, in Python</h3><p>The code below is the Holt-Winters used on this page, written out so you can read every step. It runs in your browser with Pyodide, forecasts all six stores, and checks every number against the page. Then the statsmodels library's ExponentialSmoothing runs on the same data, with and without the festival calendar.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>hw.py</h5><p class="sub">Pure Python, no libraries</p><pre class="code" id="pyCode" style="max-height:560px"></pre></div>
+        <div class="tile"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h5 style="margin:0">Output</h5><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button><button class="btn sm" id="smGo" type="button">+ Check with statsmodels</button></div></div><p class="sub">Six stores, trained on 166 weeks, tested on 36</p><pre class="con" id="pyOut" style="min-height:500px">Python output appears here. The first run downloads Python (about 10 MB) and takes 10–20 seconds; statsmodels adds about 25 MB more.</pre></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m8">
+      <div class="mod-head"><div><div class="badge">08 · Use it</div><h3>Turn the forecast into a decision, then test yourself</h3><p>A forecast only helps if the store acts on it. GenAI writes each store manager's note on the next eight weeks. Then try five questions on what this page covered.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="g2">
+        <div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><select class="inp" id="bStore" aria-label="Store"></select><button class="btn sm ai" id="bGo" type="button">✦ Write the store note</button></div><p class="sub">Next eight weeks from the Holt-Winters + festival forecast · from the week of 9 March 2026</p><div class="chart" id="bCh"></div><div class="out" id="bOut" aria-live="polite"><p class="note">The note appears here.</p></div></div>
+        <div class="tile"><h5>Quick quiz</h5><p class="sub">Five questions · pick an answer to see why</p><div id="quiz"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>Stock where the sales are, when they happen</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>The forecast and its uncertainty</h3><p class="sub">Fan chart: all six stores together · bands = 50%, 80% and 95% ranges · line = what really sold</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-fn="before" aria-pressed="false">Before</button><button type="button" data-fn="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="fan"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Too much, or too little</h3><p class="sub">Diverging bar chart: each week, stock left over (up) against sales lost to empty rails (down) · six stores, AED</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-dv="before" aria-pressed="false">Before</button><button type="button" data-dv="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="dv"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the forecast is made now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Method</th><td class="b">Same week last year, plus growth</td><td class="a">Holt-Winters, refitted every week</td></tr>
+          <tr><th scope="row">Eid and Ramadan</th><td class="b">Copied from last year's dates, 11 days off</td><td class="a">Taken out, then put back on this year's dates</td></tr>
+          <tr><th scope="row">Built by</th><td class="b">A planner per store, in spreadsheets</td><td class="a">Python, every Monday; planners review</td></tr>
+          <tr><th scope="row">How good is it?</th><td class="b">Known after the season</td><td class="a">Scored on 36 held-back weeks, then every week</td></tr>
+          <tr><th scope="row">Forecast error</th><td class="b">10.2%</td><td class="a">6.2%</td></tr>
+          <tr><th scope="row">Error in Eid weeks</th><td class="b">22.8%</td><td class="a">7.7%</td></tr>
+          <tr><th scope="row">Store manager sees</th><td class="b">A number in an allocation file</td><td class="a">A note on the next eight weeks</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The forecasting stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Python <em>Holt-Winters written out, nine models compared</em></span>
+      <span class="chip"><i></i>statsmodels <em>ExponentialSmoothing as the check</em></span>
+      <span class="chip"><i></i>Festival calendar <em>Ramadan, both Eids, school terms, sale events</em></span>
+      <span class="chip"><i></i>Holdout testing <em>36 weeks no model sees while learning</em></span>
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>store manager notes</em></span>
+      <span class="chip"><i></i>Pyodide, three.js &amp; D3.js <em>Python in the browser, 3D view and charts</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any retailer in the Gulf can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Beat your current method first</h3><p>Score the forecast you already use on weeks you held back. Every new model has to beat that number, or it is not worth the change.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Simple models, honest calendars</h3><p>Holt-Winters is decades old and easy to explain. What it needed here was a calendar that knows Eid moves.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>A forecast is a decision, not a number</h3><p>Planners review it, store managers get it in plain words, and the error is measured every week.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_lm_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_lm_key', k); else localStorage.removeItem('hmc_lm_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Store notes now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_lm_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* =====================================================================
+   ENGINE · Kidswear, six stores in Bahrain and the UAE, weekly sales Jan 2023 → Nov 2026 (synthetic)
+   ===================================================================== */
+const NW = 202, NT = 36, NTR = NW - NT, P = 52;                   // weeks of history, weeks held back for testing, season length
+const W0 = Date.UTC(2023, 0, 2);                                 // Monday 2 January 2023
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const wDate = t => new Date(W0 + t * 7 * 864e5), wLab = t => { const d = wDate(t); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`; }, wShort = t => { const d = wDate(t); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };
+const doy = t => { const d = wDate(t); return (d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 3; };
+const fmtAED = v => 'AED ' + Math.round(v).toLocaleString('en-US'), fmtN = v => Math.round(v).toLocaleString('en-US');
+const gauss = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const bell = (x, m, s) => Math.exp(-.5 * ((x - m) / s) ** 2);
+const STORES = [{ n: 'Bahrain City Centre', c: 'Bahrain', base: 52000, g: .05, bts: 250 }, { n: 'Seef Mall', c: 'Bahrain', base: 38000, g: .03, bts: 250 }, { n: 'Deira City Centre', c: 'Dubai', base: 61000, g: .06, bts: 237 },
+  { n: 'Ibn Battuta Mall', c: 'Dubai', base: 47000, g: .08, bts: 237 }, { n: 'Al Wahda Mall', c: 'Abu Dhabi', base: 44000, g: .04, bts: 237 }, { n: 'Sahara Centre', c: 'Sharjah', base: 50000, g: .07, bts: 237 }];
+/* festivals on the Islamic calendar move about 11 days earlier every year */
+const EIDF = ['2023-04-21', '2024-04-10', '2025-03-30', '2026-03-20'], EIDA = ['2023-06-28', '2024-06-16', '2025-06-06', '2026-05-27'], RAM = ['2023-03-23', '2024-03-11', '2025-03-01', '2026-02-18'];
+const wkOf = s => Math.floor((Date.parse(s) - W0) / (7 * 864e5));
+const EF = EIDF.map(wkOf), EA = EIDA.map(wkOf), RS = RAM.map(wkOf);
+const EVK = ['F-3', 'F-2', 'F-1', 'F0', 'F+1', 'A-2', 'A-1', 'A0', 'R'];
+function evOf(t){ for (const e of EF){ const k = t - e; if (k >= -3 && k <= 1) return 'F' + (k > 0 ? '+' + k : k); } for (const e of EA){ const k = t - e; if (k >= -2 && k <= 0) return 'A' + k; } for (let i = 0; i < RS.length; i++) if (t >= RS[i] && t < EF[i] - 3) return 'R'; return null; }
+const TRUE_EV = { 'F-3': 1.22, 'F-2': 1.55, 'F-1': 1.9, F0: 1.28, 'F+1': .9, 'A-2': 1.12, 'A-1': 1.3, A0: 1.08, R: .92 };
+function calSeason(d, bts){ let f = 1 - .3 * bell(d, 208, 20) + .55 * bell(d, bts, 8) + .32 * bell(d, 330, 4) + .22 * bell(d, 360, 18) + .22 * bell(d, -5, 18) + .1 * bell(d, 336, 3) - .1 * bell(d, 50, 25); return f; }
+function makeData(seed){ const R = mulberry32(seed); return STORES.map((s, k) => { const y = []; for (let t = 0; t < NW; t++){ const ev = evOf(t); y.push(Math.round(s.base * (1 + s.g) ** (t / 52) * calSeason(doy(t), s.bts) * (ev ? TRUE_EV[ev] : 1) * Math.exp(.055 * gauss(R)))); } return y; }); }
+
+/* ---------- Holt-Winters ---------- */
+function hwFit(y, a, b, g, mult){ const n = y.length; let s1 = 0, s2 = 0; for (let i = 0; i < P; i++){ s1 += y[i]; s2 += y[P + i]; }
+  let L = s1 / P, B = (s2 / P - s1 / P) / P; const S = []; for (let i = 0; i < P; i++) S.push(mult ? y[i] / L : y[i] - L);
+  const fit = [], lv = [], tr = [], se = [], so = []; let sse = 0;
+  for (let t = 0; t < n; t++){ const s = S[t % P], f = mult ? (L + B) * s : L + B + s; fit.push(f); so.push(s); if (t >= P){ const e = y[t] - f; sse += e * e; }
+    const Ln = mult ? a * (y[t] / s) + (1 - a) * (L + B) : a * (y[t] - s) + (1 - a) * (L + B), Bn = b * (Ln - L) + (1 - b) * B;
+    S[t % P] = mult ? g * (y[t] / Ln) + (1 - g) * s : g * (y[t] - Ln) + (1 - g) * s; L = Ln; B = Bn; lv.push(L); tr.push(B); se.push(S[t % P]); }
+  return { L, B, S, fit, lv, tr, se, so, sse, n }; }
+const hwFc = (m, h, mult) => { const out = []; for (let k = 1; k <= h; k++){ const s = m.S[(m.n + k - 1) % P]; out.push(mult ? (m.L + k * m.B) * s : m.L + k * m.B + s); } return out; };
+const GRID = [.05, .15, .25, .35, .45, .55, .65, .75, .85, .95], GRIDB = [.01, .03, .05, .1, .2], GRIDG = [.05, .1, .2, .3, .4, .5, .6];
+function hwBest(y, mult){ let best = null; for (const a of GRID) for (const b of GRIDB) for (const g of GRIDG){ const m = hwFit(y, a, b, g, mult); if (!best || m.sse < best.sse){ best = m; best.a = a; best.b = b; best.g = g; } } return best; }
+/* ---------- take the moving festivals out, forecast, put them back where they fall this year ---------- */
+function evFactors(y){ const yr = t => Math.floor(t / P), lvl = range(Math.ceil(y.length / P)).map(k => { let s = 0, n = 0; for (let t = k * P; t < Math.min(y.length, k * P + P); t++){ s += y[t]; n++; } return s / n; }), z = y.map((v, t) => v / lvl[yr(t)]), F = {};
+  EVK.forEach(k => { let s = 0, n = 0; for (let t = 0; t < y.length; t++){ if (evOf(t) !== k) continue; let q = 0, m = 0; for (let t2 = t % P; t2 < y.length; t2 += P) if (t2 !== t && !evOf(t2)){ q += z[t2]; m++; } if (m){ s += z[t] / (q / m); n++; } } F[k] = n ? s / n : 1; }); return F; }
+function hwEvents(y, h){ const F = evFactors(y), adj = y.map((v, t) => v / (evOf(t) ? F[evOf(t)] : 1)), m = hwBest(adj, true), fc = hwFc(m, h, true).map((v, k) => { const e = evOf(y.length + k); return v * (e ? F[e] : 1); }); return { m, F, fc, adj, fit: m.fit.map((v, t) => v * (evOf(t) ? F[evOf(t)] : 1)) }; }
+
+/* ---------- the other models ---------- */
+function sesBest(y){ let best = null; for (const a of GRID){ let L = y[0], sse = 0; for (let t = 1; t < y.length; t++){ const e = y[t] - L; sse += e * e; L = a * y[t] + (1 - a) * L; } if (!best || sse < best.sse) best = { a, L, sse }; } return best; }
+function holtBest(y){ let best = null; for (const a of GRID) for (const b of GRIDB){ let L = y[0], B = y[1] - y[0], sse = 0; for (let t = 1; t < y.length; t++){ const f = L + B, e = y[t] - f; sse += e * e; const Ln = a * y[t] + (1 - a) * (L + B); B = b * (Ln - L) + (1 - b) * B; L = Ln; } if (!best || sse < best.sse) best = { a, b, L, B, sse }; } return best; }
+function ridge(X, Y, lam){ const n = X.length, p = X[0].length + 1, A = range(p).map(() => range(p).map(() => 0)), b = range(p).map(() => 0);
+  for (let r = 0; r < n; r++){ const z = [1, ...X[r]]; for (let i = 0; i < p; i++){ b[i] += z[i] * Y[r]; for (let j = 0; j < p; j++) A[i][j] += z[i] * z[j]; } }
+  for (let i = 1; i < p; i++) A[i][i] += lam;
+  for (let c = 0; c < p; c++){ let m = c; for (let r = c + 1; r < p; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r; [A[c], A[m]] = [A[m], A[c]]; [b[c], b[m]] = [b[m], b[c]]; for (let r = 0; r < p; r++){ if (r === c) continue; const f = A[r][c] / A[c][c]; for (let k = c; k < p; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; } }
+  return b.map((v, i) => v / A[i][i]); }
+const regX = t => { const d = doy(t) / 365.25 * 2 * Math.PI, x = [t / 52]; for (let k = 1; k <= 4; k++) x.push(Math.sin(k * d), Math.cos(k * d)); EVK.forEach(e => x.push(evOf(t) === e ? 1 : 0)); return x; };
+const MODELS = [
+  { k: 'naive', n: 'Naive', s: 'Next week = this week', fam: 'Baseline' },
+  { k: 'snaive', n: 'Last year + growth', s: 'Same week last year, plus growth. The current method', fam: 'Baseline' },
+  { k: 'ma', n: 'Moving average', s: 'Average of the last 8 weeks', fam: 'Baseline' },
+  { k: 'ses', n: 'Simple exponential smoothing', s: 'Level only', fam: 'Exponential smoothing' },
+  { k: 'holt', n: 'Holt', s: 'Level and trend', fam: 'Exponential smoothing' },
+  { k: 'hwa', n: 'Holt-Winters additive', s: 'Level, trend, season added', fam: 'Exponential smoothing' },
+  { k: 'hwm', n: 'Holt-Winters multiplicative', s: 'Level, trend, season multiplied', fam: 'Exponential smoothing' },
+  { k: 'hwe', n: 'Holt-Winters + festival calendar', s: 'Moving festivals taken out, then put back', fam: 'Exponential smoothing' },
+  { k: 'reg', n: 'Regression with calendar', s: 'Trend, seasonal waves and festival flags', fam: 'Regression' }];
+function forecastAll(y, h){ const tr = y.slice(0, y.length), n = tr.length, O = {};
+  O.naive = range(h).map(() => tr[n - 1]);
+  const gr = (() => { let a = 0, b = 0; for (let t = n - 52; t < n; t++){ a += tr[t]; b += tr[t - 52]; } return a / b; })(); O.snaive = range(h).map(k => tr[n - 52 + (k % 52)] * gr);
+  O.ma = range(h).map(() => mean(tr.slice(n - 8)));
+  const s = sesBest(tr); O.ses = range(h).map(() => s.L);
+  const ho = holtBest(tr); O.holt = range(h).map(k => ho.L + (k + 1) * ho.B);
+  const ma = hwBest(tr, false); O.hwa = hwFc(ma, h, false); const mm = hwBest(tr, true); O.hwm = hwFc(mm, h, true);
+  const he = hwEvents(tr, h); O.hwe = he.fc;
+  const beta = ridge(range(n).map(regX), tr.map(v => Math.log(v)), .5); O.reg = range(h).map(k => Math.exp(predictR(beta, regX(n + k))));
+  return { O, par: { ses: s, holt: ho, hwa: ma, hwm: mm, hwe: he }, beta }; }
+const predictR = (b, x) => { let s = b[0]; for (let i = 0; i < x.length; i++) s += b[i + 1] * x[i]; return s; };
+function metrics(y, f){ let ae = 0, sy = 0, se = 0, bias = 0, ape = 0; for (let i = 0; i < y.length; i++){ const e = f[i] - y[i]; ae += Math.abs(e); sy += y[i]; se += e * e; bias += e; ape += Math.abs(e) / y[i]; } return { wape: ae / sy, mape: ape / y.length, rmse: Math.sqrt(se / y.length), bias: bias / sy }; }
+/* stock: order the forecast plus 10% cover; short = lost sales, extra = marked down at 35% */
+function stock(y, f){ let lost = 0, over = 0; const wk = y.map((v, i) => { const o = f[i] * 1.1, s = Math.min(v, o), l = v - s, x = o - s; lost += l; over += x; return { l, x }; }); return { lost, over, mark: over * .35, wk }; }
+
+function buildAll(){ const Y = makeData(2026), R = Y.map(y => { const tr = y.slice(0, NTR), te = y.slice(NTR), F = forecastAll(tr, NT), M = {}; MODELS.forEach(m => { M[m.k] = metrics(te, F.O[m.k]); }); return { y, tr, te, F, M }; });
+  const tot = k => { let ae = 0, sy = 0; R.forEach(r => r.te.forEach((v, i) => { ae += Math.abs(r.F.O[k][i] - v); sy += v; })); return ae / sy; };
+  const ALL = Object.fromEntries(MODELS.map(m => [m.k, tot(m.k)]));
+  const ST = { before: R.map(r => stock(r.te, r.F.O.snaive)), after: R.map(r => stock(r.te, r.F.O.hwe)) };
+  return { Y, R, ALL, ST }; }
+
+/* =====================================================================
+   01–04 · WHY, PROCESS, DATA, HOLT-WINTERS EXPLAINED
+   ===================================================================== */
+const A = buildAll(), NSs = STORES.length, DS = { s: 0 };
+const isFest = t => { const e = evOf(t); return e && e !== 'R'; };
+/* ---------- 01 · what error costs ---------- */
+const CE = (() => { const R = mulberry32(5), Z = A.Y.map(y => y.slice(NW - 52).map(() => gauss(R) / .798)); return e => { let lost = 0, mark = 0, tot = 0; A.Y.forEach((y, k) => { const yy = y.slice(NW - 52), f = yy.map((v, i) => Math.max(0, v * (1 + e * Z[k][i]))), s = stock(yy, f); lost += s.lost; mark += s.mark; tot += sum(yy); }); return { lost, mark, tot }; }; })();
+function drawCE(){ const e = +$('ceS').value / 100, c = CE(e); $('ceV').textContent = Math.round(e * 100) + '%';
+  $('ceK').innerHTML = [['Sales lost to empty rails', fmtAED(c.lost), (c.lost / c.tot * 100).toFixed(1) + '% of sales'], ['Markdown cost of extra stock', fmtAED(c.mark), (c.mark / c.tot * 100).toFixed(1) + '% of sales'], ['Total cost of the error', fmtAED(c.lost + c.mark), 'a year, six stores']].map(([k, v, s]) => `<div class="ms"><div class="k">${k}</div><div class="v" style="font-size:1.02rem">${v}</div><div class="s">${s}</div></div>`).join('');
+  if (!hasD3) return; const W = 520, H = 210, m = { l: 58, r: 14, t: 14, b: 30 }, es = range(29).map(k => (k + 2) / 100), pts = es.map(x => ({ x, v: (c => c.lost + c.mark)(CE(x)) })), x = d3.scaleLinear().domain([.02, .3]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, d3.max(pts, p => p.v) * 1.1]).range([H - m.b, m.t]);
+  let svg = d3.select($('ceCh')).select('svg'); if (svg.empty()){ svg = d3.select($('ceCh')).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(d3.format('.0%'))); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(v => 'AED ' + d3.format('~s')(v)));
+    svg.append('path').attr('d', d3.area().x(p => x(p.x)).y0(H - m.b).y1(p => y(p.v))(pts)).attr('fill', 'rgba(228,87,46,.15)'); svg.append('path').attr('d', d3.line().x(p => x(p.x)).y(p => y(p.v))(pts)).attr('fill', 'none').attr('stroke', 'var(--acc)').attr('stroke-width', 2.4);
+    [[A.ALL.snaive, 'Last year + growth'], [A.ALL.hwe, 'Holt-Winters + festivals']].forEach(([v, t], k) => { svg.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', k ? 'var(--pri)' : '#6B7280').attr('stroke-dasharray', '4 3'); svg.append('text').attr('x', x(v) + 4).attr('y', m.t + 10 + k * 13).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', k ? 'var(--pri)' : '#6B7280').text(`${t} · ${(v * 100).toFixed(1)}%`); });
+    svg.append('circle').attr('class', 'cur').attr('r', 6).attr('fill', 'var(--deep)').attr('stroke', '#fff').attr('stroke-width', 2); }
+  svg.select('.cur').attr('cx', x(e)).attr('cy', y(c.lost + c.mark)); }
+/* ---------- 02 · the process ---------- */
+const PROC = [['Collect', 'Weekly sales by store and category, four years back.', 'Weekly is the level stock decisions are made at.'], ['Clean', 'Mark stock-out weeks, refits and gaps; fix them or leave them out.', 'A week with empty rails shows low sales, not low demand.'], ['Calendar', 'Ramadan, both Eids, school terms, sale events, by country.', 'This is where Gulf retail differs from textbooks.'], ['Split', 'Learn from the first 166 weeks; hold back the last 36.', 'A model is only as good as its score on weeks it never saw.'],
+  ['Baseline', 'Score the method in use today: last year + growth.', 'Gives the number every new model has to beat.'], ['Fit', 'Tune each model\'s settings on the training weeks only.', 'Tuning on the test weeks would be cheating.'], ['Test and choose', 'One error measure for every model, all six stores.', 'The simplest model that wins is the one to keep.'], ['Deploy and monitor', 'Refit every Monday, track the error, let planners override.', 'Forecasts drift; measuring every week catches it early.']];
+/* ---------- 03 · the data ---------- */
+function drawData(){ const s = DS.s, y = A.Y[s]; $('dTitle').textContent = `${STORES[s].n}, ${STORES[s].c} · kidswear sales by week`; if (!hasD3) return;
+  const W = 900, H = 290, m = { l: 62, r: 14, t: 16, b: 30 }, x = d3.scaleLinear().domain([0, NW - 1]).range([m.l, W - m.r]), yy = d3.scaleLinear().domain([0, d3.max(A.Y.flat()) * 1.05]).range([H - m.b, m.t]);
+  let svg = d3.select($('dCh')).select('svg'); if (svg.empty()){ svg = d3.select($('dCh')).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('rect').attr('x', x(NTR - .5)).attr('width', x(NW - 1) - x(NTR - .5)).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', '#EEF0F3');
+    svg.append('text').attr('x', x(NTR) + 6).attr('y', m.t + 12).attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--muted)').text('Test: held back'); RS.forEach((r, i) => svg.append('rect').attr('x', x(r)).attr('width', x(EF[i]) - x(r)).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'rgba(124,77,180,.13)'));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(range(NW).filter(t => wDate(t).getUTCDate() <= 7 && wDate(t).getUTCMonth() % 3 === 0)).tickFormat(t => MON[wDate(t).getUTCMonth()] + ' ' + String(wDate(t).getUTCFullYear()).slice(2))); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(yy).ticks(5).tickFormat(v => 'AED ' + d3.format('~s')(v)));
+    svg.append('path').attr('class', 'ln').attr('fill', 'none').attr('stroke', 'var(--pri)').attr('stroke-width', 2); svg.append('g').attr('class', 'ev');
+    svg.append('rect').attr('class', 'hv').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent'); }
+  svg.select('.ln').transition().duration(reduce ? 0 : 600).attr('d', d3.line().x((v, t) => x(t)).y(v => yy(v))(y));
+  svg.select('.ev').selectAll('circle').data(EF.map(e => e - 1).concat(EA.map(e => e - 1))).join('circle').attr('r', 4.5).attr('fill', '#F2B705').attr('stroke', '#fff').attr('stroke-width', 1.5).transition().duration(reduce ? 0 : 600).attr('cx', t => x(t)).attr('cy', t => yy(y[t]));
+  svg.select('.hv').on('mousemove', e => { const t = clamp(Math.round(x.invert(d3.pointer(e)[0])), 0, NW - 1), ev = evOf(t); showTip(`<b>Week of ${wLab(t)}</b><br>${fmtAED(y[t])}${ev ? '<br>' + evName(ev) : ''}${t >= NTR ? '<br><i>Test week</i>' : ''}`, e); }).on('mouseleave', hideTip); }
+const evName = e => e === 'R' ? 'Ramadan' : e[0] === 'F' ? (e === 'F0' ? 'Eid al-Fitr week' : e === 'F+1' ? 'Week after Eid al-Fitr' : `${e[2]} week${e[2] > 1 ? 's' : ''} before Eid al-Fitr`) : (e === 'A0' ? 'Eid al-Adha week' : `${e[2]} week${e[2] > 1 ? 's' : ''} before Eid al-Adha`);
+function drawTab(){ const s = DS.s, y = A.Y[s]; $('dTab').innerHTML = `<thead><tr><th>Week starting</th><th>Store</th><th class="r">Sales (AED)</th><th>Calendar</th><th>Set</th></tr></thead><tbody>${y.map((v, t) => `<tr${t >= NTR ? ' class="ts"' : ''}><td>${wLab(t)}</td><td>${esc(STORES[s].n)}</td><td class="r">${fmtN(v)}</td><td>${evOf(t) ? evName(evOf(t)) : ''}</td><td>${t >= NTR ? 'Test' : 'Train'}</td></tr>`).join('')}</tbody>`; }
+function csv(){ const rows = ['week_start,store,country,sales_aed,calendar,set']; A.Y.forEach((y, s) => y.forEach((v, t) => { const d = wDate(t); rows.push([d.toISOString().slice(0, 10), STORES[s].n, STORES[s].c, v, evOf(t) ? evName(evOf(t)) : '', t >= NTR ? 'test' : 'train'].map(x => /,/.test(String(x)) ? `"${x}"` : x).join(',')); }));
+  const b = new Blob([rows.join('\n')], { type: 'text/csv' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'kidswear-weekly-sales-synthetic.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+/* ---------- 03 · the year in 3D ---------- */
+const SV = { ok: false };
+function build3D(){ const el = $('surf'); if (!has3){ el.insertAdjacentHTML('beforeend', '<div class="no3d">The 3D view needs WebGL and three.js.</div>'); return; }
+  const cv = $('sCv'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); const scene = new THREE.Scene(); scene.background = new THREE.Color('#F7F8FA');
+  const camera = new THREE.PerspectiveCamera(36, 1, .5, 800), controls = new THREE.OrbitControls(camera, cv); camera.position.set(-30, 46, 92); controls.target.set(0, 6, -6); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * .48;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9AA3AE, .95)); const dl = new THREE.DirectionalLight(0xffffff, .5); dl.position.set(-40, 80, 60); scene.add(dl);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 70), new THREE.MeshStandardMaterial({ color: 0xE9ECF1 })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, -.05, -12); scene.add(floor); const gh = new THREE.GridHelper(120, 24, 0xD5DAE2, 0xDDE1E7); gh.position.set(0, 0, -12); scene.add(gh);
+  SV.g = new THREE.Group(); scene.add(SV.g); Object.assign(SV, { ok: true, renderer, scene, camera, controls, cv });
+  const ro = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }; ro(); addEventListener('resize', ro); surf3();
+  let vis = false; if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(loop); }).observe(cv); else { vis = true; requestAnimationFrame(loop); }
+  const v = new THREE.Vector3(); function loop(){ if (!vis) return; controls.update(); renderer.render(scene, camera); const W = cv.clientWidth, H = cv.clientHeight; (SV.lab || []).forEach(l => { v.copy(l.p).project(camera); l.e.style.transform = `translate(${(v.x * .5 + .5) * W}px,${(-v.y * .5 + .5) * H}px) translate(-50%,-100%)`; }); requestAnimationFrame(loop); } }
+function surf3(){ if (!SV.ok) return; const g = SV.g; while (g.children.length) g.remove(g.children[0]); const y = A.Y[DS.s], avg = mean(y), X = w => (w - 25.5) * 1.9, Z = k => -k * 12, Hh = v => (v / avg) * 9, col = d3.scaleSequential(d3.interpolateRgb('#7FC8C3', '#E4572E')).domain([.6, 2]);
+  const yrs = [2023, 2024, 2025, 2026], eid = [], bts = [];
+  yrs.forEach((Y, k) => { const pts = []; for (let t = 0; t < NW; t++){ const d = wDate(t); if (d.getUTCFullYear() !== Y) continue; const w = Math.min(51, Math.floor((d - Date.UTC(Y, 0, 1)) / (7 * 864e5))); pts.push({ w, v: y[t], t }); }
+    const pos = [], cols = [], idx = [], c = new THREE.Color(); pts.forEach((p, i) => { const h = Hh(p.v); pos.push(X(p.w), 0, Z(k), X(p.w), h, Z(k)); c.set(col(p.v / avg)); cols.push(c.r * .75, c.g * .75, c.b * .75, c.r, c.g, c.b); if (i){ const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: .92 })));
+    const top = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(X(p.w), Hh(p.v) + .05, Z(k)))), new THREE.LineBasicMaterial({ color: 0x1F2433 })); g.add(top);
+    const pe = pts.find(p => p.t === EF[k] - 1), pb = pts.slice().filter(p => p.w >= 30 && p.w <= 40).sort((a, b) => b.v - a.v)[0];
+    [[pe, 0xF2B705, eid], [pb, 0x0B7A75, bts]].forEach(([p, c, arr]) => { if (!p) return; const m = new THREE.Mesh(new THREE.SphereGeometry(.9, 16, 12), new THREE.MeshStandardMaterial({ color: c })); m.position.set(X(p.w), Hh(p.v) + 1, Z(k)); g.add(m); arr.push(m.position.clone()); }); });
+  [[eid, 0xF2B705], [bts, 0x0B7A75]].forEach(([arr, c]) => { if (arr.length < 2) return; const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(arr.map(p => p.clone().setY(p.y + 1.2))), new THREE.LineDashedMaterial({ color: c, dashSize: 1.2, gapSize: .8 })); l.computeLineDistances(); g.add(l); });
+  const L = $('sLbl'), labs = yrs.map((Y, k) => ({ t: String(Y), p: new THREE.Vector3(X(-3), 1, Z(k)) })).concat([{ t: 'Eid al-Fitr: earlier every year', p: eid[eid.length - 1].clone().setY(eid[eid.length - 1].y + 4), c: 'e' }, { t: 'Back to school: same week', p: bts[bts.length - 1].clone().setY(bts[bts.length - 1].y + 4), c: 'b' }, { t: 'Jan', p: new THREE.Vector3(X(0), 0, 6) }, { t: 'Jul', p: new THREE.Vector3(X(26), 0, 6) }, { t: 'Dec', p: new THREE.Vector3(X(51), 0, 6) }]);
+  L.innerHTML = labs.map(l => `<span class="${l.c || ''}">${l.t}</span>`).join(''); SV.lab = labs.map((l, k) => ({ p: l.p, e: L.children[k] })); }
+/* ---------- 04 · Holt-Winters week by week ---------- */
+const HW = { s: -1 }; function hwPrep(){ if (HW.s === DS.s) return; const r = A.R[DS.s], he = r.F.par.hwe; Object.assign(HW, { s: DS.s, adj: he.adj, m: he.m, F: he.F, a: he.m.a, b: he.m.b, g: he.m.g }); }
+function drawWB(){ hwPrep(); const t = +$('wbS').value, m = HW.m, y = HW.adj, L0 = m.lv[t - 1], B0 = m.tr[t - 1], s0 = m.so[t], f = m.fit[t], a = HW.a, b = HW.b, g = HW.g, L1 = m.lv[t], B1 = m.tr[t], S1 = m.se[t], n2 = v => v.toFixed(2), n0 = v => fmtN(v);
+  $('wbBox').innerHTML = `<div class="wbh"><b>Week of ${wLab(t)}</b>${evOf(t) ? `<span class="tagx">${evName(evOf(t))}: festival taken out</span>` : ''}</div>
+    <div class="wbr"><span>Forecast made last week</span><code>(ℓ + b) × s = (${n0(L0)} + ${n0(B0)}) × ${n2(s0)} = <b>${n0(f)}</b></code></div>
+    <div class="wbr"><span>What sold</span><code>y = <b>${n0(y[t])}</b> · error ${y[t] >= f ? '+' : ''}${((y[t] / f - 1) * 100).toFixed(1)}%</code></div>
+    <div class="wbr lv"><span>New level</span><code>${a} × ${n0(y[t])} ÷ ${n2(s0)} + ${n2(1 - a)} × (${n0(L0)} + ${n0(B0)}) = <b>${n0(L1)}</b></code></div>
+    <div class="wbr tr"><span>New trend</span><code>${b} × (${n0(L1)} − ${n0(L0)}) + ${n2(1 - b)} × ${n0(B0)} = <b>${B1.toFixed(1)}</b></code></div>
+    <div class="wbr se"><span>New season for this week</span><code>${g} × ${n0(y[t])} ÷ ${n0(L1)} + ${n2(1 - g)} × ${n2(s0)} = <b>${n2(S1)}</b></code></div><div class="chart" id="wbCh"></div>`;
+  if (!hasD3) return; const lo = Math.max(52, t - 40), hi = Math.min(NTR - 1, t + 6), ws = range(hi - lo + 1).map(k => lo + k), W = 480, H = 170, mm = { l: 50, r: 8, t: 8, b: 22 }, x = d3.scaleLinear().domain([lo, hi]).range([mm.l, W - mm.r]), yy = d3.scaleLinear().domain([0, d3.max(ws, w => Math.max(y[w], m.fit[w])) * 1.08]).range([H - mm.b, mm.t]);
+  const svg = d3.select($('wbCh')).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - mm.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(wShort)); svg.append('g').attr('class', 'axis').attr('transform', `translate(${mm.l},0)`).call(d3.axisLeft(yy).ticks(4).tickFormat(d3.format('~s')));
+  const pw = ws.filter(w => w <= t); svg.append('path').attr('d', d3.line().x(w => x(w)).y(w => yy(m.lv[w]))(pw)).attr('fill', 'none').attr('stroke', '#9AA3AE').attr('stroke-width', 1.6).attr('stroke-dasharray', '4 3');
+  svg.append('path').attr('d', d3.line().x(w => x(w)).y(w => yy(m.fit[w]))(pw)).attr('fill', 'none').attr('stroke', 'var(--acc)').attr('stroke-width', 2); svg.append('path').attr('d', d3.line().x(w => x(w)).y(w => yy(y[w]))(pw)).attr('fill', 'none').attr('stroke', 'var(--deep)').attr('stroke-width', 1.8);
+  svg.append('circle').attr('cx', x(t)).attr('cy', yy(y[t])).attr('r', 5).attr('fill', 'var(--deep)'); svg.append('circle').attr('cx', x(t)).attr('cy', yy(f)).attr('r', 5).attr('fill', 'var(--acc)');
+  svg.append('text').attr('x', W - mm.r).attr('y', 14).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', 'var(--muted)').text('dark = sold · orange = forecast · grey = level'); }
+let WBT = null; function wbPlay(){ if (WBT){ clearInterval(WBT); WBT = null; $('wbPlay').textContent = '▶ Play'; return; } $('wbPlay').textContent = '❚❚ Pause'; WBT = setInterval(() => { const s = $('wbS'); s.value = +s.value >= NTR - 1 ? 52 : +s.value + 1; drawWB(); }, reduce ? 300 : 700); }
+/* ---------- 04 · the dials ---------- */
+function drawDials(){ hwPrep(); const a = +$('alS').value, b = +$('beS').value, g = +$('gaS').value; $('alV').textContent = a.toFixed(2); $('beV').textContent = b.toFixed(2); $('gaV').textContent = g.toFixed(2);
+  const r = A.R[DS.s], m = hwFit(HW.adj, a, b, g, true), fc = hwFc(m, NT, true).map((v, k) => v * (evOf(NTR + k) ? HW.F[evOf(NTR + k)] : 1)), fitR = m.fit.map((v, t) => v * (evOf(t) ? HW.F[evOf(t)] : 1)), trw = metrics(r.tr.slice(52), fitR.slice(52)).wape, tew = metrics(r.te, fc).wape, best = r.M.hwe.wape;
+  $('dlNote').innerHTML = `Your settings: error on training weeks <b>${(trw * 100).toFixed(1)}%</b>, on the 36 test weeks <b>${(tew * 100).toFixed(1)}%</b>. Optimiser (α ${HW.a}, β ${HW.b}, γ ${HW.g}): test error ${(best * 100).toFixed(1)}%. ${a > .6 ? 'A high α chases every bump, so the forecast copies last week\'s noise.' : g < .1 ? 'A low γ barely updates the season, so it stays as it was in the first year.' : b > .3 ? 'A high β lets one good week bend the trend for months.' : ''}`;
+  if (!hasD3) return; const W = 480, H = 230, mm = { l: 50, r: 8, t: 10, b: 22 }, x = d3.scaleLinear().domain([104, NW - 1]).range([mm.l, W - mm.r]), yy = d3.scaleLinear().domain([0, d3.max(r.y) * 1.08]).range([H - mm.b, mm.t]);
+  let svg = d3.select($('dlCh')).select('svg'); if (svg.empty()){ svg = d3.select($('dlCh')).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('rect').attr('x', x(NTR - .5)).attr('width', x(NW - 1) - x(NTR - .5)).attr('y', mm.t).attr('height', H - mm.t - mm.b).attr('fill', '#EEF0F3'); svg.append('g').attr('class', 'axis ax').attr('transform', `translate(0,${H - mm.b})`); svg.append('g').attr('class', 'axis ay').attr('transform', `translate(${mm.l},0)`); ['act', 'fit', 'fc'].forEach(c => svg.append('path').attr('class', c).attr('fill', 'none')); }
+  svg.select('.ax').call(d3.axisBottom(x).ticks(5).tickFormat(wShort)); svg.select('.ay').call(d3.axisLeft(yy).ticks(4).tickFormat(d3.format('~s'))); const ws = range(NW - 104).map(k => 104 + k);
+  svg.select('.act').attr('d', d3.line().x(w => x(w)).y(w => yy(r.y[w]))(ws)).attr('stroke', 'var(--deep)').attr('stroke-width', 1.6);
+  svg.select('.fit').attr('d', d3.line().x(w => x(w)).y(w => yy(fitR[w]))(ws.filter(w => w < NTR))).attr('stroke', 'var(--acc)').attr('stroke-width', 1.8);
+  svg.select('.fc').attr('d', d3.line().x((v, k) => x(NTR + k)).y(v => yy(v))(fc)).attr('stroke', 'var(--pri)').attr('stroke-width', 2.2).attr('stroke-dasharray', '5 3'); }
+/* ---------- 04 · decomposition ---------- */
+function drawDecomp(){ hwPrep(); if (!hasD3) return; const m = HW.m, y = HW.adj, raw = A.R[DS.s].tr, n = NTR, ws = range(n - 52).map(k => 52 + k), W = 900, ph = 92, gap = 18, mm = { l: 62, r: 14, t: 10 }, H = mm.t + 4 * (ph + gap) + 10, x = d3.scaleLinear().domain([52, n - 1]).range([mm.l, W - mm.r]);
+  const panels = [{ t: 'Sales (dark) · festivals taken out (orange)', d: [ws.map(w => raw[w]), ws.map(w => y[w])], c: ['#C3C8D0', 'var(--acc)'] }, { t: 'Level ℓ with its trend', d: [ws.map(w => m.lv[w])], c: ['var(--deep)'] }, { t: 'Season s: 1 = a normal week', d: [ws.map(w => m.se[w])], c: ['var(--pri)'], one: true }, { t: 'What is left: sales ÷ (level × season)', d: [ws.map(w => y[w] / (m.fit[w]))], c: ['#7C4DB4'], one: true }];
+  const svg = d3.select($('dcCh')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+  panels.forEach((p, k) => { const top = mm.t + k * (ph + gap), all = p.d.flat(), yy = d3.scaleLinear().domain(p.one ? [Math.min(.5, d3.min(all)), Math.max(1.5, d3.max(all))] : [0, d3.max(all) * 1.05]).range([top + ph, top + 14]), g = svg.append('g');
+    g.append('text').attr('x', mm.l).attr('y', top + 9).attr('font-size', 10.5).attr('font-weight', 700).attr('fill', 'var(--ink)').text(p.t); g.append('g').attr('class', 'axis').attr('transform', `translate(${mm.l},0)`).call(d3.axisLeft(yy).ticks(3).tickFormat(p.one ? d3.format('.1f') : d3.format('~s')));
+    if (p.one) g.append('line').attr('x1', mm.l).attr('x2', W - mm.r).attr('y1', yy(1)).attr('y2', yy(1)).attr('stroke', '#C9CED6').attr('stroke-dasharray', '3 3');
+    p.d.forEach((d, j) => g.append('path').attr('d', d3.line().x((v, i) => x(ws[i])).y(v => yy(v))(d)).attr('fill', 'none').attr('stroke', p.c[j]).attr('stroke-width', j || k ? 1.8 : 1.4)); });
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - 10 - gap})`).call(d3.axisBottom(x).ticks(8).tickFormat(t => MON[wDate(t).getUTCMonth()] + ' ' + String(wDate(t).getUTCFullYear()).slice(2))); }
+function setStore(s){ DS.s = s; ['dStore', 'cStore', 'bStore'].forEach(id => { $(id).value = s; }); HW.s = -1; hwPrep(); $('alS').value = HW.a; $('beS').value = HW.b; $('gaS').value = HW.g; drawData(); drawTab(); surf3(); drawWB(); drawDials(); drawDecomp(); if (typeof onStore === 'function') onStore(); }
+
+/* =====================================================================
+   05 · THE EQUATIONS
+   ===================================================================== */
+const mi = x => `<mi>${x}</mi>`, mo = x => `<mo>${x}</mo>`, mn = x => `<mn>${x}</mn>`, sub = (a, b) => `<msub>${a}<mrow>${b}</mrow></msub>`, row = (...x) => `<mrow>${x.join('')}</mrow>`, frac = (a, b) => `<mfrac>${a}${b}</mfrac>`, par = x => row(mo('('), x, mo(')')), ss = (a, b, c) => `<msubsup>${a}<mrow>${b}</mrow><mrow>${c}</mrow></msubsup>`, M = x => `<math display="block">${x}</math>`, hat = x => `<mover>${x}<mo>^</mo></mover>`;
+const T = mi('t'), tm1 = row(mi('t'), mo('−'), mn('1')), tmm = row(mi('t'), mo('−'), mi('m')), l = s => sub(mi('ℓ'), s), b = s => sub(mi('b'), s), s_ = s => sub(mi('s'), s), y_ = s => sub(mi('y'), s), al = mi('α'), be = mi('β'), ga = mi('γ'), one = x => par(row(mn('1'), mo('−'), x));
+function eqs(mult){ const op = mult ? mo('×') : mo('+'), rm = (a, c) => mult ? frac(a, c) : par(row(a, mo('−'), c));
+  return [
+    ['Level', 'This week\'s sales with the season taken out, blended with where the level was heading.', M(row(l(T), mo('='), al, rm(y_(T), s_(tmm)), mo('+'), one(al), par(row(l(tm1), mo('+'), b(tm1)))))],
+    ['Trend', 'How much the level just moved, blended with the old trend.', M(row(b(T), mo('='), be, par(row(l(T), mo('−'), l(tm1))), mo('+'), one(be), b(tm1)))],
+    ['Season', 'How this week compared with the new level, blended with the same week last year.', M(row(s_(T), mo('='), ga, rm(y_(T), l(T)), mo('+'), one(ga), s_(tmm)))],
+    ['Forecast', 'Carry the level forward h weeks with the trend, then apply that week\'s season.', M(row(sub(hat(mi('y')), row(mi('t'), mo('+'), mi('h'))), mo('='), mult ? row(par(row(l(T), mo('+'), mi('h'), b(T))), mo('×'), s_(row(mi('t'), mo('+'), mi('h'), mo('−'), mi('m')))) : row(l(T), mo('+'), mi('h'), b(T), mo('+'), s_(row(mi('t'), mo('+'), mi('h'), mo('−'), mi('m'))))))],
+    ['Start values', 'First year\'s average, the year-on-year slope, and the first year\'s shape. m = 52 weeks.', M(row(l(mn('0')), mo('='), frac(mn('1'), mi('m')), `<munderover><mo>∑</mo><mrow>${mi('i')}${mo('=')}${mn('1')}</mrow>${mi('m')}</munderover>`, y_(mi('i')), mo(','), mspace(), b(mn('0')), mo('='), frac(row(sub(`<mover>${mi('y')}<mo>‾</mo></mover>`, mn('2')), mo('−'), sub(`<mover>${mi('y')}<mo>‾</mo></mover>`, mn('1'))), mi('m')), mo(','), mspace(), s_(mi('i')), mo('='), mult ? frac(y_(mi('i')), l(mn('0'))) : row(y_(mi('i')), mo('−'), l(mn('0')))))],
+    ['Choosing the settings', 'Try a grid of values between 0 and 1 and keep the set with the smallest one-week-ahead error on the training weeks.', M(row(mi('min'), `<munder><mo></mo><mrow>${al}${mo(',')}${be}${mo(',')}${ga}</mrow></munder>`, `<munderover><mo>∑</mo><mrow>${T}${mo('>')}${mi('m')}</mrow><mtext>train</mtext></munderover>`, `<msup>${par(row(y_(T), mo('−'), sub(hat(mi('y')), T)))}${mn('2')}</msup>`))],
+    ['Moving festivals', 'Divide each festival week by its usual lift F, forecast, then multiply the lift back in on this year\'s dates.', M(row(ss(mi('y'), T, mo('*')), mo('='), frac(y_(T), sub(mi('F'), row(mi('e'), par(T)))), mo(','), mspace(), sub(hat(mi('y')), row(mi('t'), mo('+'), mi('h'))), mo('='), ss(hat(mi('y')), row(mi('t'), mo('+'), mi('h')), mo('*')), mo('×'), sub(mi('F'), row(mi('e'), par(row(mi('t'), mo('+'), mi('h')))))))],
+    ['Scoring', 'Weighted absolute percentage error: total miss as a share of total sales, over the test weeks.', M(row(mi('WAPE'), mo('='), frac(row(`<mo>∑</mo>`, `<mo>|</mo>`, sub(hat(mi('y')), T), mo('−'), y_(T), `<mo>|</mo>`), row(`<mo>∑</mo>`, y_(T)))))]]; }
+const mspace = () => '<mspace width="1.2em"/>';
+function drawEq(mult){ $('eqBox').innerHTML = eqs(mult).map(([t, d, m], k) => `<div class="eqc${k > 3 ? ' sm' : ''}"><h6>${t}</h6>${m}<p>${d}</p></div>`).join('') + `<div class="eqc sm leg"><h6>Symbols</h6><p><b>y</b> sales · <b>ℓ</b> level · <b>b</b> trend · <b>s</b> season index · <b>m</b> 52 weeks · <b>h</b> weeks ahead · <b>α β γ</b> how much weight the newest week gets, between 0 and 1 · <b>F</b> festival lift</p></div>`; }
+function drawWE(){ hwPrep(); const m = HW.m, y = HW.adj, n0 = v => fmtN(v), n2 = v => v.toFixed(3);
+  $('weSub').textContent = `${STORES[DS.s].n} · weeks 53 to 62 · α = ${HW.a}, β = ${HW.b}, γ = ${HW.g} · sales after festivals are taken out`;
+  $('weTab').innerHTML = `<thead><tr><th>Week</th><th class="r">Sales y</th><th class="r">Season a year ago</th><th class="r">Forecast (ℓ+b)×s</th><th class="r">Error</th><th class="r">New level ℓ</th><th class="r">New trend b</th><th class="r">New season s</th></tr></thead><tbody>${range(10).map(k => { const t = 52 + k; return `<tr><td>${wLab(t)}</td><td class="r">${n0(y[t])}</td><td class="r">${n2(m.so[t])}</td><td class="r">${n0(m.fit[t])}</td><td class="r">${((y[t] / m.fit[t] - 1) * 100).toFixed(1)}%</td><td class="r"><b>${n0(m.lv[t])}</b></td><td class="r"><b>${m.tr[t].toFixed(1)}</b></td><td class="r"><b>${n2(m.se[t])}</b></td></tr>`; }).join('')}</tbody>`; }
+
+/* =====================================================================
+   06 · COMPARE THE MODELS
+   ===================================================================== */
+const MCOL = { naive: '#B0B7C3', snaive: '#6B7280', ma: '#A78BFA', ses: '#93C5FD', holt: '#60A5FA', hwa: '#F59E0B', hwm: '#E4572E', hwe: '#0B7A75', reg: '#7C4DB4' }, CM = new Set(['snaive', 'hwm', 'hwe', 'reg']);
+function drawCmp(){ const r = A.R[DS.s]; $('cTitle').textContent = `${STORES[DS.s].n} · the 36 test weeks`;
+  $('cChips').innerHTML = MODELS.map(m => `<button type="button" class="mc${CM.has(m.k) ? ' on' : ''}" data-k="${m.k}" style="--c:${MCOL[m.k]}">${esc(m.n)}</button>`).join('');
+  $('cChips').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; CM.has(k) ? CM.delete(k) : CM.add(k); drawCmp(); });
+  if (hasD3){ const W = 900, H = 320, m = { l: 62, r: 14, t: 16, b: 30 }, x = d3.scaleLinear().domain([0, NT - 1]).range([m.l, W - m.r]), all = [r.te, ...MODELS.filter(q => CM.has(q.k)).map(q => r.F.O[q.k])].flat(), yy = d3.scaleLinear().domain([0, d3.max(all) * 1.08]).range([H - m.b, m.t]);
+    let svg = d3.select($('cCh')).select('svg'); if (svg.empty()){ svg = d3.select($('cCh')).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'bg'); svg.append('g').attr('class', 'axis ax').attr('transform', `translate(0,${H - m.b})`); svg.append('g').attr('class', 'axis ay').attr('transform', `translate(${m.l},0)`); svg.append('g').attr('class', 'ls'); svg.append('path').attr('class', 'act'); svg.append('rect').attr('class', 'hv').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent'); }
+    svg.select('.bg').selectAll('rect').data(range(NT).filter(k => evOf(NTR + k) && evOf(NTR + k) !== 'R')).join('rect').attr('x', k => x(k - .5)).attr('width', x(1) - x(0)).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'rgba(242,183,5,.16)');
+    svg.select('.ax').call(d3.axisBottom(x).ticks(9).tickFormat(k => wShort(NTR + k))); svg.select('.ay').transition().duration(reduce ? 0 : 500).call(d3.axisLeft(yy).ticks(5).tickFormat(v => 'AED ' + d3.format('~s')(v)));
+    const ln = d3.line().x((v, k) => x(k)).y(v => yy(v)), D = MODELS.filter(q => CM.has(q.k));
+    svg.select('.ls').selectAll('path').data(D, d => d.k).join('path').attr('fill', 'none').attr('stroke', d => MCOL[d.k]).attr('stroke-width', d => d.k === 'hwe' ? 2.8 : 1.8).attr('stroke-dasharray', d => d.k === 'hwe' ? null : '5 3').transition().duration(reduce ? 0 : 500).attr('d', d => ln(r.F.O[d.k]));
+    svg.select('.act').attr('fill', 'none').attr('stroke', '#111827').attr('stroke-width', 2.4).transition().duration(reduce ? 0 : 500).attr('d', ln(r.te));
+    svg.select('.hv').on('mousemove', e => { const k = clamp(Math.round(x.invert(d3.pointer(e)[0])), 0, NT - 1), t = NTR + k; showTip(`<b>Week of ${wLab(t)}</b>${evOf(t) ? '<br>' + evName(evOf(t)) : ''}<br>Sold: <b>${fmtAED(r.te[k])}</b>${D.map(q => `<br><span style="color:${MCOL[q.k]}">■</span> ${esc(q.n)}: ${fmtAED(r.F.O[q.k][k])}`).join('')}`, e); }).on('mouseleave', hideTip); }
+  const best = MODELS.reduce((a, q) => A.ALL[q.k] < A.ALL[a.k] ? q : a), pc = v => (v * 100).toFixed(1) + '%';
+  $('cTab').innerHTML = `<thead><tr><th>Model</th><th>Family</th><th class="r">WAPE, six stores</th><th class="r">WAPE, this store</th><th class="r">MAPE</th><th class="r">Bias</th><th class="r">RMSE (AED)</th></tr></thead><tbody>${MODELS.slice().sort((a, b) => A.ALL[a.k] - A.ALL[b.k]).map(q => { const s = r.M[q.k]; return `<tr class="${q.k === best.k ? 'best' : q.k === 'snaive' ? 'cur' : ''}"><td><span class="dot" style="background:${MCOL[q.k]}"></span><b>${esc(q.n)}</b><br><small>${esc(q.s)}</small></td><td>${q.fam}</td><td class="r"><b>${pc(A.ALL[q.k])}</b></td><td class="r">${pc(s.wape)}</td><td class="r">${pc(s.mape)}</td><td class="r">${s.bias >= 0 ? '+' : ''}${pc(s.bias)}</td><td class="r">${fmtN(s.rmse)}</td></tr>`; }).join('')}</tbody>`; }
+
+/* =====================================================================
+   07 · PYTHON
+   ===================================================================== */
+const PY_SRC = `# Holt-Winters for weekly store sales, written out step by step.
+# Level, trend and a 52-week season, each updated every week.
+# Eid moves about 11 days earlier every year, so festival weeks are taken out first
+# and put back where they fall in the forecast year.
+from datetime import date
+
+P = 52
+W0 = date(2023, 1, 2)
+wk = lambda s: (date.fromisoformat(s) - W0).days // 7
+EF = [wk(s) for s in ["2023-04-21", "2024-04-10", "2025-03-30", "2026-03-20"]]   # Eid al-Fitr
+EA = [wk(s) for s in ["2023-06-28", "2024-06-16", "2025-06-06", "2026-05-27"]]   # Eid al-Adha
+RS = [wk(s) for s in ["2023-03-23", "2024-03-11", "2025-03-01", "2026-02-18"]]   # Ramadan starts
+EVK = ["F-3", "F-2", "F-1", "F0", "F+1", "A-2", "A-1", "A0", "R"]
+
+def event(t):                            # which festival week is week t, if any
+    for e in EF:
+        k = t - e
+        if -3 <= k <= 1: return "F" + ("+" + str(k) if k > 0 else str(k))
+    for e in EA:
+        k = t - e
+        if -2 <= k <= 0: return "A" + str(k)
+    for i in range(len(RS)):
+        if RS[i] <= t < EF[i] - 3: return "R"
+    return None
+
+def hw_fit(y, a, b, g, mult=True):
+    s1 = s2 = 0
+    for i in range(P): s1 += y[i]; s2 += y[P + i]
+    L = s1 / P; B = (s2 / P - s1 / P) / P                       # start: first year's average, year-on-year slope
+    S = [y[i] / L if mult else y[i] - L for i in range(P)]       # and first year's shape
+    sse = 0
+    for t in range(len(y)):
+        s = S[t % P]
+        f = (L + B) * s if mult else L + B + s                    # forecast for this week
+        if t >= P: sse += (y[t] - f) ** 2
+        Ln = a * (y[t] / s) + (1 - a) * (L + B) if mult else a * (y[t] - s) + (1 - a) * (L + B)
+        Bn = b * (Ln - L) + (1 - b) * B
+        S[t % P] = g * (y[t] / Ln) + (1 - g) * s if mult else g * (y[t] - Ln) + (1 - g) * s
+        L, B = Ln, Bn
+    return dict(L=L, B=B, S=S, sse=sse, n=len(y))
+
+def hw_forecast(m, h, mult=True):
+    out = []
+    for k in range(1, h + 1):
+        s = m["S"][(m["n"] + k - 1) % P]
+        out.append((m["L"] + k * m["B"]) * s if mult else m["L"] + k * m["B"] + s)
+    return out
+
+GA = [.05, .15, .25, .35, .45, .55, .65, .75, .85, .95]; GB = [.01, .03, .05, .1, .2]; GG = [.05, .1, .2, .3, .4, .5, .6]
+def hw_best(y, mult=True):               # try every combination, keep the smallest error
+    best = None
+    for a in GA:
+        for b in GB:
+            for g in GG:
+                m = hw_fit(y, a, b, g, mult)
+                if best is None or m["sse"] < best["sse"]: best = m; best.update(a=a, b=b, g=g)
+    return best
+
+def festival_factors(y):                 # how much bigger each festival week is than the same week in other years
+    lvl = []
+    for k in range((len(y) + P - 1) // P):
+        s = n = 0
+        for t in range(k * P, min(len(y), k * P + P)): s += y[t]; n += 1
+        lvl.append(s / n)
+    z = [v / lvl[t // P] for t, v in enumerate(y)]; F = {}
+    for k in EVK:
+        s = n = 0
+        for t in range(len(y)):
+            if event(t) != k: continue
+            q = m = 0
+            for t2 in range(t % P, len(y), P):
+                if t2 != t and not event(t2): q += z[t2]; m += 1
+            if m: s += z[t] / (q / m); n += 1
+        F[k] = s / n if n else 1
+    return F
+
+def hw_festivals(y, h):
+    F = festival_factors(y)
+    adj = [v / (F[event(t)] if event(t) else 1) for t, v in enumerate(y)]   # 1. take the festivals out
+    m = hw_best(adj)                                                         # 2. Holt-Winters on what is left
+    fc = hw_forecast(m, h)
+    return [v * (F[event(len(y) + k)] if event(len(y) + k) else 1) for k, v in enumerate(fc)], m, F   # 3. put them back
+
+def wape(y, f):
+    a = s = 0
+    for i in range(len(y)): a += abs(f[i] - y[i]); s += y[i]
+    return a / s
+`;
+let PYO = null, SMK = false;
+const pyHtml = s => esc(s).replace(/(#[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|break|continue|True|False|None|is|with|from|as|elif)\b/g, '<span class="k">$1</span>');
+async function pyLoad(log){ if (PYO) return; log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+  const t0 = performance.now(); PYO = await loadPyodide(); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); PYO.setStdout({ batched: s => log(s) }); }
+const pyData = () => JSON.stringify({ Y: A.Y, names: STORES.map(s => s.n), ntr: NTR, js: A.R.map(r => ({ hwm: r.F.O.hwm, hwe: r.F.O.hwe, sn: r.M.snaive.wape })) });
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }; out.textContent = '';
+  try { await pyLoad(log); PYO.globals.set('DATA', pyData()); await PYO.runPythonAsync(PY_SRC + `
+import json, time
+d = json.loads(DATA); n = d["ntr"]; t0 = time.time(); same = True
+print(f"Train on {n} weeks, test on {len(d['Y'][0]) - n} · error = WAPE on the test weeks")
+print(f"{'Store':<20} {'last year':>9} {'Holt-Winters':>13} {'+ festivals':>12}   α     β     γ")
+for name, y, J in zip(d["names"], d["Y"], d["js"]):
+    tr, te = y[:n], y[n:]
+    plain = hw_forecast(hw_best(tr), len(te))
+    fest, m, F = hw_festivals(tr, len(te))
+    same = same and plain == J["hwm"] and fest == J["hwe"]
+    print(f"{name:<20} {J['sn']:>9.1%} {wape(te, plain):>13.1%} {wape(te, fest):>12.1%}  {m['a']:.2f}  {m['b']:.2f}  {m['g']:.2f}")
+print(f"Festival lifts, last store: " + ", ".join(f"{k} ×{v:.2f}" for k, v in F.items()))
+print(f"Done in {time.time() - t0:.1f} s · every forecast matches the page: {'yes' if same else 'no'}")
+`); } catch (e){ log('Could not run Python here: ' + e.message + '\nThe JavaScript on this page runs the same Holt-Winters.'); } btn.disabled = false; }
+async function runSm(){ const out = $('pyOut'), btn = $('smGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; };
+  try { await pyLoad(log); if (!SMK){ log('Loading statsmodels…'); const t0 = performance.now(); await PYO.loadPackage('statsmodels'); PYO.runPython('import statsmodels'); SMK = true; log(`statsmodels ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); }
+    PYO.globals.set('DATA', pyData()); await PYO.runPythonAsync(PY_SRC + `
+import json, warnings, numpy as np
+from statsmodels.tsa.holtwinters import ExponentialSmoothing
+warnings.filterwarnings("ignore")
+d = json.loads(DATA); n = d["ntr"]
+print("")
+print("statsmodels ExponentialSmoothing(trend='add', seasonal='mul', seasonal_periods=52)")
+print(f"{'Store':<20} {'plain':>8} {'+ festivals':>12} {'ours':>8}")
+for name, y in zip(d["names"], d["Y"]):
+    tr, te = np.array(y[:n], float), np.array(y[n:], float); h = len(te)
+    f1 = ExponentialSmoothing(tr, trend="add", seasonal="mul", seasonal_periods=52).fit().forecast(h)
+    F = festival_factors(y[:n]); adj = np.array([v / (F[event(t)] if event(t) else 1) for t, v in enumerate(y[:n])])
+    lift = np.array([F[event(n + k)] if event(n + k) else 1 for k in range(h)])
+    f2 = ExponentialSmoothing(adj, trend="add", seasonal="mul", seasonal_periods=52).fit().forecast(h) * lift
+    ours = hw_festivals(y[:n], h)[0]
+    print(f"{name:<20} {np.abs(f1 - te).sum() / te.sum():>8.1%} {np.abs(f2 - te).sum() / te.sum():>12.1%} {wape(list(te), ours):>8.1%}")
+print("The library agrees: the festival calendar matters more than which Holt-Winters code you use.")
+`); } catch (e){ log(/statsmodels|numpy|integrity|fetch/i.test(e.message) ? 'statsmodels could not be downloaded here. It needs internet access to cdn.jsdelivr.net; the hand-written Holt-Winters above does not.' : 'Could not run statsmodels here: ' + String(e.message).split('\n').slice(-2).join(' ')); } btn.disabled = false; }
+
+/* =====================================================================
+   08 · STORE NOTE AND QUIZ
+   ===================================================================== */
+function noteData(){ const r = A.R[DS.s], k8 = range(8); return { store: STORES[DS.s].n, country: STORES[DS.s].c, category: 'Kidswear', weeks: k8.map(k => ({ week_of: wLab(NTR + k), forecast_aed: Math.round(r.F.O.hwe[k]), same_week_last_year_aed: Math.round(r.y[NTR + k - 52]), calendar: evOf(NTR + k) ? evName(evOf(NTR + k)) : null })), eid_al_fitr: '20 March 2026', last_year_eid_al_fitr: '30 March 2025', model_error_on_test_weeks_pct: +(r.M.hwe.wape * 100).toFixed(1) }; }
+function noteRules(B){ const w = B.weeks, pk = w.reduce((a, c) => c.forecast_aed > a.forecast_aed ? c : a), tot = sum(w.map(x => x.forecast_aed)), ly = sum(w.map(x => x.same_week_last_year_aed));
+  return `**${B.store} · kidswear · next eight weeks**\n\n- **Peak:** week of ${pk.week_of}, about ${fmtAED(pk.forecast_aed)}${pk.calendar ? ` (${pk.calendar.toLowerCase()})` : ''}. Eid al-Fitr is on 20 March this year, ten days earlier than last year, so the rush comes earlier too.\n- **Stock:** have Eid stock on the floor before ${w[0].week_of}; last year's dates would put it a week late.\n- **After Eid:** sales drop by about a third in the week after; hold back replenishment and plan the clearance rail.\n- **Eight weeks in all:** about ${fmtAED(tot)}, ${tot >= ly ? 'up' : 'down'} ${Math.abs(Math.round((tot / ly - 1) * 100))}% on the same weeks last year.\n- **Staff:** extra floor staff in the evenings of the peak week.\n- **How sure:** this model was off by about ${B.model_error_on_test_weeks_pct}% a week on recent weeks it had not seen.`; }
+function drawNote(){ if (!hasD3) return; const r = A.R[DS.s], k8 = range(8), W = 480, H = 190, m = { l: 52, r: 8, t: 10, b: 24 }, x = d3.scaleBand().domain(k8).range([m.l, W - m.r]).padding(.3), yy = d3.scaleLinear().domain([0, d3.max(k8, k => Math.max(r.F.O.hwe[k] * 1.12, r.y[NTR + k - 52])) * 1.05]).range([H - m.b, m.t]), s = r.M.hwe.wape;
+  const svg = d3.select($('bCh')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickFormat(k => wShort(NTR + k))); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(yy).ticks(4).tickFormat(v => d3.format('~s')(v)));
+  svg.selectAll('rect.r').data(k8).join('rect').attr('x', k => x(k) + x.bandwidth() * .35).attr('width', x.bandwidth() * .3).attr('y', k => yy(r.F.O.hwe[k] * (1 + 1.28 * s))).attr('height', k => yy(r.F.O.hwe[k] * (1 - 1.28 * s)) - yy(r.F.O.hwe[k] * (1 + 1.28 * s))).attr('fill', 'rgba(11,122,117,.18)');
+  svg.selectAll('rect.b').data(k8).join('rect').attr('x', k => x(k)).attr('width', x.bandwidth()).attr('y', k => yy(r.F.O.hwe[k])).attr('height', k => H - m.b - yy(r.F.O.hwe[k])).attr('rx', 3).attr('fill', k => isFest(NTR + k) ? 'var(--acc)' : 'var(--pri)').attr('opacity', .85);
+  svg.append('path').attr('d', d3.line().x(k => x(k) + x.bandwidth() / 2).y(k => yy(r.y[NTR + k - 52]))(k8)).attr('fill', 'none').attr('stroke', '#6B7280').attr('stroke-width', 1.8).attr('stroke-dasharray', '4 3');
+  svg.append('text').attr('x', W - m.r).attr('y', 12).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', 'var(--muted)').text('bars = forecast · dashed = same week last year'); }
+async function noteGo(){ const B = noteData(); await streamOrRules($('bOut'), $('bGo'), 'You write a short weekly note for a fashion retail store manager in the UAE or Bahrain about kidswear for the next eight weeks. Use only the data given. Start with a bold one-line headline, then at most 5 short bullets, each starting with a bold label: the peak week and why, when stock must be on the floor, what happens after the festival, staffing, and how sure the forecast is. Plain English, AED amounts rounded.', JSON.stringify(B), noteRules(B)); }
+const QZ = [['A planner copies last year\'s sales for the same week. Why does that miss the Eid peak?', ['Kidswear sales are falling', 'Eid falls about 11 days earlier every year', 'Holt-Winters was not used', 'The stores are in different countries'], 1, 'The Islamic calendar is about 11 days shorter than the Gregorian one, so Eid moves earlier each year. Last year\'s same week is the wrong week.'],
+  ['In multiplicative Holt-Winters, a season index of 1.4 for a week means…', ['Sales of AED 1.4 thousand', 'That week is usually 40% busier than a normal week', 'The trend is 1.4% a week', '40% of the error'], 1, 'The season index multiplies the level. 1.4 means 40% above a normal week; 0.7 would mean 30% below.'],
+  ['What happens if α (the level setting) is set close to 1?', ['The forecast ignores new data', 'The forecast follows the latest week closely, noise included', 'The season stops updating', 'Nothing; only γ matters'], 1, 'α is the weight on the newest week. Near 1, the level jumps to each new week, so random bumps go straight into the forecast.'],
+  ['Why hold back the last 36 weeks?', ['To save computing time', 'To score each model on weeks it has never seen', 'Because the data is wrong', 'To make Holt-Winters win'], 1, 'Scoring on held-back weeks is the only fair test. A model can fit its training weeks perfectly and still forecast badly.'],
+  ['You need forecasts for 20,000 items using price, promotions and weather. What would you try first?', ['Seasonal naive', 'Holt-Winters for each item', 'Gradient boosting across all items', 'A moving average'], 2, 'Gradient boosting (LightGBM, XGBoost) learns across many items and inputs at once. Holt-Winters is best for a few series without many outside drivers.']];
+function quiz(){ const el = $('quiz'); el.innerHTML = QZ.map((q, i) => `<div class="qz" data-i="${i}"><p><b>${i + 1}.</b> ${esc(q[0])}</p>${q[1].map((o, j) => `<button type="button" data-j="${j}">${esc(o)}</button>`).join('')}<div class="qx"></div></div>`).join('') + '<div class="qs" id="qs"></div>';
+  const got = {}; el.querySelectorAll('.qz').forEach(d => { const i = +d.dataset.i, q = QZ[i]; d.querySelectorAll('button').forEach(b => b.onclick = () => { if (got[i] != null) return; const j = +b.dataset.j; got[i] = j === q[2]; b.classList.add(j === q[2] ? 'ok' : 'no'); d.querySelectorAll('button')[q[2]].classList.add('ok'); d.querySelector('.qx').textContent = q[3];
+    const n = Object.keys(got).length; $('qs').textContent = `${Object.values(got).filter(Boolean).length} of ${n} right${n === QZ.length ? ' · done' : ''}`; }); }); }
+
+/* =====================================================================
+   IMPACT · fan chart and diverging bar chart
+   ===================================================================== */
+const AGG = (() => { const sm = arr => range(NT).map(k => sum(arr.map(a => a[k]))), te = sm(A.R.map(r => r.te)), sigma = (key) => A.R.map(r => { if (key === 'snaive'){ const e = []; for (let t = 104; t < NTR; t++){ let a = 0, b = 0; for (let q = t - 52; q < t; q++){ a += r.y[q]; b += r.y[q - 52]; } e.push(r.y[t] / (r.y[t - 52] * a / b) - 1); } return Math.sqrt(mean(e.map(v => v * v))); }
+    const m = r.F.par.hwe.m, adj = r.F.par.hwe.adj, e = []; for (let t = 52; t < NTR; t++) e.push(adj[t] / m.fit[t] - 1); return Math.sqrt(mean(e.map(v => v * v))); });
+  const mk = (key, alpha) => { const sg = sigma(key), f = sm(A.R.map(r => r.F.O[key])), sd = range(NT).map(k => Math.sqrt(sum(A.R.map((r, i) => (r.F.O[key][k] * sg[i] * Math.sqrt(1 + k * alpha[i] ** 2)) ** 2)))); return { f, sd }; };
+  return { te, before: mk('snaive', A.R.map(() => 0)), after: mk('hwe', A.R.map(r => r.F.par.hwe.m.a)) }; })();
+function drawFan(mode){ const el = $('fan'); if (!hasD3) return; const D = AGG[mode], W = 560, H = 380, m = { l: 62, r: 12, t: 30, b: 30 }, x = d3.scaleLinear().domain([0, NT - 1]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, d3.max([...AGG.te, ...AGG.before.f.map((v, k) => v + 2 * AGG.before.sd[k]), ...AGG.after.f.map((v, k) => v + 2 * AGG.after.sd[k])]) * 1.03]).range([H - m.b, m.t]);
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(k => wShort(NTR + k))); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => 'AED ' + d3.format('~s')(v)));
+    [1.96, 1.28, .67].forEach((z, i) => svg.append('path').attr('class', 'b' + i).attr('fill', 'var(--pri)').attr('opacity', [.12, .18, .26][i])); svg.append('path').attr('class', 'fc').attr('fill', 'none').attr('stroke', 'var(--pri)').attr('stroke-width', 2).attr('stroke-dasharray', '5 3');
+    svg.append('path').attr('class', 'act').attr('d', d3.line().x((v, k) => x(k)).y(v => y(v))(AGG.te)).attr('fill', 'none').attr('stroke', '#111827').attr('stroke-width', 2.2); svg.append('text').attr('class', 'ft').attr('x', m.l).attr('y', 14).attr('font-size', 11).attr('font-weight', 700).attr('fill', 'var(--ink)');
+    svg.append('rect').attr('class', 'hv').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent'); }
+  const T = svg.transition().duration(reduce ? 0 : 700); [1.96, 1.28, .67].forEach((z, i) => svg.select('.b' + i).transition(T).attr('d', d3.area().x((v, k) => x(k)).y0((v, k) => y(Math.max(0, v - z * D.sd[k]))).y1((v, k) => y(v + z * D.sd[k]))(D.f)));
+  svg.select('.fc').transition(T).attr('d', d3.line().x((v, k) => x(k)).y(v => y(v))(D.f)); const inside = AGG.te.filter((v, k) => Math.abs(v - D.f[k]) <= 1.28 * D.sd[k]).length;
+  svg.select('.ft').text(`${mode === 'after' ? 'Holt-Winters + festivals' : 'Last year + growth'} · ${inside} of 36 weeks inside the 80% band · band ±${d3.format('.2s')(mean(D.sd) * 1.28)}`);
+  svg.select('.hv').on('mousemove', e => { const k = clamp(Math.round(x.invert(d3.pointer(e)[0])), 0, NT - 1); showTip(`<b>Week of ${wLab(NTR + k)}</b><br>Sold: ${fmtAED(AGG.te[k])}<br>Forecast: ${fmtAED(D.f[k])}<br>80% range: ${fmtAED(D.f[k] - 1.28 * D.sd[k])} – ${fmtAED(D.f[k] + 1.28 * D.sd[k])}`, e); }).on('mouseleave', hideTip); }
+function drawDV(mode){ const el = $('dv'); if (!hasD3) return; const S = A.ST[mode], over = range(NT).map(k => sum(S.map(s => s.wk[k].x))), lost = range(NT).map(k => sum(S.map(s => s.wk[k].l))), mx = Math.max(...['before', 'after'].flatMap(p => range(NT).map(k => Math.max(sum(A.ST[p].map(s => s.wk[k].x)), sum(A.ST[p].map(s => s.wk[k].l)))))), W = 560, H = 380, m = { l: 62, r: 12, t: 30, b: 30 };
+  const x = d3.scaleBand().domain(range(NT)).range([m.l, W - m.r]).padding(.18), y = d3.scaleLinear().domain([-mx, mx]).range([H - m.b, m.t]);
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(v => d3.format('~s')(Math.abs(v)))); svg.append('g').attr('class', 'o'); svg.append('g').attr('class', 'l'); svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--deep)');
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(range(NT).filter(k => k % 6 === 0)).tickFormat(k => wShort(NTR + k))); svg.append('text').attr('x', m.l + 4).attr('y', m.t + 10).attr('font-size', 10).attr('font-weight', 700).attr('fill', '#0B7A75').text('▲ Stock left over'); svg.append('text').attr('x', m.l + 4).attr('y', H - m.b - 6).attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--acc)').text('▼ Sales lost to empty rails'); svg.append('text').attr('class', 'ft').attr('x', m.l).attr('y', 14).attr('font-size', 11).attr('font-weight', 700).attr('fill', 'var(--ink)'); }
+  const T = svg.transition().duration(reduce ? 0 : 700), tip = (e, k) => showTip(`<b>Week of ${wLab(NTR + k)}</b>${evOf(NTR + k) ? '<br>' + evName(evOf(NTR + k)) : ''}<br>Left over: ${fmtAED(over[k])}<br>Lost sales: ${fmtAED(lost[k])}`, e);
+  svg.select('.o').selectAll('rect').data(range(NT)).join('rect').attr('x', k => x(k)).attr('width', x.bandwidth()).attr('rx', 2).attr('fill', '#0B7A75').attr('opacity', .75).on('mousemove', tip).on('mouseleave', hideTip).transition(T).attr('y', k => y(over[k])).attr('height', k => y(0) - y(over[k]));
+  svg.select('.l').selectAll('rect').data(range(NT)).join('rect').attr('x', k => x(k)).attr('width', x.bandwidth()).attr('rx', 2).attr('fill', 'var(--acc)').on('mousemove', tip).on('mouseleave', hideTip).transition(T).attr('y', y(0)).attr('height', k => y(-lost[k]) - y(0));
+  svg.select('.ft').text(`Left over ${fmtAED(sum(over))} · lost ${fmtAED(sum(lost))} · 36 weeks`); }
+
+/* ---------- hero: a season, smoothed, with a forecast fan ahead ---------- */
+function hero(){ const cv = $('heroCv'); if (!cv) return; const g = cv.getContext('2d'); let W = 0, H = 0; const size = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); }; size(); addEventListener('resize', size);
+  const R = mulberry32(3), noise = range(400).map(() => gauss(R) * .06); let vis = true, t0 = performance.now(); if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(draw); }).observe(cv);
+  const sq = v => v * v, f = (u, sh) => 1 + .35 * Math.sin(u * 2 * Math.PI) + .5 * Math.exp(-sq(((u - sh) % 1 + 1) % 1 - .5) / .002) - .25 * Math.exp(-sq((u % 1) - .58) / .006);
+  function draw(now){ if (!vis) return; const t = reduce ? 0 : (now - t0) / 1000, x0 = W > 700 ? W * .42 : 0, w = W - x0, N = 120, now_ = .72, sh = (.75 - (t * .04) % 1 + 1) % 1, Y = v => H * (.82 - v * .3); g.clearRect(0, 0, W, H);
+    const pts = range(N).map(k => { const u = k / N * 2.2 + t * .02; return [x0 + k / (N - 1) * w, f(u, sh) + (k / N < now_ ? noise[(k + Math.floor(t * 6)) % 400] : 0)]; }), cut = Math.floor(N * now_);
+    [[1.96, .1], [1.28, .16], [.67, .24]].forEach(([z, a]) => { g.fillStyle = `rgba(246,211,101,${a})`; g.beginPath(); pts.slice(cut).forEach(([x, v], k) => { const s = .03 + k * .006; k ? g.lineTo(x, Y(v + z * s)) : g.moveTo(x, Y(v + z * s)); }); pts.slice(cut).reverse().forEach(([x, v], k, arr) => { const s = .03 + (arr.length - 1 - k) * .006; g.lineTo(x, Y(v - z * s)); }); g.fill(); });
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.beginPath(); pts.slice(0, cut + 1).forEach(([x, v], k) => k ? g.lineTo(x, Y(v)) : g.moveTo(x, Y(v))); g.stroke();
+    g.strokeStyle = '#F6D365'; g.setLineDash([6, 5]); g.beginPath(); pts.slice(cut).forEach(([x, v], k) => k ? g.lineTo(x, Y(v)) : g.moveTo(x, Y(v))); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '600 11px ' + getComputedStyle(document.body).fontFamily; g.fillText('history', x0 + 8, H * .95); g.fillText('forecast', pts[cut][0] + 8, H * .95); g.strokeStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.moveTo(pts[cut][0], H * .15); g.lineTo(pts[cut][0], H * .97); g.stroke();
+    if (!reduce) requestAnimationFrame(draw); }
+  requestAnimationFrame(draw); }
+
+/* ---------- boot ---------- */
+function onStore(){ drawWE(); drawCmp(); drawNote(); }
+(function boot(){ hero(); const opts = STORES.map((s, i) => `<option value="${i}">${esc(s.n)}, ${s.c}</option>`).join(''); ['dStore', 'cStore', 'bStore'].forEach(id => { $(id).innerHTML = opts; $(id).onchange = e => setStore(+e.target.value); });
+  $('ceS').oninput = drawCE; drawCE();
+  $('procSteps').innerHTML = PROC.map((p, i) => `<div class="pst"><div class="n">${i + 1}</div><h6>${p[0]}</h6><p>${esc(p[1])}</p><p class="why">${esc(p[2])}</p></div>`).join('');
+  $('dCsv').onclick = csv; whenVisible($('surf'), build3D);
+  $('wbS').max = NTR - 1; $('wbS').oninput = drawWB; $('wbBack').onclick = () => { $('wbS').value = Math.max(52, +$('wbS').value - 1); drawWB(); }; $('wbFwd').onclick = () => { $('wbS').value = Math.min(NTR - 1, +$('wbS').value + 1); drawWB(); }; $('wbPlay').onclick = wbPlay;
+  ['alS', 'beS', 'gaS'].forEach(id => $(id).oninput = drawDials); $('dlBest').onclick = () => { $('alS').value = HW.a; $('beS').value = HW.b; $('gaS').value = HW.g; drawDials(); };
+  segBind('eq', v => drawEq(v === 'mul')); drawEq(true);
+  $('pyCode').innerHTML = pyHtml(PY_SRC); $('pyGo').onclick = runPy; $('smGo').onclick = runSm; $('bGo').onclick = noteGo; quiz();
+  setStore(0); segBind('fn', drawFan); segBind('dv', drawDV); drawFan('after'); drawDV('after');
+  window.__lm = { A, DS, HW, AGG };
+})();
+
+})();
+
+</script>
+</body>
+</html>

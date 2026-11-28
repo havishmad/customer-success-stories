@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-brand Retail · Loyalty Churn Prediction | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting predicted loyalty member churn in Python: training, confusion matrix, precision, recall, F1, ROC and PR curves, and a profit-based threshold.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#1C4E9D; --deep:#0E1A3A; --acc:#D4A72C; --bad:#D64545; --good:#1F9D74; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#1F9D74; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(28,78,157,.15); --acc-15:rgba(212,167,44,.18);
+  --bg:#F5F7FA; --text:#0E1A3A; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(14,26,58,.06),0 8px 24px rgba(14,26,58,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#183C7A 0%,#0E1A3A 45%,#070E22 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#F2C94C}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#F2C94C}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#F2C94C;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#3A4A58}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#3A4A58}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#F2C94C;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#183C7A 0%,#0E1A3A 50%,#070E22 100%)}
+.hero .eyebrow,.hero .pill span{color:#F2C94C}
+.hero h1 em{color:#F2C94C;font-style:italic}
+.badge{color:#F2C94C}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#0E1A3A 0%,#1C4E9D 38%,#F2C94C 50%,#1C4E9D 62%,#0E1A3A 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E8EEF8;color:#1C4E9D}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#F2C94C;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#1C4E9D,#D4A72C,#3B82C4,#1F9D74,#1C4E9D) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F3F6FB}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F3F6FB;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F8FAFD}
+
+/* ---------- Multi-brand retail · loyalty K-means segmentation ---------- */
+
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:center}
+h5{margin:0 0 6px;font-size:.95rem;color:var(--deep)}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.68rem;color:var(--muted);margin-top:6px}.lgd span{display:flex;align-items:center;gap:5px}.lgd i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.chips2{display:flex;flex-wrap:wrap;gap:5px}.chips2 button{font:700 .72rem var(--mono);border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--ink)}.chips2 button[aria-pressed="true"]{background:var(--pri);border-color:var(--pri);color:#fff}
+/* hero */
+.hk{position:relative;max-width:420px;justify-self:center;width:100%;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);padding:10px}.hk svg{display:block;width:100%;height:auto}
+.hk-cap{text-align:center;font:600 .7rem var(--mono);color:#D9E4F5;letter-spacing:.04em;margin-top:4px}
+/* data */
+.tab td.zc{font-family:var(--mono);transition:background .4s}
+.dist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.dd h6{margin:0 0 4px;font:700 .7rem var(--sans);color:var(--deep)}.dd h6 em{font-style:normal;font:700 .56rem var(--sans);background:#E8EEF8;color:var(--pri);border-radius:99px;padding:1px 6px;margin-left:4px;text-transform:uppercase}
+/* simulation */
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px}.sim-side{display:flex;flex-direction:column;gap:10px}
+.sim-b{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sim-b .go{grid-column:1/-1}
+.sim-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sim-st div{background:#F4F6FA;border-radius:8px;padding:6px 8px}.sim-st span{display:block;font:800 .56rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.sim-st b{font:500 .95rem var(--mono);color:var(--deep)}
+.sim-log{font:500 .66rem/1.5 var(--mono);color:#334155;background:#F8FAFC;border:1px solid var(--line);border-radius:8px;padding:8px;height:150px;overflow:auto}.sim-log div{padding:2px 0;border-bottom:1px dashed #E5E7EB;animation:sli .35s ease-out}.sim-log b{color:var(--pri)}@keyframes sli{from{opacity:0;transform:translateY(-4px)}}
+.ksel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;font-size:.78rem}.ksel>span{font-weight:700;color:var(--deep)}.ksel .note{flex:1 1 360px}
+/* 3D */
+.k3{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:12px}
+.k3-stage{position:relative;height:540px;border-radius:12px;border:1px solid var(--line);background:radial-gradient(70% 60% at 50% 40%,#FFFFFF 0%,#F3F6FB 70%,#E8EEF6 100%);overflow:hidden}.k3-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.k3-ctl{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:2;align-items:center}.k3-ctl label{display:flex;align-items:center;gap:4px;font:800 .66rem var(--sans);color:var(--deep)}.k3-ctl select{font-size:.72rem;padding:4px 6px;max-width:170px}
+.k3-lbl{position:absolute;inset:0;pointer-events:none}.k3-lbl span{position:absolute;left:0;top:0;font:800 .62rem var(--sans);white-space:nowrap;background:#fff;border:1.5px solid var(--c);color:#0E1A3A;border-radius:99px;padding:2px 8px;box-shadow:0 2px 8px rgba(14,26,58,.12)}.k3-lbl span.ax{border:0;background:none;box-shadow:none;color:#64748B;font-weight:700}
+.k3-lg{display:flex;flex-direction:column;gap:6px}.k3-lg button{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;cursor:pointer;font:700 .74rem var(--sans);color:var(--ink)}.k3-lg button i{width:12px;height:12px;border-radius:50%}.k3-lg button small{font:500 .66rem var(--mono);color:var(--muted)}.k3-lg button.on{border-color:var(--deep);box-shadow:inset 3px 0 0 var(--deep)}.k3-lg button.all{display:block;text-align:center;color:var(--muted)}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem;color:var(--muted)}
+/* python */
+pre.code{background:#13203A;color:#E8ECF2;border-radius:10px;padding:12px 14px;font:400 .68rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#F2C94C}pre.code .c{color:#8FA3BF}
+pre.con{background:#0B1628;color:#BFE3FF;border-radius:10px;padding:12px 14px;font:400 .68rem/1.5 var(--mono);overflow:auto;margin:0;white-space:pre}
+/* personas */
+.pcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pc{background:#fff;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:12px 14px;animation:pci .6s both ease-out}.pc:nth-child(2){animation-delay:.08s}.pc:nth-child(3){animation-delay:.16s}.pc:nth-child(4){animation-delay:.24s}.pc:nth-child(5){animation-delay:.32s}.pc:nth-child(6){animation-delay:.4s}@keyframes pci{from{opacity:0;transform:translateY(10px)}}
+.pc-h b{display:block;font:400 1.15rem var(--serif);color:var(--deep)}.pc-h span{font-size:.7rem;color:var(--muted);font-weight:700}
+.pc-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.pc-k span{display:block;font:800 .54rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.pc-k b{font:500 .8rem var(--mono);color:var(--deep)}
+.pc-t{display:flex;flex-wrap:wrap;gap:4px}.pc-t span{font:700 .62rem var(--sans);border-radius:99px;padding:2px 8px}.pc-t .up{background:#E8EEF8;color:#1C4E9D}.pc-t .dn{background:#FDEDE8;color:#B3401F}
+.pc p{font-size:.74rem;color:#374151;margin:8px 0 0;line-height:1.5}
+@media (max-width:980px){.hero-grid,.sim,.k3{grid-template-columns:minmax(0,1fr)}.g3{grid-template-columns:minmax(0,1fr)}.pcards{grid-template-columns:repeat(2,minmax(0,1fr))}.dist{grid-template-columns:repeat(2,minmax(0,1fr))}.k3-lg{flex-direction:row;flex-wrap:wrap}.k3-lg button{flex:1 1 150px}.hk{max-width:320px}}
+@media (max-width:640px){.pcards{grid-template-columns:minmax(0,1fr)}.k3-stage{height:430px}.k3-ctl select{max-width:96px}}
+@media (prefers-reduced-motion:reduce){.pc,.sim-log div{animation:none}}
+/* ---------- churn additions ---------- */
+.dist{grid-template-columns:repeat(5,minmax(0,1fr))}
+.vs4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.yn{font:800 .62rem var(--sans);border-radius:99px;padding:2px 8px}.yn.y{background:#FDEDE8;color:#B3401F}.yn.n{background:#E6F4EF;color:#1F7A5C}
+.cm{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+.cmx{display:grid;grid-template-columns:92px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:stretch}.cmh{font:800 .66rem var(--sans);color:var(--deep);text-align:center;align-self:end;padding-bottom:2px;line-height:1.3}.cmh small{font-weight:600;color:var(--muted)}.cmv{font:800 .66rem var(--sans);color:var(--deep);display:flex;align-items:center;line-height:1.3}
+.cc{border-radius:10px;padding:14px 10px;text-align:center;min-height:108px;display:flex;flex-direction:column;justify-content:center;gap:2px;transition:background .3s}.cc .ck{font:800 .58rem var(--sans);letter-spacing:.08em;text-transform:uppercase}.cc b{font:400 2rem var(--serif);line-height:1.1}.cc small{font-size:.68rem;color:#374151}
+.cc.tp{background:rgba(31,157,116,calc(.1 + var(--a,0)));color:#13573F}.cc.tn{background:rgba(28,78,157,calc(.06 + var(--a,0) * .5));color:#173E7A}.cc.fp{background:rgba(212,167,44,calc(.12 + var(--a,0)));color:#7A5A00}.cc.fn{background:rgba(228,87,46,calc(.1 + var(--a,0)));color:#9B3520}
+.mets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}.mt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.mt.best{border-color:#0E1A3A;box-shadow:inset 0 3px 0 #0E1A3A}.mk{font:800 .6rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.mv{font:400 1.7rem var(--serif);color:var(--deep);line-height:1.15}.mt code{font:500 .64rem var(--mono);color:var(--pri);background:#EEF3FA;border-radius:4px;padding:1px 5px}.mt p{font-size:.7rem;color:#374151;margin:6px 0 0;line-height:1.45}
+.why{display:flex;flex-wrap:wrap;gap:3px}.why span{font:700 .6rem var(--sans);border-radius:99px;padding:2px 7px;background:#FDEDE8;color:#9B3520}
+.pf{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}.pf-side{display:flex;flex-direction:column;gap:6px}.pf-out{margin-top:4px;border-top:3px solid var(--deep);padding-top:4px}.pf-out .row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:.72rem}.pf-out .row b{font:500 .8rem var(--mono);color:var(--deep);text-align:right}.pf-out p{font-size:.72rem;color:#374151;margin:8px 0 0;line-height:1.5}
+@media (max-width:980px){.cm,.pf{grid-template-columns:minmax(0,1fr)}.mets{grid-template-columns:repeat(2,minmax(0,1fr))}.dist{grid-template-columns:repeat(2,minmax(0,1fr))}.vs4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.cmx{grid-template-columns:70px minmax(0,1fr) minmax(0,1fr)}.cc b{font-size:1.5rem}.cc{min-height:92px}}
+
+#topT td{white-space:nowrap}#topT td:last-child{white-space:normal;min-width:220px}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F5F7FA}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#3A4A58}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F3F6FB;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#F2C94C}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#0E1A3A!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#F2C94C} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Churn Prediction</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Multi-brand Retail × Havish M Consulting · Loyalty Marketing</div>
+      <h1>Members rarely say they're leaving. <em>Their receipts do, about 90 days early.</em></h1>
+      <p class="sub">About one loyalty member in five stops buying in any given quarter. By the time RFM marks them "Lost", they have already gone. HMC built a churn model in Python that scores every member each week on ten behaviours. It was judged on the measures that matter for a retention budget: the ROC curve, precision, recall and F1, and the profit from contacting the right members.</p>
+      <div class="pills"><span class="pill"><span>Sector</span>Multi-brand Retail · Loyalty Programme</span><span class="pill"><span>Function</span>Loyalty Marketing</span><span class="pill"><span>Theme</span>Churn Prediction</span></div>
+    </div>
+    <div class="hk" aria-hidden="true"><svg viewBox="0 0 400 340" id="heroR"></svg><div class="hk-cap" id="hrCap">ROC curve · held-out members</div></div>
+  </div>
+</section>
+
+<section class="kpis"><div class="wrap"><div class="kpi-grid">
+  <div class="card kpi reveal"><div class="label">ROC AUC on members the model never saw</div><div class="val"><span class="count" data-to="0.87" data-dp="2">0</span></div><div class="delta">▲ from 0.81 using recency alone</div></div>
+  <div class="card kpi reveal"><div class="label">Churners caught by calling the top 20%</div><div class="val"><span class="count" data-to="60">0</span><small>%</small></div><div class="delta">▲ from 51% with a recency rule</div></div>
+  <div class="card kpi reveal"><div class="label">Quarterly churn rate</div><div class="val"><span class="count" data-to="19.4" data-dp="1">0</span><small>%</small></div><div class="delta">▼ from 22.7% before targeted saves</div></div>
+  <div class="card kpi reveal"><div class="label">Cost per member saved</div><div class="val"><small>AED</small><span class="count" data-to="165">0</span></div><div class="delta">▼ from AED 420 with blanket win-back vouchers</div></div>
+</div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="challenge"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Challenge</div><h2>Win-back campaigns that arrived after members had gone</h2><p class="lead">The retailer knew who had lapsed. It did not know who was about to.</p></div>
+  <div class="ch-grid">
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Too late</h3><p>Win-back started after 180 days without a purchase. By then most members had moved their spend to another mall brand.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></div><h3>Too broad</h3><p>Every lapsing member got the same 20% voucher, including the many who would have come back anyway. Most of the budget went on them.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div><h3>Judged on accuracy</h3><p>A first model was "85% accurate", yet it missed half the churners. When only one member in five churns, accuracy flatters any model.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8h7a3 3 0 0 1 0 6H8"/></svg></div><h3>No link to money</h3><p>Nobody had asked how many members to contact for the best return on the offer budget.</p></div>
+  </div></div></section>
+
+<section id="approach" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">HMC Approach</div><h2>Predict early, measure honestly, decide with money</h2><p class="lead">The model was the easy part; choosing the right measure and threshold mattered more.</p></div>
+  <div class="tl reveal" aria-label="HMC approach steps">
+    <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">4 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One quarter</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Weekly scoring</span></button>
+  </div><p class="tl-hint">Select a step to see what happened.</p>
+  <div class="card tl-panel open" id="tp0"><h3>Discover · Define churn properly</h3><p>Agreed one definition with CRM and finance.</p><ul><li>Churned = no purchase in the 90 days after the scoring date.</li><li>Features use only the 12 months before that date, so nothing leaks from the future.</li><li>Measured how many members came back without any offer.</li></ul><p class="deliv"><b>Deliverable:</b> Churn definition and data window.</p></div>
+  <div class="card tl-panel" id="tp1"><h3>Design · Ten behaviours, one honest test</h3><p>Features marketing can act on, and a fair test.</p><ul><li>Recency, frequency, spend trend, basket, promotion, online, brands, tenure, returns, app use.</li><li>70/30 split; scaling learned on training members only.</li><li>ROC AUC, precision, recall and F1 instead of accuracy.</li></ul><p class="deliv"><b>Deliverable:</b> Model and evaluation plan.</p></div>
+  <div class="card tl-panel" id="tp2"><h3>Build · Python model</h3><p>Logistic regression first, gradient boosting as a challenger.</p><ul><li>NumPy logistic regression, checked with scikit-learn.</li><li>Gradient boosting compared on the same test set.</li><li>Reason codes for every score.</li></ul><p class="deliv"><b>Deliverable:</b> Scoring notebook and weekly job.</p></div>
+  <div class="card tl-panel" id="tp3"><h3>Adopt · Contact the right members</h3><p>CRM picks the threshold by profit, not by F1.</p><ul><li>Weekly list of members to save, with the reason for each.</li><li>Offer sized to each member's value.</li><li>10% hold-out group to measure real saves.</li></ul><p class="deliv"><b>Deliverable:</b> Retention playbook.</p></div>
+  <div class="card tl-panel" id="tp4"><h3>Scale · Every brand, every week</h3><p>Same model, brand-level views.</p><ul><li>Scores refreshed weekly in the loyalty CRM.</li><li>Monitoring for drift in AUC and in the churn rate.</li><li>Store clienteling calls for high-value members at risk.</li></ul><p class="deliv"><b>Deliverable:</b> Monitoring dashboard.</p></div>
+</div></section>
+
+<section id="solution"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Solution · and how it works</div><h2>Churn prediction, from receipts to a call list</h2><p class="lead">10,000 simulated loyalty members with dummy numbers. The model trains in your browser on 7,000 of them and is tested on the other 3,000. The Python in chapter 6 runs on the same members.</p></div>
+  <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · What churn means</a><a href="#m2">2 · The data</a><a href="#m3">3 · Training</a><a href="#m4">4 · Confusion matrix</a><a href="#m5">5 · ROC and PR curves</a><a href="#m6">6 · Python</a><a href="#m7">7 · Insights</a><a href="#m8">8 · Act on it</a></nav>
+<div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Run the retention writer on real OpenAI</h3>
+        <p class="note">Optional. Without a key, built-in retention rules write the save messages. With a key, OpenAI reads each member's churn score and reason codes on this page and writes the retention offer and message.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    
+
+
+  <div class="module reveal" id="m1"><div class="mod-head"><div><div class="badge">01 · What churn means</div><h3>Look back 12 months, look forward 90 days</h3><p>Every member is scored on a fixed date. The model can only see what happened before it (left). The label is what happened after it (right): no purchase in 90 days counts as churned. Watch six members' receipts and how each one turned out.</p></div><button class="btn sm go" type="button" id="tlPlay">▶ Replay</button></div>
+    <div class="tile"><div class="chart" id="tlC"></div></div>
+    <div class="mgrid vs4" id="tlM" style="margin-top:12px"></div></div>
+
+  <div class="module reveal" id="m2"><div class="mod-head"><div><div class="badge">02 · The data</div><h3>Ten behaviours per member, and how churners differ</h3><p>The table shows the first eight members and whether they churned. Below, each behaviour's distribution for members who stayed (blue) and who churned (orange). Where the two shapes separate, that behaviour helps the model. Recency and purchase frequency separate most; average basket hardly at all.</p></div></div>
+    <div class="tile"><h5>Member table <span class="sub" style="display:inline">· first 8 of 10,000</span></h5><div class="scroll" style="max-height:none"><table class="tab num" id="dTab"></table></div></div>
+    <div class="dist" id="dDist" style="margin-top:12px"></div></div>
+
+  <div class="module reveal" id="m3"><div class="mod-head"><div><div class="badge">03 · Training</div><h3>Logistic regression learns one weight per behaviour</h3><p>Churn probability = <b>σ(b + w₁x₁ + … + w₁₀x₁₀)</b>, where σ squeezes any number into 0 to 1. Gradient descent starts every weight at zero, then nudges each one, 400 times, in the direction that lowers the log-loss on the 7,000 training members. Press train and watch the loss fall and the weights settle.</p></div><button class="btn sm go" type="button" id="trGo">▶ Train</button></div>
+    <div class="g2"><div class="tile"><h5>Log-loss on training members</h5><div class="chart" id="lossC"></div></div><div class="tile"><h5>Weights <span class="sub" style="display:inline" id="trEp">· epoch 0</span></h5><div class="chart" id="wC"></div></div></div></div>
+
+  <div class="module reveal" id="m4"><div class="mod-head"><div><div class="badge">04 · Confusion matrix</div><h3>Pick a threshold and see what you catch and what you miss</h3><p>The model gives every test member a churn probability. A threshold turns that into a decision: above it, we contact them. Drag the threshold. Lower catches more churners (recall rises) but contacts more who would have stayed (precision falls). F1 balances the two.</p></div></div>
+    <div class="cm"><div class="tile"><h5>Scores of the 3,000 test members <span class="sub" style="display:inline">· each half scaled to its own peak; drag the line</span></h5><div class="chart" id="hiC"></div><div class="rng"><span>Threshold</span><b id="thV">0.30</b><input type="range" id="th" min="0.02" max="0.95" step="0.01" value="0.30" aria-label="Threshold"></div></div>
+      <div class="tile"><h5>Confusion matrix</h5><div class="cmx" id="cmx"></div></div></div>
+    <div class="mets" id="mets"></div></div>
+
+  <div class="module reveal" id="m5"><div class="mod-head"><div><div class="badge">05 · ROC and PR curves</div><h3>Every threshold at once</h3><p>The <b>ROC curve</b> plots recall (true positive rate) against the false positive rate for every threshold; the area under it (AUC) is the chance that a random churner scores higher than a random stayer. The <b>precision-recall curve</b> is the stricter view when churners are a minority. The dot is the threshold from chapter 4.</p></div></div>
+    <div class="g3"><div class="tile"><h5>ROC curve</h5><div class="chart" id="rocC"></div></div><div class="tile"><h5>Precision-recall curve</h5><div class="chart" id="prC"></div></div><div class="tile"><h5>Scores by threshold</h5><div class="chart" id="f1C"></div></div></div>
+    <div class="rng" style="max-width:520px;margin-top:10px"><span>Threshold (linked to chapter 4)</span><b id="th2V">0.30</b><input type="range" id="th2" min="0.02" max="0.95" step="0.01" value="0.30" aria-label="Threshold"></div></div>
+
+  <div class="module reveal" id="m6"><div class="mod-head"><div><div class="badge">06 · Python</div><h3>The model and every metric in NumPy, checked with scikit-learn</h3><p>The code below is the model on this page, written out so every step can be read. Press run and it executes in your browser with Pyodide on the same 10,000 members: same split, same scaling, gradient descent, then the confusion matrix, precision, recall, F1 and ROC AUC calculated by hand. scikit-learn then repeats it, and gradient boosting runs as a challenger.</p></div></div>
+    <div class="g2"><div class="tile"><h5>churn.py</h5><p class="sub">NumPy only · scikit-learn is used for the check</p><pre class="code" id="pyCode" style="max-height:620px"></pre></div>
+      <div class="tile"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h5 style="margin:0">Output</h5><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button><button class="btn sm" id="skGo" type="button">+ Check with scikit-learn</button></div></div><p class="sub">7,000 training · 3,000 test members</p><pre class="con" id="pyOut" style="min-height:560px">Python output appears here. The first run downloads Python and NumPy (about 15 MB) and takes 10–20 seconds; scikit-learn adds about 20 MB more.</pre></div></div></div>
+
+  <div class="module reveal" id="m7"><div class="mod-head"><div><div class="badge">07 · Insights</div><h3>What drives churn, and where the at-risk money is</h3><p>Each weight becomes an odds ratio: how much the odds of churning change for one standard deviation more of that behaviour. Ranking members by score shows the model concentrates churners at the top. The value map shows which ones are worth a phone call.</p></div></div>
+    <div class="g2"><div class="tile"><h5>Drivers of churn <span class="sub" style="display:inline">· odds ratio per 1 standard deviation</span></h5><div class="chart" id="orC"></div></div><div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">Ranking members by score</h5><div class="seg sm" role="group" aria-label="View"><button type="button" data-lv="dec" aria-pressed="true">Lift by decile</button><button type="button" data-lv="gain" aria-pressed="false">Cumulative gains</button></div></div><div class="chart" id="lfC"></div></div></div>
+    <div class="g2" style="margin-top:12px"><div class="tile"><h5>Value at risk <span class="sub" style="display:inline">· churn probability against annual spend, test members</span></h5><div class="chart" id="vrC"></div></div><div class="tile"><h5>Save first <span class="sub" style="display:inline">· highest value at risk, with reasons</span></h5><div class="scroll" style="max-height:none"><table class="tab" id="topT"></table></div></div></div></div>
+
+  <div class="module reveal" id="m8"><div class="mod-head"><div><div class="badge">08 · Act on it</div><h3>The best threshold for the business is not the best F1</h3><p>Each contact costs money; each saved churner is worth their next year's margin, but only some accept the offer. Set the economics and the profit curve shows how many members to contact. Then pick a member to have GenAI write their retention message.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+    <div class="pf"><div class="tile"><div class="chart" id="pfC"></div></div><div class="tile pf-side"><h5>Economics</h5><div id="pfS"></div><div class="pf-out" id="pfO"></div></div></div>
+    <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><select class="inp" id="cM" aria-label="Member"></select><button class="btn sm go" id="cGo" type="button">✦ Write the retention message</button></div><div class="out" id="cOut" style="margin-top:10px" aria-live="polite"><p>Pick a member at risk and write their message.</p></div></div></div>
+</div></section>
+
+<section id="impact" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>One quarter of targeted saves</h2></div>
+  <div class="dash">
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>What happened to 100 members</h3><p class="sub">Waffle chart: one square per member, one quarter later</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-waf="before" aria-pressed="false">Before</button><button type="button" data-waf="after" aria-pressed="true">After</button></div></div><div class="chart" id="waf"></div></div>
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Members still buying, month by month</h3><p class="sub">Survival curve: share of an at-risk cohort still active</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-srv="before" aria-pressed="false">Before</button><button type="button" data-srv="after" aria-pressed="true">After</button></div></div><div class="chart" id="srv"></div></div>
+  </div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="compare"><div class="wrap">
+  <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the retailer keeps members now</h2></div><div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+  <div class="card reveal" style="overflow:hidden"><table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup><thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead><tbody>
+    <tr><th scope="row">When we act</th><td class="b">After 180 days without a purchase</td><td class="a">When the weekly score rises, about 90 days earlier</td></tr>
+    <tr><th scope="row">Who we contact</th><td class="b">Everyone who has lapsed</td><td class="a">Members above the profit-best threshold</td></tr>
+    <tr><th scope="row">How we judge the model</th><td class="b">Accuracy</td><td class="a">ROC AUC, precision, recall, F1 and profit</td></tr>
+    <tr><th scope="row">Offer</th><td class="b">20% voucher for all</td><td class="a">Sized to value; calls for high-value members</td></tr>
+    <tr><th scope="row">Why this member</th><td class="b">Not known</td><td class="a">Reason codes from the model</td></tr>
+    <tr><th scope="row">Proof</th><td class="b">Redemptions counted as saves</td><td class="a">10% hold-out group measures real saves</td></tr>
+  </tbody></table></div></div></section>
+
+<section id="tools" style="padding-top:16px"><div class="wrap">
+  <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The churn stack</h2></div>
+  <div class="tchips reveal"><span class="chip"><i></i>Python <em>pandas, NumPy</em></span><span class="chip"><i></i>scikit-learn <em>LogisticRegression, metrics</em></span><span class="chip"><i></i>Gradient boosting <em>challenger model</em></span><span class="chip"><i></i>Pyodide <em>Python in the browser</em></span><span class="chip"><i></i>D3.js <em>ROC, PR and lift charts</em></span><span class="chip"><i></i>loyalty CRM <em>weekly scores</em></span><span class="chip"><i></i>OpenAI GPT-4o mini <em>retention messages</em></span><span class="chip"><i></i>Claude <em>build and analysis</em></span></div></div></section>
+
+<section id="takeaways"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any retention team can borrow</h2></div>
+  <div class="tk-grid">
+    <div class="card tk reveal"><div class="n">01</div><h3>Never judge a churn model on accuracy</h3><p>When one member in five churns, predicting "nobody churns" is 78% accurate. Use ROC AUC to compare models and precision, recall and F1 to pick a threshold.</p></div>
+    <div class="card tk reveal"><div class="n">02</div><h3>Choose the threshold with money</h3><p>The F1-best threshold and the profit-best threshold were different. The cost of an offer and the value of a save decide how far down the list to go.</p></div>
+    <div class="card tk reveal"><div class="n">03</div><h3>Give every score a reason</h3><p>"Hasn't bought in 70 days and stopped opening the app" tells the store team what to say. A score on its own tells them nothing.</p></div>
+  </div></div></section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_lch_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_lch_key', k); else localStorage.removeItem('hmc_lch_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Retention messages now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_lch_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* ======================================================================
+   MULTI-BRAND RETAIL · LOYALTY CHURN PREDICTION — simulated members (dummy)
+   ====================================================================== */
+const nf = v => Math.round(v).toLocaleString('en-US');
+const aed = v => 'AED ' + Math.round(v).toLocaleString('en-US');
+const pct = (v, d = 0) => (v * 100).toFixed(d) + '%';
+const R = mulberry32(2026112321), G = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const FEAT = [['recency', 'Days since last purchase', 'd'], ['freq', 'Purchases, last 90 days', ''], ['trend', 'Spend trend vs prior 90 days', '%'], ['basket', 'Average basket', 'AED'], ['promo', 'Share bought on promotion', '%'], ['online', 'Share bought online', '%'], ['brands', 'Group brands shopped', ''], ['tenure', 'Months as a member', ''], ['returns', 'Returns, last 6 months', ''], ['app', 'Opened the app, last 30 days', 'yn']];
+const FK = FEAT.map(f => f[0]), LOGF = new Set(['recency', 'freq', 'basket']);
+const sgm = z => 1 / (1 + Math.exp(-z));
+const N = 10000;
+/* Members: a hidden "engagement" drives most behaviours; churn depends on them plus noise */
+const MEM = (() => { const out = []; for (let i = 0; i < N; i++){ const e = G(), m = {};
+    m.recency = clamp(Math.round(Math.exp(3.4 - .75 * e + G() * .55)), 1, 360); m.freq = Math.max(0, Math.round(Math.exp(1.05 + .5 * e + G() * .45) - .6)); m.trend = clamp(.25 * e + G() * .32, -.95, 1.6);
+    m.basket = Math.round(Math.exp(5.55 + G() * .42)); m.promo = clamp(.36 - .06 * e + G() * .17, .01, .97); m.online = clamp(.24 + G() * .18, 0, .98); m.brands = clamp(Math.round(2.4 + .75 * e + G() * .9), 1, 7);
+    m.tenure = Math.round(3 + R() * 117); m.returns = Math.max(0, Math.round(G() * .9 + .45 + (R() < .08 ? 2 : 0))); m.app = R() < sgm(.2 + 1.1 * e) ? 1 : 0;
+    m.spend = Math.round(m.basket * Math.max(1, m.freq * 4 * (1 + .3 * G()))); out.push(m); }
+  const z = k => { const v = out.map(m => LOGF.has(k) ? Math.log1p(m[k]) : m[k]), mu = mean(v), sd = Math.sqrt(mean(v.map(x => (x - mu) ** 2))); return v.map(x => (x - mu) / sd); };
+  const Zs = Object.fromEntries(FK.map(k => [k, z(k)])), W = { recency: .8, freq: -.62, trend: -.55, basket: -.05, promo: .38, online: -.08, brands: -.4, tenure: -.24, returns: .36, app: -.45 };
+  out.forEach((m, i) => { const l = -2.3 + sum(FK.map(k => W[k] * Zs[k][i])) + G() * 1.45; m.y = R() < sgm(l * 1.15) ? 1 : 0; }); return out; })();
+/* Train / test split (70 / 30) */
+const IDX = (() => { const r = mulberry32(42); return d3.range(N).map(i => [r(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]); })();
+const TR = IDX.slice(0, 7000), TE = IDX.slice(7000);
+const RAW = MEM.map(m => FK.map(k => LOGF.has(k) ? Math.log1p(m[k]) : m[k]));
+const MU = FK.map((k, j) => mean(TR.map(i => RAW[i][j]))), SD = FK.map((k, j) => Math.sqrt(mean(TR.map(i => (RAW[i][j] - MU[j]) ** 2))));
+const Z = RAW.map(r => r.map((v, j) => (v - MU[j]) / SD[j]));
+const Y = MEM.map(m => m.y);
+/* Logistic regression by gradient descent; returns history for the training animation */
+const ZT = (() => { const d = FK.length, a = new Float64Array(TR.length * d); TR.forEach((i, r) => { for (let j = 0; j < d; j++) a[r * d + j] = Z[i][j]; }); return a; })(), YT = Float64Array.from(TR.map(i => Y[i]));
+function trainLR(epochs = 400, lr = .5, l2 = .001, every = 10){ const d = FK.length, n = TR.length, w = new Float64Array(d), g = new Float64Array(d), ZT_ = ZT, YT_ = YT; let b = 0; const hist = [];
+  for (let ep = 1; ep <= epochs; ep++){ g.fill(0); let gb = 0, loss = 0; const rec = ep === 1 || ep % every === 0;
+    for (let r = 0; r < n; r++){ const o = r * d; let z = b; for (let j = 0; j < d; j++) z += w[j] * ZT_[o + j]; const p = 1 / (1 + Math.exp(-z)), e = p - YT_[r]; gb += e; for (let j = 0; j < d; j++) g[j] += e * ZT_[o + j]; if (rec) loss -= YT_[r] ? Math.log(p + 1e-12) : Math.log(1 - p + 1e-12); }
+    if (rec) hist.push({ ep, loss: loss / n, w: Array.from(w), b }); for (let j = 0; j < d; j++) w[j] -= lr * (g[j] / n + l2 * w[j]); b -= lr * gb / n; }
+  return { w: Array.from(w), b, hist }; }
+const LR = trainLR();
+const prob = (w, b, i) => { let z = b; for (let j = 0; j < w.length; j++) z += w[j] * Z[i][j]; return sgm(z); };
+const P = MEM.map((m, i) => prob(LR.w, LR.b, i));
+/* Metrics on the test set */
+const yT = TE.map(i => Y[i]), pT = TE.map(i => P[i]), rT = TE.map(i => MEM[i].recency / 360);
+function conf(t, y = yT, p = pT){ let tp = 0, fp = 0, fn = 0, tn = 0; for (let k = 0; k < y.length; k++){ const pr = p[k] >= t; if (pr && y[k]) tp++; else if (pr) fp++; else if (y[k]) fn++; else tn++; } return { tp, fp, fn, tn }; }
+function mets(c){ const precision = c.tp / Math.max(1, c.tp + c.fp), recall = c.tp / Math.max(1, c.tp + c.fn), f1 = 2 * precision * recall / Math.max(1e-9, precision + recall), acc = (c.tp + c.tn) / (c.tp + c.fp + c.fn + c.tn), spec = c.tn / Math.max(1, c.tn + c.fp); return { precision, recall, f1, acc, spec, fpr: 1 - spec }; }
+function roc(y, p){ const o = d3.range(y.length).sort((a, b) => p[b] - p[a]), P1 = sum(y), N0 = y.length - P1; let tp = 0, fp = 0; const pts = [[0, 0, 1]]; o.forEach((k, q) => { if (y[k]) tp++; else fp++; if (q === o.length - 1 || p[o[q + 1]] !== p[k]) pts.push([fp / N0, tp / P1, p[k]]); });
+  let auc = 0; for (let q = 1; q < pts.length; q++) auc += (pts[q][0] - pts[q - 1][0]) * (pts[q][1] + pts[q - 1][1]) / 2; return { pts, auc }; }
+const ROC = roc(yT, pT), ROCR = roc(yT, rT);
+const BASE = mean(yT), CHURN = mean(Y);
+const TH = d3.range(.02, .96, .01).map(t => ({ t, ...mets(conf(t)) }));
+const BESTF1 = TH.reduce((a, b) => b.f1 > a.f1 ? b : a);
+/* Precision-recall curve from the ROC sweep */
+const NP1 = sum(yT), PR = ROC.pts.slice(1).map(([fpr, tpr, t]) => { const tp = tpr * NP1, fp = fpr * (yT.length - NP1); return [tpr, tp / Math.max(1, tp + fp), t]; });
+const AP = (() => { let ap = 0, prev = 0; PR.forEach(([r, p]) => { ap += (r - prev) * p; prev = r; }); return ap; })();
+/* Gains: share of churners caught when contacting the top x% by score */
+const GAIN = (() => { const o = d3.range(yT.length).sort((a, b) => pT[b] - pT[a]), orr = d3.range(yT.length).sort((a, b) => rT[b] - rT[a]), tot = sum(yT); let c = 0, cr = 0; const out = [[0, 0, 0]]; o.forEach((k, q) => { c += yT[k]; cr += yT[orr[q]]; if ((q + 1) % 30 === 0 || q === o.length - 1) out.push([(q + 1) / o.length, c / tot, cr / tot]); }); return out; })();
+const TOP20 = GAIN.find(g => g[0] >= .2);
+const DEC = (() => { const o = d3.range(yT.length).sort((a, b) => pT[b] - pT[a]), n = o.length / 10; return d3.range(10).map(d => { const s = o.slice(Math.round(d * n), Math.round((d + 1) * n)); return { d: d + 1, rate: mean(s.map(k => yT[k])), p: mean(s.map(k => pT[k])) }; }); })();
+
+/* ======================================================================
+   SHARED STATE · threshold
+   ====================================================================== */
+const ST = { t: .3, cbs: [] };
+function setT(t){ ST.t = Math.round(t * 100) / 100; ['th', 'th2'].forEach(id => { const el = $(id); if (el && +el.value !== ST.t) el.value = ST.t; }); $('thV').textContent = ST.t.toFixed(2); $('th2V').textContent = ST.t.toFixed(2); ST.cbs.forEach(f => f()); }
+const CS = '#1C4E9D', CC = '#E4572E';
+
+/* ======================================================================
+   HERO · ROC curve drawing itself
+   ====================================================================== */
+function heroR(){ const s = d3.select('#heroR'), M = { l: 46, r: 16, t: 16, b: 40 }, w = 400, h = 340, x = d3.scaleLinear().domain([0, 1]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]);
+  s.append('g').attr('opacity', .18).selectAll('path').data(d3.range(0, 1.01, .2)).join('path').attr('d', v => `M${x(v)} ${M.t}V${h - M.b}M${M.l} ${y(v)}H${w - M.r}`).attr('stroke', '#9FB6D8');
+  s.append('g').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(5)).call(g => { g.selectAll('text').attr('fill', '#B9C7DC'); g.selectAll('line,path').attr('stroke', '#4B6390'); });
+  s.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5)).call(g => { g.selectAll('text').attr('fill', '#B9C7DC'); g.selectAll('line,path').attr('stroke', '#4B6390'); });
+  s.append('text').attr('x', w - M.r).attr('y', h - 6).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', '#B9C7DC').text('False positive rate →'); s.append('text').attr('x', M.l + 4).attr('y', M.t + 12).attr('font-size', 10).attr('fill', '#B9C7DC').text('↑ Recall (true positive rate)');
+  s.append('line').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(1)).attr('y2', y(1)).attr('stroke', '#7C8DB0').attr('stroke-dasharray', '4 4');
+  const pts = ROC.pts.filter((p, i) => i % 6 === 0).concat([[1, 1, 0]]), area = s.append('path').datum(pts).attr('fill', 'rgba(242,201,76,.14)'), line = s.append('path').datum(pts).attr('fill', 'none').attr('stroke', '#F2C94C').attr('stroke-width', 3);
+  const rl = s.append('path').datum(ROCR.pts.filter((p, i) => i % 6 === 0).concat([[1, 1, 0]])).attr('fill', 'none').attr('stroke', '#7FA3D9').attr('stroke-width', 1.6).attr('stroke-dasharray', '5 3').attr('opacity', .8).attr('d', d3.line().x(p => x(p[0])).y(p => y(p[1])));
+  const dot = s.append('circle').attr('r', 7).attr('fill', '#fff').attr('stroke', '#F2C94C').attr('stroke-width', 3).attr('opacity', 0), auc = s.append('text').attr('x', x(.55)).attr('y', y(.25)).attr('font-size', 30).attr('font-family', 'var(--serif)').attr('fill', '#fff');
+  s.append('text').attr('x', x(.55)).attr('y', y(.25) + 18).attr('font-size', 10).attr('fill', '#B9C7DC').text('AUC · dashed: recency alone');
+  const run = () => { const k = { v: 0 }; area.attr('d', null); auc.text('0.00'); dot.attr('opacity', 0);
+    d3.select(k).transition().duration(reduce ? 0 : 2200).ease(d3.easeCubicInOut).tween('t', () => t => { const n = Math.max(2, Math.round(pts.length * t)), sub = pts.slice(0, n); line.attr('d', d3.line().x(p => x(p[0])).y(p => y(p[1]))(sub)); area.attr('d', d3.area().x(p => x(p[0])).y0(y(0)).y1(p => y(p[1]))(sub)); auc.text((ROC.auc * t).toFixed(2)); })
+      .on('end', () => { dot.attr('opacity', 1); const ths = [.6, .45, .3, .2, .12]; let q = 0; const mv = () => { const t = ths[q % ths.length], c = mets(conf(t)); dot.transition().duration(reduce ? 0 : 900).attr('cx', x(c.fpr)).attr('cy', y(c.recall)); $('hrCap').textContent = `threshold ${t.toFixed(2)} · precision ${pct(c.precision)} · recall ${pct(c.recall)} · F1 ${c.f1.toFixed(2)}`; q++; }; mv(); if (!reduce) setInterval(() => { if (window.scrollY < 700) mv(); }, 2200); }); };
+  run(); }
+
+/* ======================================================================
+   01 · TIMELINE
+   ====================================================================== */
+const TLM = (() => { const pick = [], want = [[1, 30, 2], [1, 90, 1], [0, 8, 6], [1, 15, 4], [0, 20, 3], [0, 45, 2]]; want.forEach(([yv, rec, f]) => { let best = -1, bd = 1e9; TE.forEach(i => { if (Y[i] !== yv || pick.includes(i)) return; const m = MEM[i], d = Math.abs(m.recency - rec) / rec + Math.abs(m.freq - f) / (f + 1); if (d < bd){ bd = d; best = i; } }); pick.push(best); }); return pick; })();
+function tlDraw(){ const el = $('tlC'), w = Math.max(320, el.clientWidth || 900), sm = w < 560, rh = 46, M = { l: sm ? 70 : 120, r: sm ? 76 : 176, t: 34, b: 26 }, h = M.t + M.b + TLM.length * rh; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const x = d3.scaleLinear().domain([-365, 90]).range([M.l, w - M.r]); s.append('rect').attr('x', x(0)).attr('y', M.t - 10).attr('width', x(90) - x(0)).attr('height', h - M.t - M.b + 10).attr('fill', '#FFF6E5');
+  s.append('text').attr('x', (x(-365) + x(0)) / 2).attr('y', 14).attr('text-anchor', 'middle').attr('font-size', sm ? 9.5 : 11).attr('font-weight', 800).attr('fill', CS).text(sm ? 'Model sees · 12 months' : 'What the model sees · 12 months'); s.append('text').attr('x', (x(0) + x(90)) / 2).attr('y', 14).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', '#9A6A00').text(sm ? 'Label' : 'The label · next 90 days');
+  s.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', M.t - 14).attr('y2', h - M.b).attr('stroke', '#0E1A3A').attr('stroke-width', 2); s.append('text').attr('x', x(0)).attr('y', h - 8).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', '#0E1A3A').text('Scoring date');
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickValues(sm ? [-360, -180, 90] : [-360, -270, -180, -90, 0, 90]).tickFormat(v => v === 0 ? '' : (v > 0 ? '+' : '') + v + ' d'));
+  TLM.forEach((i, q) => { const m = MEM[i], y = M.t + q * rh + rh / 2, r = mulberry32(i + 3), n = Math.max(1, Math.round(m.freq * 3 + 2)), days = [-m.recency].concat(d3.range(n - 1).map(() => -m.recency - Math.round(r() * (365 - m.recency)))).filter(d => d >= -365).sort((a, b) => a - b), fut = Y[i] ? [] : d3.range(1 + Math.floor(r() * 3)).map(() => 5 + Math.round(r() * 80)).sort((a, b) => a - b);
+    s.append('line').attr('x1', x(-365)).attr('x2', x(90)).attr('y1', y).attr('y2', y).attr('stroke', '#E5E7EB'); s.append('text').attr('x', M.l - 10).attr('y', y + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', '#374151').attr('font-family', 'var(--mono)').text(`MB-${String(200400 + i).slice(-6)}`);
+    const all = days.map(d => [d, 0]).concat(fut.map(d => [d, 1])); all.forEach(([d, f], k) => s.append('circle').attr('cx', x(d)).attr('cy', y).attr('r', 0).attr('fill', f ? '#1F9D74' : CS).transition().delay(reduce ? 0 : q * 260 + k * 70).duration(reduce ? 0 : 300).attr('r', 5));
+    const lab = s.append('g').attr('transform', `translate(${w - M.r + 10},${y})`).style('opacity', 0); lab.append('rect').attr('x', 0).attr('y', -11).attr('width', sm ? 60 : 72).attr('height', 22).attr('rx', 11).attr('fill', Y[i] ? CC : '#1F9D74'); lab.append('text').attr('x', sm ? 30 : 36).attr('y', 4).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#fff').text(Y[i] ? 'Churned' : 'Stayed');
+    if (!sm) lab.append('text').attr('x', 80).attr('y', 4).attr('font-size', 10.5).attr('font-family', 'var(--mono)').attr('fill', '#374151').text(`score ${P[i].toFixed(2)}`);
+    lab.transition().delay(reduce ? 0 : q * 260 + all.length * 70 + 200).duration(300).style('opacity', 1); }); }
+function tlInit(){ const ms = (k, v, sub) => `<div class="ms"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`, ch = MEM.filter(m => m.y), st = MEM.filter(m => !m.y);
+  $('tlM').innerHTML = ms('Members', nf(N), '7,000 to train · 3,000 to test') + ms('Churned in 90 days', pct(CHURN, 1), nf(ch.length) + ' members') + ms('Spend of churners, past year', aed(sum(ch.map(m => m.spend))), pct(sum(ch.map(m => m.spend)) / sum(MEM.map(m => m.spend))) + ' of all member spend') + ms('Median days since last purchase', `${d3.median(ch, m => m.recency)} vs ${d3.median(st, m => m.recency)}`, 'churned vs stayed');
+  $('tlPlay').onclick = tlDraw; whenVisible($('tlC'), tlDraw); }
+
+/* ======================================================================
+   02 · THE DATA
+   ====================================================================== */
+const fv = (k, v) => k === 'trend' ? (v > 0 ? '+' : '') + Math.round(v * 100) + '%' : k === 'promo' || k === 'online' ? Math.round(v * 100) + '%' : k === 'app' ? (v ? 'Yes' : 'No') : nf(v);
+function dTable(){ $('dTab').innerHTML = '<thead><tr><th>Member</th>' + FEAT.map(f => `<th class="r">${f[1]}</th>`).join('') + '<th>Churned?</th></tr></thead><tbody>' + d3.range(8).map(i => `<tr><td style="font-family:var(--mono)">MB-${String(200400 + i).slice(-6)}</td>${FK.map(k => `<td class="r">${fv(k, MEM[i][k])}</td>`).join('')}<td><span class="yn ${MEM[i].y ? 'y' : 'n'}">${MEM[i].y ? 'Yes' : 'No'}</span></td></tr>`).join('') + '</tbody>'; }
+function dDist(){ const el = $('dDist'); el.innerHTML = FEAT.map((f, j) => `<div class="tile dd"><h6>${f[1]}</h6><div id="dd${j}"></div></div>`).join('');
+  FEAT.forEach((f, j) => { const box = $('dd' + j), w = Math.max(140, box.clientWidth || 200), h = 96, k = f[0], vs = MEM.filter(m => !m.y).map(m => m[k]), vc = MEM.filter(m => m.y).map(m => m[k]); const s = d3.select(box).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+    if (k === 'app'){ [[vs, CS, 'Stayed'], [vc, CC, 'Churned']].forEach(([v, c, n], q) => { const yes = mean(v); s.append('rect').attr('x', 10 + q * (w / 2 - 6)).attr('y', h - 18).attr('width', w / 2 - 22).attr('height', 0).attr('fill', c).attr('opacity', .8).transition().duration(reduce ? 0 : 600).attr('y', h - 18 - yes * (h - 30)).attr('height', yes * (h - 30)); s.append('text').attr('x', 10 + q * (w / 2 - 6) + (w / 2 - 22) / 2).attr('y', h - 4).attr('text-anchor', 'middle').attr('font-size', 9).attr('fill', '#6B7280').text(`${n} ${pct(yes)}`); }); return; }
+    const all = vs.concat(vc).sort((a, b) => a - b), lo = d3.quantile(all, .01), hi = d3.quantile(all, .98), x = d3.scaleLinear().domain(LOGF.has(k) ? [Math.log1p(Math.max(0, lo)), Math.log1p(hi)] : [lo, hi]).range([4, w - 4]), tf = v => LOGF.has(k) ? Math.log1p(v) : v, th = d3.range(x.domain()[0], x.domain()[1] + 1e-9, (x.domain()[1] - x.domain()[0]) / 26);
+    const dens = v => { const b = d3.bin().domain(x.domain()).thresholds(th)(v.map(tf).map(q => Math.min(Math.max(q, x.domain()[0]), x.domain()[1]))); return b.map(bb => [(bb.x0 + bb.x1) / 2, bb.length / v.length]); }, ds = dens(vs), dc = dens(vc), y = d3.scaleLinear().domain([0, d3.max(ds.concat(dc), d => d[1])]).range([h - 16, 4]);
+    [[ds, CS], [dc, CC]].forEach(([d, c]) => { const p = s.append('path').datum(d).attr('fill', c).attr('fill-opacity', .22).attr('stroke', c).attr('stroke-width', 1.6).attr('d', d3.area().curve(d3.curveBasis).x(q => x(q[0])).y0(h - 16).y1(h - 16)); p.transition().duration(reduce ? 0 : 700).attr('d', d3.area().curve(d3.curveBasis).x(q => x(q[0])).y0(h - 16).y1(q => y(q[1]))); });
+    s.append('text').attr('x', 4).attr('y', h - 3).attr('font-size', 9).attr('fill', '#6B7280').text(fv(k, lo)); s.append('text').attr('x', w - 4).attr('y', h - 3).attr('text-anchor', 'end').attr('font-size', 9).attr('fill', '#6B7280').text(fv(k, hi) + (LOGF.has(k) ? ' · log' : '')); }); }
+function dataInit(){ dTable(); whenVisible($('dDist'), dDist); }
+
+/* ======================================================================
+   03 · TRAINING
+   ====================================================================== */
+let TRK = null;
+function trDraw(k){ const H = LR.hist, cur = H[Math.min(k, H.length - 1)];
+  { const el = $('lossC'), w = Math.max(300, el.clientWidth || 520), h = 260, M = { l: 44, r: 12, t: 12, b: 30 }; let s = d3.select(el).select('svg'); const x = d3.scaleLinear().domain([0, 400]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([.3, .72]).range([h - M.b, M.t]);
+    if (s.empty() || +s.attr('data-w') !== w){ s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%').attr('data-w', w); s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove());
+      s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(5)); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5)); s.append('text').attr('x', w - M.r).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', '#6B7280').text('Epoch →');
+      s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', y(.693)).attr('y2', y(.693)).attr('stroke', '#94A3B8').attr('stroke-dasharray', '3 3'); s.append('text').attr('x', w - M.r).attr('y', y(.693) - 4).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text('guessing 50/50 = 0.693');
+      s.append('path').attr('class', 'ln').attr('fill', 'none').attr('stroke', CC).attr('stroke-width', 2.4); s.append('circle').attr('class', 'hd').attr('r', 5).attr('fill', CC); s.append('text').attr('class', 'lv').attr('font-size', 12).attr('font-weight', 800).attr('fill', '#0E1A3A'); }
+    const sub = H.slice(0, k + 1); s.select('.ln').attr('d', d3.line().x(d => x(d.ep)).y(d => y(d.loss))(sub)); s.select('.hd').attr('cx', x(cur.ep)).attr('cy', y(cur.loss)); s.select('.lv').attr('x', Math.min(x(cur.ep) + 8, w - 80)).attr('y', y(cur.loss) - 8).text(cur.loss.toFixed(3)); }
+  { const el = $('wC'), w = Math.max(300, el.clientWidth || 520), ord = FK.map((f, j) => j).sort((a, b) => Math.abs(LR.w[b]) - Math.abs(LR.w[a])), rh = 24, sm = w < 460, M = { l: sm ? 150 : 200, r: 40, t: 8, b: 20 }, h = M.t + M.b + ord.length * rh; let s = d3.select(el).select('svg'); const x = d3.scaleLinear().domain([-.8, .8]).range([M.l, w - M.r]);
+    if (s.empty() || +s.attr('data-w') !== w){ s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%').attr('data-w', w); s.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', '#0E1A3A');
+      s.append('text').attr('x', x(-.8)).attr('y', h - 4).attr('font-size', 9.5).attr('fill', CS).text('← keeps members'); s.append('text').attr('x', x(.8)).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', CC).text('raises churn →');
+      ord.forEach((j, q) => { const y = M.t + q * rh; s.append('text').attr('x', M.l - 8).attr('y', y + rh / 2 + 4).attr('text-anchor', 'end').attr('font-size', sm ? 9.5 : 10.5).attr('fill', '#1F2937').text(FEAT[j][1]); s.append('rect').attr('class', 'wb').attr('data-j', j).attr('y', y + 4).attr('height', rh - 8).attr('rx', 2).attr('x', x(0)).attr('width', 0); s.append('text').attr('class', 'wv').attr('data-j', j).attr('y', y + rh / 2 + 4).attr('font-size', 9.5).attr('font-family', 'var(--mono)').attr('fill', '#374151'); }); }
+    s.selectAll('rect.wb').each(function(){ const j = +this.dataset.j, v = cur.w[j]; d3.select(this).attr('x', v < 0 ? x(v) : x(0)).attr('width', Math.abs(x(v) - x(0))).attr('fill', v > 0 ? CC : CS); });
+    s.selectAll('text.wv').each(function(){ const j = +this.dataset.j, v = cur.w[j]; d3.select(this).attr('x', v < 0 ? x(v) - 4 : x(v) + 4).attr('text-anchor', v < 0 ? 'end' : 'start').text((v > 0 ? '+' : '') + v.toFixed(2)); }); }
+  $('trEp').textContent = `· epoch ${cur.ep} of 400`; }
+function trRun(){ if (TRK) cancelAnimationFrame(TRK); let k = 0, last = 0; const step = now => { if (now - last > 70 || reduce){ last = now; trDraw(k); k++; } if (k < LR.hist.length && !reduce) TRK = requestAnimationFrame(step); else { trDraw(LR.hist.length - 1); TRK = null; } }; TRK = requestAnimationFrame(step); }
+function trInit(){ $('trGo').onclick = trRun; whenVisible($('lossC'), () => { trDraw(0); setTimeout(trRun, 400); }); }
+
+/* ======================================================================
+   04 · THRESHOLD & CONFUSION MATRIX
+   ====================================================================== */
+function hiDraw(){ const el = $('hiC'), w = Math.max(300, el.clientWidth || 560), h = 280, M = { l: 40, r: 10, t: 20, b: 30 }; let s = d3.select(el).select('svg'); const x = d3.scaleLinear().domain([0, 1]).range([M.l, w - M.r]);
+  if (s.empty() || +s.attr('data-w') !== w){ const th = d3.range(0, 1.0001, .025), bs = d3.bin().domain([0, 1]).thresholds(th)(TE.filter(i => !Y[i]).map(i => P[i])), bc = d3.bin().domain([0, 1]).thresholds(th)(TE.filter(i => Y[i]).map(i => P[i])), mx = d3.max(bs.concat(bc), b => b.length), mid = M.t + (h - M.t - M.b) * .62;
+    const yu = d3.scaleLinear().domain([0, d3.max(bs, b => b.length)]).range([mid, M.t]), yd = d3.scaleLinear().domain([0, d3.max(bc, b => b.length)]).range([mid, h - M.b - 2]);
+    s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%').attr('data-w', w); s.append('rect').attr('class', 'sh').attr('y', M.t - 6).attr('height', h - M.t - M.b + 6).attr('fill', 'rgba(228,87,46,.07)');
+    s.selectAll('rect.bs').data(bs).join('rect').attr('class', 'bs').attr('x', b => x(b.x0) + .5).attr('width', b => Math.max(1, x(b.x1) - x(b.x0) - 1)).attr('y', mid).attr('height', 0).attr('fill', CS).attr('fill-opacity', .8).transition().duration(reduce ? 0 : 700).attr('y', b => yu(b.length)).attr('height', b => mid - yu(b.length));
+    s.selectAll('rect.bc').data(bc).join('rect').attr('class', 'bc').attr('x', b => x(b.x0) + .5).attr('width', b => Math.max(1, x(b.x1) - x(b.x0) - 1)).attr('y', mid).attr('height', 0).attr('fill', CC).attr('fill-opacity', .85).transition().duration(reduce ? 0 : 700).attr('height', b => Math.max(0, yd(b.length) - mid));
+    s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', mid).attr('y2', mid).attr('stroke', '#0E1A3A'); s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(10).tickFormat(d3.format('.1f')));
+    s.append('text').attr('x', w - M.r - 4).attr('y', mid - 8).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', CS).attr('paint-order', 'stroke').attr('stroke', '#fff').attr('stroke-width', 4).text('Stayed ↑'); s.append('text').attr('x', w - M.r - 4).attr('y', mid + 16).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', CC).attr('paint-order', 'stroke').attr('stroke', '#fff').attr('stroke-width', 4).text('Churned ↓');
+    s.append('text').attr('x', w - M.r).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', '#6B7280').text('Churn probability →');
+    const g = s.append('g').attr('class', 'thl').style('cursor', 'ew-resize'); g.append('line').attr('y1', M.t - 8).attr('y2', h - M.b).attr('stroke', '#0E1A3A').attr('stroke-width', 2.5); g.append('rect').attr('x', -18).attr('y', M.t - 20).attr('width', 36).attr('height', 16).attr('rx', 8).attr('fill', '#0E1A3A'); g.append('text').attr('class', 'tl').attr('y', M.t - 8.5).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', '#fff');
+    g.call(d3.drag().on('drag', ev => setT(Math.max(.02, Math.min(.95, x.invert(ev.x)))))); s.append('text').attr('class', 'cl').attr('y', M.t + 6).attr('font-size', 10).attr('font-weight', 800).attr('fill', CC); }
+  s.select('.sh').attr('x', x(ST.t)).attr('width', x(1) - x(ST.t)); s.select('.thl').attr('transform', `translate(${x(ST.t)},0)`); s.select('.thl .tl').text(ST.t.toFixed(2)); s.select('.cl').attr('x', Math.min(x(ST.t) + 8, w - 110)).text('contacted →'); }
+let CMP = null;
+function cmUpd(){ const c = conf(ST.t), m = mets(c), cell = (k, n, lab, sub, cls) => `<div class="cc ${cls}"><span class="ck">${lab}</span><b data-n="${n}">${nf(CMP ? CMP[k] : 0)}</b><small>${sub}</small></div>`;
+  $('cmx').innerHTML = `<div class="cmh"></div><div class="cmh">Predicted: churn<br><small>contacted</small></div><div class="cmh">Predicted: stay<br><small>left alone</small></div>
+    <div class="cmv">Actually churned</div>${cell('tp', c.tp, 'True positive', 'caught', 'tp')}${cell('fn', c.fn, 'False negative', 'missed', 'fn')}
+    <div class="cmv">Actually stayed</div>${cell('fp', c.fp, 'False positive', 'wasted contact', 'fp')}${cell('tn', c.tn, 'True negative', 'rightly left alone', 'tn')}`;
+  const tot = c.tp + c.fp + c.fn + c.tn; $('cmx').querySelectorAll('.cc').forEach(d => { const b = d.querySelector('b'), to = +b.dataset.n; d.style.setProperty('--a', Math.min(.5, to / tot * 2.2).toFixed(3)); d3.select(b).transition().duration(reduce ? 0 : 400).tween('t', function(){ const i = d3.interpolateNumber(+this.textContent.replace(/,/g, ''), to); return t => this.textContent = nf(i(t)); }); });
+  CMP = c; const card = (k, v, f, s, best) => `<div class="mt${best ? ' best' : ''}"><div class="mk">${k}</div><div class="mv">${typeof v === 'string' ? v : pct(v, 1)}</div><code>${f}</code><p>${s}</p></div>`;
+  $('mets').innerHTML = card('Precision', m.precision, 'TP / (TP + FP)', `Of ${nf(c.tp + c.fp)} members contacted, ${nf(c.tp)} would really have churned.`) + card('Recall', m.recall, 'TP / (TP + FN)', `Of ${nf(c.tp + c.fn)} churners, the model catches ${nf(c.tp)}.`) + card('F1 score', m.f1.toFixed(3), '2PR / (P + R)', `Balances the two. Best F1 is ${BESTF1.f1.toFixed(3)} at a threshold of ${BESTF1.t.toFixed(2)}.`, Math.abs(ST.t - BESTF1.t) < .005)
+    + card('Accuracy', m.acc, '(TP + TN) / all', `Looks good but misleads: "nobody churns" scores ${pct(1 - BASE, 1)}.`) + card('Specificity', m.spec, 'TN / (TN + FP)', `Of members who stayed, ${pct(m.spec)} were rightly left alone.`); }
+function cmInit(){ ['th', 'th2'].forEach(id => $(id).addEventListener('input', e => setT(+e.target.value))); ST.cbs.push(() => { if ($('hiC').innerHTML) hiDraw(); cmUpd(); }); whenVisible($('hiC'), hiDraw); cmUpd(); }
+
+/* ======================================================================
+   05 · ROC, PR AND THRESHOLD CURVES
+   ====================================================================== */
+const GOLD = '#D4A72C';
+function axes(s, x, y, w, h, M, xl, yl, xf, yf){ s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove());
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(xf || d3.format('.1f'))); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(yf || d3.format('.1f')));
+  s.append('text').attr('x', w - M.r).attr('y', h - 3).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text(xl); s.append('text').attr('x', M.l + 4).attr('y', M.t + 8).attr('font-size', 9.5).attr('fill', '#6B7280').text(yl); }
+const draw = p => { if (reduce) return; const L = p.node().getTotalLength(); p.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(1200).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0).on('end', () => p.attr('stroke-dasharray', null)); };
+function rocDraw(){ const el = $('rocC'), w = Math.max(260, el.clientWidth || 360), h = 280, M = { l: 36, r: 10, t: 12, b: 28 }; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleLinear().domain([0, 1]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]);
+  axes(s, x, y, w, h, M, 'False positive rate →', '↑ Recall'); s.append('line').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(1)).attr('y2', y(1)).attr('stroke', '#94A3B8').attr('stroke-dasharray', '4 4');
+  s.append('path').datum(ROC.pts).attr('fill', 'rgba(28,78,157,.1)').attr('d', d3.area().x(p => x(p[0])).y0(y(0)).y1(p => y(p[1])));
+  draw(s.append('path').datum(ROCR.pts).attr('fill', 'none').attr('stroke', GOLD).attr('stroke-width', 2).attr('stroke-dasharray', '5 3').attr('d', d3.line().x(p => x(p[0])).y(p => y(p[1]))));
+  draw(s.append('path').datum(ROC.pts).attr('fill', 'none').attr('stroke', CS).attr('stroke-width', 2.6).attr('d', d3.line().x(p => x(p[0])).y(p => y(p[1]))));
+  const lg = [[CS, `Model · AUC ${ROC.auc.toFixed(3)}`], [GOLD, `Recency alone · AUC ${ROCR.auc.toFixed(3)}`], ['#94A3B8', 'Random · AUC 0.500']]; lg.forEach(([c, t], i) => { s.append('rect').attr('x', x(.36)).attr('y', y(.3) + i * 15 - 8).attr('width', 12).attr('height', 3).attr('fill', c); s.append('text').attr('x', x(.36) + 16).attr('y', y(.3) + i * 15 - 4).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', '#1F2937').text(t); });
+  s.append('circle').attr('class', 'dt').attr('r', 6).attr('fill', '#fff').attr('stroke', CC).attr('stroke-width', 2.5); CV.roc = { s, x, y }; curDots(); }
+function prDraw(){ const el = $('prC'), w = Math.max(260, el.clientWidth || 360), h = 280, M = { l: 36, r: 10, t: 12, b: 28 }; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleLinear().domain([0, 1]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]);
+  axes(s, x, y, w, h, M, 'Recall →', '↑ Precision'); s.append('line').attr('x1', x(0)).attr('x2', x(1)).attr('y1', y(BASE)).attr('y2', y(BASE)).attr('stroke', '#94A3B8').attr('stroke-dasharray', '4 4'); s.append('text').attr('x', x(1)).attr('y', y(BASE) - 4).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text(`random = churn rate ${pct(BASE)}`);
+  const pr = PR.filter((p, i) => i % 3 === 0 && p[0] > .005); s.append('path').datum(pr).attr('fill', 'rgba(28,78,157,.1)').attr('d', d3.area().x(p => x(p[0])).y0(y(0)).y1(p => y(p[1])));
+  draw(s.append('path').datum(pr).attr('fill', 'none').attr('stroke', CS).attr('stroke-width', 2.6).attr('d', d3.line().x(p => x(p[0])).y(p => y(p[1]))));
+  s.append('text').attr('x', x(.04)).attr('y', y(.12)).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', CS).text(`Average precision ${AP.toFixed(3)}`);
+  s.append('circle').attr('class', 'dt').attr('r', 6).attr('fill', '#fff').attr('stroke', CC).attr('stroke-width', 2.5); CV.pr = { s, x, y }; curDots(); }
+function f1Draw(){ const el = $('f1C'), w = Math.max(260, el.clientWidth || 360), h = 280, M = { l: 36, r: 10, t: 12, b: 28 }; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleLinear().domain([0, .95]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]);
+  axes(s, x, y, w, h, M, 'Threshold →', ''); [['precision', CS, 'Precision'], ['recall', CC, 'Recall'], ['f1', '#0E1A3A', 'F1']].forEach(([k, c, n], i) => { draw(s.append('path').datum(TH).attr('fill', 'none').attr('stroke', c).attr('stroke-width', k === 'f1' ? 2.8 : 2).attr('d', d3.line().x(d => x(d.t)).y(d => y(d[k])))); s.append('text').attr('x', M.l + 8).attr('y', h - M.b - 36 + i * 13).attr('font-size', 10).attr('font-weight', 800).attr('fill', c).text(n); });
+  s.append('circle').attr('cx', x(BESTF1.t)).attr('cy', y(BESTF1.f1)).attr('r', 5).attr('fill', '#0E1A3A'); s.append('text').attr('x', x(BESTF1.t) + 7).attr('y', y(BESTF1.f1) - 7).attr('font-size', 9.5).attr('font-weight', 800).attr('fill', '#0E1A3A').text(`best F1 ${BESTF1.f1.toFixed(2)}`);
+  s.append('line').attr('class', 'tl').attr('y1', M.t).attr('y2', h - M.b).attr('stroke', CC).attr('stroke-width', 1.5).attr('stroke-dasharray', '3 2'); CV.f1 = { s, x, y }; curDots(); }
+const CV = {};
+function curDots(){ const m = mets(conf(ST.t)); if (CV.roc) CV.roc.s.select('.dt').transition().duration(reduce ? 0 : 250).attr('cx', CV.roc.x(m.fpr)).attr('cy', CV.roc.y(m.recall)); if (CV.pr) CV.pr.s.select('.dt').transition().duration(reduce ? 0 : 250).attr('cx', CV.pr.x(m.recall)).attr('cy', CV.pr.y(m.precision)); if (CV.f1) CV.f1.s.select('.tl').attr('x1', CV.f1.x(ST.t)).attr('x2', CV.f1.x(ST.t)); }
+function curInit(){ whenVisible($('rocC'), () => { rocDraw(); prDraw(); f1Draw(); }); ST.cbs.push(curDots); }
+
+/* ======================================================================
+   06 · PYTHON (Pyodide)
+   ====================================================================== */
+const PY_SRC = `# Churn prediction for loyalty members, written out step by step.
+# Churned = no purchase in the 90 days after the snapshot date.
+import numpy as np
+
+FEATURES = ["recency", "purchases_90d", "spend_trend", "basket", "promo_share",
+            "online_share", "brands", "tenure_months", "returns", "app_active"]
+LOGGED = {"recency", "purchases_90d", "basket"}         # long right tails
+
+def prepare(X, mu=None, sd=None):
+    X = X.astype(float).copy()
+    for j, f in enumerate(FEATURES):
+        if f in LOGGED:
+            X[:, j] = np.log1p(X[:, j])
+    if mu is None:                                      # learn scaling on training data only
+        mu, sd = X.mean(0), X.std(0)
+    return (X - mu) / sd, mu, sd
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+def train_logistic(Z, y, lr=0.5, epochs=400, l2=0.001):
+    w, b = np.zeros(Z.shape[1]), 0.0
+    for _ in range(epochs):                             # gradient descent on log-loss
+        p = sigmoid(Z @ w + b)
+        w -= lr * (Z.T @ (p - y) / len(y) + l2 * w)
+        b -= lr * (p - y).mean()
+    return w, b
+
+def confusion(y, p, t):                                 # at threshold t
+    pred = p >= t
+    tp = int((pred & (y == 1)).sum()); fp = int((pred & (y == 0)).sum())
+    fn = int((~pred & (y == 1)).sum()); tn = int((~pred & (y == 0)).sum())
+    return tp, fp, fn, tn
+
+def scores(tp, fp, fn, tn):
+    precision = tp / max(1, tp + fp)                    # of those flagged, how many churn
+    recall = tp / max(1, tp + fn)                       # of churners, how many we caught
+    f1 = 2 * precision * recall / max(1e-9, precision + recall)
+    accuracy = (tp + tn) / (tp + fp + fn + tn)
+    return precision, recall, f1, accuracy
+
+def roc_auc(y, p):                                      # sweep the threshold from high to low
+    order = np.argsort(-p); y = y[order]
+    tpr = np.concatenate([[0], np.cumsum(y) / y.sum()])
+    fpr = np.concatenate([[0], np.cumsum(1 - y) / (1 - y).sum()])
+    auc = ((fpr[1:] - fpr[:-1]) * (tpr[1:] + tpr[:-1]) / 2).sum()   # area under the curve
+    return fpr, tpr, auc
+`;
+let PYO = null, SK = false;
+const pyHtml = s => esc(s).replace(/(#[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|True|False|None|is|from|as|elif|range)\b/g, '<span class="k">$1</span>');
+async function pyLoad(log){ if (PYO) return; log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+  const t0 = performance.now(); PYO = await loadPyodide(); await PYO.loadPackage('numpy'); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} and NumPy ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); PYO.setStdout({ batched: s => log(s) }); }
+const pyData = () => JSON.stringify({ X: MEM.map(m => FK.map(k => +(+m[k]).toFixed(4))), y: Y, train: TR, test: TE, p: TE.map(i => +P[i].toFixed(6)) });
+const PY_SETUP = `
+import json, time
+d = json.loads(DATA); X = np.array(d["X"]); y = np.array(d["y"]); tr = np.array(d["train"]); te = np.array(d["test"])
+Ztr, mu, sd = prepare(X[tr]); Zte, _, _ = prepare(X[te], mu, sd)
+`;
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }; out.textContent = '';
+  try { await pyLoad(log); PYO.globals.set('DATA', pyData()); await PYO.runPythonAsync(PY_SRC + PY_SETUP + `t0 = time.time()
+print(f"{len(tr):,} training and {len(te):,} test members; churn rate {y.mean():.1%}")
+w, b = train_logistic(Ztr, y[tr])
+p = sigmoid(Zte @ w + b)
+print("")
+print(f"{'Behaviour':<16}{'weight':>8}{'odds x per 1 SD':>17}")
+for j in np.argsort(-np.abs(w)):
+    print(f"{FEATURES[j]:<16}{w[j]:>+8.2f}{np.exp(w[j]):>17.2f}")
+fpr, tpr, auc = roc_auc(y[te], p)
+print(f"\\nROC AUC, model:          {auc:.3f}")
+print(f"ROC AUC, recency alone:  {roc_auc(y[te], X[te, 0])[2]:.3f}")
+print("")
+print("threshold   TP    FP    FN    TN  precision  recall     F1  accuracy")
+for t in [0.2, 0.3, 0.4, 0.5]:
+    c = confusion(y[te], p, t); pr, rc, f1, acc = scores(*c)
+    print(f"   {t:.2f}  {c[0]:>5}{c[1]:>6}{c[2]:>6}{c[3]:>6}{pr:>11.3f}{rc:>8.3f}{f1:>7.3f}{acc:>10.3f}")
+ts = np.arange(0.02, 0.96, 0.01); f1s = [scores(*confusion(y[te], p, t))[2] for t in ts]
+print(f"\\nBest F1 {max(f1s):.3f} at threshold {ts[int(np.argmax(f1s))]:.2f}")
+print(f"Largest difference from the scores on this page: {np.abs(p - np.array(d['p'])).max():.6f}")
+print(f"Done in {time.time() - t0:.1f} s")
+`); } catch (e){ log('Could not run Python here: ' + String(e.message).split('\n').slice(-3).join(' ') + '\nThe JavaScript on this page trains the same model.'); } btn.disabled = false; }
+const SK_SRC = `from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import roc_auc_score, average_precision_score, classification_report
+
+lr = LogisticRegression(C=1000, max_iter=1000).fit(Ztr, y[tr])
+p_lr = lr.predict_proba(Zte)[:, 1]
+gb = HistGradientBoostingClassifier(random_state=0).fit(X[tr], y[tr])
+p_gb = gb.predict_proba(X[te])[:, 1]`;
+async function runSk(){ const out = $('pyOut'), btn = $('skGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; };
+  try { await pyLoad(log); if (!SK){ log('Loading scikit-learn…'); const t0 = performance.now(); await PYO.loadPackage('scikit-learn'); SK = true; log(`scikit-learn ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); } PYO.globals.set('DATA', pyData());
+    log('\nThe scikit-learn version:\n' + SK_SRC + '\n'); await PYO.runPythonAsync(PY_SRC + PY_SETUP + SK_SRC + `
+print(f"Logistic regression   ROC AUC {roc_auc_score(y[te], p_lr):.3f}   average precision {average_precision_score(y[te], p_lr):.3f}")
+print(f"Gradient boosting     ROC AUC {roc_auc_score(y[te], p_gb):.3f}   average precision {average_precision_score(y[te], p_gb):.3f}")
+print("")
+print("Logistic regression at threshold 0.30:")
+print(classification_report(y[te], (p_lr >= 0.30).astype(int), target_names=["stayed", "churned"], digits=3))`); }
+  catch (e){ log(/sklearn|scikit|scipy|integrity|fetch/i.test(e.message) ? 'scikit-learn could not be downloaded here. It needs internet access to cdn.jsdelivr.net; the NumPy version above does not need it.' : 'Could not run scikit-learn here: ' + String(e.message).split('\n').slice(-2).join(' ')); } btn.disabled = false; }
+function pyInit(){ $('pyCode').innerHTML = pyHtml(PY_SRC); $('pyGo').onclick = runPy; $('skGo').onclick = runSk; }
+
+/* ======================================================================
+   07 · INSIGHTS
+   ====================================================================== */
+function orDraw(){ const el = $('orC'), w = Math.max(300, el.clientWidth || 520), ord = FK.map((f, j) => j).sort((a, b) => LR.w[b] - LR.w[a]), rh = 26, sm = w < 460, M = { l: sm ? 150 : 200, r: 50, t: 8, b: 26 }, h = M.t + M.b + ord.length * rh; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const x = d3.scaleLog().domain([.45, 2.2]).range([M.l, w - M.r]); s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickValues([.5, .75, 1, 1.5, 2]).tickFormat(v => '×' + v)); s.append('line').attr('x1', x(1)).attr('x2', x(1)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', '#0E1A3A');
+  ord.forEach((j, q) => { const y = M.t + q * rh, v = Math.exp(LR.w[j]); s.append('text').attr('x', M.l - 8).attr('y', y + rh / 2 + 4).attr('text-anchor', 'end').attr('font-size', sm ? 9.5 : 10.5).attr('fill', '#1F2937').text(FEAT[j][1]);
+    s.append('rect').attr('y', y + 5).attr('height', rh - 10).attr('rx', 2).attr('fill', v > 1 ? CC : CS).attr('x', x(1)).attr('width', 0).transition().duration(reduce ? 0 : 700).delay(reduce ? 0 : q * 60).attr('x', Math.min(x(1), x(v))).attr('width', Math.abs(x(v) - x(1)));
+    s.append('text').attr('x', v > 1 ? x(v) + 4 : x(v) - 4).attr('text-anchor', v > 1 ? 'start' : 'end').attr('y', y + rh / 2 + 4).attr('font-size', 9.5).attr('font-family', 'var(--mono)').attr('fill', '#374151').text('×' + v.toFixed(2)); }); }
+let LV = 'dec';
+function lfDraw(){ const el = $('lfC'), w = Math.max(300, el.clientWidth || 520), h = 270, M = { l: 40, r: 12, t: 14, b: 30 }; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  if (LV === 'dec'){ const x = d3.scaleBand().domain(DEC.map(d => d.d)).range([M.l, w - M.r]).padding(.2), y = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]); axes(s, d3.scaleLinear().domain([0, 1]).range([M.l, M.l]), y, w, h, M, '', '', null, d3.format('.0%')); s.selectAll('.axis').filter((d, i) => i === 0).remove();
+    s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickFormat(d => 'D' + d)); s.append('text').attr('x', w - M.r).attr('y', h - 3).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text('Score decile, highest first →');
+    s.selectAll('rect.b').data(DEC).join('rect').attr('class', 'b').attr('x', d => x(d.d)).attr('width', x.bandwidth()).attr('rx', 3).attr('fill', (d, i) => i < 2 ? CC : '#94A3B8').attr('y', h - M.b).attr('height', 0).transition().duration(reduce ? 0 : 700).delay((d, i) => reduce ? 0 : i * 60).attr('y', d => y(d.rate)).attr('height', d => h - M.b - y(d.rate));
+    DEC.forEach(d => s.append('text').attr('x', x(d.d) + x.bandwidth() / 2).attr('y', y(d.rate) - 4).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-family', 'var(--mono)').attr('fill', '#374151').text(pct(d.rate)));
+    s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', y(BASE)).attr('y2', y(BASE)).attr('stroke', '#0E1A3A').attr('stroke-dasharray', '4 3'); s.append('text').attr('x', w - M.r).attr('y', y(BASE) - 4).attr('text-anchor', 'end').attr('font-size', 9.5).attr('font-weight', 800).attr('fill', '#0E1A3A').text(`average ${pct(BASE)} · top decile ${(DEC[0].rate / BASE).toFixed(1)}× lift`); }
+  else { const x = d3.scaleLinear().domain([0, 1]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]); axes(s, x, y, w, h, M, 'Share of members contacted →', '↑ Share of churners caught', d3.format('.0%'), d3.format('.0%'));
+    s.append('line').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(1)).attr('y2', y(1)).attr('stroke', '#94A3B8').attr('stroke-dasharray', '4 4'); draw(s.append('path').datum(GAIN).attr('fill', 'none').attr('stroke', GOLD).attr('stroke-width', 2).attr('stroke-dasharray', '5 3').attr('d', d3.line().x(d => x(d[0])).y(d => y(d[2]))));
+    draw(s.append('path').datum(GAIN).attr('fill', 'none').attr('stroke', CS).attr('stroke-width', 2.6).attr('d', d3.line().x(d => x(d[0])).y(d => y(d[1]))));
+    s.append('line').attr('x1', x(.2)).attr('x2', x(.2)).attr('y1', y(0)).attr('y2', y(TOP20[1])).attr('stroke', CC).attr('stroke-dasharray', '3 2'); s.append('circle').attr('cx', x(.2)).attr('cy', y(TOP20[1])).attr('r', 5).attr('fill', CC); s.append('text').attr('x', x(.2) + 8).attr('y', y(TOP20[1]) + 4).attr('font-size', 10).attr('font-weight', 800).attr('fill', CC).text(`top 20% → ${pct(TOP20[1])} of churners (recency rule ${pct(TOP20[2])})`); } }
+const RSN = { recency: m => `No purchase in ${m.recency} days`, freq: m => m.freq ? `Only ${m.freq} purchase${m.freq > 1 ? 's' : ''} in 90 days` : 'No purchases in 90 days', trend: m => `Spend down ${Math.round(-m.trend * 100)}% on the prior 90 days`, promo: m => `${Math.round(m.promo * 100)}% bought on promotion`, brands: m => `Shops ${m.brands === 1 ? 'only one brand' : 'only ' + m.brands + ' brands'}`, tenure: m => `New member (${m.tenure} months)`, returns: m => `${m.returns} returns in 6 months`, app: () => 'Not using the app', online: m => `${Math.round(m.online * 100)}% online`, basket: m => `Basket ${aed(m.basket)}` };
+const reasons = i => FK.map((k, j) => [k, LR.w[j] * Z[i][j]]).filter(r => r[1] > .08).sort((a, b) => b[1] - a[1]).slice(0, 2).map(r => RSN[r[0]](MEM[i]));
+const RISK = TE.map(i => ({ i, p: P[i], v: MEM[i].spend, el: P[i] * MEM[i].spend })).sort((a, b) => b.el - a.el);
+function vrDraw(){ const el = $('vrC'), w = Math.max(300, el.clientWidth || 520), h = 300, M = { l: 48, r: 10, t: 12, b: 30 }; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleLinear().domain([0, 1]).range([M.l, w - M.r]), y = d3.scaleLog().domain([150, 30000]).range([h - M.b, M.t]).clamp(true), vh = 6000;
+  s.append('rect').attr('x', x(ST.t)).attr('y', M.t).attr('width', x(1) - x(ST.t)).attr('height', y(vh) - M.t).attr('fill', 'rgba(228,87,46,.08)'); s.append('text').attr('x', w - M.r - 4).attr('y', M.t + 12).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', CC).text('Save first: likely to leave, high value');
+  axes(s, x, y, w, h, M, 'Churn probability →', '↑ Annual spend, AED', d3.format('.1f'), v => v >= 1000 ? v / 1000 + 'k' : v); s.selectAll('.axis').filter((d, i) => i === 1).call(d3.axisLeft(y).tickValues([200, 500, 1000, 2000, 5000, 10000, 20000]).tickFormat(v => v >= 1000 ? v / 1000 + 'k' : v));
+  const top = new Set(RISK.slice(0, 10).map(r => r.i)); s.selectAll('circle').data(RISK.slice().reverse()).join('circle').attr('cx', d => x(d.p)).attr('cy', d => y(d.v)).attr('r', 0).attr('fill', d => top.has(d.i) ? CC : d3.interpolateRgb('#9CB3D6', '#E4572E')(d.p)).attr('fill-opacity', d => top.has(d.i) ? 1 : .45).attr('stroke', d => top.has(d.i) ? '#0E1A3A' : 'none')
+    .on('mousemove', (ev, d) => showTip(`<b>MB-${String(200400 + d.i).slice(-6)}</b><br>Churn ${pct(d.p)} · spend ${aed(d.v)}<br>${reasons(d.i).join('; ')}`, ev)).on('mouseleave', hideTip).transition().duration(reduce ? 0 : 600).delay((d, i) => reduce ? 0 : (i % 120) * 4).attr('r', d => top.has(d.i) ? 5 : 2.4); }
+function topTable(){ $('topT').innerHTML = '<thead><tr><th>Member</th><th class="r">Churn</th><th class="r">Spend</th><th class="r">Value at risk</th><th>Why</th></tr></thead><tbody>' + RISK.slice(0, 8).map(r => `<tr><td style="font-family:var(--mono)">MB-${String(200400 + r.i).slice(-6)}</td><td class="r"><b style="color:${CC}">${pct(r.p)}</b></td><td class="r">${aed(r.v)}</td><td class="r">${aed(r.el)}</td><td><div class="why">${reasons(r.i).map(t => `<span>${t}</span>`).join('')}</div></td></tr>`).join('') + '</tbody>'; }
+function insInit(){ whenVisible($('orC'), orDraw); segBind('lv', v => { LV = v; lfDraw(); }); whenVisible($('lfC'), lfDraw); whenVisible($('vrC'), vrDraw); topTable(); ST.cbs.push(() => { if ($('vrC').innerHTML) vrDraw(); }); }
+
+/* ======================================================================
+   08 · PROFIT BY THRESHOLD + RETENTION MESSAGE
+   ====================================================================== */
+const PF = { val: 800, save: .25, cost: 35 }, SC = 10000 / TE.length;
+const PFS = [['val', 'Value of a saved member (next-year margin)', 200, 1500, 50, v => aed(v)], ['save', 'Share of contacted churners who stay', .05, .6, .01, v => pct(v)], ['cost', 'Cost per member contacted', 5, 120, 5, v => aed(v)]];
+const profit = t => { const c = conf(t); return { t, c, p: (c.tp * PF.save * PF.val - (c.tp + c.fp) * PF.cost) * SC }; };
+function pfDraw(){ const el = $('pfC'), w = Math.max(300, el.clientWidth || 640), h = 380, M = { l: 58, r: 14, t: 18, b: 30 }; const D = d3.range(.02, .96, .01).map(profit), best = D.reduce((a, b) => b.p > a.p ? b : a), f1 = profit(BESTF1.t), all = profit(0);
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleLinear().domain([0, .95]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([Math.min(0, d3.min(D, d => d.p)), Math.max(1, d3.max(D, d => d.p)) * 1.15]).nice().range([h - M.b, M.t]);
+  axes(s, x, y, w, h, M, 'Threshold →', '↑ Profit per 10,000 members, AED', d3.format('.1f'), v => (v / 1000).toFixed(0) + 'k'); s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', '#0E1A3A');
+  s.append('path').datum(D).attr('fill', 'rgba(31,157,116,.12)').attr('d', d3.area().x(d => x(d.t)).y0(y(0)).y1(d => y(Math.max(0, d.p)))); draw(s.append('path').datum(D).attr('fill', 'none').attr('stroke', '#1F9D74').attr('stroke-width', 2.6).attr('d', d3.line().x(d => x(d.t)).y(d => y(d.p))));
+  [[best, '#1F9D74', 'Best profit'], [f1, '#0E1A3A', 'Best F1']].forEach(([d, c, n], i) => { s.append('line').attr('x1', x(d.t)).attr('x2', x(d.t)).attr('y1', y(d.p)).attr('y2', h - M.b).attr('stroke', c).attr('stroke-dasharray', '3 2'); s.append('circle').attr('cx', x(d.t)).attr('cy', y(d.p)).attr('r', 6).attr('fill', c); s.append('text').attr('x', x(d.t) + (i ? 8 : -8)).attr('text-anchor', i ? 'start' : 'end').attr('y', y(d.p) - 10 - i * 4).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', c).text(`${n} · t = ${d.t.toFixed(2)}`); });
+  const pc2 = d => pct((d.c.tp + d.c.fp) / TE.length); $('pfO').innerHTML = `<div class="row"><span>Best threshold for profit</span><b>${best.t.toFixed(2)}</b></div><div class="row"><span>Members contacted</span><b>${pc2(best)}</b></div><div class="row"><span>Churners caught</span><b>${pct(best.c.tp / (best.c.tp + best.c.fn))}</b></div><div class="row"><span>Profit per 10,000 members</span><b>${aed(best.p)}</b></div><div class="row"><span>At the best-F1 threshold (${f1.t.toFixed(2)})</span><b>${aed(f1.p)}</b></div><div class="row"><span>Contact everyone</span><b>${aed(all.p)}</b></div>
+    <p>Break-even precision is cost ÷ (save rate × value) = <b>${pct(PF.cost / (PF.save * PF.val))}</b>. Contact every member whose churn chance is above that, ${best.t < f1.t ? 'which is further down the list than F1 suggests' : 'which here is close to the F1 threshold'}.</p>`; }
+function pfInit(){ $('pfS').innerHTML = PFS.map(s => `<div class="rng"><span>${s[1]}</span><b id="pfv_${s[0]}">${s[5](PF[s[0]])}</b><input type="range" data-k="${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${PF[s[0]]}" aria-label="${s[1]}"></div>`).join('');
+  let tt; $('pfS').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; PF[k] = +e.target.value; $('pfv_' + k).textContent = PFS.find(s => s[0] === k)[5](PF[k]); clearTimeout(tt); tt = setTimeout(pfDraw, 80); }); whenVisible($('pfC'), pfDraw);
+  $('cM').innerHTML = RISK.slice(0, 15).map(r => `<option value="${r.i}">MB-${String(200400 + r.i).slice(-6)} · churn ${pct(r.p)} · ${aed(r.v)} a year</option>`).join('');
+  $('cGo').onclick = () => { const i = +$('cM').value, m = MEM[i], rs = reasons(i), hi = m.spend > 6000; const data = { memberId: 'MB-' + String(200400 + i).slice(-6), churnProbability: +P[i].toFixed(2), annualSpendAED: m.spend, reasons: rs, purchases90d: m.freq, daysSinceLast: m.recency, promoShare: +m.promo.toFixed(2), brandsShopped: m.brands, appActive: !!m.app, onlineShare: +m.online.toFixed(2), tenureMonths: m.tenure };
+    const rules = `**Save plan for ${data.memberId}: ${pct(P[i])} churn risk, ${aed(m.spend)} a year**\n- **Why at risk:** ${rs.join('; ').toLowerCase() || 'falling activity'}.\n- **Offer:** ${hi ? 'personal call from the store manager, early access to the new season and free alterations; no discount needed' : m.promo > .45 ? '200 bonus loyalty points on the next purchase within 14 days' : 'a AED 50 voucher on a minimum spend of AED 300, valid 14 days'}.\n- **Channel:** ${hi ? 'phone call, then WhatsApp' : m.app ? 'app push, then email' : 'WhatsApp, then SMS'}.\n- **Message:** "${hi ? 'We have kept the first look at the new season for you. Shall we book a time?' : m.app ? 'Your favourites are back in stock. Here are 200 points to welcome you back.' : 'We miss you. Here is something to bring you back this week.'}"\n**Measure:** a purchase within 21 days, compared with a hold-out group.`;
+    streamOrRules($('cOut'), $('cGo'), 'You are the retention lead for a Gulf retail loyalty programme. Write a short save plan for one member at risk of churning, from the JSON only: bold headline with risk and value, then bullets for Why at risk, Offer (sized to value; avoid discounts for high spenders), Channel, Message (one line in quotes), and a bold Measure line. No names.', JSON.stringify(data), rules); }; }
+
+/* ======================================================================
+   IMPACT · waffle and survival curve
+   ====================================================================== */
+const WAF = { before: [77, 0, 23], after: [77, 4, 19] };
+function drawWaf(k){ const el = $('waf'), w = Math.max(280, Math.min(el.clientWidth || 520, 520)), cs = Math.min(26, (w - 20) / 10 - 3), g = 3, h = 10 * (cs + g) + 60; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const [st, sv, ch] = WAF[k], col = i => i < st ? CS : i < st + sv ? '#1F9D74' : CC, ox = (w - 10 * (cs + g)) / 2;
+  d3.range(100).forEach(i => { const r = Math.floor(i / 10), c = i % 10; s.append('rect').attr('x', ox + c * (cs + g)).attr('y', 6 + r * (cs + g)).attr('width', cs).attr('height', cs).attr('rx', 4).attr('fill', '#E5E7EB').transition().delay(reduce ? 0 : i * 12).duration(reduce ? 0 : 250).attr('fill', col(i)); });
+  const lg = [[CS, `${st} kept buying`], ['#1F9D74', `${sv} saved by the model`], [CC, `${ch} churned`]].filter((d, i) => i !== 1 || sv), sp = (w - 20) / lg.length; lg.forEach(([c, t], i) => { s.append('rect').attr('x', 10 + i * sp).attr('y', h - 36).attr('width', 11).attr('height', 11).attr('rx', 3).attr('fill', c); s.append('text').attr('x', 10 + i * sp + 15).attr('y', h - 26).attr('font-size', w < 420 ? 9.5 : 11).attr('fill', '#1F2937').text(w < 420 ? t.replace(' by the model', '') : t); });
+  s.append('text').attr('x', w / 2).attr('y', h - 4).attr('text-anchor', 'middle').attr('font-size', 12).attr('font-weight', 800).attr('fill', '#111827').text(`Quarterly churn ${k === 'after' ? '19%' : '23%'}`); }
+function drawSrv(k){ const el = $('srv'), w = Math.max(300, Math.min(el.clientWidth || 520, 600)), h = 290, M = { l: 44, r: 14, t: 18, b: 30 }; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleLinear().domain([0, 12]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]);
+  axes(s, x, y, w, h, M, 'Months after scoring →', '↑ Still buying', d3.format('d'), d3.format('.0%')); const S = r => d3.range(13).map(m => [m, Math.exp(-r * m) * (1 - .02 * Math.sin(m))]), b = S(.092), a = S(.054);
+  if (k === 'after') s.append('path').datum(b).attr('fill', 'none').attr('stroke', '#94A3B8').attr('stroke-width', 2).attr('stroke-dasharray', '4 3').attr('d', d3.line().curve(d3.curveStepAfter).x(d => x(d[0])).y(d => y(d[1])));
+  const D = k === 'after' ? a : b; s.append('path').datum(D).attr('fill', k === 'after' ? 'rgba(28,78,157,.12)' : 'rgba(148,163,184,.18)').attr('d', d3.area().curve(d3.curveStepAfter).x(d => x(d[0])).y0(y(0)).y1(d => y(d[1])));
+  draw(s.append('path').datum(D).attr('fill', 'none').attr('stroke', k === 'after' ? CS : '#64748B').attr('stroke-width', 2.6).attr('d', d3.line().curve(d3.curveStepAfter).x(d => x(d[0])).y(d => y(d[1]))));
+  const s6 = D[6][1]; s.append('circle').attr('cx', x(6)).attr('cy', y(s6)).attr('r', 5).attr('fill', k === 'after' ? CS : '#64748B'); s.append('text').attr('x', w < 420 ? x(6) - 8 : x(6) + 8).attr('text-anchor', w < 420 ? 'end' : 'start').attr('y', y(s6) - 8).attr('font-size', 11).attr('font-weight', 800).attr('fill', '#111827').text(`${pct(s6)} still buying after 6 months`); }
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+function boot(){ heroR(); tlInit(); dataInit(); trInit(); cmInit(); curInit(); pyInit(); insInit(); pfInit();
+  let wk = 'after', sk = 'after'; whenVisible($('waf'), () => drawWaf(wk)); whenVisible($('srv'), () => drawSrv(sk)); segBind('waf', v => { wk = v; drawWaf(v); }); segBind('srv', v => { sk = v; drawSrv(v); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if ($('tlC').innerHTML) tlDraw(); if ($('dDist').innerHTML) dDist(); if ($('lossC').innerHTML) trDraw(LR.hist.length - 1); if ($('hiC').innerHTML) hiDraw(); if ($('rocC').innerHTML){ rocDraw(); prDraw(); f1Draw(); } if ($('orC').innerHTML) orDraw(); if ($('lfC').innerHTML) lfDraw(); if ($('vrC').innerHTML) vrDraw(); if ($('pfC').innerHTML) pfDraw(); if ($('waf').innerHTML) drawWaf(wk); if ($('srv').innerHTML) drawSrv(sk); }, 300); });
+  setMode(); }
+if (hasD3) boot(); else document.querySelector('#solution .wrap').insertAdjacentHTML('beforeend', '<p class="note">The interactive chapters need D3, which could not load.</p>');
+
+})();
+
+</script>
+</body>
+</html>

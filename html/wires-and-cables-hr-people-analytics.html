@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wires & Cables Manufacturer · CHRO Attrition Analytics | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting built Wires & Cables Manufacturer a CHRO attrition dashboard, a flight-risk model in Python and a GenAI exit-interview reader: exits split by nature, regret and reason against the market.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800;900&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#ED1C24; --deep:#252525; --acc:#F68B1F; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(237,28,36,.15); --acc-15:rgba(246,139,31,.18);
+  --bg:#F7F5F3; --text:#252525; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(37,37,37,.06),0 8px 24px rgba(37,37,37,.08);
+  --serif:"Roboto",system-ui,sans-serif; --sans:"Roboto",system-ui,-apple-system,Segoe UI,sans-serif; --mono:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FFC59A}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FFC59A}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FFC59A;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FFC59A;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#8B1B1F 0%,#3B1512 50%,#1D1413 100%)}
+.hero .eyebrow,.hero .pill span{color:#FFC59A}
+.hero h1 em{color:#FFC59A;font-style:italic}
+.badge{color:#FFC59A}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#252525 0%,#ED1C24 38%,#FFC59A 50%,#ED1C24 62%,#252525 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#FDE1D7;color:#ED1C24}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FFC59A;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#ED1C24,#F68B1F,#3B82C4,#23915F,#ED1C24) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#FFF9F5}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#FFF9F5;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#FFFDFB}
+
+/* ---------- Wires & Cables Manufacturer · CHRO attrition ---------- */
+.logos img.cl.lm{height:38px}@media (max-width:640px){.logos img.cl.lm{height:28px}}
+.wm{display:flex;flex-direction:column;line-height:1;font:800 1.18rem var(--sans);letter-spacing:.12em;color:#1F2433}.wm small{font:700 .5rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-top:4px}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cmpk.c3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+.kmrow{display:flex;gap:8px;align-items:center;font-size:.76rem;color:var(--muted)}.kmrow b{color:var(--deep);font-size:1rem}.kmrow input{flex:1;accent-color:var(--pri)}
+.use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.use div{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}.use b{display:block;font-size:.8rem;color:var(--deep)}.use span{font-size:.7rem;color:var(--muted)}
+.key{margin-top:12px;border-left:4px solid var(--acc);background:#FDEEEF;border-radius:0 10px 10px 0;padding:10px 12px;font-size:.78rem;line-height:1.5}.key b{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}
+.steps8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pst{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;position:relative}.pst .n{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font:800 .8rem var(--sans);margin-bottom:6px}.pst h6{margin:0 0 4px;font:700 .86rem var(--sans);color:var(--deep)}.pst p{margin:0;font-size:.72rem;line-height:1.45}.pst .why{margin-top:6px;color:var(--muted);font-style:italic}
+.surf{position:relative;height:420px;border-radius:12px;overflow:hidden;background:#F7F8FA}.surf canvas{width:100%;height:100%;display:block;touch-action:none}#sLbl{position:absolute;inset:0;pointer-events:none}#sLbl span{position:absolute;left:0;top:0;font:700 .62rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px}#sLbl span.e{background:#F2B705;color:#1F2433}#sLbl span.b{background:var(--pri);color:#fff}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem}
+.tab tr.ts td{color:var(--muted);background:#F7F8FA}.tab tr.best td{background:#E5F3F2}.tab tr.cur td{background:#FDEEEF}.tab small{color:var(--muted);font-size:.64rem}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.wb{font-size:.74rem}.wbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.wbh b{font-size:.86rem;color:var(--deep)}.tagx{font:700 .6rem var(--sans);background:#FDF1D3;color:#8A6200;border-radius:99px;padding:2px 8px}
+.wbr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}.wbr span{color:var(--muted);font-size:.7rem}.wbr code{font:500 .7rem var(--mono);color:var(--ink);white-space:normal}.wbr code b{color:var(--deep);font-size:.78rem}.wbr.lv span{color:var(--deep);font-weight:700}.wbr.tr span{color:#7C4DB4;font-weight:700}.wbr.se span{color:var(--pri);font-weight:700}
+.dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-bottom:6px}.dials label{font-size:.7rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}.dials b{color:var(--deep);font-family:var(--mono)}.dials input{accent-color:var(--pri)}
+.eqg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .68rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pri)}.eqc math{font-size:1.18rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc.sm math{font-size:1.02rem}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}.eqc.leg p{color:var(--ink)}
+.mchips{display:flex;flex-wrap:wrap;gap:5px}.mc{font:700 .64rem var(--sans);border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:99px;padding:4px 9px;cursor:pointer}.mc.on{background:var(--c);color:#fff}
+.wtu td{white-space:normal;font-size:.74rem;vertical-align:top}
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+pre.code{background:#1F2433;color:#E8ECF2;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#F6D365}pre.code .c{color:#9AA7B8}
+pre.con{background:#10202A;color:#BFF1EA;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);overflow:auto;margin:0;white-space:pre-wrap}
+select.inp{min-width:220px}
+.qz{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}.qz p{margin:0 0 6px;font-size:.78rem}.qz button{display:block;width:100%;text-align:left;margin:4px 0;font:500 .74rem var(--sans);border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#F8F9FB;cursor:pointer;color:var(--ink)}.qz button.ok{background:#DCF3EC;border-color:#2F9E7E;font-weight:700}.qz button.no{background:#FDE5DD;border-color:var(--acc)}.qx{font-size:.72rem;color:var(--muted);margin-top:4px}.qs{font:700 .8rem var(--sans);color:var(--deep);margin-top:4px}
+@media (max-width:980px){.steps8{grid-template-columns:repeat(2,minmax(0,1fr))}.eqg{grid-template-columns:minmax(0,1fr)}.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.steps8{grid-template-columns:minmax(0,1fr)}.use{grid-template-columns:minmax(0,1fr)}.cmpk,.cmpk.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.dials{grid-template-columns:minmax(0,1fr)}.wbr{grid-template-columns:minmax(0,1fr)}.surf{height:340px}.chart.wide{overflow-x:auto}.chart.wide svg{min-width:640px}select.inp{min-width:0;width:100%}.wm{font-size:.92rem}.eqc math{font-size:.95rem}}
+.rfm3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rfm3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.rfm3 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--pri);color:#fff;font:800 1rem var(--sans)}.rfm3 h6{margin:6px 0 2px;font:700 .84rem var(--sans);color:var(--deep)}.rfm3 p{margin:0;font-size:.72rem;line-height:1.45;color:var(--muted)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.simc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.simst{display:flex;gap:4px;flex-wrap:wrap;flex:1}.simst button{font:700 .66rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;cursor:pointer;color:var(--muted)}.simst button.done{color:var(--deep);border-color:#C9D2EE}.simst button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.simbox{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}.simbox canvas{display:block;width:100%;height:520px}.simcap{padding:12px 14px;border-top:1px solid var(--line);font-size:.8rem;line-height:1.5;background:#F8F9FD}.codes{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:.7rem}.codes i{font-style:normal;font-weight:700}
+.cinfo{position:absolute;left:10px;bottom:10px;background:rgba(30,21,48,.88);color:#fff;border-radius:10px;padding:8px 11px;font-size:.7rem;max-width:80%;display:none}
+#cLbl{position:absolute;inset:0;pointer-events:none}#cLbl span{position:absolute;left:0;top:0;font:700 .64rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px}
+.ms2{display:flex;align-items:center;gap:6px;min-width:150px}.ms2 i{display:block;height:7px;border-radius:99px}.ms2 em{font-style:normal;font-size:.66rem;color:var(--muted)}
+.tab tr.sel td{background:#E8ECF8}.tab tr.tot td{border-top:2px solid var(--deep)}.neg{color:#C0392B}.pos{color:#0F7B6C}
+@media (max-width:980px){.g3{grid-template-columns:minmax(0,1fr)}.rfm3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.simbox canvas{height:460px}}
+
+.eqg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .84rem var(--sans);color:var(--deep)}.eqc math{font-size:1.12rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}
+.big4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.big4 div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.big4 span{display:block;font:700 .64rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.big4 b{display:block;font:800 1.5rem var(--sans);color:var(--deep);margin:4px 0 2px;word-break:break-all;line-height:1.1}.big4 em{font-style:normal;font-size:.7rem;color:var(--muted);display:block;line-height:1.35}.big4 div.hot{border-color:var(--acc);background:#FDEEEF}.big4 div.hot b{color:var(--acc)}
+.nrow{display:flex;gap:12px;align-items:center;margin-bottom:12px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}.nrow input{flex:1;min-width:180px;accent-color:var(--pri)}.nrow b{font:800 1.4rem var(--sans);color:var(--pri);min-width:34px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:3px}.ich{display:inline-block;font:600 .64rem var(--sans);padding:2px 7px;border-radius:99px;color:#fff;white-space:nowrap}
+.q3{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.q3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.q3 h6{margin:0 0 3px;font:700 .84rem var(--sans);color:var(--deep)}.q3 p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}
+.calc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:.8rem}.calc select.inp{min-width:170px}
+.ct{width:100%;border-collapse:collapse;font-size:.76rem;margin-top:8px}.ct th,.ct td{border:1px solid var(--line);padding:6px 8px;text-align:right}.ct th{background:#F5F6FA;font-weight:700;color:var(--deep)}.ct td.hl{background:#E8ECF8;font-weight:800;color:var(--pri)}
+.mres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.mres div{border-radius:10px;padding:9px 11px;background:#F5F6FA}.mres span{display:block;font:700 .62rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.mres b{display:block;font:800 1.2rem var(--sans);color:var(--deep)}.mres em{font-style:normal;font-size:.68rem;color:var(--muted);line-height:1.35;display:block}
+.aprow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:.76rem;color:var(--muted)}.aprow input{accent-color:var(--pri);width:160px}.aprow b{color:var(--deep)}
+.apv{border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px;min-height:300px}
+.flt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:.74rem;color:var(--muted)}.flt input[type=range]{accent-color:var(--pri);width:130px}.flt b{color:var(--deep)}.flt select.inp{min-width:150px}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.act{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;border-top:4px solid var(--pri)}.act .t{font:700 .62rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}.act h6{margin:4px 0 6px;font:700 .88rem var(--sans);color:var(--deep);line-height:1.3}.act p{margin:0;font-size:.72rem;line-height:1.45;color:var(--ink)}.act .m{margin-top:8px;font-size:.68rem;color:var(--muted)}
+#nLbl{position:absolute;inset:0;pointer-events:none}#nLbl span{position:absolute;left:0;top:0;font:700 .6rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.82);padding:1px 5px;border-radius:4px}#nLbl span.dim{opacity:.3}
+.nleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.68rem;color:var(--muted);margin-top:6px}.nleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.tab tr.sel td{background:#E8ECF8}
+@media (max-width:980px){.eqg{grid-template-columns:minmax(0,1fr)}.big4{grid-template-columns:repeat(2,minmax(0,1fr))}.acts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.mres{grid-template-columns:minmax(0,1fr)}.acts{grid-template-columns:minmax(0,1fr)}.big4 b{font-size:1.15rem}.calc select.inp{min-width:0;width:100%}.eqc math{font-size:.95rem}}
+
+/* ===== Wires & Cables Manufacturer look & feel (from the CHRO dashboard) ===== */
+:root{--rg:linear-gradient(135deg,#f68b1f 0%,#f16022 48%,#ed1c24 100%);--rborder:#f0d7d2;--ralt:#fff9f5;--rtext2:#5b5654;--rfoot:#8a817e;--rgreen:#2e7d32;--rblue:#3949ab;--ramber:#f68b1f;--rred:#ed1c24}
+body{background:radial-gradient(circle at top right,rgba(246,139,31,.1),transparent 34%),#f7f5f3;font-family:"Roboto",system-ui,sans-serif}
+h1,h2,h3{font-family:"Roboto",system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
+h2{color:var(--pri);font-size:clamp(1.45rem,2.8vw,1.95rem)}
+.card{border:1px solid var(--rborder);box-shadow:0 2px 20px rgba(117,30,25,.1);border-radius:10px}
+.topbar{border-bottom:3px solid transparent;border-image:var(--rg) 1}
+.logos img.cl.rr{height:44px}.rrwm{font:900 1.35rem "Roboto",system-ui,sans-serif;color:#ed1c24;letter-spacing:.02em}
+.hero{background:linear-gradient(120deg,#1d1413 0%,#3b1512 46%,#8b1b1f 100%)}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--rg)}
+.hero .eyebrow,.pill span{color:#FFC59A}.hero h1{font-weight:800}.hero h1 em{font-style:normal;background:var(--rg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kpi{border-top:0;position:relative;overflow:hidden}.kpi::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--rg)}
+.kpi .val{font-family:"Roboto",system-ui,sans-serif;font-weight:800;color:var(--pri)}
+.delta{background:#e8f5ea;color:var(--rgreen)}
+.badge{background:var(--rg);color:#fff}
+.seg button[aria-pressed="true"]{background:var(--rg)}
+.btn.go,.btn.go:hover{background:var(--rg);border-color:transparent}
+.tile{border-color:var(--rborder);border-radius:10px}
+.tile h5{color:#252525;text-transform:uppercase;letter-spacing:.04em;font-size:.76rem}
+.key{background:#fff4ee;border-left-color:var(--pri)}
+.tl-dot{background:var(--rg)!important;color:#fff!important;border:0!important}
+.ico{background:#fff0ec}.ico svg{stroke:var(--pri)}
+.tab th{background:#f2e9e5}.tab tr.sel td{background:#fff0eb}
+/* ----- dashboard (scoped) ----- */
+.rrd{background:#f7f5f3;border:1px solid var(--rborder);border-radius:12px;padding:20px;font-family:"Roboto",sans-serif;color:#252525}
+.rrd .rd-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.rrd .rd-head .hl{display:flex;align-items:center;gap:14px}.rrd .rd-head img{height:40px;object-fit:contain}
+.rrd .rd-head h4{margin:0;font:700 1.3rem "Roboto",system-ui,sans-serif;color:#ed1c24}.rrd .rd-head p{margin:2px 0 0;font-size:.8rem;color:var(--rtext2)}
+.rrd .asof{background:#fff;border:1px solid var(--rborder);border-radius:20px;padding:7px 16px;font-size:.75rem;color:var(--rtext2);font-weight:500}
+.rrd .banner{background:#fff7ed;border:1px solid #f7c894;border-left:4px solid var(--ramber);border-radius:8px;padding:10px 16px;margin-bottom:14px;font-size:.78rem;color:#6c331c;line-height:1.55}.rrd .banner b{color:#8b1b1f}
+.rrd .rtabs{display:flex;gap:4px;margin-bottom:-1px;flex-wrap:wrap}
+.rrd .rtab{padding:11px 20px;border-radius:8px 8px 0 0;font:600 .82rem "Roboto",system-ui,sans-serif;border:0;cursor:pointer;background:#fde1d7;color:#ed1c24;opacity:.6;transition:opacity .15s}
+.rrd .rtab:hover{opacity:.9}.rrd .rtab[aria-selected="true"]{background:var(--rg);color:#fff;opacity:1}
+.rrd .rpanel{display:none}.rrd .rpanel.on{display:block}
+.rrd .rcard{background:#fff;border-radius:0 8px 8px 8px;box-shadow:0 2px 20px rgba(117,30,25,.1);padding:22px;margin-bottom:18px}
+.rrd .rcard+.rcard{border-radius:8px}
+.rrd h5.st{font:700 1.08rem "Roboto",system-ui,sans-serif;color:#ed1c24;margin:0 0 4px;text-transform:none;letter-spacing:0}.rrd p.ss{font-size:.78rem;color:var(--rtext2);margin:0 0 16px}
+.rrd .ex-row{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;margin-bottom:8px}
+.rrd .ex-card{border:1px solid #ed1c24;border-radius:8px;overflow:hidden}
+.rrd .ex-title{background:var(--rg);color:#fff;font-weight:700;font-size:.82rem;letter-spacing:.02em;text-align:center;padding:9px 10px}
+.rrd table.ex{width:100%;border-collapse:collapse;font-size:.8rem}
+.rrd table.ex th{background:#f2e9e5;color:#252525;font-weight:700;padding:8px 10px;border:1px solid var(--rborder);text-align:center}
+.rrd table.ex td{padding:8px 10px;border:1px solid var(--rborder);text-align:center}
+.rrd table.ex td:first-child,.rrd table.ex th:first-child{text-align:left;font-weight:600}
+.rrd table.ex tr.hr td{font-weight:800;background:#fff4ee;color:#ed1c24}
+.rrd .ma{font-weight:800;font-size:.72rem;margin-left:2px}.rrd .ma.dn{color:var(--rgreen)}.rrd .ma.up{color:#ed1c24}
+.rrd .ex-foot{font-size:.66rem;color:var(--rfoot);padding:6px 10px 10px;font-style:italic;margin:0}
+.rrd .ins{border:1px solid var(--rborder);border-left:7px solid #ed1c24;border-radius:13px;background:linear-gradient(145deg,#fff4f1 0%,#fff 82%);box-shadow:0 7px 20px rgba(117,30,25,.1);padding:18px 22px}
+.rrd .ins ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.rrd .ins li{display:flex;align-items:flex-start;gap:12px;font-size:.84rem;line-height:1.5}.rrd .ins li+li{padding-top:12px;border-top:1px solid var(--rborder)}
+.rrd .ins .ic{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:#fff0ec;color:#ed1c24;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem}.rrd .ins b{color:#ed1c24}
+.rrd .cg{display:grid;grid-template-columns:1.3fr 1fr;gap:22px}
+.rrd .cb{border:1px solid var(--rborder);border-radius:10px;padding:14px 14px 8px;background:var(--ralt);min-width:0}
+.rrd .cb h6{font:700 .76rem "Roboto",system-ui,sans-serif;color:#252525;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em}
+.rrd .cb .cw{position:relative;height:290px}
+.rrd .lgd{display:flex;flex-wrap:wrap;gap:10px 18px;margin-bottom:16px;font-size:.72rem;color:var(--rtext2)}.rrd .lgd span{display:inline-flex;align-items:center;gap:6px}.rrd .lgd i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.rrd .ftop{display:flex;align-items:center;justify-content:center;gap:26px;margin-bottom:4px;flex-wrap:wrap}
+.rrd .fb{background:#fff;border:1.5px solid var(--rborder);border-radius:10px;padding:12px 18px;text-align:center;box-shadow:0 3px 10px rgba(20,20,20,.08)}
+.rrd .fb .t{font-weight:800;font-size:.88rem;color:#252525}.rrd .fb .f{font-size:.78rem;color:var(--rtext2);margin-top:2px}.rrd .fb .f b{color:#ed1c24}
+.rrd .fb.root{border:2px solid #252525;min-width:250px}.rrd .fb.red{border-color:#f3c6c2;border-bottom:5px solid #ed1c24}.rrd .fb.green{border-color:#bfe0c4;border-bottom:5px solid var(--rgreen)}.rrd .fb.amber{border-color:#fad9b5;border-bottom:5px solid var(--ramber)}.rrd .fb.blue{border-color:#c6cbf0;border-bottom:5px solid var(--rblue)}
+.rrd .fb.hc{cursor:pointer;position:relative;padding-right:34px;user-select:none}.rrd .fb.hc:hover{box-shadow:0 5px 14px rgba(20,20,20,.14)}
+.rrd .tg{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:5px;background:var(--rg);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.72rem;transition:transform .15s}
+.rrd li.col>ul{display:none}.rrd li.col>.fb .tg{transform:rotate(-90deg)}
+.rrd .fib{border:1px dashed var(--rborder);border-radius:8px;background:#fff;padding:10px 16px;font-size:.76rem;color:var(--rtext2);max-width:360px;line-height:1.7}.rrd .fib b{color:#ed1c24}
+.rrd ul.oc,.rrd .oc ul{display:flex;justify-content:center;padding:22px 0 0;margin:0;position:relative;list-style:none}
+.rrd .oc li{display:flex;flex-direction:column;align-items:center;list-style:none;position:relative;padding:22px 10px 0}
+.rrd .oc li::before,.rrd .oc li::after{content:"";position:absolute;top:0;right:50%;border-top:2px solid var(--rborder);width:50%;height:22px}
+.rrd .oc li::after{right:auto;left:50%;border-left:2px solid var(--rborder)}
+.rrd .oc li:only-child::after,.rrd .oc li:only-child::before{display:none}.rrd .oc li:only-child{padding-top:0}
+.rrd .oc li:first-child::before,.rrd .oc li:last-child::after{border:0 none}
+.rrd .oc li:last-child::before{border-right:2px solid var(--rborder);border-radius:0 6px 0 0}.rrd .oc li:first-child::after{border-radius:6px 0 0 0}
+.rrd .oc ul::before{content:"";position:absolute;top:0;left:50%;border-left:2px solid var(--rborder);width:0;height:22px}
+.rrd .oc>li{padding-top:0}.rrd .oc>li::before,.rrd .oc>li::after{display:none}
+.rrd .bd-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:30px}
+.rrd .bd-in{text-align:center;color:var(--rfoot);font-size:.72rem;margin-bottom:6px}.rrd .bd-in b{color:#ed1c24}
+.rrd table.mt{width:100%;border-collapse:collapse;font-size:.72rem}.rrd table.mt th{background:var(--rg);color:#fff;font-weight:700;padding:6px 8px;text-align:left}.rrd table.mt td{padding:6px 8px;border-bottom:1px solid var(--rborder)}.rrd table.mt tr:nth-child(even) td{background:var(--ralt)}.rrd table.mt .num{text-align:right;font-weight:600}
+.rrd .mtw{border:1px solid var(--rborder);border-radius:8px;overflow:hidden}
+.rrd .ap-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px}
+.rrd .apb{border:1px dashed var(--rborder);border-radius:8px;padding:14px 18px;background:#fffdfb}.rrd .apb h6{color:#ed1c24;font:800 .82rem "Roboto",system-ui,sans-serif;margin:0 0 8px}
+.rrd .apb ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.rrd .apb li{font-size:.78rem;line-height:1.5;padding-left:14px;position:relative}.rrd .apb li::before{content:"•";position:absolute;left:0;color:#ed1c24;font-weight:800}
+.rrd .bt{display:inline-block;font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.02em;margin-top:4px}.rrd .bt.r{background:#fdeceb;color:#ed1c24}.rrd .bt.g{background:#e8f5ea;color:var(--rgreen)}.rrd .bt.b{background:#eef1fb;color:var(--rblue)}
+.rrd .heat td.h{font-weight:700}
+.rrd .dvf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:.76rem;color:var(--rtext2)}.rrd .dvf select{border:1px solid var(--rborder);border-radius:6px;padding:6px 8px;font:inherit;font-size:.76rem;background:#fff}
+.rrd .dvw{max-height:460px;overflow:auto;border:1px solid var(--rborder);border-radius:8px}.rrd .dvw table.mt th{position:sticky;top:0}
+.rd-oc-wrap{overflow-x:auto}
+.mb{display:inline-block;padding:1px 7px;border-radius:20px;font-size:.66rem;font-weight:700}
+.rsk{display:inline-block;height:8px;border-radius:4px;background:var(--rg);vertical-align:middle;margin-right:6px}
+.bigr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.bigr div{border:1px solid var(--rborder);border-radius:10px;padding:11px 13px;background:#fff}.bigr span{display:block;font:700 .62rem "Roboto",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.bigr b{display:block;font:800 1.35rem "Roboto",system-ui,sans-serif;color:var(--pri);margin:3px 0 1px}.bigr em{font-style:normal;font-size:.7rem;color:var(--muted)}
+.sl{display:grid;grid-template-columns:150px 1fr 54px;gap:8px;align-items:center;font-size:.76rem;color:var(--muted);margin-bottom:6px}.sl input{accent-color:var(--pri)}.sl b{color:var(--deep);text-align:right}
+.smp{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+textarea.inp{width:100%;min-height:90px;resize:vertical;font:inherit;font-size:.82rem;line-height:1.5}
+@media (max-width:980px){.rrd .ex-row,.rrd .cg,.rrd .bd-row,.rrd .ap-row{grid-template-columns:minmax(0,1fr)}.bigr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.rrd{padding:12px}.rrd .rcard{padding:14px}.rrd .rtab{padding:9px 11px;font-size:.74rem}.rrd .oc li{padding-left:4px;padding-right:4px}.rrd .fb{padding:9px 26px 9px 10px}.rrd .fb .t{font-size:.78rem}.rrd .fb .f{font-size:.7rem}.rrd .fb.root{min-width:0}.rrd table.ex{font-size:.7rem}.rrd table.ex th,.rrd table.ex td{padding:6px 5px}.sl{grid-template-columns:110px 1fr 46px}.bigr b{font-size:1.1rem}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F7F5F3}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#FFF9F5;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FFC59A}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#3B1512!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FFC59A} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>CHRO Attrition Analytics</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Wires & Cables Manufacturer × Havish M Consulting · CHRO Office</div>
+    <h1>From counting exits to <em>preventing the ones that hurt.</em></h1>
+    <p class="sub">Wires & Cables Manufacturer's attrition numbers arrived as a monthly spreadsheet: one rate, a few cuts, no view of who the company would have wanted to keep. HMC built a CHRO dashboard that splits every exit by nature, regret and reason against the market, a flight-risk model that flags who may leave next, and a retention plan that puts the pay budget where it saves the most. The page also walks through the method: the data, the logistic regression and its equations, and the Python.</p>
+    <div class="pills">
+      <span class="pill"><span>Client</span>Wires & Cables Manufacturer</span>
+      <span class="pill"><span>Function</span>HR · CHRO Office</span>
+      <span class="pill"><span>Theme</span>People Analytics, Attrition &amp; GenAI</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Overall attrition, FY26</div><div class="val"><span class="count" data-to="16.4" data-dp="1">0</span><small>%</small></div><div class="delta">▼ from 20.7% in FY24</div></div>
+      <div class="card kpi reveal"><div class="label">Voluntary regrettable exits</div><div class="val"><span class="count" data-to="257">0</span></div><div class="delta">▼ 25% from 341 in FY24</div></div>
+      <div class="card kpi reveal"><div class="label">Top performer exits</div><div class="val"><span class="count" data-to="3.2" data-dp="1">0</span><small>%</small></div><div class="delta">▼ from 4.6% in FY24</div></div>
+      <div class="card kpi reveal"><div class="label">Leavers flagged by the risk list</div><div class="val"><span class="count" data-to="50">0</span><small>%</small></div><div class="delta">▲ of resignations were in its top 20%</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>One attrition rate, and no way to act on it</h2>
+      <p class="lead">The CHRO could say how many people left. Nobody could say which exits mattered, why they happened, or who was likely to go next.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-3 3 2 5-6"/></svg></div><h3>One number for everything</h3><p>Retirements, terminations and resignations were added into a single rate. A low performer let go counted the same as a top engineer leaving for a rival.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><h3>Nine days to build the pack</h3><p>HR business partners pulled exits from the HRMS, matched exit-interview notes by hand, and rebuilt the same cuts in Excel every month.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div><h3>Always looking back</h3><p>By the time an exit showed in the report, the person had already resigned. There was no early warning for the people still in their seats.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8h7a3 3 0 010 6H8"/></svg></div><h3>Pay budget spread thin</h3><p>Off-cycle corrections went to whoever asked loudest. Mid-managers leaving for "better compensation" were often not the ones who got them.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>Classify every exit, then predict the next one</h2>
+      <p class="lead">A shared definition of "regrettable" came first. The dashboard, the model and the retention plan were built on top of it.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">5 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">1 quarter</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All plants</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · What the monthly pack was missing</h3><p>Sessions with the CHRO, plant HR heads and business partners.</p><ul><li>Three years of exits from the HRMS, joined to ratings, pay bands and exit interviews.</li><li>Found that 14% of exits were retirements, counted in the same rate as resignations.</li><li>Collected the market ranges the leadership already used for comparison.</li></ul><p class="deliv"><b>Deliverable:</b> Data map and baseline.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · One taxonomy for every exit</h3><p>Agreed definitions before any dashboard.</p><ul><li>Nature: voluntary, involuntary, retirement or natural separation.</li><li>Regrettable: the company would have kept the person. Applies to both voluntary and involuntary exits.</li><li>A fixed list of exit reasons, written in the words HR business partners already use.</li></ul><p class="deliv"><b>Deliverable:</b> Exit taxonomy and dashboard wireframe.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Dashboard, model and exit reader</h3><p>Four dashboard tabs, a flight-risk model and a GenAI reader.</p><ul><li>CHRO dashboard: workforce cuts, attrition, compensation and data view.</li><li>Logistic regression on eight HR fields, refreshed every month in Python.</li><li>GenAI reads exit-interview notes into reason, nature and suggested action.</li></ul><p class="deliv"><b>Deliverable:</b> Live dashboard and monthly risk list.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · Risk list into stay interviews</h3><p>HR business partners worked the list every month.</p><ul><li>Stay interviews for the top 20% of risk scores in middle management.</li><li>Off-cycle pay corrections ranked by risk and cost, within a fixed budget.</li><li>Every resignation checked: was the person on the list?</li></ul><p class="deliv"><b>Deliverable:</b> Retention playbook and monthly review.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Every plant and branch</h3><p>From the pilot functions to all locations.</p><ul><li>Plant HR heads see their own cut of the dashboard.</li><li>Risk model refitted each quarter as new exits arrive.</li><li>Attrition reviewed in the monthly leadership meeting from the dashboard, not a deck.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution · and a short course</div>
+      <h2>The CHRO attrition system, start to finish</h2>
+      <p class="lead">4,525 employees across five plants, the corporate office and the sales branches in FY26, with 742 exits. All figures are dummy, made for illustration, and every number below is calculated live on this page from the same employee file.</p>
+    </div>
+    <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · CHRO dashboard</a><a href="#m2">2 · Cost of attrition</a><a href="#m3">3 · Where it happens</a><a href="#m4">4 · Flight-risk model</a><a href="#m5">5 · Python</a><a href="#m6">6 · Retention budget</a><a href="#m7">7 · Exit interviews</a></nav>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the exit interviews</h3>
+        <p class="note">Optional. Everything on this page works without a key, using built-in rules. Add your OpenAI key to have GenAI read exit-interview notes and write the CHRO note.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · CHRO dashboard</div><h3>Four tabs the CHRO opens instead of a monthly deck</h3><p>The dashboard as it runs at Wires & Cables Manufacturer, with dummy figures. Every tab works: click a tab, click a box in the exit tree to fold it, filter the data view.</p></div></div>
+      <div class="rrd" id="rrd">
+        <div class="rd-head"><div class="hl"><div><h4>Wires & Cables Manufacturer · CHRO Dashboard</h4><p id="rdSub">Attrition: Wires & Cables Manufacturer vs Market Trend</p></div></div><div class="asof">Data as of 31 Mar 2026 · FY26</div></div>
+        <div class="banner"><b>Note:</b> This view uses <b>dummy, illustrative figures</b> for design and structure. Replace with actuals from the Employee MIS before circulation.</div>
+        <div class="rtabs" role="tablist"><button class="rtab" role="tab" data-t="cuts" aria-selected="false">Workforce Cuts</button><button class="rtab" role="tab" data-t="attr" aria-selected="true">Attrition</button><button class="rtab" role="tab" data-t="cb" aria-selected="false">Compensation (C&amp;B)</button><button class="rtab" role="tab" data-t="dv" aria-selected="false">Data View</button></div>
+        <div class="rpanel" id="rp-cuts"></div>
+        <div class="rpanel on" id="rp-attr"></div>
+        <div class="rpanel" id="rp-cb"></div>
+        <div class="rpanel" id="rp-dv"></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · Cost of attrition</div><h3>What the regrettable exits cost</h3><p>Replacing someone costs more than the new hire's salary: hiring, notice gaps, training, and months before they are fully productive. Set the replacement cost for each level as months of annual pay and see what FY26's exits cost.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>Replacement cost, in months of pay</h5><p class="sub">Typical ranges: frontline 3–6, middle management 6–12, leadership 12–24</p><div id="cSl"></div><div class="bigr" id="cBig" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px"></div></div>
+        <div class="tile"><h5>Cost of FY26 exits by level</h5><p class="sub">₹ crore · retirements left out, they can't be prevented</p><div class="chart" id="cChart"></div><div class="key" id="cKey"></div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · Where it happens</div><h3>Attrition by location and level, in 3D</h3><p>Each bar is one location and level; height is the attrition rate and the grey block is the market range for that level. Drag to turn, click a bar for the numbers.</p></div>
+        <div class="seg" role="group" aria-label="Exit type"><button type="button" data-v3="all" aria-pressed="true">All exits</button><button type="button" data-v3="vol" aria-pressed="false">Voluntary</button><button type="button" data-v3="reg" aria-pressed="false">Regrettable</button></div></div>
+      <div class="surf" id="v3" style="height:440px"><canvas id="v3Cv" aria-label="3D bars of attrition by location and level"></canvas><div id="v3Lbl" style="position:absolute;inset:0;pointer-events:none"></div><div class="cinfo" id="v3Info"></div></div>
+    </div>
+
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · Flight-risk model</div><h3>Who is likely to resign next, and why</h3><p>A logistic regression learns from FY26: which of eight HR fields made a resignation more likely. It gives every current employee a chance of leaving in the next year. Here is the method, what it found, and the list HR works from.</p></div></div>
+      <div class="eqg" id="lEq"></div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5>What pushes people out, and what keeps them</h5><p class="sub">Odds ratio for one standard deviation more of each field · above 1 = more likely to leave</p><div class="chart" id="orC"></div></div>
+        <div class="tile"><h5>How well the list finds leavers</h5><p class="sub">Employees ranked by risk, highest first · share of FY26 voluntary exits found</p><div class="chart" id="capC"></div><div class="key" id="capKey"></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><h5 style="margin:0">Watch list · current employees by risk</h5><p class="sub" style="margin:2px 0 0">Top two reasons for each score · ID only, no names</p></div><select class="inp" id="wlL" aria-label="Level"><option value="1">Middle Management</option><option value="0">Frontline</option><option value="2">Leadership</option></select></div><div class="scroll" style="max-height:440px;margin-top:8px"><table class="tab" id="wlT"></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m5">
+      <div class="mod-head"><div><div class="badge">05 · Python</div><h3>The model in 80 lines of Python, checked with scikit-learn</h3><p>The code below is the model on this page, with Newton's method written out step by step. It runs in your browser with Pyodide on the same 4,250 employees and checks it gets the same coefficients. Then scikit-learn fits the same model in three lines.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>flight_risk.py</h5><p class="sub">Pure Python, no libraries</p><pre class="code" id="pyCode" style="max-height:600px"></pre></div>
+        <div class="tile"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h5 style="margin:0">Output</h5><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button><button class="btn sm" id="skGo" type="button">+ Check with scikit-learn</button></div></div><p class="sub">4,250 employees: 467 resigned, 3,783 stayed (involuntary exits and retirements left out)</p><pre class="con" id="pyOut" style="min-height:540px">Python output appears here. The first run downloads Python (about 10 MB) and takes 10–20 seconds; scikit-learn adds about 30 MB more.</pre></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m6">
+      <div class="mod-head"><div><div class="badge">06 · Retention budget</div><h3>Where a pay correction saves the most money</h3><p>Off-cycle corrections bring someone's pay up to the band midpoint. The model says how much that lowers their chance of leaving. Compare spreading the budget evenly with ranking people by replacement cost avoided per rupee spent.</p></div></div>
+      <div class="sl" style="max-width:560px"><span>Budget for corrections</span><input type="range" id="bud" min="0.25" max="5" step="0.25" value="1.5" aria-label="Budget"><b id="budV">₹1.5 cr</b></div>
+      <div class="bigr" id="bBig"></div>
+      <div class="g2">
+        <div class="tile"><h5>Replacement cost avoided as the budget grows</h5><p class="sub">₹ crore, next twelve months · above the dashed line, the plan pays for itself</p><div class="chart" id="bChart"></div></div>
+        <div class="tile"><h5>Who gets a correction under the ranked plan</h5><p class="sub">By level · count and share of budget</p><div class="scroll"><table class="tab" id="bTab"></table></div><div class="key" id="bKey"></div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m7">
+      <div class="mod-head"><div><div class="badge">07 · Exit interviews</div><h3>GenAI reads the exit note and files it</h3><p>Business partners type exit-interview notes in their own words. GenAI turns each note into the agreed taxonomy: nature, reason, regrettable or not, and one action. Pick a sample or write your own.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="g2">
+        <div class="tile"><h5>Exit-interview note</h5><div class="smp" id="xS"></div><textarea class="inp" id="xT" aria-label="Exit interview note"></textarea><div class="calc" style="margin-top:8px"><span>Last rating</span><select class="inp" id="xR" aria-label="Rating" style="min-width:80px"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option></select><span>Level</span><select class="inp" id="xL" aria-label="Level" style="min-width:150px"><option>Frontline</option><option selected>Middle Management</option><option>Leadership</option></select><button class="btn sm ai" id="xGo" type="button">✦ Read the note</button></div></div>
+        <div class="tile"><h5>Filed as</h5><div class="out" id="xOut" aria-live="polite"><p class="note">The classification appears here.</p></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div><h5 style="margin:0">Monthly note to the CHRO</h5><p class="sub" style="margin:2px 0 0">Written from the dashboard figures on this page</p></div><button class="btn sm ai" id="nGo" type="button">✦ Write the note</button></div><div class="out" id="nOut" style="margin-top:10px" aria-live="polite"><p class="note">The note appears here.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>Below market, and losing fewer of the people who matter</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Wires & Cables Manufacturer against the market range</h3><p class="sub">Range plot: bar = market range by level · dot = Wires & Cables Manufacturer</p></div>
+          <div class="seg" role="group" aria-label="Year"><button type="button" data-rg="before" aria-pressed="false">Before · FY24</button><button type="button" data-rg="after" aria-pressed="true">After · FY26</button></div></div>
+        <div class="chart" id="rg"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Why people left</h3><p class="sub">Packed bubble chart: one bubble per exit reason · size = exits · colour = type of exit</p></div>
+          <div class="seg" role="group" aria-label="Year"><button type="button" data-pb="before" aria-pressed="false">Before · FY24</button><button type="button" data-pb="after" aria-pressed="true">After · FY26</button></div></div>
+        <div class="chart" id="pb"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How Wires & Cables Manufacturer manages attrition now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">How attrition is reported</th><td class="b">One rate in a monthly spreadsheet</td><td class="a">Live dashboard: nature, regret, reason, level, location</td></tr>
+          <tr><th scope="row">Time to build the pack</th><td class="b">9 working days</td><td class="a">Same day, refreshed from the HRMS</td></tr>
+          <tr><th scope="row">Retirements</th><td class="b">Mixed into the attrition rate</td><td class="a">Shown separately from controllable exits</td></tr>
+          <tr><th scope="row">Exit-interview notes</th><td class="b">Read by hand, reasons guessed</td><td class="a">Filed into the taxonomy by GenAI, checked by HR</td></tr>
+          <tr><th scope="row">Knowing who may leave</th><td class="b">Only after resignation</td><td class="a">Monthly risk list with reasons</td></tr>
+          <tr><th scope="row">Off-cycle pay corrections</th><td class="b">Whoever asked</td><td class="a">Ranked by replacement cost avoided per rupee</td></tr>
+          <tr><th scope="row">Overall attrition</th><td class="b">20.7% (FY24)</td><td class="a">16.4% (FY26), below the market range</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The people analytics stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>HRMS &amp; Employee MIS <em>exits, ratings, pay bands</em></span>
+      <span class="chip"><i></i>CHRO dashboard <em>four tabs, refreshed daily</em></span>
+      <span class="chip"><i></i>Python &amp; scikit-learn <em>monthly flight-risk model</em></span>
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>exit-note reading and the CHRO note</em></span>
+      <span class="chip"><i></i>Excel <em>retention budget sign-off</em></span>
+      <span class="chip"><i></i>Pyodide, three.js, D3.js &amp; Chart.js <em>Python in the browser, 3D view and charts</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any CHRO can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Split before you count</h3><p>Nature, regret and reason turn one rate into a list of problems with owners. Retirements belong in a separate line.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Predict the people still here</h3><p>A simple, explainable model on fields HR already holds gives business partners a list to work each month, with the reasons behind every score.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>Spend where it saves exits</h3><p>Ranking pay corrections by replacement cost avoided per rupee saves about twice as much as spreading the same budget evenly.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_rrk_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_rrk_key', k); else localStorage.removeItem('hmc_rrk_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Exit-note reading and the CHRO note now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_rrk_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* =====================================================================
+   ENGINE · Wires & Cables Manufacturer FY26 workforce, 4,525 employees (synthetic)
+   employees → exits by nature, regret and reason → dashboard cuts → flight-risk model
+   ===================================================================== */
+const fmtN = v => Math.round(v).toLocaleString('en-IN'), fmtCr = v => '₹' + (v / 1e7).toFixed(2) + ' cr', fmtL = v => '₹' + (v / 1e5).toFixed(1) + ' L';
+const gauss = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const LEVELS = ['Frontline', 'Middle Management', 'Leadership'], LV_S = ['Frontline', 'Middle Mgmt', 'Leadership'];
+const LV_HC = [3000, 1330, 195], CTC = [4.2e5, 14e5, 48e5];
+/* exits by level and nature (FY26): voluntary, involuntary, retirement */
+const PLAN = [[347, 138, 82], [116, 31, 18], [4, 2, 4]];
+const LOCS = [['Waghodia plant', 'Gujarat'], ['Silvassa plant', 'DNH'], ['Roorkee plant', 'Uttarakhand'], ['Gagret plant', 'Himachal'], ['Bengaluru (lighting)', 'Karnataka'], ['Corporate office', 'Mumbai'], ['Sales & branches', 'Pan-India']];
+const LOC_MIX = [[.33, .22, .13, .07, .05, .02, .18], [.18, .10, .08, .05, .07, .20, .32], [.08, .04, .03, .02, .05, .58, .20]];
+const LOC_RISK = [1.0, 1.15, .85, .8, 1.35, 1.1, 1.3];
+const FUNCS = [['Manufacturing', 'Quality', 'Supply chain'], ['Sales', 'Manufacturing', 'Finance', 'HR', 'IT', 'R&D', 'Marketing'], ['Sales', 'Manufacturing', 'Finance', 'HR', 'IT', 'R&D', 'Marketing']];
+const FEATS = [['tenure', 'Tenure (years)'], ['compa', 'Compa-ratio (pay ÷ band midpoint)'], ['rating', 'Last performance rating (1–5)'], ['promo', 'Months since last promotion'], ['commute', 'Commute (km)'], ['mgr', 'Manager changes in 12 months'], ['engage', 'Engagement score (0–100)'], ['top', 'Top performer (rated 5)']];
+const NF = FEATS.length;
+const REASONS = { vr: [['Better compensation elsewhere', 121, 'comp'], ['Career growth – external role', 89, 'growth'], ['Work-life balance / commute', 47, 'wlb']],
+  vn: [['Relocation / personal', 128, 'rnd'], ['Manager / team fit', 46, 'mgr'], ['Higher studies', 36, 'young']],
+  ir: [['Restructuring – role closed', 13, 'rnd']], in: [['Performance-based termination', 85, 'perf'], ['Policy / disciplinary action', 47, 'rnd'], ['Role redundancy – low performer', 26, 'perf']],
+  rt: [['Superannuation (retirement)', 90, 'age'], ['Medical / disability / other', 14, 'rnd']] };
+/* weighted sampling without replacement, exact count (Efraimidis–Spirakis keys) */
+function wpick(R, idx, w, k){ return idx.map((i, j) => [Math.log(R()) / Math.max(1e-9, w[j]), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, k).map(x => x[1]); }
+const sigm = z => 1 / (1 + Math.exp(-z));
+function makeWorkforce(seed){ const R = mulberry32(seed), E = [];
+  LEVELS.forEach((lv, L) => { for (let k = 0; k < LV_HC[L]; k++){ let u = R(), loc = 0; for (; loc < 6; loc++){ u -= LOC_MIX[L][loc]; if (u <= 0) break; }
+    const age = clamp(Math.round([31, 38, 47][L] + gauss(R) * [7, 6, 5][L]), 19, 60), tenure = +clamp(Math.min(age - 19, Math.exp(Math.log([4, 7, 9][L]) + gauss(R) * .7)), .2, 34).toFixed(1);
+    const rr = R(), rating = rr < .05 ? 1 : rr < .2 ? 2 : rr < .66 ? 3 : rr < .89 ? 4 : 5;
+    const compa = +clamp(1 + gauss(R) * .09 + (rating - 3) * .015 + (L === 1 ? -.03 : 0), .72, 1.3).toFixed(2), promo = Math.round(clamp(Math.min(tenure * 12, Math.exp(Math.log(26) + gauss(R) * .6)), 2, 120));
+    const commute = Math.round(clamp(Math.exp(Math.log(loc === 6 ? 14 : 9) + gauss(R) * .6), 1, 70)), mgr = R() < .62 ? 0 : R() < .7 ? 1 : 2, engage = Math.round(clamp(70 + gauss(R) * 11 - mgr * 4 + (compa - 1) * 30, 25, 98));
+    const fn = FUNCS[L][Math.floor(R() * FUNCS[L].length)];
+    E.push({ id: 'RRK' + String(10000 + E.length * 7 + Math.floor(R() * 7)), L, loc, fn, age, tenure, rating, compa, promo, commute, mgr, engage, exit: null, nat: null, reg: null, why: null }); } });
+  /* hidden truth for voluntary exits (the model is never told this) */
+  E.forEach(e => { e.zv = -2.2 + .55 * Math.log(1.5 / Math.max(.5, e.tenure)) - 7.5 * (e.compa - 1) + (e.rating === 5 ? -1.9 : .3 * (e.rating - 3)) + .018 * (e.promo - 24) + .022 * (e.commute - 10) + .4 * e.mgr - .035 * (e.engage - 70) + Math.log(LOC_RISK[e.loc]) + gauss(R) * .35; });
+  LEVELS.forEach((lv, L) => { let pool = E.filter(e => e.L === L);
+    const ret = wpick(R, pool.map((e, i) => i), pool.map(e => e.age >= 57 ? 50 : e.age >= 52 ? 1 : .02), PLAN[L][2]).map(i => pool[i]); ret.forEach(e => { e.exit = 1; e.nat = 'rt'; }); pool = pool.filter(e => !e.exit);
+    const inv = wpick(R, pool.map((e, i) => i), pool.map(e => [8, 3, .5, .35, .3][e.rating - 1]), PLAN[L][1]).map(i => pool[i]); inv.forEach(e => { e.exit = 1; e.nat = 'in'; }); pool = pool.filter(e => !e.exit);
+    const vol = wpick(R, pool.map((e, i) => i), pool.map(e => sigm(e.zv)), PLAN[L][0]).map(i => pool[i]); vol.forEach(e => { e.exit = 1; e.nat = 'v'; }); });
+  /* regrettable or not, then reasons, with exact counts */
+  const by = n => E.filter(e => e.nat === n), vol = by('v'), inv = by('in');
+  const vr = new Set(wpick(R, vol.map((e, i) => i), vol.map(e => [.05, .3, 1, 2.6, 4][e.rating - 1] * (e.L ? 1.6 : 1)), 257)); vol.forEach((e, i) => { e.nat = vr.has(i) ? 'vr' : 'vn'; e.reg = vr.has(i); });
+  const ir = new Set(wpick(R, inv.map((e, i) => i), inv.map(e => e.rating >= 4 ? 5 : .05), 13)); inv.forEach((e, i) => { e.nat = ir.has(i) ? 'ir' : 'in'; e.reg = ir.has(i); });
+  by('rt').forEach(e => e.reg = false);
+  const W = { comp: e => Math.exp(-14 * (e.compa - 1)), growth: e => e.promo / 12, wlb: e => e.commute / 10, rnd: () => 1, mgr: e => 1 + e.mgr * 2, young: e => e.age < 28 ? 4 : .2, perf: e => e.rating <= 2 ? 3 : 1, age: e => e.age >= 57 ? 10 : .1 };
+  Object.entries(REASONS).forEach(([n, rs]) => { let pool = by(n); rs.forEach(([why, k, w], j) => { const pick = j === rs.length - 1 ? pool : wpick(R, pool.map((e, i) => i), pool.map(W[w]), k).map(i => pool[i]); pick.forEach(e => e.why = why); pool = pool.filter(e => !e.why); }); });
+  return E; }
+
+/* ---------- logistic regression by Newton's method (IRLS); the Python on this page is the same ---------- */
+function standardise(X){ const n = X.length, m = X[0].length, mu = [], sd = []; for (let j = 0; j < m; j++){ let s = 0; for (let i = 0; i < n; i++) s += X[i][j]; mu.push(s / n); let v = 0; for (let i = 0; i < n; i++) v += (X[i][j] - mu[j]) ** 2; sd.push(Math.sqrt(v / n)); }
+  return { Z: X.map(r => r.map((x, j) => (x - mu[j]) / sd[j])), mu, sd }; }
+function solve(A, b){ const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let c = 0; c < n; c++){ let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]];
+    for (let r = c + 1; r < n; r++){ const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; } }
+  const x = Array(n).fill(0); for (let r = n - 1; r >= 0; r--){ let s = M[r][n]; for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k]; x[r] = s / M[r][r]; } return x; }
+function logit(Z, y, iters = 12){ const n = Z.length, m = Z[0].length + 1, X = Z.map(r => [1, ...r]); let b = Array(m).fill(0); const hist = [];
+  for (let it = 0; it < iters; it++){ const H = range(m).map(() => Array(m).fill(0)), g = Array(m).fill(0); let ll = 0;
+    for (let i = 0; i < n; i++){ let z = 0; for (let j = 0; j < m; j++) z += X[i][j] * b[j]; const p = 1 / (1 + Math.exp(-z)), w = p * (1 - p); ll += y[i] ? Math.log(p) : Math.log(1 - p);
+      for (let j = 0; j < m; j++){ g[j] += (y[i] - p) * X[i][j]; for (let k = 0; k < m; k++) H[j][k] += w * X[i][j] * X[i][k]; } }
+    hist.push(ll); const d = solve(H, g); b = b.map((v, j) => v + d[j]); }
+  return { b, hist }; }
+const featRow = e => [e.tenure, e.compa, e.rating, e.promo, e.commute, e.mgr, e.engage, e.rating === 5 ? 1 : 0];
+function buildAll(){ const E = makeWorkforce(26), M = E.filter(e => !e.nat || e.nat === 'vr' || e.nat === 'vn'), y = M.map(e => e.nat ? 1 : 0), S = standardise(M.map(featRow)), fit = logit(S.Z, y);
+  const score = e => sigm(fit.b[0] + featRow(e).reduce((s, x, j) => s + fit.b[j + 1] * (x - S.mu[j]) / S.sd[j], 0));
+  E.forEach(e => e.risk = score(e)); return { E, M, y, S, fit, score }; }
+
+/* =====================================================================
+   01 · CHRO DASHBOARD (Chart.js, same look as the client's dashboard)
+   ===================================================================== */
+const A = buildAll(), E = A.E, EX = E.filter(e => e.exit), HC = E.length;
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%', pc1 = v => (v * 100).toFixed(1);
+const isVol = e => e.nat === 'vr' || e.nat === 'vn', isInv = e => e.nat === 'ir' || e.nat === 'in', NAT = e => isVol(e) ? 'Voluntary' : isInv(e) ? 'Involuntary' : 'Retirement / natural';
+const rate = (pop, f = e => e.exit) => pop.length ? pop.filter(f).length / pop.length : 0;
+const byL = L => E.filter(e => e.L === L), TOP = E.filter(e => e.rating === 5);
+const MARKET = [[18, 22], [22, 26], [14, 17], [7, 10]], MKT_LAB = ['Overall', 'Frontline', 'Middle Mgmt', 'Leadership'];
+const RRNOW = [rate(E), rate(byL(0)), rate(byL(1)), rate(byL(2))].map(v => v * 100), RR24 = [20.7, 23.6, 16.1, 8.4];
+const L3Y = [['FY24', 20.7, 4.6, 23.6], ['FY25', 18.5, 3.9, 21.4], ['FY26', +pc1(rate(E)), +pc1(rate(TOP, e => isVol(e))), +pc1(rate(byL(0)))]];
+const cnt = f => EX.filter(f).length, N = { v: cnt(isVol), i: cnt(isInv), r: cnt(e => e.nat === 'rt'), vr: cnt(e => e.nat === 'vr'), vn: cnt(e => e.nat === 'vn'), ir: cnt(e => e.nat === 'ir'), in: cnt(e => e.nat === 'in') };
+const reasonsOf = nat => Object.entries(EX.filter(e => e.nat === nat).reduce((o, e) => (o[e.why] = (o[e.why] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1]);
+const RG = 'linear-gradient(135deg,#f68b1f,#f16022 48%,#ed1c24)';
+const CHARTS = {}, hasChart = () => typeof Chart !== 'undefined';
+const ins = items => `<div class="ins"><ul>${items.map((t, k) => `<li><span class="ic">${typeof t === 'string' ? k + 1 : '✓'}</span><span>${typeof t === 'string' ? t : t[0]}</span></li>`).join('')}</ul></div>`;
+const mt = (title, rows, n) => `<div><div class="bd-in">↳ Break-up of <b>${title}</b> (${n})</div><div class="mtw"><table class="mt"><thead><tr><th>Reason</th><th class="num">Exits</th><th class="num">% of bucket</th></tr></thead><tbody>${rows.map(([r, c]) => `<tr><td>${esc(r)}</td><td class="num">${c}</td><td class="num">${Math.round(c / n * 100)}%</td></tr>`).join('')}</tbody></table></div></div>`;
+const arrow = (a, b) => a < b ? '<span class="ma dn">▼</span>' : a > b ? '<span class="ma up">▲</span>' : '';
+function tabAttr(){ const mid = byL(1), midReg = rate(mid, e => e.reg), vrR = reasonsOf('vr'), inR = reasonsOf('in'), rtR = reasonsOf('rt'), ctrl = N.v + N.i, regAll = N.vr + N.ir;
+  $('rp-attr').innerHTML = `<div class="rcard"><h5 class="st">Executive Summary · Attrition</h5><p class="ss">Wires & Cables Manufacturer actuals against the external market trend, and three-year attrition movement, FY26 (Apr 2025 – Mar 2026).</p>
+  <div class="ex-row"><div class="ex-card"><div class="ex-title">Wires & Cables Manufacturer Attrition vs Market Trend</div><div style="overflow-x:auto"><table class="ex"><thead><tr><th></th>${['Overall Attrition', 'Frontline', 'Middle Management', 'Leadership Level'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody><tr><td>Market Trend</td>${MARKET.map(m => `<td>${m[0]}–${m[1]}%</td>`).join('')}</tr><tr class="hr"><td>Wires & Cables Manufacturer</td>${RRNOW.map(v => `<td>${v.toFixed(1)}%</td>`).join('')}</tr></tbody></table></div><p class="ex-foot">*Regrettable attrition at Middle Management level: ${pct(midReg)} of average headcount</p></div>
+  <div class="ex-card"><div class="ex-title">Attrition Summary · L3Y</div><div style="overflow-x:auto"><table class="ex"><thead><tr><th>FY</th><th>Attrition %</th><th>Top Performer Exit</th><th>Frontline Attrition</th></tr></thead><tbody>${L3Y.map((r, k) => `<tr class="${k === 2 ? 'hr' : ''}"><td>${r[0]}</td>${[1, 2, 3].map(j => `<td>${r[j].toFixed(1)}%${k ? ' ' + arrow(r[j], L3Y[k - 1][j]) : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="ex-foot">*Top performer exit on base of all top performers (rated 5) · *Frontline attrition on base of the function's average headcount</p></div></div>
+  <div style="margin-top:18px">${ins([`<b>Wires & Cables Manufacturer is below the market at every level</b>: ${RRNOW[0].toFixed(1)}% overall against an 18–22% market range, with the widest relative gap at leadership (${RRNOW[3].toFixed(1)}% against 7–10%).`, `<b>Frontline is the largest source of exits</b> (${cnt(e => e.L === 0)} of ${EX.length}), even though at ${RRNOW[1].toFixed(1)}% it sits below the 22–26% market range for similar roles.`, `<b>Overall and top performer attrition have fallen for three years in a row</b>, with top performer exits down from 4.6% to ${L3Y[2][2].toFixed(1)}%.`])}</div></div>
+  <div class="rcard"><h5 class="st">Attrition Trend · Visual View</h5><p class="ss">Level-wise comparison and nature-of-exit mix, FY26.</p><div class="cg"><div class="cb"><h6>Attrition % by Level · Wires & Cables Manufacturer vs Market</h6><div class="cw"><canvas id="ch-lvl"></canvas></div></div><div class="cb"><h6>Total Exits (${EX.length}) · Nature of Exit Split</h6><div class="cw"><canvas id="ch-nat"></canvas></div></div></div></div>
+  <div class="rcard"><h5 class="st">Attrition Decomposition · by Nature of Exit</h5><p class="ss">Exits are first split by <b>nature of exit</b>. Voluntary and involuntary exits are each split again into <b>regrettable</b> and <b>non-regrettable</b>: a resignation is not automatically regrettable, and a termination is not automatically non-regrettable. Retirement and natural separation are kept apart from controllable attrition. Click a box to fold it.</p>
+  <div class="lgd"><span><i style="background:#ed1c24"></i>Regrettable · the company would have kept them</span><span><i style="background:#2e7d32"></i>Non-regrettable · not a retention priority</span><span><i style="background:#f68b1f"></i>Involuntary · company-initiated</span><span><i style="background:#3949ab"></i>Retirement / natural separation · shown separately</span></div>
+  <div class="ftop"><div class="fb root"><div class="t">Overall Attrition · ${pct(EX.length / HC)}</div><div class="f"><b>${EX.length}</b> exits · FY26</div></div><div class="fib"><b>Voluntary : Involuntary : Retirement</b> · ${[N.v, N.i, N.r].map(x => Math.round(x / EX.length * 100)).join(' : ')}<br><b>Regrettable : Non-regrettable</b> (controllable exits) · ${Math.round(regAll / ctrl * 100)} : ${100 - Math.round(regAll / ctrl * 100)}</div></div>
+  <div class="rd-oc-wrap"><ul class="oc" style="min-width:640px"><li><div style="height:1px"></div><ul>
+    <li><div class="fb red"><div class="t">Voluntary Attrition</div><div class="f"><b>${N.v}</b> · ${Math.round(N.v / EX.length * 100)}% of exits</div><div class="f">Employee-initiated</div></div><ul><li><div class="fb red"><div class="t">Regrettable</div><div class="f"><b>${N.vr}</b> · ${Math.round(N.vr / N.v * 100)}% of voluntary</div><span class="bt r">Retention priority</span></div></li><li><div class="fb green"><div class="t">Non-Regrettable</div><div class="f"><b>${N.vn}</b> · ${Math.round(N.vn / N.v * 100)}% of voluntary</div><span class="bt g">Lower priority</span></div></li></ul></li>
+    <li><div class="fb amber"><div class="t">Involuntary Attrition</div><div class="f"><b>${N.i}</b> · ${Math.round(N.i / EX.length * 100)}% of exits</div><div class="f">Company-initiated</div></div><ul><li><div class="fb green"><div class="t">Non-Regrettable</div><div class="f"><b>${N.in}</b> · ${Math.round(N.in / N.i * 100)}% of involuntary</div><span class="bt g">Targeted, as intended</span></div></li><li><div class="fb red"><div class="t">Regrettable</div><div class="f"><b>${N.ir}</b> · ${Math.round(N.ir / N.i * 100)}% of involuntary</div><span class="bt r">Review before exit</span></div></li></ul></li>
+    <li><div class="fb blue"><div class="t">Retirement / Natural</div><div class="f"><b>${N.r}</b> · ${Math.round(N.r / EX.length * 100)}% of exits</div><span class="bt b">Shown separately</span></div></li></ul></li></ul></div>
+  <div class="bd-row">${mt('Voluntary – Regrettable', vrR, N.vr)}${mt('Involuntary – Non-Regrettable', inR, N.in)}${mt('Retirement / Natural', rtR, N.r)}</div>
+  <div class="ap-row"><div class="apb"><h6>Action Plan · Voluntary Regrettable</h6><ul><li><b>Pay benchmarking</b> for middle management, where "better compensation elsewhere" drives exits; off-cycle corrections ranked by the flight-risk model.</li><li><b>Stay interviews</b> every month for the top 20% of risk scores.</li><li><b>Career paths</b> for roles with no promotion in three years, to address exits for external growth.</li></ul></div><div class="apb"><h6>Action Plan · Involuntary / Structural</h6><ul><li><b>Redeploy before separating</b> in any restructuring that touches a high performer, to close the ${N.ir}-exit regrettable involuntary gap.</li><li><b>Tighter PIP and documentation</b> so performance exits stay targeted and defensible.</li><li><b>Report retirement separately</b> in every CHRO view so it does not dilute the addressable attrition rate.</li></ul></div></div></div>
+  <div class="rcard"><h5 class="st">Key Insights · Combining All Cuts</h5>${ins([[`<b>${Math.round(N.v / EX.length * 100)}% of exits are voluntary</b>, and <b>${Math.round(N.vr / N.v * 100)}% of those (${N.vr} of ${N.v}) are regrettable</b>: about ${Math.round(N.vr / EX.length * 100)}% of all attrition is voluntary and regrettable, the part that most needs retention effort.`], [`<b>"${esc(vrR[0][0])}" is the largest single reason</b> (${vrR[0][1]} of ${EX.length} exits, ${pct(vrR[0][1] / EX.length)}), concentrated in voluntary regrettable exits: a clear sign of a pay gap.`], [`<b>Involuntary exits are ${Math.round(N.in / N.i * 100)}% non-regrettable</b> (${N.in} of ${N.i}): performance management is targeted. Only ${N.ir} were regrettable, all tied to restructuring.`], [`<b>Retirement and natural separation (${N.r} exits, ${Math.round(N.r / EX.length * 100)}%)</b> can't be controlled. Tracking it apart keeps the addressable attrition rate honest.`], [`<b>Top performer exits are improving every year</b> (4.6% → 3.9% → ${L3Y[2][2].toFixed(1)}%) even as voluntary regrettable volume stays material: current measures work for the critical few, but the pay-driven drain in middle management still needs a structural fix.`]])}</div>`;
+  $('rp-attr').querySelectorAll('.oc li').forEach(li => { const ul = li.querySelector(':scope>ul'), box = li.querySelector(':scope>.fb'); if (!ul || !box) return; box.classList.add('hc'); box.insertAdjacentHTML('beforeend', '<span class="tg" aria-hidden="true">▾</span>'); box.setAttribute('role', 'button'); box.tabIndex = 0; const t = () => li.classList.toggle('col'); box.onclick = t; box.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); t(); } }; });
+  if (!hasChart()) return; const opt = { responsive: true, maintainAspectRatio: false, animation: reduce ? false : undefined, plugins: { legend: { position: 'bottom', labels: { font: { size: 10, family: 'Roboto, sans-serif' } } } } };
+  CHARTS.lvl = new Chart($('ch-lvl'), { type: 'bar', data: { labels: MKT_LAB, datasets: [{ label: 'Wires & Cables Manufacturer Actual', data: RRNOW.map(v => +v.toFixed(1)), backgroundColor: '#ed1c24', borderRadius: 4 }, { label: 'Market Trend (mid-range)', data: MARKET.map(m => (m[0] + m[1]) / 2), backgroundColor: '#f6c9b6', borderRadius: 4 }] }, options: { ...opt, scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } } } });
+  CHARTS.nat = new Chart($('ch-nat'), { type: 'doughnut', data: { labels: ['Voluntary', 'Involuntary', 'Retirement / Natural'], datasets: [{ data: [N.v, N.i, N.r], backgroundColor: ['#ed1c24', '#f68b1f', '#3949ab'], borderWidth: 2, borderColor: '#fff' }] }, options: opt }); }
+
+const TEN = [['< 1 year', 0, 1], ['1–3 years', 1, 3], ['3–5 years', 3, 5], ['5–10 years', 5, 10], ['10+ years', 10, 99]];
+function tabCuts(){ const rows = LOCS.map((l, k) => { const p = E.filter(e => e.loc === k); return { n: l[0], s: l[1], hc: p.length, ex: p.filter(e => e.exit).length, a: rate(p), v: rate(p, isVol), r: rate(p, e => e.reg) }; }), all = { hc: HC, ex: EX.length, a: rate(E), v: rate(E, isVol), r: rate(E, e => e.reg) };
+  const heat = (v, ref) => `style="background:${v > ref * 1.15 ? '#fdeceb' : v < ref * .85 ? '#e8f5ea' : 'transparent'};color:${v > ref * 1.15 ? '#b5121b' : v < ref * .85 ? '#2e7d32' : 'inherit'}"`;
+  const hot = rows.slice().sort((a, b) => b.r - a.r)[0], cool = rows.slice().sort((a, b) => a.a - b.a)[0], t1 = E.filter(e => e.tenure < 1), t1r = rate(t1, isVol);
+  $('rp-cuts').innerHTML = `<div class="rcard"><h5 class="st">Workforce Cuts · Where Attrition Sits</h5><p class="ss">FY26 by location, function and tenure. Red cells are more than 15% above the company figure; green cells more than 15% below.</p>
+  <div class="ex-card"><div class="ex-title">Attrition by Location</div><div style="overflow-x:auto"><table class="ex heat"><thead><tr><th>Location</th><th>Avg Headcount</th><th>Exits</th><th>Attrition %</th><th>Voluntary %</th><th>Regrettable %</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.n} <small style="color:#8a817e;font-weight:400">· ${r.s}</small></td><td>${fmtN(r.hc)}</td><td>${r.ex}</td><td class="h" ${heat(r.a, all.a)}>${pct(r.a)}</td><td class="h" ${heat(r.v, all.v)}>${pct(r.v)}</td><td class="h" ${heat(r.r, all.r)}>${pct(r.r)}</td></tr>`).join('')}<tr class="hr"><td>Wires & Cables Manufacturer</td><td>${fmtN(all.hc)}</td><td>${all.ex}</td><td>${pct(all.a)}</td><td>${pct(all.v)}</td><td>${pct(all.r)}</td></tr></tbody></table></div><p class="ex-foot">*Rates on base of the location's average headcount · Sales &amp; branches covers 40+ branch offices</p></div>
+  <div class="cg" style="margin-top:18px"><div class="cb"><h6>Voluntary Attrition % by Function</h6><div class="cw"><canvas id="ch-fn"></canvas></div></div><div class="cb"><h6>Voluntary Attrition % by Tenure</h6><div class="cw"><canvas id="ch-ten"></canvas></div></div></div>
+  <div style="margin-top:18px">${ins([`<b>${hot.n} has the highest regrettable attrition</b> at ${pct(hot.r)} against ${pct(all.r)} for the company: the first place for stay interviews.`, `<b>${cool.n} is the most stable</b> at ${pct(cool.a)}, well below the company rate.`, `<b>First-year employees leave fastest</b>: ${pct(t1r)} resign within their first year, against ${pct(all.v)} overall. Onboarding is a retention lever, not just an HR process.`])}</div></div>`;
+  if (!hasChart()) return; const fns = [...new Set(E.map(e => e.fn))], fr = fns.map(f => { const p = E.filter(e => e.fn === f); return [f, rate(p, isVol) * 100, p.length]; }).filter(r => r[2] >= 60).sort((a, b) => b[1] - a[1]);
+  const opt = { responsive: true, maintainAspectRatio: false, animation: reduce ? false : undefined, plugins: { legend: { display: false } } };
+  CHARTS.fn = new Chart($('ch-fn'), { type: 'bar', data: { labels: fr.map(r => r[0]), datasets: [{ label: 'Voluntary attrition %', data: fr.map(r => +r[1].toFixed(1)), backgroundColor: fr.map(r => r[1] > all.v * 115 ? '#ed1c24' : '#f6c9b6'), borderRadius: 4 }] }, options: { ...opt, indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { callback: v => v + '%' } } } } });
+  const tr = TEN.map(([l, a, b]) => rate(E.filter(e => e.tenure >= a && e.tenure < b), isVol) * 100);
+  CHARTS.ten = new Chart($('ch-ten'), { type: 'bar', data: { labels: TEN.map(t => t[0]), datasets: [{ label: 'Voluntary attrition %', data: tr.map(v => +v.toFixed(1)), backgroundColor: ['#ed1c24', '#f16022', '#f68b1f', '#f6c9b6', '#f6c9b6'], borderRadius: 4 }] }, options: { ...opt, scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } } } }); }
+
+const CB = [['Below 0.85', 0, .85], ['0.85–0.95', .85, .95], ['0.95–1.05', .95, 1.05], ['1.05–1.15', 1.05, 1.15], ['Above 1.15', 1.15, 9]];
+const median = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+function tabCb(){ const rows = LEVELS.map((l, L) => { const p = byL(L), lo = p.filter(e => e.compa < .9), hi = p.filter(e => e.compa >= 1); return { l, ctc: mean(p.map(e => CTC[L] * e.compa)), med: median(p.map(e => e.compa)), below: lo.length / p.length, vlo: rate(lo, isVol), vhi: rate(hi, isVol), comp: p.filter(e => e.why === 'Better compensation elsewhere').length }; });
+  const m = rows[1];
+  $('rp-cb').innerHTML = `<div class="rcard"><h5 class="st">Compensation (C&amp;B) · Pay and Attrition</h5><p class="ss">Compa-ratio = employee pay ÷ midpoint of their pay band. Below 1.0 means paid under the midpoint for the role.</p>
+  <div class="ex-card"><div class="ex-title">Pay Position by Level</div><div style="overflow-x:auto"><table class="ex"><thead><tr><th>Level</th><th>Avg CTC</th><th>Median Compa-ratio</th><th>Below 0.90</th><th>Voluntary Attrition · below 0.90</th><th>Voluntary Attrition · 1.0 and above</th><th>"Better Compensation" Exits</th></tr></thead><tbody>${rows.map((r, k) => `<tr class="${k === 1 ? 'hr' : ''}"><td>${r.l}</td><td>${fmtL(r.ctc)}</td><td>${r.med.toFixed(2)}</td><td>${pct(r.below, 0)}</td><td>${pct(r.vlo)}</td><td>${pct(r.vhi)}</td><td>${r.comp}</td></tr>`).join('')}</tbody></table></div><p class="ex-foot">*CTC figures are dummy · *Voluntary attrition on base of headcount in each pay group</p></div>
+  <div class="cg" style="margin-top:18px"><div class="cb"><h6>Voluntary Attrition % by Compa-ratio Band</h6><div class="cw"><canvas id="ch-cb"></canvas></div></div><div class="cb"><h6>Pay Position Mix · Middle Management</h6><div class="cw"><canvas id="ch-mix"></canvas></div></div></div>
+  <div style="margin-top:18px">${ins([`<b>Pay below the band midpoint is the clearest exit signal</b>: middle managers under 0.90 resign at ${pct(m.vlo)}, against ${pct(m.vhi)} for those at 1.0 and above.`, `<b>${pct(m.below, 0)} of middle managers are paid below 0.90</b>, the group behind most "better compensation elsewhere" exits at this level.`, `<b>A targeted correction pays back</b>: the retention budget in chapter 6 shows how many exits each crore can avoid when ranked by risk.`])}</div></div>`;
+  if (!hasChart()) return; const opt = { responsive: true, maintainAspectRatio: false, animation: reduce ? false : undefined, plugins: { legend: { position: 'bottom', labels: { font: { size: 10, family: 'Roboto, sans-serif' } } } } };
+  CHARTS.cb = new Chart($('ch-cb'), { type: 'line', data: { labels: CB.map(c => c[0]), datasets: LEVELS.slice(0, 2).map((l, L) => ({ label: l, data: CB.map(([n, a, b]) => +(rate(byL(L).filter(e => e.compa >= a && e.compa < b), isVol) * 100).toFixed(1)), borderColor: ['#ed1c24', '#f68b1f'][L], backgroundColor: ['#ed1c24', '#f68b1f'][L], tension: .3, pointRadius: 4 })) }, options: { ...opt, scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } } } });
+  CHARTS.mix = new Chart($('ch-mix'), { type: 'doughnut', data: { labels: CB.map(c => c[0]), datasets: [{ data: CB.map(([n, a, b]) => byL(1).filter(e => e.compa >= a && e.compa < b).length), backgroundColor: ['#b5121b', '#ed1c24', '#f6c9b6', '#f9b98a', '#3949ab'], borderWidth: 2, borderColor: '#fff' }] }, options: opt }); }
+
+function tabDv(){ const sel = (id, lab, opts) => `<label>${lab} <select id="${id}"><option value="">All</option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select></label>`;
+  $('rp-dv').innerHTML = `<div class="rcard"><h5 class="st">Data View · Every FY26 Exit</h5><p class="ss">One row per exit, as it comes from the Employee MIS. Filter, then download.</p><div class="dvf">${sel('dvL', 'Level', LEVELS)}${sel('dvC', 'Location', LOCS.map(l => l[0]))}${sel('dvN', 'Nature', ['Voluntary', 'Involuntary', 'Retirement / natural'])}${sel('dvR', 'Regrettable', ['Yes', 'No'])}<span id="dvCnt"></span><button class="btn sm" id="dvCsv" type="button" style="margin-left:auto">⬇ Download CSV</button></div><div class="dvw"><table class="mt" id="dvT"></table></div></div>`;
+  const f = () => EX.filter(e => (!$('dvL').value || LEVELS[e.L] === $('dvL').value) && (!$('dvC').value || LOCS[e.loc][0] === $('dvC').value) && (!$('dvN').value || NAT(e) === $('dvN').value) && (!$('dvR').value || (e.reg ? 'Yes' : 'No') === $('dvR').value));
+  const draw = () => { const R = f(); $('dvCnt').textContent = `${R.length} of ${EX.length} exits`; $('dvT').innerHTML = `<thead><tr><th>Emp ID</th><th>Level</th><th>Location</th><th>Function</th><th class="num">Tenure</th><th class="num">Rating</th><th class="num">Compa</th><th>Nature</th><th>Regrettable</th><th>Reason</th></tr></thead><tbody>${R.slice(0, 400).map(e => `<tr><td>${e.id}</td><td>${LV_S[e.L]}</td><td>${LOCS[e.loc][0]}</td><td>${e.fn}</td><td class="num">${e.tenure}</td><td class="num">${e.rating}</td><td class="num">${e.compa.toFixed(2)}</td><td>${NAT(e)}</td><td>${e.reg ? '<span class="bt r">Yes</span>' : '<span class="bt g">No</span>'}</td><td>${esc(e.why)}</td></tr>`).join('')}</tbody>`; };
+  ['dvL', 'dvC', 'dvN', 'dvR'].forEach(id => $(id).onchange = draw); draw();
+  $('dvCsv').onclick = () => { const q = s => '"' + String(s).replace(/"/g, '""') + '"', rows = [['emp_id', 'level', 'location', 'function', 'age', 'tenure_years', 'rating', 'compa_ratio', 'months_since_promotion', 'commute_km', 'manager_changes_12m', 'engagement', 'nature', 'regrettable', 'reason'].join(',')].concat(f().map(e => [e.id, LEVELS[e.L], LOCS[e.loc][0], e.fn, e.age, e.tenure, e.rating, e.compa, e.promo, e.commute, e.mgr, e.engage, NAT(e), e.reg ? 'Yes' : 'No', e.why].map(q).join(','))); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'wires-cables-fy26-exits-dummy.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast('Exits downloaded (dummy data)'); }; }
+const TABS = { cuts: [tabCuts, 'Workforce cuts by location, function and tenure'], attr: [tabAttr, 'Attrition: Wires & Cables Manufacturer vs Market Trend'], cb: [tabCb, 'Compensation and attrition'], dv: [tabDv, 'Data view: every FY26 exit'] }, DONE = {};
+function rdTab(t){ document.querySelectorAll('.rtab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); document.querySelectorAll('.rpanel').forEach(p => p.classList.toggle('on', p.id === 'rp-' + t)); $('rdSub').textContent = TABS[t][1]; if (!DONE[t]){ DONE[t] = 1; TABS[t][0](); } }
+
+/* =====================================================================
+   02 · COST OF ATTRITION
+   ===================================================================== */
+const CM = [4, 9, 18];
+function drawCost(){ const lv = LEVELS.map((l, L) => { const x = EX.filter(e => e.L === L && e.nat !== 'rt'), c = e => CTC[L] * e.compa * CM[L] / 12; return { l: LV_S[L], reg: sum(x.filter(e => e.reg).map(c)), non: sum(x.filter(e => !e.reg).map(c)), nr: x.filter(e => e.reg).length }; }), R = sum(lv.map(v => v.reg)), T = R + sum(lv.map(v => v.non));
+  $('cBig').innerHTML = `<div><span>Regrettable exits</span><b>${fmtCr(R)}</b><em>${N.vr + N.ir} people the company wanted to keep</em></div><div><span>All controllable exits</span><b>${fmtCr(T)}</b><em>voluntary and involuntary</em></div><div><span>Per regrettable exit</span><b>${fmtL(R / (N.vr + N.ir))}</b><em>average</em></div><div><span>If regrettable fell 10%</span><b>${fmtCr(R * .1)}</b><em>saved a year</em></div>`;
+  const mx = lv.reduce((a, b) => b.reg > a.reg ? b : a); $('cKey').innerHTML = `<b>Where the money goes</b> ${mx.l} accounts for ${Math.round(mx.reg / R * 100)}% of the cost of regrettable exits${mx.l === 'Middle Mgmt' ? ' with far fewer people than frontline, because each replacement costs more' : ''}.`;
+  if (!hasD3) return; const W = 480, H = 260, m = { l: 92, r: 60, t: 26, b: 26 }, y = d3.scaleBand().domain(lv.map(v => v.l)).range([m.t, H - m.b]).padding(.3), x = d3.scaleLinear().domain([0, d3.max(lv, v => v.reg + v.non) * 1.05]).range([m.l, W - m.r]);
+  let svg = d3.select($('cChart')).select('svg'); if (svg.empty()){ svg = d3.select($('cChart')).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis xa').attr('transform', `translate(0,${H - m.b})`); svg.append('g').attr('class', 'bars'); [['Regrettable', '#ed1c24', 0], ['Non-regrettable', '#f6c9b6', 100]].forEach(([t, c, dx]) => { svg.append('rect').attr('x', m.l + dx).attr('y', 6).attr('width', 10).attr('height', 10).attr('rx', 2).attr('fill', c); svg.append('text').attr('x', m.l + dx + 14).attr('y', 15).attr('font-size', 10).attr('fill', 'var(--muted)').text(t); }); }
+  svg.select('.xa').call(d3.axisBottom(x).ticks(5).tickFormat(v => '₹' + (v / 1e7).toFixed(1) + ' cr'));
+  const g = svg.select('.bars').selectAll('g.r').data(lv).join(en => { const q = en.append('g').attr('class', 'r'); q.append('rect').attr('class', 'a').attr('rx', 3).attr('fill', '#ed1c24'); q.append('rect').attr('class', 'b').attr('rx', 3).attr('fill', '#f6c9b6'); q.append('text').attr('class', 'n').attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 700).attr('fill', 'var(--ink)'); q.append('text').attr('class', 'v').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', 'var(--deep)'); return q; });
+  const tt = reduce ? 0 : 450; g.select('.n').attr('x', m.l - 8).attr('y', v => y(v.l) + y.bandwidth() / 2 + 4).text(v => v.l);
+  g.select('.a').attr('x', m.l).attr('y', v => y(v.l)).attr('height', y.bandwidth()).transition().duration(tt).attr('width', v => x(v.reg) - m.l);
+  g.select('.b').attr('y', v => y(v.l)).attr('height', y.bandwidth()).transition().duration(tt).attr('x', v => x(v.reg)).attr('width', v => x(v.reg + v.non) - x(v.reg));
+  g.select('.v').attr('y', v => y(v.l) + y.bandwidth() / 2 + 4).transition().duration(tt).attr('x', v => x(v.reg + v.non) + 5).text(v => '₹' + ((v.reg + v.non) / 1e7).toFixed(1) + ' cr'); }
+function costSliders(){ $('cSl').innerHTML = LEVELS.map((l, L) => `<div class="sl"><span>${l}</span><input type="range" min="${[1, 3, 6][L]}" max="${[9, 18, 30][L]}" value="${CM[L]}" data-l="${L}" aria-label="${l} replacement cost in months"><b>${CM[L]} mo</b></div>`).join('');
+  $('cSl').querySelectorAll('input').forEach(i => i.oninput = () => { CM[+i.dataset.l] = +i.value; i.nextElementSibling.textContent = i.value + ' mo'; drawCost(); }); drawCost(); }
+
+/* =====================================================================
+   03 · 3D ATTRITION BY LOCATION AND LEVEL
+   ===================================================================== */
+const V3 = { mode: 'all' }, V3F = { all: e => e.exit, vol: isVol, reg: e => e.reg };
+function build3D(){ const el = $('v3'); if (!has3){ el.insertAdjacentHTML('beforeend', '<div class="no3d">The 3D view needs WebGL and three.js.</div>'); return; }
+  const cv = $('v3Cv'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); const scene = new THREE.Scene(); scene.background = new THREE.Color('#fff9f5');
+  const camera = new THREE.PerspectiveCamera(38, 1, .5, 500), controls = new THREE.OrbitControls(camera, cv); camera.position.set(11, 13, 19); controls.target.set(0, 2, 0); controls.enableDamping = true; controls.maxPolarAngle = 1.45;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c2b8, .9)); const dl = new THREE.DirectionalLight(0xffffff, .65); dl.position.set(8, 16, 10); scene.add(dl);
+  const NLc = LOCS.length, gx = k => (k - (NLc - 1) / 2) * 2.3, gz = L => (L - 1) * 2.6;
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(NLc * 2.3 + 1, .12, 9), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })); floor.position.y = -.06; scene.add(floor);
+  const COLS = [0xed1c24, 0xf68b1f, 0x3949ab], bars = [], rings = [], lbl = $('v3Lbl');
+  LEVELS.forEach((l, L) => LOCS.forEach((loc, k) => { const pop = E.filter(e => e.L === L && e.loc === k); if (pop.length < 8) return;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1, 1.3), new THREE.MeshStandardMaterial({ color: COLS[L], roughness: .5, transparent: true, opacity: .93 })); b.position.set(gx(k), .5, gz(L)); b.userData = { L, k, pop }; scene.add(b); bars.push(b);
+    const mk = MARKET[L + 1], ring = new THREE.Mesh(new THREE.BoxGeometry(1.55, (mk[1] - mk[0]) * .25, 1.55), new THREE.MeshBasicMaterial({ color: 0x252525, transparent: true, opacity: .1, depthWrite: false })); ring.position.set(gx(k), (mk[0] + mk[1]) / 2 * .25, gz(L)); ring.userData = { L }; scene.add(ring); rings.push(ring); }));
+  lbl.innerHTML = LOCS.map(l => `<span style="position:absolute;left:0;top:0;font:700 .62rem Roboto,sans-serif;color:#5b5654;white-space:nowrap">${esc(l[0].replace(' plant', ''))}</span>`).join('') + LV_S.map((l, L) => `<span style="position:absolute;left:0;top:0;font:800 .64rem Roboto,sans-serif;color:${['#ed1c24', '#f68b1f', '#3949ab'][L]};white-space:nowrap">${l}</span>`).join('');
+  const ro = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.position.setLength(w < 500 ? 34 : 26); camera.updateProjectionMatrix(); }; ro(); addEventListener('resize', ro);
+  const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(); let down = null, sel = null; cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  cv.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const r = cv.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(v2, camera); const h = ray.intersectObjects(bars)[0]; sel = h ? h.object : null; info(); });
+  function info(){ const inf = $('v3Info'); bars.forEach(b => b.material.opacity = !sel || b === sel ? .93 : .3); if (!sel){ inf.style.display = 'none'; return; } const { L, k, pop } = sel.userData, mk = MARKET[L + 1]; inf.style.display = '';
+    inf.innerHTML = `<b>${esc(LOCS[k][0])} · ${LEVELS[L]}</b><br>${pop.length} people · ${pop.filter(e => e.exit).length} exits · attrition ${pct(rate(pop))}<br>voluntary ${pct(rate(pop, isVol))} · regrettable ${pct(rate(pop, e => e.reg))}<br>market range ${mk[0]}–${mk[1]}% (grey box)`; }
+  V3.set = mode => { V3.mode = mode; bars.forEach(b => { const h = Math.max(.05, rate(b.userData.pop, V3F[mode]) * 100 * .25); b.userData.th = h; }); rings.forEach(r => r.visible = mode === 'all'); info(); }; V3.set('all');
+  let vis = false; if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(loop); }).observe(cv); else { vis = true; requestAnimationFrame(loop); }
+  const v = new THREE.Vector3(); function loop(){ if (!vis) return; controls.update(); bars.forEach(b => { const s = b.scale.y + ((b.userData.th || .05) - b.scale.y) * (reduce ? 1 : .12); b.scale.y = s; b.position.y = s / 2; }); renderer.render(scene, camera);
+    const W = cv.clientWidth, H = cv.clientHeight, place = (el, x, y, z) => { v.set(x, y, z).project(camera); el.style.transform = `translate(${(v.x * .5 + .5) * W}px,${(-v.y * .5 + .5) * H}px) translate(-50%,-50%)`; el.style.display = v.z < 1 ? '' : 'none'; };
+    LOCS.forEach((l, k) => place(lbl.children[k], gx(k), 0, 4.3)); LV_S.forEach((l, L) => place(lbl.children[NLc + L], gx(NLc - 1) + 2.3, 0, gz(L))); requestAnimationFrame(loop); } }
+
+/* =====================================================================
+   04 · FLIGHT-RISK MODEL
+   ===================================================================== */
+const B = A.fit.b, SD = A.S.sd, MU = A.S.mu;
+const mi = x => `<mi>${x}</mi>`, mo = x => `<mo>${x}</mo>`, mn = x => `<mn>${x}</mn>`, row = (...x) => `<mrow>${x.join('')}</mrow>`, frac = (a, b) => `<mfrac>${a}${b}</mfrac>`, sub = (a, b) => `<msub>${a}${b}</msub>`, sup = (a, b) => `<msup>${a}<mrow>${b}</mrow></msup>`, par = x => row(mo('('), x, mo(')')), M = x => `<math display="block">${x}</math>`, tx = t => `<mtext>${t}</mtext>`;
+function drawLEq(){ const b = k => sub(mi('b'), mn(k)), x = k => sub(mi('x'), mn(k)), p = mi('p'), z = mi('z');
+  $('lEq').innerHTML = [['1 · A score for each person', 'Each field x, rescaled to mean 0 and spread 1, gets a weight b. Positive weights push towards leaving.', M(row(z, mo('='), b(0), mo('+'), b(1), x(1), mo('+'), b(2), x(2), mo('+'), mo('⋯'), mo('+'), b(8), x(8)))],
+    ['2 · Score to probability', 'The logistic curve turns any score into a chance between 0 and 1. A score of 0 means 50%.', M(row(p, mo('='), frac(mn('1'), row(mn('1'), mo('+'), sup(mi('e'), row(mo('−'), z))))))],
+    ['3 · Odds ratio, the readable part', `e to the power of a weight: how the odds of leaving change for one standard deviation more of that field. Here, intercept b₀ = ${B[0].toFixed(2)}.`, M(row(frac(p, row(mn('1'), mo('−'), p)), mo('='), sup(mi('e'), z), mo(','), mspace(), tx('odds ratio'), sub(mi(''), mi('j')), mo('='), sup(mi('e'), sub(mi('b'), mi('j')))))],
+    ['4 · Fitting: Newton\'s method', 'Start with all weights at 0. Each step moves them towards the weights that make the observed exits most likely. Converges in 6–8 steps.', M(row(mi('b'), mo('←'), mi('b'), mo('+'), sup(par(row(sup(mi('X'), mo('⊤')), mi('W'), mi('X'))), row(mo('−'), mn('1'))), sup(mi('X'), mo('⊤')), par(row(mi('y'), mo('−'), p))))]].map(([t, d, m]) => `<div class="eqc"><h6>${t}</h6>${m}<p>${d}</p></div>`).join('');
+  $('lEq').style.gridTemplateColumns = 'repeat(auto-fit,minmax(260px,1fr))'; }
+const mspace = () => '<mspace width="1em"/>';
+function drawOR(){ if (!hasD3) return; const d = FEATS.map((f, j) => ({ n: f[1], or: Math.exp(B[j + 1]) })).sort((a, b) => b.or - a.or), W = 480, H = 300, m = { l: 210, r: 46, t: 10, b: 28 }, x = d3.scaleLog().domain([.4, 2.2]).range([m.l, W - m.r]), y = d3.scaleBand().domain(d.map(v => v.n)).range([m.t, H - m.b]).padding(.35);
+  const svg = d3.select($('orC')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([.5, .75, 1, 1.5, 2]).tickFormat(d3.format('.2~f')));
+  svg.append('line').attr('x1', x(1)).attr('x2', x(1)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', '#252525').attr('stroke-dasharray', '3 3');
+  svg.selectAll('line.s').data(d).join('line').attr('class', 's').attr('x1', x(1)).attr('y1', v => y(v.n) + y.bandwidth() / 2).attr('y2', v => y(v.n) + y.bandwidth() / 2).attr('stroke', v => v.or > 1 ? '#ed1c24' : '#2e7d32').attr('stroke-width', 3).attr('x2', x(1)).transition().duration(reduce ? 0 : 700).attr('x2', v => x(v.or));
+  svg.selectAll('circle').data(d).join('circle').attr('cy', v => y(v.n) + y.bandwidth() / 2).attr('r', 6).attr('fill', v => v.or > 1 ? '#ed1c24' : '#2e7d32').attr('cx', x(1)).transition().duration(reduce ? 0 : 700).attr('cx', v => x(v.or));
+  svg.selectAll('text.n').data(d).join('text').attr('class', 'n').attr('x', m.l - 8).attr('y', v => y(v.n) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--ink)').text(v => v.n);
+  svg.selectAll('text.v').data(d).join('text').attr('class', 'v').attr('x', v => v.or > 1 ? x(v.or) + 9 : x(v.or) - 9).attr('text-anchor', v => v.or > 1 ? 'start' : 'end').attr('y', v => y(v.n) + y.bandwidth() / 2 + 4).attr('font-size', 10).attr('font-weight', 800).attr('fill', v => v.or > 1 ? '#ed1c24' : '#2e7d32').text(v => '×' + v.or.toFixed(2)); }
+const RANK = A.M.map((e, i) => [e.risk, A.y[i]]).sort((a, b) => b[0] - a[0]), NPOS = A.y.filter(v => v).length;
+const capAt = q => RANK.slice(0, Math.round(RANK.length * q)).filter(r => r[1]).length / NPOS;
+const AUC = (() => { let s = 0, seen = 0; for (const r of RANK){ if (r[1]) seen++; else s += seen; } return s / (NPOS * (RANK.length - NPOS)); })();
+function drawCap(){ $('capKey').innerHTML = `<b>Reading it</b> The top 20% of risk scores held ${pct(capAt(.2), 0)} of the people who resigned; a random 20% would hold 20%. AUC ${AUC.toFixed(2)}: pick one leaver and one stayer at random, and the leaver has the higher score ${pct(AUC, 0)} of the time.`;
+  if (!hasD3) return; const W = 480, H = 300, m = { l: 44, r: 14, t: 12, b: 34 }, x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]), pts = range(51).map(k => [k / 50, capAt(k / 50)]);
+  const svg = d3.select($('capC')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.0%'))); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+  svg.append('path').attr('d', d3.area().x(p => x(p[0])).y0(p => y(p[0])).y1(p => y(p[1]))(pts)).attr('fill', 'rgba(237,28,36,.1)');
+  svg.append('line').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(1)).attr('y2', y(1)).attr('stroke', '#8a817e').attr('stroke-dasharray', '4 4'); svg.append('text').attr('x', x(.62)).attr('y', y(.55)).attr('font-size', 10).attr('fill', '#8a817e').attr('transform', `rotate(-31 ${x(.62)} ${y(.55)})`).text('random list');
+  const path = svg.append('path').attr('d', d3.line().x(p => x(p[0])).y(p => y(p[1]))(pts)).attr('fill', 'none').attr('stroke', '#ed1c24').attr('stroke-width', 2.6); if (!reduce){ const L = path.node().getTotalLength(); path.attr('stroke-dasharray', L + ' ' + L).attr('stroke-dashoffset', L).transition().duration(900).attr('stroke-dashoffset', 0); }
+  svg.append('line').attr('x1', x(.2)).attr('x2', x(.2)).attr('y1', y(0)).attr('y2', y(capAt(.2))).attr('stroke', '#252525').attr('stroke-dasharray', '2 3'); svg.append('circle').attr('cx', x(.2)).attr('cy', y(capAt(.2))).attr('r', 5).attr('fill', '#ed1c24');
+  svg.append('text').attr('x', x(.2) + 8).attr('y', y(capAt(.2)) + 4).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', 'var(--deep)').text(`top 20% → ${pct(capAt(.2), 0)} of leavers`);
+  svg.append('text').attr('x', W - m.r).attr('y', H - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--muted)').text('Employees, highest risk first →'); }
+const WHY = [(e, z) => z < 0 && `${e.tenure} years in the company`, (e, z) => z < 0 && `paid at ${e.compa.toFixed(2)} of midpoint`, (e, z) => z > 0 && `rated ${e.rating}, in demand outside`, (e, z) => z > 0 && `no promotion for ${e.promo} months`, (e, z) => z > 0 && `${e.commute} km commute`, (e, z) => z > 0 && `${e.mgr} manager change${e.mgr > 1 ? 's' : ''} this year`, (e, z) => z < 0 && `engagement ${e.engage}/100`, () => false];
+function drawWL(){ const L = +$('wlL').value, cur = E.filter(e => !e.exit && e.L === L).sort((a, b) => b.risk - a.risk).slice(0, 25);
+  $('wlT').innerHTML = `<thead><tr><th>Emp ID</th><th>Location</th><th>Function</th><th class="r">Tenure</th><th class="r">Rating</th><th class="r">Compa</th><th>Chance of leaving</th><th>Main reasons</th></tr></thead><tbody>${cur.map(e => { const zs = featRow(e).map((v, j) => (v - MU[j]) / SD[j]), cs = zs.map((z, j) => ({ j, z, c: B[j + 1] * z })).filter(c => c.c > 0).sort((a, b) => b.c - a.c).map(c => WHY[c.j](e, c.z)).filter(Boolean).slice(0, 2);
+    return `<tr><td>${e.id}</td><td>${LOCS[e.loc][0]}</td><td>${e.fn}</td><td class="r">${e.tenure}</td><td class="r">${e.rating}</td><td class="r">${e.compa.toFixed(2)}</td><td><span class="rsk" style="width:${Math.round(e.risk * 90)}px"></span><b>${pct(e.risk, 0)}</b></td><td><small>${cs.join(' · ') || '–'}</small></td></tr>`; }).join('')}</tbody>`; }
+
+/* =====================================================================
+   05 · PYTHON
+   ===================================================================== */
+const PY_SRC = `# Flight-risk model: logistic regression fitted with Newton's method (IRLS),
+# written out in plain Python so every step can be read.
+# y = 1 if the employee left voluntarily in FY26, 0 if they stayed.
+import math
+
+def standardise(X):
+    """Rescale every column to mean 0 and standard deviation 1."""
+    n, m = len(X), len(X[0])
+    mu, sd = [], []
+    for j in range(m):
+        s = 0.0
+        for i in range(n):
+            s += X[i][j]
+        mu.append(s / n)
+        v = 0.0
+        for i in range(n):
+            v += (X[i][j] - mu[j]) ** 2
+        sd.append(math.sqrt(v / n))
+    Z = [[(x - mu[j]) / sd[j] for j, x in enumerate(row)] for row in X]
+    return Z, mu, sd
+
+def solve(A, b):
+    """Solve A x = b by Gaussian elimination with partial pivoting."""
+    n = len(b)
+    M = [row[:] + [b[i]] for i, row in enumerate(A)]
+    for c in range(n):
+        p = c
+        for r in range(c + 1, n):
+            if abs(M[r][c]) > abs(M[p][c]):
+                p = r
+        M[c], M[p] = M[p], M[c]
+        for r in range(c + 1, n):
+            f = M[r][c] / M[c][c]
+            for k in range(c, n + 1):
+                M[r][k] -= f * M[c][k]
+    x = [0.0] * n
+    for r in range(n - 1, -1, -1):
+        s = M[r][n]
+        for k in range(r + 1, n):
+            s -= M[r][k] * x[k]
+        x[r] = s / M[r][r]
+    return x
+
+def logit(Z, y, iters=12):
+    """Maximise the log-likelihood. Each step: b = b + (X'WX)^-1 X'(y - p)."""
+    n, m = len(Z), len(Z[0]) + 1
+    X = [[1.0] + row for row in Z]                  # column of 1s for the intercept
+    b = [0.0] * m
+    history = []
+    for _ in range(iters):
+        H = [[0.0] * m for _ in range(m)]
+        g = [0.0] * m
+        ll = 0.0
+        for i in range(n):
+            z = 0.0
+            for j in range(m):
+                z += X[i][j] * b[j]
+            p = 1 / (1 + math.exp(-z))              # predicted chance of leaving
+            w = p * (1 - p)
+            ll += math.log(p) if y[i] else math.log(1 - p)
+            for j in range(m):
+                g[j] += (y[i] - p) * X[i][j]        # gradient
+                for k in range(m):
+                    H[j][k] += w * X[i][j] * X[i][k]  # curvature (Hessian)
+        history.append(ll)
+        d = solve(H, g)
+        b = [v + d[j] for j, v in enumerate(b)]
+    return b, history
+`;
+let PYO = null, SK = false;
+const pyHtml = s => esc(s).replace(/(#[^\n]*)/g, '<span class="c">$1</span>').replace(/("""[\s\S]*?""")/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|break|continue|True|False|None|is|with|from|as|elif)\b/g, '<span class="k">$1</span>');
+async function pyLoad(log){ if (PYO) return; log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+  const t0 = performance.now(); PYO = await loadPyodide(); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); PYO.setStdout({ batched: s => log(s) }); }
+const pyData = () => JSON.stringify({ X: A.M.map(featRow), y: A.y, b: B, names: FEATS.map(f => f[1]) });
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }; out.textContent = '';
+  try { await pyLoad(log); PYO.globals.set('DATA', pyData()); await PYO.runPythonAsync(PY_SRC + `
+import json, time
+d = json.loads(DATA)
+t0 = time.time()
+Z, mu, sd = standardise(d["X"])
+b, history = logit(Z, d["y"])
+print(f"{len(Z):,} employees, {sum(d['y'])} resigned, {len(b) - 1} fields, fitted in {time.time() - t0:.1f} s")
+print("")
+print("Log-likelihood at each Newton step (higher is better):")
+for k, ll in enumerate(history[:8]):
+    print(f"  step {k + 1}: {ll:,.2f}")
+print("")
+print(f"Intercept b0 = {b[0]:.3f}  (average chance of leaving {1 / (1 + math.exp(-b[0])):.1%})")
+print("Odds ratio for one standard deviation more:")
+for name, w in sorted(zip(d["names"], b[1:]), key=lambda t: -t[1]):
+    print(f"  {name:<38} {math.exp(w):5.2f}  {'more likely to leave' if w > 0 else 'less likely to leave'}")
+gap = max(abs(p - q) for p, q in zip(b, d["b"]))
+print("")
+print(f"Largest difference from the JavaScript on this page: {gap:.1e} -> {'same model' if gap < 1e-9 else 'different'}")
+`); } catch (e){ log('Could not run Python here: ' + e.message + '\nThe JavaScript on this page fits the same model.'); } btn.disabled = false; }
+const SK_SRC = `from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+model = LogisticRegression(penalty=None, tol=1e-10, max_iter=5000).fit(Z, y)
+risk = model.predict_proba(Z)[:, 1]`;
+async function runSk(){ const out = $('pyOut'), btn = $('skGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; };
+  try { await pyLoad(log); if (!SK){ log('Loading scikit-learn…'); const t0 = performance.now(); await PYO.loadPackage('scikit-learn'); PYO.runPython('import sklearn'); SK = true; log(`scikit-learn ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); } PYO.globals.set('DATA', pyData());
+    log('\nThe same model with scikit-learn:\n' + SK_SRC + '\n'); await PYO.runPythonAsync(PY_SRC + `\nimport json\nd = json.loads(DATA)\nZ, mu, sd = standardise(d["X"]); y = d["y"]\n${SK_SRC}\nsk = [model.intercept_[0]] + list(model.coef_[0])\ngap = max(abs(p - q) for p, q in zip(sk, d["b"]))\nprint(f"Largest difference in weights from the page: {gap:.1e}")\nprint(f"AUC: {roc_auc_score(y, risk):.3f}")\nprint("Same model: " + ("yes" if gap < 1e-4 else "no"))`); }
+  catch (e){ log(/sklearn|scikit|scipy|integrity|fetch/i.test(e.message) ? 'scikit-learn could not be downloaded here. It needs internet access to cdn.jsdelivr.net; the hand-written model above does not.' : 'Could not run scikit-learn here: ' + String(e.message).split('\n').slice(-2).join(' ')); } btn.disabled = false; }
+
+/* =====================================================================
+   06 · RETENTION BUDGET
+   ===================================================================== */
+const CUR = E.filter(e => !e.exit && e.compa < 1), JC = FEATS.findIndex(f => f[0] === 'compa');
+const pWith = (e, c) => sigm(B[0] + featRow(e).reduce((s, x, j) => s + B[j + 1] * ((j === JC ? c : x) - MU[j]) / SD[j], 0));
+CUR.forEach(e => { e.cost = (1 - e.compa) * CTC[e.L]; e.save = e.risk - pWith(e, 1); });
+const GAP = sum(CUR.map(e => e.cost)), repl = e => CTC[e.L] * CM[e.L] / 12;
+function plan(budget, how){ if (how === 'rank'){ const R = CUR.slice().sort((a, b) => b.save * repl(b) / b.cost - a.save * repl(a) / a.cost); let s = 0, av = 0, cv = 0; const who = []; for (const e of R){ if (s + e.cost > budget) continue; s += e.cost; av += e.save; cv += e.save * repl(e); who.push(e); } return { spent: s, av, cv, who }; }
+  const f = Math.min(1, budget / GAP); let av = 0, cv = 0; CUR.forEach(e => { const d = e.risk - pWith(e, e.compa + f * (1 - e.compa)); av += d; cv += d * repl(e); }); return { spent: f * GAP, av, cv, who: CUR, f }; }
+const crs = v => '₹' + (v / 1e7).toFixed(2).replace(/\.?0+$/, '') + ' cr';
+function drawBud(){ const bu = +$('bud').value * 1e7; $('budV').textContent = crs(bu); const r = plan(bu, 'rank'), e = plan(bu, 'even');
+  $('bBig').innerHTML = `<div><span>Ranked plan · cost avoided</span><b>${fmtCr(r.cv)}</b><em>${(r.cv / Math.max(1, r.spent)).toFixed(2)}× the money spent</em></div><div><span>Even spread · cost avoided</span><b>${fmtCr(e.cv)}</b><em>${(e.cv / Math.max(1, e.spent)).toFixed(2)}× the money spent</em></div><div><span>Ranked plan · exits avoided</span><b>${r.av.toFixed(1)}</b><em>${r.who.length} people brought to midpoint</em></div><div><span>Even spread · exits avoided</span><b>${e.av.toFixed(1)}</b><em>${fmtN(CUR.length)} people get ${pct(e.f, 0)} of their gap</em></div>`;
+  $('bTab').innerHTML = `<thead><tr><th>Level</th><th class="r">People</th><th class="r">Share of budget</th><th class="r">Average raise</th><th class="r">Cost avoided</th></tr></thead><tbody>${LEVELS.map((l, L) => { const w = r.who.filter(x => x.L === L); return `<tr><td>${l}</td><td class="r">${w.length}</td><td class="r">${pct(sum(w.map(x => x.cost)) / Math.max(1, r.spent), 0)}</td><td class="r">${w.length ? pct(mean(w.map(x => 1 / x.compa - 1)), 0) : '–'}</td><td class="r">${fmtCr(sum(w.map(x => x.save * repl(x))))}</td></tr>`; }).join('')}</tbody>`;
+  $('bKey').innerHTML = `<b>Why ranking wins</b> The ranked plan corrects people who are likely to leave, expensive to replace and cheap to bring to midpoint. With ${crs(bu)} it avoids ${(r.cv / Math.max(1, e.cv)).toFixed(1)} times the replacement cost of spreading the same money evenly. Past the break-even line, each extra crore saves less than it costs. Replacement cost uses the months set in chapter 2.`;
+  drawBudChart(bu); }
+let BUDC = null;
+function drawBudChart(bu){ if (!hasD3) return; if (!BUDC) BUDC = range(20).map(k => { const b = (k + 1) * .25e7; return [b, plan(b, 'rank').cv, plan(b, 'even').cv]; });
+  const W = 480, H = 280, m = { l: 36, r: 84, t: 14, b: 32 }, x = d3.scaleLinear().domain([0, 5e7]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, Math.max(5e7, d3.max(BUDC, d => d[1])) * 1.05]).range([H - m.b, m.t]);
+  const svg = d3.select($('bChart')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(v => '₹' + v / 1e7 + ' cr')); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => v / 1e7)); svg.append('line').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(5e7)).attr('y2', y(5e7)).attr('stroke', '#8a817e').attr('stroke-dasharray', '4 4'); svg.append('text').attr('x', x(4.4e7)).attr('y', y(4.4e7) - 6).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', '#8a817e').text('break-even: saves what it costs');
+  [[1, '#ed1c24', 'Ranked plan'], [2, '#f6a77d', 'Even spread']].forEach(([k, c, t]) => { const pts = [[0, 0], ...BUDC.map(d => [d[0], d[k]])]; svg.append('path').attr('d', d3.line().x(d => x(d[0])).y(d => y(d[1])).curve(d3.curveMonotoneX)(pts)).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 2.6); svg.append('text').attr('x', x(5e7) + 5).attr('y', y(pts[pts.length - 1][1]) + 4).attr('font-size', 10).attr('font-weight', 800).attr('fill', c).text(t); });
+  svg.append('line').attr('x1', x(bu)).attr('x2', x(bu)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', '#252525').attr('stroke-dasharray', '3 3'); }
+
+/* =====================================================================
+   07 · EXIT INTERVIEWS (GenAI, with built-in rules)
+   ===================================================================== */
+const SAMPLES = [['Pay offer', 'Got an offer from a cable company in Vadodara with a 32% hike. I liked my team and my plant head, but the salary gap was too big to ignore with a home loan running.', 4, 'Middle Management'], ['No promotion', 'Same grade for almost four years and my manager changed three times. Joining a smaller company as a plant quality lead where I will finally manage a team.', 4, 'Middle Management'], ['Commute', 'Travelling from Vapi to the Silvassa plant every day takes two hours with the shift changes. Taking a job closer to home, same salary.', 3, 'Frontline'], ['Family', 'Moving back to Lucknow to look after my parents. Nothing wrong at work, would come back if there was a role there.', 3, 'Frontline'], ['Performance', 'Was on a PIP for two quarters for missing dispatch targets and the company asked me to leave after the second review.', 2, 'Frontline']];
+const RX = [['Better compensation elsewhere', /hike|salary|pay\b|ctc|package|money|compensation|paid|offer/i, 'Voluntary'], ['Career growth – external role', /promot|grade|growth|career|responsib|stagnan|manage a team|lead\b/i, 'Voluntary'], ['Work-life balance / commute', /commute|travel|shift|hours|distance|km\b|weekend/i, 'Voluntary'], ['Manager / team fit', /manager|boss|culture|respect|toxic/i, 'Voluntary'], ['Higher studies', /mba|studies|study|course|master|degree/i, 'Voluntary'], ['Relocation / personal', /parents|family|home ?town|relocat|marriage|spouse|health|moving back/i, 'Voluntary'], ['Performance-based termination', /\bpip\b|performance|asked me to leave|terminat|warning/i, 'Involuntary']];
+function exitRules(x){ const t = x.note; let hit = RX.find(r => r[2] === 'Involuntary' && r[1].test(t)) || RX.filter(r => r[2] === 'Voluntary').map(r => [r, (t.match(new RegExp(r[1].source, 'gi')) || []).length]).sort((a, b) => b[1] - a[1]).filter(r => r[1])[0]?.[0] || ['Relocation / personal', null, 'Voluntary'];
+  const nat = hit[2], reg = nat === 'Voluntary' ? (x.rating >= 4 || (x.rating === 3 && x.level !== 'Frontline')) && hit[0] !== 'Higher studies' : x.rating >= 4, conf = (t.match(hit[1] || /$^/gi) || []).length >= 2 ? 'High' : 'Medium';
+  const act = { 'Better compensation elsewhere': 'Check pay band position for this role and others like it; flag for the off-cycle correction list.', 'Career growth – external role': 'Review promotion timelines for this grade; offer internal moves before external offers arrive.', 'Work-life balance / commute': 'Check shift patterns and transport at this location; consider a transfer to a nearer site.', 'Manager / team fit': 'Raise with the HR business partner; look at the manager\'s team attrition and engagement.', 'Higher studies': 'Keep in the alumni list; offer a rehire conversation after the course.', 'Relocation / personal': 'Check for an open role at a location nearer home before the last working day.', 'Performance-based termination': 'Confirm the PIP record is complete; no retention action.' }[hit[0]];
+  return `**Nature:** ${nat}\n**Reason:** ${hit[0]}\n**Regrettable:** ${reg ? 'Yes' : 'No'} (rating ${x.rating}, ${x.level})\n**Confidence:** ${conf}\n**Action:** ${act}`; }
+async function exitGo(){ const x = { note: $('xT').value.trim(), rating: +$('xR').value, level: $('xL').value }; if (!x.note){ toast('Type or pick an exit note first'); return; }
+  await streamOrRules($('xOut'), $('xGo'), `You file exit-interview notes for Wires & Cables Manufacturer HR into a fixed taxonomy. Nature: Voluntary, Involuntary or Retirement. Reason: one of ${RX.map(r => r[0]).concat(['Restructuring – role closed', 'Superannuation (retirement)']).join('; ')}. Regrettable: Yes if the company would have wanted to keep the person (rating 4–5, or rating 3 above frontline, and not leaving for studies). Reply with exactly these lines, each starting with a bold label: Nature, Reason, Regrettable (with the reason in brackets), Confidence (High/Medium/Low), Action (one sentence for the HR business partner). Nothing else.`, JSON.stringify(x), exitRules(x)); }
+function noteData(){ const vr = reasonsOf('vr'), hot = LOCS.map((l, k) => [l[0], rate(E.filter(e => e.loc === k), e => e.reg)]).sort((a, b) => b[1] - a[1])[0];
+  return { period: 'FY26', headcount: HC, exits: EX.length, attrition: pct(rate(E)), market_overall: '18–22%', by_level: LEVELS.map((l, L) => `${l} ${RRNOW[L + 1].toFixed(1)}% (market ${MARKET[L + 1][0]}–${MARKET[L + 1][1]}%)`), fy24_attrition: '20.7%', voluntary: N.v, voluntary_regrettable: N.vr, involuntary: N.i, involuntary_regrettable: N.ir, retirement: N.r, top_reason: `${vr[0][0]} (${vr[0][1]})`, top_performer_exit: L3Y[2][2] + '%', highest_regrettable_location: `${hot[0]} ${pct(hot[1])}`, risk_list_top20_catches: pct(capAt(.2), 0) + ' of resignations' }; }
+function noteRules(d){ return `**Attrition is ${d.attrition}, below the ${d.market_overall} market range and down from ${d.fy24_attrition} in FY24.**\n- **Where we stand:** ${d.by_level.join('; ')}.\n- **What matters most:** ${d.voluntary_regrettable} of ${d.exits} exits were voluntary and regrettable. The top reason is ${d.top_reason}.\n- **Where to look:** ${d.highest_regrettable_location} regrettable attrition, the highest of any location.\n- **Early warning:** the risk list's top 20% caught ${d.risk_list_top20_catches}; HRBPs to hold stay interviews for this group in middle management.\n- **Ask of leadership:** approve the ranked off-cycle correction budget for middle managers paid below 0.90 of midpoint.\n- **Keep separate:** ${d.retirement} retirements are not in the addressable number.`; }
+async function noteGo(){ const d = noteData(); await streamOrRules($('nOut'), $('nGo'), 'You write a short monthly attrition note from the HR analytics team to the CHRO of Wires & Cables Manufacturer, a cables and wires maker in India. Use only the figures given. Start with one bold headline line, then 5–6 bullets each starting with a bold label. Plain, direct language; no names.', JSON.stringify(d), noteRules(d)); }
+
+/* =====================================================================
+   IMPACT · range plot and packed bubbles
+   ===================================================================== */
+function drawRg(mode){ if (!hasD3) return; const W = 520, H = 380, m = { l: 92, r: 24, t: 34, b: 30 }, y = d3.scaleBand().domain(MKT_LAB).range([m.t, H - m.b]).padding(.6), x = d3.scaleLinear().domain([0, 30]).range([m.l, W - m.r]), now = mode === 'after' ? RRNOW : RR24, oth = mode === 'after' ? RR24 : RRNOW;
+  let svg = d3.select($('rg')).select('svg'); if (svg.empty()){ svg = d3.select($('rg')).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(v => v + '%'));
+    svg.selectAll('rect.mk').data(MARKET).join('rect').attr('class', 'mk').attr('x', d => x(d[0])).attr('width', d => x(d[1]) - x(d[0])).attr('y', (d, k) => y(MKT_LAB[k])).attr('height', y.bandwidth()).attr('rx', y.bandwidth() / 2).attr('fill', '#f6c9b6');
+    svg.selectAll('text.mk').data(MARKET).join('text').attr('class', 'mk').attr('x', d => x((d[0] + d[1]) / 2)).attr('y', (d, k) => y(MKT_LAB[k]) - 5).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', '#8a817e').text(d => `market ${d[0]}–${d[1]}%`);
+    svg.selectAll('text.lb').data(MKT_LAB).join('text').attr('class', 'lb').attr('x', m.l - 10).attr('y', d => y(d) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 700).attr('fill', 'var(--ink)').text(d => d);
+    svg.append('g').attr('class', 'ln'); svg.append('g').attr('class', 'gh'); svg.append('g').attr('class', 'dt'); svg.append('g').attr('class', 'vl');
+    [['Wires & Cables Manufacturer, this year', '#ed1c24', 0], ['other year', '#ffffff', 130]].forEach(([t, c, dx]) => { svg.append('circle').attr('cx', m.l + 6 + dx).attr('cy', 10).attr('r', 5).attr('fill', c).attr('stroke', '#ed1c24').attr('stroke-width', 1.5); svg.append('text').attr('x', m.l + 15 + dx).attr('y', 14).attr('font-size', 10).attr('fill', 'var(--muted)').text(t); }); }
+  const cy = k => y(MKT_LAB[k]) + y.bandwidth() / 2, tt = reduce ? 0 : 650;
+  svg.select('.ln').selectAll('line').data(now).join('line').attr('y1', (d, k) => cy(k)).attr('y2', (d, k) => cy(k)).attr('stroke', '#ed1c24').attr('stroke-opacity', .35).attr('stroke-width', 2).transition().duration(tt).attr('x1', (d, k) => x(oth[k])).attr('x2', d => x(d));
+  svg.select('.gh').selectAll('circle').data(oth).join('circle').attr('cy', (d, k) => cy(k)).attr('r', 6).attr('fill', '#fff').attr('stroke', '#ed1c24').attr('stroke-width', 1.5).transition().duration(tt).attr('cx', d => x(d));
+  svg.select('.dt').selectAll('circle').data(now).join('circle').attr('cy', (d, k) => cy(k)).attr('r', 9).attr('fill', '#ed1c24').attr('stroke', '#fff').attr('stroke-width', 2).transition().duration(tt).attr('cx', d => x(d));
+  svg.select('.vl').selectAll('text').data(now).join('text').attr('y', (d, k) => cy(k) + y.bandwidth() / 2 + 17).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#ed1c24').text((d, k) => `${d.toFixed(1)}%${d < MARKET[k][0] ? ' · below market' : d > MARKET[k][1] ? ' · above market' : ' · in range'}`).transition().duration(tt).attr('x', d => Math.max(m.l + 60, x(d))); }
+const FY24R = [['Better compensation elsewhere', 168, 'vr'], ['Career growth – external role', 112, 'vr'], ['Work-life balance / commute', 61, 'vr'], ['Relocation / personal', 148, 'vn'], ['Manager / team fit', 86, 'vn'], ['Higher studies', 30, 'vn'], ['Performance-based termination', 104, 'in'], ['Policy / disciplinary action', 52, 'in'], ['Role redundancy – low performer', 19, 'in'], ['Restructuring – role closed', 22, 'ir'], ['Superannuation (retirement)', 88, 'rt'], ['Medical / disability / other', 16, 'rt']];
+const PBC = { vr: ['#ed1c24', 'Voluntary, regrettable'], vn: ['#f6a77d', 'Voluntary, non-regrettable'], in: ['#f68b1f', 'Involuntary'], ir: ['#b5121b', 'Involuntary, regrettable'], rt: ['#3949ab', 'Retirement / natural'] };
+const short = s => ({ 'Better compensation elsewhere': 'Better pay', 'Career growth – external role': 'Career growth', 'Work-life balance / commute': 'Commute / WLB', 'Relocation / personal': 'Personal', 'Manager / team fit': 'Manager fit', 'Higher studies': 'Studies', 'Performance-based termination': 'Performance', 'Policy / disciplinary action': 'Disciplinary', 'Role redundancy – low performer': 'Redundancy', 'Restructuring – role closed': 'Restructuring', 'Superannuation (retirement)': 'Retirement', 'Medical / disability / other': 'Medical' })[s] || s;
+function drawPb(mode){ if (!hasD3) return; const W = 520, H = 380, data = mode === 'after' ? FY24R.map(([r, c, n]) => [r, EX.filter(e => e.why === r).length, n]) : FY24R, tot = sum(data.map(d => d[1]));
+  const root = d3.hierarchy({ children: data.map(([r, c, n]) => ({ r, c, n })) }).sum(d => d.c || 0).sort((a, b) => b.value - a.value), sc = Math.sqrt(tot / 906);
+  d3.pack().size([(W - 130) * sc, (H - 20) * sc]).padding(3)(root); const ox = (W - 130 - (W - 130) * sc) / 2 + 4, oy = (H - (H - 20) * sc) / 2;
+  let svg = d3.select($('pb')).select('svg'); if (svg.empty()){ svg = d3.select($('pb')).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'bb'); const lg = svg.append('g').attr('class', 'lg').attr('transform', `translate(${W - 124},40)`); Object.values(PBC).forEach(([c, t], k) => { lg.append('circle').attr('cx', 6).attr('cy', k * 30).attr('r', 6).attr('fill', c); lg.append('text').attr('x', 16).attr('y', k * 30 + 4).attr('font-size', 9.5).attr('fill', 'var(--ink)').text(t.split(', ')[0]); if (t.includes(', ')) lg.append('text').attr('x', 16).attr('y', k * 30 + 15).attr('font-size', 9).attr('fill', 'var(--muted)').text(t.split(', ')[1]); }); svg.append('text').attr('class', 'tot').attr('x', W - 124).attr('y', 20).attr('font-size', 12).attr('font-weight', 800).attr('fill', 'var(--deep)'); }
+  svg.select('.tot').text(`${fmtN(tot)} exits`); const tt = reduce ? 0 : 700;
+  const g = svg.select('.bb').selectAll('g.b').data(root.leaves(), d => d.data.r).join(en => { const q = en.append('g').attr('class', 'b').attr('transform', d => `translate(${d.x + ox},${d.y + oy})`); q.append('circle').attr('r', 0).attr('fill', d => PBC[d.data.n][0]).attr('fill-opacity', .9).attr('stroke', '#fff').attr('stroke-width', 1.5); q.append('text').attr('class', 'a').attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', '#fff'); q.append('text').attr('class', 'c').attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', '#fff'); return q; });
+  g.on('mousemove', (e, d) => showTip(`<b>${esc(d.data.r)}</b><br>${d.data.c} exits · ${pct(d.data.c / tot)} of all exits<br>${PBC[d.data.n][1]}`, e)).on('mouseleave', hideTip);
+  g.transition().duration(tt).attr('transform', d => `translate(${d.x + ox},${d.y + oy})`); g.select('circle').transition().duration(tt).attr('r', d => d.r);
+  g.select('.a').attr('y', -2).attr('font-size', d => d.r > 40 ? 10 : 8.5).text(d => d.r > 28 && short(d.data.r).length * (d.r > 40 ? 5.6 : 4.8) < d.r * 1.8 ? short(d.data.r) : ''); g.select('.c').attr('y', d => d.r > 28 && short(d.data.r).length * (d.r > 40 ? 5.6 : 4.8) < d.r * 1.8 ? 11 : 4).text(d => d.r > 11 ? d.data.c : ''); }
+
+/* ---------- hero: a workforce of dots; exits drift out, coloured by type ---------- */
+function hero(){ const cv = $('heroCv'); if (!cv) return; const g = cv.getContext('2d'); let W = 0, H = 0; const size = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); }; size(); addEventListener('resize', size);
+  const R = mulberry32(5), COLS = { vr: '#ed1c24', vn: '#f6a77d', in: '#f68b1f', ir: '#f68b1f', rt: '#7f8cff' }, NC = 26, NR = 16, cell = [], fly = []; for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) cell.push({ c, r, on: 1, t: 0 });
+  let vis = true, last = performance.now(), acc = 0, k = 0; if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis){ last = performance.now(); requestAnimationFrame(draw); } }).observe(cv);
+  function draw(now){ if (!vis) return; const dt = Math.min(.05, (now - last) / 1000); last = now; acc += dt; g.clearRect(0, 0, W, H);
+    const s = Math.min((W > 700 ? W * .46 : W * .9) / NC, H * .8 / NR), x0 = W > 700 ? W * .5 : (W - s * NC) / 2, y0 = (H - s * NR) / 2;
+    g.globalAlpha = W > 700 ? 1 : .28;
+    if (!reduce && acc > .16){ acc = 0; const live = cell.filter(q => q.on); if (live.length > NC * NR * .78) { const q = live[Math.floor(R() * live.length)], ex = EX[k++ % EX.length]; q.on = 0; fly.push({ x: x0 + q.c * s + s / 2, y: y0 + q.r * s + s / 2, col: COLS[ex.nat], life: 1, vx: 40 + R() * 50, vy: (R() - .5) * 30 }); } else cell.forEach(q => { if (!q.on && R() < .06) q.on = 1; }); }
+    cell.forEach(q => { g.fillStyle = q.on ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(x0 + q.c * s + s / 2, y0 + q.r * s + s / 2, s * .22, 0, 7); g.fill(); });
+    fly.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt * .45; g.fillStyle = f.col; g.globalAlpha = (W > 700 ? 1 : .3) * Math.max(0, f.life); g.beginPath(); g.arc(f.x, f.y, s * .3, 0, 7); g.fill(); }); g.globalAlpha = 1;
+    while (fly.length && fly[0].life <= 0) fly.shift();
+    if (reduce) cell.forEach((q, i) => { if (i % 9 === 0){ g.fillStyle = '#ed1c24'; g.beginPath(); g.arc(x0 + q.c * s + s / 2, y0 + q.r * s + s / 2, s * .26, 0, 7); g.fill(); } });
+    if (!reduce) requestAnimationFrame(draw); }
+  requestAnimationFrame(draw); }
+
+/* ---------- boot ---------- */
+(function boot(){ hero();
+  document.querySelectorAll('.rtab').forEach(b => b.onclick = () => rdTab(b.dataset.t)); rdTab('attr');
+  costSliders(); whenVisible($('v3'), build3D); segBind('v3', m => V3.set && V3.set(m));
+  drawLEq(); drawOR(); drawCap(); $('wlL').onchange = drawWL; drawWL();
+  $('pyCode').innerHTML = pyHtml(PY_SRC); $('pyGo').onclick = runPy; $('skGo').onclick = runSk;
+  $('bud').oninput = drawBud; drawBud(); const oldDraw = drawCost; $('cSl').addEventListener('input', () => { BUDC = null; drawBud(); });
+  $('xS').innerHTML = SAMPLES.map((s, k) => `<button class="btn sm" type="button" data-k="${k}">${s[0]}</button>`).join(''); $('xS').querySelectorAll('button').forEach(b => b.onclick = () => { const s = SAMPLES[+b.dataset.k]; $('xT').value = s[1]; $('xR').value = s[2]; $('xL').value = s[3]; }); $('xT').value = SAMPLES[0][1];
+  $('xGo').onclick = exitGo; $('nGo').onclick = noteGo;
+  segBind('rg', drawRg); segBind('pb', drawPb); drawRg('after'); drawPb('after');
+  window.__rr = { A, N, RRNOW, capAt, AUC };
+})();
+
+})();
+
+</script>
+</body>
+</html>

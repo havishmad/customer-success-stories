@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMCG Confectionery · Shop Segments | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting helped a leading FMCG company group 2,400 kirana shops with k-means and give each group its own beat plan, packs and pitch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#129A48; --deep:#1C1433; --acc:#E2336B; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(18,154,72,.15); --acc-15:rgba(226,51,107,.18);
+  --bg:#F5F6F8; --text:#1C1433; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(28,20,51,.06),0 8px 24px rgba(28,20,51,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#C9F25A}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#C9F25A}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#C9F25A;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#C9F25A;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#3A1F5C 0%,#22143D 50%,#0F0A1F 100%)}
+.hero .eyebrow,.hero .pill span{color:#C9F25A}
+.hero h1 em{color:#C9F25A;font-style:italic}
+.badge{color:#C9F25A}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#1C1433 0%,#129A48 38%,#C9F25A 50%,#129A48 62%,#1C1433 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E6F5EC;color:#129A48}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#C9F25A;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#129A48,#E2336B,#3B82C4,#23915F,#129A48) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F0F8F3}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F0F8F3;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F8FBF9}
+
+/* ---------- FMCG · shop segments ---------- */
+.logos img.cl.ds{height:40px}
+#cLbl,#fLbl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sl{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;font:700 .6rem var(--sans);color:#fff;background:rgba(28,20,51,.8);border:1px solid rgba(255,255,255,.2);border-left:3px solid #2FBF71;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.sl i{font-style:normal;opacity:.82;margin-left:4px;font-weight:600} .sl.on{outline:2px solid #FFE36B} .sl.dp{cursor:default;border-left-color:#D9822B;background:rgba(60,40,14,.8);font-size:.56rem}
+.sl:focus-visible{outline:2px solid #FFE36B}
+.farm{position:relative;height:640px;border-radius:16px;overflow:hidden;background:#DCE6F2;border:1px solid var(--line)}
+.farm canvas{width:100%;height:100%;display:block;touch-action:none}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--deep);font-size:.85rem;background:#EEF3E8}
+.hud3{position:absolute;inset:0;pointer-events:none;font-family:var(--sans);color:#fff}
+.hud3 .h-tl{position:absolute;left:12px;top:12px;background:rgba(28,20,51,.8);border-radius:12px;padding:8px 12px;backdrop-filter:blur(4px);max-width:60%}
+.hud3 .h-tl b{font:400 1.8rem var(--serif);display:block;line-height:1.05}
+.hud3 .h-tl span{font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;opacity:.88;display:block}
+.hud3 .h-tr{position:absolute;right:12px;top:12px;display:grid;grid-template-columns:repeat(2,auto);gap:4px}
+.hud3 .h-tr div{background:rgba(28,20,51,.8);border-radius:9px;padding:5px 9px;text-align:right;backdrop-filter:blur(4px)}
+.hud3 .h-tr div b{display:block;font:400 1.05rem var(--serif)} .hud3 .h-tr div span{font-size:.55rem;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.hud3 .h-tr .r b{color:#FF9AA5} .hud3 .h-tr .g b{color:#8BE3B4}
+.hud3 .h-bl{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:60%}
+.hud3 .h-bl span{font:700 .6rem var(--sans);background:rgba(28,20,51,.8);border-radius:99px;padding:4px 9px;display:flex;gap:5px;align-items:center}
+.hud3 .h-bl span i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.hud3 .h-br{position:absolute;right:12px;bottom:12px;background:rgba(28,20,51,.84);border-radius:10px;padding:8px 11px;font-size:.7rem;max-width:44%;line-height:1.4;backdrop-filter:blur(4px)}
+.hud3 .tcard{display:flex;flex-direction:column;gap:4px;min-width:250px;max-width:290px}
+.tcard b{font-size:.82rem} .tc{display:grid;grid-template-columns:112px minmax(0,1fr);gap:6px;align-items:center;font-size:.64rem}
+.tc i{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden} .tc em{display:block;height:100%;border-radius:99px}
+.tc .st{font-style:normal;font-weight:700;height:auto;border-radius:5px;padding:1px 6px;width:max-content;font-size:.6rem}
+.st.s0{background:rgba(34,197,94,.3)} .st.s1{background:rgba(245,165,36,.42)} .st.s2{background:rgba(229,56,59,.6)} .st.sx{background:rgba(255,255,255,.12);font-weight:600}
+.ctl3{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.ctl3 .clk{flex:1;min-width:160px;display:flex;gap:8px;align-items:center;font-size:.72rem;color:var(--muted);white-space:nowrap}
+.ctl3 input[type=range]{flex:1;accent-color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+/* WhatsApp phone */
+.wa{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start}
+.phone{border-radius:30px;background:#1C1433;padding:10px;box-shadow:0 18px 40px rgba(19,38,26,.25);display:flex;flex-direction:column;height:640px}
+.ph-top{display:flex;align-items:center;gap:10px;background:#3A1F5C;color:#fff;border-radius:22px 22px 0 0;padding:12px 12px 10px}
+.ph-av{width:38px;height:38px;font-size:.58rem!important;border-radius:50%;background:#FFD56B;color:#102650;display:grid;place-items:center;font:800 .78rem var(--sans);flex:none}
+.ph-id{flex:1;min-width:0} .ph-id b{display:block;font-size:.86rem} .ph-id span{display:block;font-size:.62rem;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-en{font-size:.62rem;display:flex;gap:4px;align-items:center;opacity:.9;cursor:pointer}
+.ph-chat{flex:1;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:8px;background:#ECE4D6;background-image:radial-gradient(rgba(120,100,70,.09) 1px,transparent 1.4px);background-size:14px 14px}
+.bub{max-width:86%;padding:7px 10px 5px;border-radius:12px;font-size:.8rem;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.08);position:relative;word-wrap:break-word}
+.bub.in{align-self:flex-end;background:#D7F5C8;border-top-right-radius:3px} .bub.out{align-self:flex-start;background:#fff;border-top-left-radius:3px}
+.bub .en{display:block;font-size:.68rem;color:#5B6B5E;border-top:1px dashed rgba(0,0,0,.12);margin-top:5px;padding-top:4px}
+.bub .tm{display:block;text-align:right;font-size:.56rem;color:#7A8A7E;margin-top:2px}
+.bub canvas{display:block;width:100%;border-radius:8px;margin-bottom:4px}
+.bub.sys{align-self:center;background:#FFF6D6;font-size:.64rem;color:#6B5A1E;border-radius:8px;text-align:center;max-width:92%}
+.bub.sys.ok{background:#DDF3E3;color:#3A1F5C}
+.bub .dl{display:flex;gap:6px;align-items:center;margin-top:6px;padding:6px 8px;border-radius:8px;background:#F1F7EA;font-size:.66rem;color:#3A1F5C}
+.typing{display:inline-flex;gap:3px} .typing i{width:6px;height:6px;border-radius:50%;background:#8A9A8E;animation:tp 1s infinite} .typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.ph-att{display:flex;gap:6px;padding:8px;background:#F4EFE6;overflow-x:auto} .ph-att button{border:2px solid transparent;border-radius:8px;padding:0;background:none;cursor:pointer;flex:none} .ph-att button.on{border-color:#2FBF71} .ph-att canvas{display:block;width:72px;height:54px;border-radius:6px}
+.ph-in{display:flex;gap:6px;align-items:center;background:#F4EFE6;border-radius:0 0 22px 22px;padding:8px 10px 10px}
+.ph-in input{flex:1;min-width:0;border:0;border-radius:99px;padding:9px 12px;font:500 .78rem var(--sans);background:#fff}
+.ph-in button{width:36px;height:36px;border-radius:50%;border:0;background:#3A1F5C;color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.ph-in button svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round} #waSend svg{fill:#fff}
+.ph-in button.on{background:#D9822B}
+.wa-side .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:600 .7rem var(--sans);border:1px dashed var(--line);border-radius:10px;padding:6px 10px;background:#fff;color:var(--deep);cursor:pointer;text-align:left;line-height:1.35}
+.chips button small{display:block;font-weight:500;color:var(--muted);font-size:.62rem}
+.chips button:hover,.chips button.on{border-style:solid;border-color:var(--pri)}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+ol.steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;font-size:.74rem;line-height:1.45;opacity:0;transform:translateY(4px);transition:all .35s}
+ol.steps li.on{opacity:1;transform:none} ol.steps li.note{display:block;opacity:1;transform:none}
+ol.steps li .n{width:24px;height:24px;border-radius:50%;background:#E6F5EC;color:var(--pri);display:grid;place-items:center;font:800 .66rem var(--sans)}
+ol.steps li b{color:var(--deep)} ol.steps li .k{display:block;color:var(--muted);font-size:.68rem}
+.pbar{display:grid;grid-template-columns:150px minmax(0,1fr) 40px;gap:6px;align-items:center;font-size:.66rem;margin-top:3px}
+.pbar i{height:7px;border-radius:99px;background:#EDF1E8;overflow:hidden;display:block} .pbar em{display:block;height:100%;border-radius:99px;background:var(--pri)} .pbar.top em{background:var(--acc)} .pbar span:last-child{text-align:right;font-family:var(--mono)}
+.adv{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-top:4px;background:#FAFCF7;font-size:.68rem} .adv b{font-size:.7rem} .adv small{display:block;color:var(--muted);font-size:.6rem}
+.gd{display:inline-block;font:700 .62rem var(--sans);padding:2px 7px;border-radius:99px;margin:2px 4px 0 0;background:#E6F5EC;color:var(--pri)} .gd.w{background:#FCEBD6;color:#9A5410}
+/* demand sensing, voice of the farmer */
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+details.py summary{cursor:pointer;font-weight:700;font-size:.78rem;color:var(--deep)}
+pre.code{background:#1C1433;color:#EEE9F7;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;max-height:340px;margin:8px 0 0;white-space:pre}
+pre.code .k{color:#F2D04B} pre.code .c{color:#A79BC8} pre.code .s{color:#9BE7BF}
+pre.con{background:#120C24;color:#E2F7C8;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);min-height:140px;max-height:360px;overflow:auto;margin:0;white-space:pre-wrap}
+select.inp{min-width:200px}
+.rise{border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:8px;background:#fff}
+.rise h6{margin:0;font:700 .8rem var(--sans);color:var(--deep);display:flex;gap:6px;align-items:center;justify-content:space-between}
+.rise h6 em{font-style:normal;font:700 .66rem var(--mono);color:var(--good)} .rise p{margin:4px 0 0;font-size:.7rem;color:var(--muted)}
+.rise q{display:block;quotes:none;margin-top:5px;font-size:.74rem;color:var(--ink);border-left:3px solid var(--line);padding-left:8px} .rise q small{display:block;color:var(--muted);font-size:.64rem}
+.tab td.st0{color:var(--good);font-weight:700} .tab td.st2{color:#C0392B;font-weight:700} .tab td.st1{color:#B26A00;font-weight:700}
+.tab tr.sel td{background:#E6F5EC}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+@media (max-width:980px){.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}.wa{grid-template-columns:minmax(0,1fr)}.phone{max-width:420px;margin:0 auto;width:100%}}
+@media (max-width:640px){.farm{height:500px}.hud3 .h-tl b{font-size:1.3rem}.hud3 .h-tr{display:none}.hud3 .h-br{display:none}.hud3 .h-bl{max-width:94%}.hud3 .h-bl span:nth-child(n+4){display:none}.hud3 .h-tl{max-width:80%}.cmpk{grid-template-columns:repeat(2,minmax(0,1fr))}.wm{font-size:1.02rem}.wm small{font-size:.42rem}.phone{height:580px;border-radius:24px}.pbar{grid-template-columns:110px minmax(0,1fr) 36px}select.inp{min-width:0;width:100%}.ctl3 .seg{flex-wrap:wrap}.chart.wide{overflow-x:auto;-webkit-overflow-scrolling:touch}.chart.wide svg{min-width:640px}#cal svg{min-width:520px}}
+
+.kmc{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.kmrow{display:flex;gap:8px;align-items:center;font-size:.76rem;color:var(--muted);min-width:200px}.kmrow b{color:var(--deep);font-size:1rem}.kmrow input{flex:1;accent-color:var(--pri)}
+.kmbox{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
+.kmplot{position:relative;border:1px solid var(--line);border-radius:14px;background:#fff;height:470px;overflow:hidden}
+.kmplot canvas{width:100%;height:100%;display:block;touch-action:none}
+#km3L{position:absolute;inset:0;pointer-events:none}#km3L span{position:absolute;font:700 .62rem var(--sans);color:var(--deep);background:rgba(255,255,255,.85);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.kmst{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.kmst div{background:rgba(28,20,51,.86);color:#fff;border-radius:8px;padding:5px 9px;font-size:.6rem;letter-spacing:.05em;text-transform:uppercase}.kmst b{display:block;font:400 1rem var(--serif);letter-spacing:0;text-transform:none}
+.kmside{display:flex;flex-direction:column;gap:10px}.kmax{display:flex;gap:8px;flex-wrap:wrap}.kmax label{font-size:.7rem;color:var(--muted);display:flex;flex-direction:column;gap:3px;flex:1;min-width:120px}.kmax select{width:100%;min-width:0}
+table.prof td,table.prof th{text-align:right;white-space:nowrap}table.prof td:first-child,table.prof th:first-child{text-align:left}table.prof td.h{font-weight:700}
+.grpc{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.gcard{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;border-top:5px solid var(--c)}.gcard h6{margin:0;font:700 .86rem var(--sans);color:var(--deep)}.gcard .n{font-size:.68rem;color:var(--muted);margin:2px 0 6px}
+.gcard .tr{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.gcard .tr span{font:700 .6rem var(--sans);padding:2px 7px;border-radius:99px;background:#F1F3F6}.gcard p{margin:0;font-size:.72rem;line-height:1.45}
+@media (max-width:980px){.kmbox{grid-template-columns:minmax(0,1fr)}.kmplot{height:400px}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F5F6F8}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F0F8F3;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#C9F25A}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#22143D!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#C9F25A} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Shop Segmentation</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">FMCG Confectionery × Havish M Consulting · General trade, Lucknow</div>
+    <h1>2,400 shops. Five kinds of shop. <em>One beat plan for each.</em></h1>
+    <p class="sub">A candy-brand salesman in Lucknow visits every shop on his beat once a week, in the same order, whatever the shop needs. The busy kirana at the corner runs out of 1-rupee packs by Thursday. The shop that has stopped ordering gets the same visit as the one that orders every day, until it is lost. HMC grouped the distributor's 2,400 shops with k-means, using six numbers the distributor already had. Five clear kinds of shop came out, each with its own visit plan, packs and pitch. GenAI writes the plan for each group, and the salesman's beat now follows it.</p>
+    <div class="pills">
+      <span class="pill"><span>Client</span>Leading FMCG Company</span>
+      <span class="pill"><span>Function</span>Sales · General Trade Distribution</span>
+      <span class="pill"><span>Theme</span>Python K-means Segmentation &amp; GenAI</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Brand sales from the territory</div><div class="val"><small>+</small><span class="count" data-to="18">0</span><small>%</small></div><div class="delta">▲ against the old beat, three months on</div></div>
+      <div class="card kpi reveal"><div class="label">Slipping shops won back</div><div class="val"><span class="count" data-to="37">0</span><small>%</small></div><div class="delta">▲ from 12% when nobody noticed them</div></div>
+      <div class="card kpi reveal"><div class="label">Shops lost in three months</div><div class="val"><span class="count" data-to="37">0</span><small>% fewer</small></div><div class="delta">▼ from 292 to 184 shops</div></div>
+      <div class="card kpi reveal"><div class="label">Visits that ended without an order</div><div class="val"><span class="count" data-to="37">0</span><small>% fewer</small></div><div class="delta">▼ from 648 to 406 a week</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>Every shop got the same visit</h2>
+      <p class="lead">The distributor knew every shop's orders, but the beat plan used none of it.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4z"/><path d="M4 10h16M9 5v15"/></svg></div><h3>One visit a week, for everyone</h3><p>Beats were drawn by area. The shop selling two jars a day and the shop selling two a month got the same Tuesday visit.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div><h3>Small shops ran dry</h3><p>Daily top-up shops sold out of 1-rupee packs mid-week and filled the shelf with another brand until the salesman came back.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 7l6 6 4-4 8 8"/><path d="M14 17h7v-7"/></svg></div><h3>Lost shops were noticed late</h3><p>A shop whose orders were falling looked like any other on the beat. By the time anyone asked why, it had been gone for weeks.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 10l9-5 9 5-9 5z"/><path d="M7 12v5c3 2 7 2 10 0v-5"/></svg></div><h3>School shops swung with the calendar</h3><p>Shops next to schools were stocked the same in May as in term time, and sent back expired packs after every holiday.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>Let the shops sort themselves, then plan for each kind</h2>
+      <p class="lead">No new data was collected. Six numbers from the distributor's billing were enough.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">4 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One quarter</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All distributors</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · What the billing already knows</h3><p>A year of invoices for every shop on the distributor's books.</p><ul><li>Rode beats with eight salesmen over two weeks.</li><li>Listed what made one shop different from another, in the salesmen's own words.</li><li>Matched each of those to a number the billing could give.</li></ul><p class="deliv"><b>Deliverable:</b> Six numbers per shop.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · Groups the sales team can use</h3><p>Groups only matter if each one gets a different action.</p><ul><li>Agreed that each group needs its own visit plan, packs and pitch.</li><li>Kept the number of groups small enough for a salesman to remember.</li><li>Set the test: a quarter on the new beats against the old.</li></ul><p class="deliv"><b>Deliverable:</b> Segmentation rules and test design.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · K-means, beats and playbooks</h3><p>Python for the groups, GenAI for the words.</p><ul><li>K-means on the six numbers, scaled first, with the number of groups chosen by elbow and silhouette.</li><li>New beats: visits per week set by group.</li><li>GenAI names each group and writes its playbook and the salesman's pitch.</li></ul><p class="deliv"><b>Deliverable:</b> Groups, beats and playbooks.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · One distributor, one quarter</h3><p>Re-run every month as shops move between groups.</p><ul><li>Salesmen see each shop's group and pitch on their order app.</li><li>A weekly list of shops that just moved to "slipping away".</li><li>Distributor's van takes phone orders from big regulars.</li></ul><p class="deliv"><b>Deliverable:</b> Quarter results.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Every distributor</h3><p>The same six numbers exist everywhere.</p><ul><li>Groups refitted for each town, with the same five names.</li><li>The company's other brands sold through the same shops.</li><li>Scheme spend aimed by group, not spread evenly.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution</div>
+      <h2>Group the shops yourself</h2>
+      <p class="lead">One synthetic distributor territory in Lucknow: 2,400 kirana and pan shops across 15 localities, eight salesmen, six days a week. The localities are real; the shops, numbers and results are synthetic. K-means runs live on this page, step by step, and the same code runs as real Python in your browser, with scikit-learn alongside to check it.</p>
+    </div>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the playbook</h3>
+        <p class="note">Optional. The 3D view, k-means and charts work without a key, using built-in rules. Add your OpenAI key to have GenAI name each group from its numbers and write its playbook and the salesman's pitch.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · The territory in 3D</div><h3>Every shop, coloured by its group</h3><p>Each shop's awning shows the group k-means put it in, and its height shows how much it buys. Schools have red roofs; the distributor's godown is in the middle. Eight salesmen walk their beats through the week. A green ring means an order, a grey ring means a wasted visit. Switch between the old beats by area and the new beats by group, and click any shop.</p></div></div>
+      <div class="ctl3" style="margin:0 0 10px">
+        <div class="seg" role="group" aria-label="Beat plan"><button type="button" data-cp="before" aria-pressed="false">Old beats, by area</button><button type="button" data-cp="after" aria-pressed="true">New beats, by group</button></div>
+        <div class="seg" role="group" aria-label="Colour shops by"><button type="button" data-cl="grp" aria-pressed="true">Group</button><button type="button" data-cl="val" aria-pressed="false">Monthly value</button><button type="button" data-cl="gro" aria-pressed="false">Growth</button></div>
+      </div>
+      <div class="farm" id="city">
+        <canvas id="cCv" aria-label="3D view of 2,400 shops in a Lucknow distributor territory, coloured by k-means group"></canvas>
+        <div id="cLbl"></div>
+        <div class="hud3">
+          <div class="h-tl"><span id="cTm">09:00</span><b id="cClk">Monday</b><span>One week of beats · synthetic</span></div>
+          <div class="h-tr" id="cHud"></div>
+          <div class="h-bl" id="cLeg"></div>
+          <div class="h-br tcard" id="cSel" style="display:none"></div>
+        </div>
+      </div>
+      <div class="ctl3">
+        <button class="btn sm go" id="cPlay" type="button">❚❚ Pause</button>
+        <div class="seg sm" role="group" aria-label="Speed"><button type="button" data-cs="0.4" aria-pressed="false">Slow</button><button type="button" data-cs="1" aria-pressed="true">Normal</button><button type="button" data-cs="2.5" aria-pressed="false">Fast</button></div>
+        <div class="seg sm" role="group" aria-label="Camera"><button type="button" data-cc="over" aria-pressed="true">Overview</button><button type="button" data-cc="street" aria-pressed="false">Street level</button><button type="button" data-cc="top" aria-pressed="false">Top down</button></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · K-means, step by step</div><h3>Watch the shops sort themselves</h3><p>Pick how many groups (k). K-means drops k centres among the shops, spread apart. Then it repeats two steps until nothing changes: <b>assign</b> every shop to its nearest centre, and <b>move</b> every centre to the middle of its shops. Step through it, or press Run. Then turn off scaling to see why it matters: monthly value is in thousands of rupees, so without scaling it drowns out the other five numbers.</p></div></div>
+      <div class="kmc">
+        <div class="kmrow"><label>Groups (k) <b id="kmK">5</b></label><input type="range" id="kmKs" min="2" max="8" step="1" value="5" aria-label="Number of groups"></div>
+        <div class="seg sm" role="group" aria-label="Scale features"><button type="button" data-ksc="on" aria-pressed="true">Scaled</button><button type="button" data-ksc="off" aria-pressed="false">Not scaled</button></div>
+        <div class="seg sm" role="group" aria-label="View"><button type="button" data-kv="2d" aria-pressed="true">2D</button><button type="button" data-kv="3d" aria-pressed="false">3D</button></div>
+        <button class="btn sm" id="kmNew" type="button">↻ New start</button>
+        <button class="btn sm" id="kmStep" type="button">Step ›</button>
+        <button class="btn sm go" id="kmRun" type="button">▶ Run</button>
+      </div>
+      <div class="kmbox">
+        <div class="kmplot"><canvas id="kmCv" aria-label="Scatter of shops coloured by k-means group"></canvas><canvas id="km3" aria-label="3D scatter of shops coloured by k-means group" style="display:none"></canvas><div id="km3L"></div>
+          <div class="kmst" id="kmSt"></div></div>
+        <div class="kmside">
+          <div class="kmax"><label>Across <select class="inp" id="kmX"></select></label><label>Up <select class="inp" id="kmY"></select></label><label id="kmZw" style="display:none">Depth <select class="inp" id="kmZ"></select></label></div>
+          <div class="tile"><h5>How many groups?</h5><p class="sub">Elbow: total distance to centres · silhouette: how well separated (higher is better) · click a k</p><div class="chart" id="kmEl"></div></div>
+        </div>
+      </div>
+      <div class="tile" style="margin-top:12px"><h5>What each group looks like</h5><p class="sub">Average of each number in the group · colour = how far above (green) or below (pink) the territory average</p><div class="scroll"><table class="tab prof" id="kmProf"></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · The same thing in Python</div><h3>Run k-means in Python, then check it with scikit-learn</h3><p>The Python below is the same k-means as the page: scale, pick starting centres with k-means++, then assign and move until nothing changes. It runs in your browser with Pyodide and checks that every shop lands in the same group as on this page. Then scikit-learn's KMeans runs on the same data, to show the hand-written version and the library agree.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5>kmeans.py</h5><p class="sub">Pure Python, no libraries</p><pre class="code" id="pyCode" style="max-height:520px"></pre></div>
+        <div class="tile"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h5 style="margin:0">Output</h5><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button><button class="btn sm" id="skGo" type="button">+ Check with scikit-learn</button></div></div><p class="sub">Uses the k and scaling chosen in module 02</p><pre class="con" id="pyOut" style="min-height:460px">Python output appears here. The first run downloads Python (about 10 MB) and takes 10–20 seconds; scikit-learn adds about 20 MB more.</pre></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · From groups to a plan</div><h3>Name each group, then tell the salesman what to do</h3><p>K-means only gives numbered groups. A person, or GenAI, has to look at each group's numbers and decide what it means and what to do. The playbook below is built from the groups in module 02, so change k there and it changes here.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="grpc" id="grpCards"></div>
+      <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">Playbook for the sales team</h5><button class="btn sm ai" id="pbGo" type="button">✦ Name the groups and write the playbook</button></div><p class="sub">GenAI reads each group's average numbers, names it, and writes the visit plan and the pitch in Hinglish</p><div class="out" id="pbOut" aria-live="polite"><p class="note">The playbook appears here.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>Shops stayed, and moved up</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Where shops were three months later</h3><p class="sub">Transition matrix: rows = group at the start, columns = where the shop was after three months · number = shops</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-tm="before" aria-pressed="false">Before</button><button type="button" data-tm="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="tm"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Sales held, group by group</h3><p class="sub">Bullet chart: bar = monthly sales three months on, as % of the start · tick = the plan of 100% · bands = behind, on track, ahead</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-bl="before" aria-pressed="false">Before</button><button type="button" data-bl="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="bl"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the beat works now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">How shops are grouped</th><td class="b">By area only</td><td class="a">Five groups from k-means on six numbers</td></tr>
+          <tr><th scope="row">Visits</th><td class="b">Once a week, every shop</td><td class="a">From twice a week to every other week, by group</td></tr>
+          <tr><th scope="row">Shops slipping away</th><td class="b">Noticed after they stopped ordering</td><td class="a">Flagged every week; a win-back visit within days</td></tr>
+          <tr><th scope="row">School-side shops</th><td class="b">Same stock all year</td><td class="a">Loaded before term, light before holidays</td></tr>
+          <tr><th scope="row">Big regulars</th><td class="b">Weekly visit</td><td class="a">Visit every other week, phone orders in between</td></tr>
+          <tr><th scope="row">What the salesman says</th><td class="b">The same scheme to every shop</td><td class="a">A pitch for each group, written by GenAI</td></tr>
+          <tr><th scope="row">Visits with no order</th><td class="b">648 a week</td><td class="a">406 a week</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The segmentation stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Distributor billing data <em>a year of invoices per shop</em></span>
+      <span class="chip"><i></i>Python <em>k-means written out, plus scikit-learn KMeans</em></span>
+      <span class="chip"><i></i>Elbow and silhouette <em>choosing the number of groups</em></span>
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>group names, playbooks, pitch in Hinglish</em></span>
+      <span class="chip"><i></i>Salesman order app <em>group and pitch on every shop</em></span>
+      <span class="chip"><i></i>Pyodide, three.js &amp; D3.js <em>Python in the browser, 3D view and charts</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any FMCG sales team can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Your billing already knows your shops</h3><p>Six numbers from the invoices were enough to tell five kinds of shop apart. No survey, no new app.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Scale first, then cluster</h3><p>Rupees are big numbers. Unless every column is put on the same scale, k-means groups shops by value alone and misses everything else.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>A group is only useful if it changes the visit</h3><p>Pick the number of groups the team can act on. Five groups, five plans, beat by beat.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_fmcg_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_fmcg_key', k); else localStorage.removeItem('hmc_fmcg_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Group names and playbooks now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_fmcg_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* =====================================================================
+   ENGINE · one distributor's territory in Lucknow (synthetic)
+   2,400 kirana shops → six numbers each → k-means → a plan for every group
+   ===================================================================== */
+const fmtIN = v => Math.round(v).toLocaleString('en-IN');
+const gauss = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const LOC = [['Aminabad', -6, 4, 1.4, 'm'], ['Chowk', -13, 9, 1.1, 'm'], ['Hazratganj', 1, 1, 1.0, 'm'], ['Charbagh', -4, -7, .9, ''], ['Alambagh', -13, -11, 1.0, ''], ['Rajajipuram', -21, -2, .9, ''], ['Aliganj', 2, 16, 1.0, ''], ['Mahanagar', 9, 9, .8, ''], ['Kapoorthala', -3, 11, .7, ''], ['Indira Nagar', 15, 3, 1.1, ''], ['Gomti Nagar', 16, -9, 1.0, ''], ['Vikas Nagar', 9, 21, .7, ''], ['Jankipuram', -5, 24, .8, 'n'], ['Gomti Nagar Extn', 25, -18, .8, 'n'], ['Chinhat', 27, 4, .6, 'n']]
+  .map(([n, x, y, w, t], i) => ({ i, n, x, y, w, t }));
+const SCHOOLS = [[-8, 6], [-15, 11], [-1, -3], [-7, -10], [-15, -14], [-19, 1], [4, 18], [10, 7], [-1, 13], [17, 6], [13, -11], [19, -6], [8, 23], [-6, 26], [24, -15], [-10, 0], [6, 2], [27, 7]].map(([x, y], i) => ({ i, x, y }));
+const DIST0 = { x: 3, y: 4 };                                                     // the distributor's godown
+const FEAT = [{ k: 'val', n: 'Monthly order value', u: '₹', f: v => '₹' + fmtIN(v) }, { k: 'ord', n: 'Orders a month', u: '', f: v => v.toFixed(1) }, { k: 'sku', n: 'Brand packs stocked', u: 'of 12', f: v => v.toFixed(1) }, { k: 'gro', n: 'Growth, last 12 weeks', u: '%', f: v => (v > 0 ? '+' : '') + v.toFixed(0) + '%' }, { k: 'gap', n: 'Days since last order', u: 'days', f: v => v.toFixed(0) + ' d' }, { k: 'dip', n: 'Dip in school holidays', u: '%', f: v => v.toFixed(0) + '%' }];
+/* the five kinds of shop that really exist (the page never tells k-means this) */
+const TYPES = { big: { n: 'Big regulars', c: '#2F6FD6', p: [14000, .35, 4.4, .8, 10, 1.2, 2, 9, 5, 2, 6, 5] }, top: { n: 'Daily top-up shops', c: '#12A04B', p: [2200, .35, 9.5, 1.8, 4, 1, 1, 9, 2.5, 1.2, 6, 5] },
+  sch: { n: 'School-side shops', c: '#F2A900', p: [4600, .35, 5, 1.1, 6.5, 1.2, 0, 10, 5, 2, 46, 11] }, slip: { n: 'Slipping away', c: '#E2336B', p: [3200, .45, 2.2, .7, 4.5, 1.3, -38, 12, 26, 8, 10, 7] }, new: { n: 'New and growing', c: '#8E5BD0', p: [3800, .4, 4.2, 1, 5.5, 1.2, 46, 16, 6, 2.5, 10, 7] } };
+const TK = Object.keys(TYPES);
+const SHOPNAME = ['Gupta', 'Sharma', 'Agarwal', 'Verma', 'Yadav', 'Khan', 'Srivastava', 'Mishra', 'Pandey', 'Jaiswal', 'Rastogi', 'Saxena', 'Tiwari', 'Ansari', 'Kesarwani', 'Maurya', 'Rizvi', 'Singh', 'Chaurasia', 'Siddiqui'];
+const SHOPKIND = ['General Store', 'Kirana', 'Pan Bhandar', 'Provision Store', 'Stores', 'Traders', 'Mart', 'Confectioners'];
+function makeShops(seed, N){ const R = mulberry32(seed), S = [], W = sum(LOC.map(l => l.w));
+  for (let i = 0; i < N; i++){ let u = R() * W, l = LOC[0]; for (const o of LOC){ u -= o.w; if (u <= 0){ l = o; break; } }
+    let x = l.x + gauss(R) * 3.2, y = l.y + gauss(R) * 3.2; const vert = R() < .5; if (vert) x = Math.round(x / 2) * 2 + (R() < .5 ? .55 : -.55); else y = Math.round(y / 2) * 2 + (R() < .5 ? .55 : -.55);
+    const sd = Math.min(...SCHOOLS.map(s => Math.hypot(s.x - x, s.y - y))), r = R();
+    const pS = sd < 2 ? .5 : .02, pB = l.t === 'm' ? .3 : .1, pN = l.t === 'n' ? .38 : .07, pL = .14;
+    const t = r < pS ? 'sch' : r < pS + pB ? 'big' : r < pS + pB + pN ? 'new' : r < pS + pB + pN + pL ? 'slip' : 'top', p = TYPES[t].p;
+    const N = 1.55, val = Math.max(600, p[0] * Math.exp(p[1] * N * gauss(R))), ord = clamp(p[2] + p[3] * N * gauss(R), .6, 16), sku = clamp(Math.round(p[4] + p[5] * N * gauss(R)), 1, 12), gro = clamp(p[6] + p[7] * N * gauss(R), -90, 160), gap = clamp(p[8] + p[9] * N * gauss(R), .5, 70), dip = clamp(p[10] + p[11] * N * gauss(R), -10, 85);
+    S.push({ i, t, l: l.i, x, y, vert, sd, km: Math.hypot(x - DIST0.x, y - DIST0.y) * .1 * 1.3, name: `${SHOPNAME[(R() * SHOPNAME.length) | 0]} ${SHOPKIND[(R() * SHOPKIND.length) | 0]}`, X: [Math.round(val), +ord.toFixed(1), sku, +gro.toFixed(1), +gap.toFixed(1), +dip.toFixed(1)], u: R() }); }
+  return S; }
+
+/* ---------- k-means, written out step by step (the Python on this page is the same, line for line) ---------- */
+function standardise(X){ const n = X.length, p = X[0].length, mu = [], sd = [];
+  for (let j = 0; j < p; j++){ let s = 0; for (let i = 0; i < n; i++) s += X[i][j]; mu.push(s / n); let v = 0; for (let i = 0; i < n; i++) v += (X[i][j] - mu[j]) * (X[i][j] - mu[j]); sd.push(Math.sqrt(v / n)); }
+  return { Z: X.map(r => r.map((v, j) => (v - mu[j]) / sd[j])), mu, sd }; }
+const d2 = (a, b) => { let s = 0; for (let j = 0; j < a.length; j++){ const t = a[j] - b[j]; s += t * t; } return s; };
+function kmeans(Z, k, seed, maxIt, keep){ const R = mulberry32(seed), n = Z.length, D = new Array(n).fill(Infinity), C = [Z[Math.floor(R() * n)].slice()];
+  while (C.length < k){ let tot = 0; for (let i = 0; i < n; i++){ const d = d2(Z[i], C[C.length - 1]); if (d < D[i]) D[i] = d; tot += D[i]; }     // k-means++: far points are likelier
+    let r = R() * tot, i = 0; for (; i < n - 1; i++){ r -= D[i]; if (r <= 0) break; } C.push(Z[i].slice()); }
+  const L = new Array(n).fill(-1), hist = keep ? [{ C: C.map(c => c.slice()), L: L.slice(), inertia: null, moved: n }] : null; let inertia = 0, it = 0;
+  for (it = 1; it <= (maxIt || 100); it++){ let moved = 0;
+    for (let i = 0; i < n; i++){ let b = 0, bd = d2(Z[i], C[0]); for (let c = 1; c < k; c++){ const d = d2(Z[i], C[c]); if (d < bd){ bd = d; b = c; } } if (L[i] !== b){ moved++; L[i] = b; } }     // 1. assign each shop to its nearest centre
+    for (let c = 0; c < k; c++){ const s = new Array(Z[0].length).fill(0); let m = 0; for (let i = 0; i < n; i++) if (L[i] === c){ m++; for (let j = 0; j < s.length; j++) s[j] += Z[i][j]; } if (m) C[c] = s.map(v => v / m); }     // 2. move each centre to the middle of its shops
+    inertia = 0; for (let i = 0; i < n; i++) inertia += d2(Z[i], C[L[i]]);
+    if (keep) hist.push({ C: C.map(c => c.slice()), L: L.slice(), inertia, moved }); if (!moved) break; }
+  return { C, L, inertia, it: Math.min(it, maxIt || 100), hist }; }
+function bestOf(Z, k, seeds, keep){ let best = null; seeds.forEach(s => { const r = kmeans(Z, k, s, 100, keep); r.seed = s; if (!best || r.inertia < best.inertia) best = r; }); return best; }
+function silhouette(Z, L, k, idx){ let tot = 0; idx.forEach(i => { const a = new Array(k).fill(0), m = new Array(k).fill(0); idx.forEach(j => { if (j !== i){ a[L[j]] += Math.sqrt(d2(Z[i], Z[j])); m[L[j]]++; } }); const own = m[L[i]] ? a[L[i]] / m[L[i]] : 0; let near = Infinity; for (let c = 0; c < k; c++) if (c !== L[i] && m[c]) near = Math.min(near, a[c] / m[c]); tot += near === Infinity ? 0 : (near - own) / Math.max(near, own); }); return tot / idx.length; }
+
+/* ---------- naming the groups from their centres ---------- */
+const ARCH = [{ k: 'big', s: z => z[0] }, { k: 'top', s: z => z[1] - .5 * z[0] }, { k: 'sch', s: z => z[5] }, { k: 'slip', s: z => z[4] - z[3] }, { k: 'new', s: z => z[3] - .3 * z[4] }];
+function nameGroups(C){ const k = C.length, out = new Array(k).fill(null), used = new Set(), pairs = [];
+  C.forEach((z, c) => ARCH.forEach(a => pairs.push({ c, a: a.k, v: a.s(z) }))); pairs.sort((p, q) => q.v - p.v);
+  pairs.forEach(p => { if (out[p.c] || used.has(p.a) || p.v < .45) return; out[p.c] = { k: p.a, n: TYPES[p.a].n, c: TYPES[p.a].c }; used.add(p.a); });
+  const DESC = [['Bigger buyers', 'Smaller buyers'], ['Frequent orderers', 'Infrequent orderers'], ['Wide-range stockists', 'Narrow-range shops'], ['Growing shops', 'Falling shops'], ['Long-silent shops', 'Recent orderers'], ['Holiday-dip shops', 'Year-round shops']], seen = {}; let e = 0;
+  return out.map((o, c) => { if (o) return o; const z = C[c], j = z.reduce((b, v, q) => Math.abs(v) > Math.abs(z[b]) ? q : b, 0); let n = DESC[j][z[j] >= 0 ? 0 : 1]; seen[n] = (seen[n] || 0) + 1; if (seen[n] > 1) n += ' ' + seen[n]; return { k: 'x' + (e % 3), n, c: ['#14A3A3', '#7A8796', '#C46A2B', '#4B5563', '#9C6ADE', '#2BB3C0'][e++ % 6] }; }); }
+
+/* ---------- three months later: what happens to each shop under each plan ---------- */
+const MOVE = { before: { big: { big: .9, slip: .07, lost: .03 }, top: { top: .82, slip: .12, lost: .06 }, sch: { sch: .85, slip: .1, lost: .05 }, slip: { top: .1, big: .02, sch: .02, slip: .4, lost: .46 }, new: { new: .3, top: .22, big: .03, slip: .25, lost: .2 } },
+  after: { big: { big: .94, slip: .04, lost: .02 }, top: { top: .9, slip: .07, lost: .03 }, sch: { sch: .92, slip: .05, lost: .03 }, slip: { top: .3, big: .05, sch: .05, slip: .35, lost: .25 }, new: { new: .4, top: .3, big: .06, slip: .14, lost: .1 } } };
+const LIFT = { before: { big: 1, top: 1, sch: 1, new: 1, slip: .55, lost: 0 }, after: { big: 1.08, top: 1.18, sch: 1.1, new: 1.22, slip: .6, lost: 0 } };
+const VISITS = { before: { big: 1, top: 1, sch: 1, slip: 1, new: 1 }, after: { big: .5, top: 1.4, sch: .8, slip: .6, new: 1 } }, HIT = { before: { big: .95, top: .85, sch: .7, slip: .2, new: .6 }, after: { big: .97, top: .9, sch: .82, slip: .45, new: .75 } };
+function outcome(S, names, L, pol){ return S.map((s, i) => { const g = names[L[i]].k, right = g === s.t, P = MOVE[pol === 'after' && right ? 'after' : 'before'][s.t]; let u = s.u, end = 'lost'; for (const [k, p] of Object.entries(P)){ u -= p; if (u <= 0){ end = k; break; } }
+  const lf = (pol === 'after' && right ? LIFT.after : LIFT.before)[end], v = s.X[0] * (end === 'new' || end === s.t ? lf : end === 'lost' ? 0 : lf * (end === 'slip' ? 1 : .9)); return { start: s.t, end, v0: s.X[0], v1: v, g }; }); }
+function visitPlan(S, names, L, pol){ let vis = 0, hits = 0; S.forEach((s, i) => { const g = pol === 'after' ? names[L[i]].k : s.t, key = TYPES[g] ? g : 'top', f = VISITS[pol][key], h = (pol === 'after' && g === s.t ? HIT.after : HIT.before)[s.t]; vis += f; hits += f * h; }); return { vis, hits, empty: vis - hits }; }
+
+function buildAll(){ const S = makeShops(2026, 2400), X = S.map(s => s.X), st = standardise(X), K = range(7).map(k => k + 2), SEEDS = [1, 2, 3, 4];
+  const runs = {}; K.forEach(k => { runs[k] = bestOf(st.Z, k, SEEDS, false); });
+  const R = mulberry32(99), idx = range(S.length).filter(() => R() < .25); K.forEach(k => { runs[k].sil = silhouette(st.Z, runs[k].L, k, idx); });
+  const k5 = runs[5], names = nameGroups(k5.C), O = { before: outcome(S, names, k5.L, 'before'), after: outcome(S, names, k5.L, 'after') }, V = { before: visitPlan(S, names, k5.L, 'before'), after: visitPlan(S, names, k5.L, 'after') };
+  return { S, X, st, runs, K, SEEDS, names, O, V, idx }; }
+
+/* =====================================================================
+   01 · THE TERRITORY IN 3D
+   ===================================================================== */
+const A = buildAll(), NS = A.S.length, WS = 4;
+const KM = { k: 5, seed: 1, scale: true };                          // the k-means run shown everywhere
+const cur = () => KM.run || A.runs[5], curNames = () => KM.names || A.names;
+const M3 = { t: 0, play: !reduce, sp: 1, layer: 'grp', pol: 'after', sel: null, ok: false, day: 0, done: {} };
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const hexRGB = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+function shopCol(i){ const s = A.S[i], L = M3.layer; if (L === 'grp') return curNames()[cur().L[i]].c;
+  if (L === 'val') return d3 ? d3.interpolateYlGnBu(clamp(Math.log(s.X[0] / 800) / Math.log(40), .08, 1)) : '#888';
+  const g = clamp(s.X[3] / 80, -1, 1); return g < 0 ? d3.interpolateRgb('#F1F1F1', '#D7263D')(-g) : d3.interpolateRgb('#F1F1F1', '#129A48')(g); }
+/* who visits which shop on which day */
+function beats(pol){ const N = 8, names = A.names, L = A.runs[5].L, out = range(N).map(() => range(6).map(() => []));
+  const ang = s => Math.atan2(s.y - DIST0.y, s.x - DIST0.x), order = range(NS).sort((a, b) => ang(A.S[a]) - ang(A.S[b])), sm = new Array(NS);
+  order.forEach((i, r) => { sm[i] = Math.floor(r / NS * N); });
+  for (let i = 0; i < NS; i++){ const s = A.S[i], g = names[L[i]].k, f = pol === 'after' ? (VISITS.after[g] || 1) : 1, base = Math.floor((s.u * 997) % 6); let n = Math.floor(f) + ((s.u * 7919) % 1 < f % 1 ? 1 : 0);
+    for (let q = 0; q < n; q++) out[sm[i]][(base + q * 3) % 6].push(i); }
+  out.forEach(sal => sal.forEach((list, d) => { let p = DIST0, rest = list.slice(), seq = []; while (rest.length){ let b = 0, bd = 1e9; rest.forEach((i, k) => { const dd = Math.hypot(A.S[i].x - p.x, A.S[i].y - p.y); if (dd < bd){ bd = dd; b = k; } }); const i = rest.splice(b, 1)[0]; seq.push(i); p = A.S[i]; } sal[d] = seq; }));
+  return out; }
+const BEATS = { before: beats('before'), after: beats('after') };
+const hit = (i, pol) => { const s = A.S[i], g = A.names[A.runs[5].L[i]].k, H = (pol === 'after' && g === s.t ? HIT.after : HIT.before)[s.t]; return ((s.u * 104729) % 1) < H; };
+
+function build3D(){ const el = $('city'); if (!has3 || !hasD3){ el.insertAdjacentHTML('beforeend', '<div class="no3d">The 3D view needs WebGL and an internet connection to load three.js. The k-means demo and charts below still work.</div>'); return; }
+  const cv = $('cCv'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 2, 1, 3000), controls = new THREE.OrbitControls(camera, cv); controls.enableDamping = true; controls.dampingFactor = .08; controls.maxPolarAngle = Math.PI * .47; controls.minDistance = 20; controls.maxDistance = 600;
+  scene.background = new THREE.Color('#DCE6F2'); scene.fog = new THREE.FogExp2('#DCE6F2', .0018);
+  scene.add(new THREE.HemisphereLight(0xF4F7FF, 0x6B5E4A, .82)); const sun = new THREE.DirectionalLight(0xFFF1DA, .8); sun.position.set(-120, 200, 110); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -150, right: 150, top: 150, bottom: -150, near: 10, far: 700 }); sun.shadow.bias = -.0005; scene.add(sun);
+  /* the ground: lanes, main roads, parks, locality names */
+  const T = 2048, gc = document.createElement('canvas'); gc.width = gc.height = T; const g = gc.getContext('2d'), X0 = -34, SZ = 72, px = x => (x - X0) / SZ * T, py = y => (X0 + SZ - y) / SZ * T;
+  g.fillStyle = '#D8D3C6'; g.fillRect(0, 0, T, T); const R = mulberry32(5);
+  for (let k = 0; k < 90; k++){ const x = X0 + R() * SZ, y = X0 + R() * SZ; g.fillStyle = R() < .5 ? '#B9CFA0' : '#C6D7AE'; g.fillRect(px(x), py(y), 30 + R() * 60, 24 + R() * 50); }
+  for (let v = -34; v <= 38; v += 2){ const major = v % 8 === 0; g.fillStyle = major ? '#8C8D93' : '#F3F0E8'; const w = major ? 12 : 5; g.fillRect(px(v) - w / 2, 0, w, T); g.fillRect(0, py(v) - w / 2, T, w); }
+  SCHOOLS.forEach(s => { g.fillStyle = '#E9D59A'; g.fillRect(px(s.x) - 22, py(s.y) - 16, 44, 32); g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(px(s.x) - 22, py(s.y) - 16, 44, 32); });
+  const tex = new THREE.CanvasTexture(gc); tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SZ * WS, SZ * WS), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.set((X0 + SZ / 2) * WS, 0, -(X0 + SZ / 2) * WS); ground.receiveShadow = true; scene.add(ground);
+  const far = new THREE.Mesh(new THREE.CircleGeometry(1600, 48), new THREE.MeshStandardMaterial({ color: 0xC9C7BC, roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.y = -.2; scene.add(far);
+  const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8 }, o || {})), dm = new THREE.Object3D();
+  /* homes and offices filling the blocks */
+  const NH = 1500, homes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), std(0xffffff), NH), hc = new THREE.Color(); let hk = 0;
+  for (let k = 0; k < NH * 3 && hk < NH; k++){ const l = LOC[(R() * LOC.length) | 0], x = l.x + gauss(R) * 5, y = l.y + gauss(R) * 5, bx = Math.floor(x / 2) * 2 + 1, by = Math.floor(y / 2) * 2 + 1; if (x < -33 || x > 37 || y < -33 || y > 37) continue;
+    const h = .8 + R() * 1.8 + (l.t === 'm' ? R() * 1.6 : 0); dm.position.set(bx * WS + (R() - .5) * 1.2, h / 2, -by * WS + (R() - .5) * 1.2); dm.scale.set(2.2 + R() * 1.2, h, 2.2 + R() * 1.2); dm.rotation.set(0, 0, 0); dm.updateMatrix(); homes.setMatrixAt(hk, dm.matrix); homes.setColorAt(hk++, hc.set(['#F4F1EA', '#EFEBE3', '#ECEEF1', '#F3EEE7', '#EDE8E0', '#E9E6E0'][(R() * 6) | 0])); }
+  homes.count = hk; homes.castShadow = homes.receiveShadow = true; scene.add(homes);
+  /* the shops: a counter and an awning in the group's colour */
+  const shop = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1, 1.3), std(0x5B5368), NS), awn = new THREE.InstancedMesh(new THREE.BoxGeometry(1.85, .4, 1.65), std(0xffffff, { roughness: .45 }), NS);
+  A.S.forEach((s, i) => { const h = 1 + Math.log10(s.X[0] / 500) * 1.25, rot = s.vert ? Math.PI / 2 : 0, side = (s.vert ? (s.x - Math.round(s.x / 2) * 2) : (s.y - Math.round(s.y / 2) * 2)) > 0 ? 1 : -1;
+    dm.rotation.set(0, rot, 0); dm.position.set(s.x * WS, h / 2, -s.y * WS); dm.scale.set(1, h, 1); dm.updateMatrix(); shop.setMatrixAt(i, dm.matrix); s.h = h + .5;
+    dm.position.set(s.x * WS, h + .22, -s.y * WS); dm.scale.set(1, 1, 1); dm.updateMatrix(); awn.setMatrixAt(i, dm.matrix); });
+  shop.castShadow = awn.castShadow = true; scene.add(shop, awn);
+  /* schools and the distributor's godown */
+  SCHOOLS.forEach(s => { const b = new THREE.Mesh(new THREE.BoxGeometry(6, 2.4, 4), std(0xF4E3B5)); b.position.set(s.x * WS, 1.2, -s.y * WS); b.castShadow = true; scene.add(b); const r = new THREE.Mesh(new THREE.BoxGeometry(6.3, .3, 4.3), std(0xC2412D)); r.position.set(s.x * WS, 2.5, -s.y * WS); scene.add(r); const f = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 3, 6), std(0x777777)); f.position.set(s.x * WS + 2.6, 2.9, -s.y * WS + 1.6); scene.add(f); });
+  const gd = new THREE.Group(), gb = new THREE.Mesh(new THREE.BoxGeometry(14, 4.5, 9), std(0xF2F4F6)); gb.position.y = 2.25; gb.castShadow = true; gd.add(gb); const gr = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 14.4, 3), std(0x129A48)); gr.rotation.z = Math.PI / 2; gr.rotation.x = Math.PI / 2; gr.scale.set(1, 1, .45); gr.position.y = 5.2; gr.castShadow = true; gd.add(gr);
+  const sc = document.createElement('canvas'); sc.width = 512; sc.height = 128; const sx = sc.getContext('2d'); sx.fillStyle = '#129A48'; sx.fillRect(0, 0, 512, 128); sx.fillStyle = '#fff'; sx.font = '800 54px sans-serif'; sx.textAlign = 'center'; sx.fillText('FMCG · DISTRIBUTOR', 256, 84);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc) })); sign.position.set(0, 3.2, 4.52); gd.add(sign); gd.position.set(DIST0.x * WS, 0, -DIST0.y * WS); scene.add(gd);
+  /* the salesmen, a ring when they take an order */
+  const men = range(8).map(k => { const g2 = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.35, .45, 1.5, 10), std(['#E2336B', '#2F6FD6', '#F2A900', '#8E5BD0', '#14A3A3', '#C46A2B', '#129A48', '#4B5563'][k])); b.position.y = .95; const h = new THREE.Mesh(new THREE.SphereGeometry(.38, 12, 10), std(0xE0B48C)); h.position.y = 2.05; const bag = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, .25), std(0x222222)); bag.position.set(.45, 1, 0); g2.add(b, h, bag); g2.traverse(o => { o.castShadow = true; }); g2.scale.setScalar(2.4); scene.add(g2); return g2; });
+  const rings = range(40).map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 32), new THREE.MeshBasicMaterial({ color: 0x22C55E, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return { m, age: 9 }; });
+  const pin = new THREE.Mesh(new THREE.ConeGeometry(1, 3, 4), new THREE.MeshBasicMaterial({ color: 0x1C1433 })); pin.rotation.x = Math.PI; pin.visible = false; scene.add(pin);
+  const ro = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }; ro(); addEventListener('resize', ro);
+  Object.assign(M3, { ok: true, renderer, scene, camera, controls, shop, awn, men, rings, pin, dm, camT: null }); paint3();
+  let down = null; const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
+  cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; M3.camT = null; });
+  cv.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const r = cv.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(v2, camera);
+    const hs = ray.intersectObjects([shop, awn], false)[0]; if (hs && hs.instanceId != null){ pickShop(hs.instanceId); return; } const hg = ray.intersectObject(ground, false)[0]; if (!hg) return; const x = hg.point.x / WS, y = -hg.point.z / WS; let b = -1, bd = 1.2; A.S.forEach(s => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd){ bd = d; b = s.i; } }); if (b >= 0) pickShop(b); });
+  camGo('over', true); labels3();
+  let vis = false, last = performance.now(); if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis){ last = performance.now(); requestAnimationFrame(loop); } }, { threshold: .05 }).observe(cv); else { vis = true; requestAnimationFrame(loop); }
+  function loop(now){ if (!vis) return; const dt = Math.min(.1, (now - last) / 1000); last = now; frame3(dt, now / 1000); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); } }
+const CAMS = { over: [[20, 105, 105], [0, 0, -14]], street: [[-14, 17, 4], [-26, 1, -18]], top: [[4, 300, 6], [4, 0, -14]] };
+function camGo(k, now){ const [p0, t] = CAMS[k]; if (!M3.ok) return; const f = k === 'street' ? 1 : clamp(1.02 / M3.camera.aspect, 1, 1.6), p = p0.map((v, i) => t[i] + (v - t[i]) * f); if (now || reduce){ M3.camera.position.set(...p); M3.controls.target.set(...t); M3.camT = null; } else M3.camT = { p: new THREE.Vector3(...p), t: new THREE.Vector3(...t) }; }
+function paint3(){ if (!M3.ok) return; const c = new THREE.Color(); for (let i = 0; i < NS; i++){ const h = shopCol(i); M3.awn.setColorAt(i, typeof h === 'string' && h[0] === '#' ? c.set(h) : c.set(h)); } M3.awn.instanceColor.needsUpdate = true; legend3(); }
+function legend3(){ const L = M3.layer; $('cLeg').innerHTML = L === 'grp' ? [...new Map(curNames().map(n => [n.n, n.c])).entries()].map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join('') : L === 'val' ? '<span><i style="background:#E8F6D2"></i>₹1,000 a month</span><span><i style="background:#41B6C4"></i>₹5,000</span><span><i style="background:#253494"></i>₹25,000+</span>' : '<span><i style="background:#D7263D"></i>Falling</span><span><i style="background:#F1F1F1"></i>Flat</span><span><i style="background:#129A48"></i>Growing</span>'; }
+function labels3(){ $('cLbl').innerHTML = LOC.map(l => `<span class="sl dp" data-l="${l.i}">${esc(l.n)}</span>`).join(''); }
+const _v = has3 ? new THREE.Vector3() : null;
+function frame3(dt, T){ const c = M3; if (c.camT){ c.camera.position.lerp(c.camT.p, Math.min(1, dt * 2.6)); c.controls.target.lerp(c.camT.t, Math.min(1, dt * 2.6)); if (c.camera.position.distanceTo(c.camT.p) < .6) c.camT = null; }
+  if (c.play){ c.t += dt * c.sp / 22; } const d = ((Math.floor(c.t) % 6) + 6) % 6, f = c.t - Math.floor(c.t); if (d !== c.day){ c.day = d; c.done = {}; } const B = BEATS[c.pol];
+  let vis = 0, ord = 0; c.men.forEach((m, k) => { const seq = B[k][d], n = seq.length; if (!n){ m.visible = false; return; } m.visible = true; const pos = f * (n + 1), j = Math.floor(pos), a = j === 0 ? DIST0 : A.S[seq[Math.min(n, j) - 1]], b = j >= n ? DIST0 : A.S[seq[j]], e = pos - j, x = a.x + (b.x - a.x) * Math.min(1, e * 1.6), y = a.y + (b.y - a.y) * Math.min(1, e * 1.6);
+    m.position.set(x * WS, 0, -y * WS); m.rotation.y = Math.atan2(-(b.y - a.y), b.x - a.x) + Math.PI / 2;
+    for (let q = 0; q < Math.min(n, j); q++){ const i = seq[q], h = hit(i, c.pol); vis++; if (h) ord++; const key = k * 1e5 + q; if (!c.done[key]){ c.done[key] = 1; const r = c.rings.find(r => r.age > 1.6); if (r){ r.age = 0; r.m.position.set(A.S[i].x * WS, .15, -A.S[i].y * WS); r.m.material.color.set(h ? '#22C55E' : '#9CA3AF'); } } } });
+  c.rings.forEach(r => { if (r.age > 1.6){ r.m.visible = false; return; } r.age += dt; r.m.visible = true; const s = 1 + r.age * 3.2; r.m.scale.set(s, s, s); r.m.material.opacity = .9 * (1 - r.age / 1.6); });
+  if (c.sel != null){ const s = A.S[c.sel]; c.pin.visible = true; c.pin.position.set(s.x * WS, s.h + 2.6 + Math.sin(T * 3) * .4, -s.y * WS); c.pin.rotation.y = T; } else c.pin.visible = false;
+  const tot = sum(B.map(sal => sal[d].length)); $('cClk').textContent = DAYS[d]; $('cTm').textContent = `${String(9 + Math.floor(f * 10)).padStart(2, '0')}:${String(Math.floor(f * 600) % 60).padStart(2, '0')} · ${c.pol === 'after' ? 'beats by group' : 'beats by area'}`;
+  if ((T * 4 | 0) !== c.hudT){ c.hudT = T * 4 | 0; $('cHud').innerHTML = `<div><span>Visits planned today</span><b>${fmtIN(tot)}</b></div><div><span>Visits so far</span><b>${fmtIN(vis)}</b></div><div class="g"><span>Orders taken</span><b>${fmtIN(ord)}</b></div><div class="${vis - ord > 40 ? 'r' : ''}"><span>No order</span><b>${fmtIN(vis - ord)}</b></div>`; }
+  const W = c.renderer.domElement.clientWidth, H = c.renderer.domElement.clientHeight, els = $('cLbl').children, small = W < 520; LOC.forEach((l, k) => { const e = els[k]; if (!e) return; if (small && l.w < 1){ e.style.display = 'none'; return; } _v.set(l.x * WS, 9, -l.y * WS).project(c.camera); if (_v.z > 1){ e.style.display = 'none'; return; } e.style.display = ''; e.style.transform = `translate(${(_v.x * .5 + .5) * W}px,${(-_v.y * .5 + .5) * H}px) translate(-50%,-100%)`; }); }
+const ACT = { big: 'Visit every other week; take the rest of the orders by phone or WhatsApp. Push the full range and the 100-piece jars.', top: 'Visit two or three times a week with small packs. Never let the 1-rupee packs run out.', sch: 'Load up before term starts, go light before the holidays. Push the 2-rupee packs and counter display jars.', slip: 'A win-back visit this week: ask why orders fell, offer a small scheme, then follow up by phone.', new: 'Visit weekly for the first three months. Add one new pack each visit and give a display jar.', x0: 'Visit weekly and keep the core packs in stock.', x1: 'Fortnightly visit; take orders by phone in between.', x2: 'Weekly visit; trial new flavours here first.' };
+function pickShop(i){ M3.sel = i; const s = A.S[i], L = cur().L[i], nm = curNames()[L], o0 = A.O.before[i], o1 = A.O.after[i], end = e => e === 'lost' ? 'Stopped buying' : TYPES[e].n;
+  $('cSel').style.display = ''; $('cSel').innerHTML = `<b>${esc(s.name)}</b><span style="font-size:.62rem;opacity:.85">${esc(LOC[s.l].n)} · ${s.km.toFixed(1)} km from the distributor${s.sd < 2 ? ' · near a school' : ''}</span>
+    <div class="tc"><span>Group</span><span><span class="dot" style="background:${nm.c}"></span>${esc(nm.n)}</span></div>${FEAT.map((f, j) => `<div class="tc"><span>${f.n}</span><span>${f.f(s.X[j])}</span></div>`).join('')}
+    <div class="tc"><span>In 3 months, old beat</span><span>${end(o0.end)}</span></div><div class="tc"><span>In 3 months, new beat</span><span>${end(o1.end)}</span></div>`;
+  if (typeof onShop === 'function') onShop(i); }
+
+/* =====================================================================
+   02 · K-MEANS, STEP BY STEP
+   ===================================================================== */
+const KD = { k: 5, seed: 1, scale: true, it: 0, run: null, play: false, view: '2d', fx: 0, fy: 3, fz: 5 };
+const RAWZ = A.X.map(r => r.slice());                                           // unscaled: k-means on the raw numbers
+const toZ = c => KD.scale ? c : c.map((v, j) => (v - A.st.mu[j]) / A.st.sd[j]);   // centre in standard units, for naming
+const toRaw = c => KD.scale ? c.map((v, j) => v * A.st.sd[j] + A.st.mu[j]) : c;
+function kmRun(){ const Z = KD.scale ? A.st.Z : RAWZ; KD.run = kmeans(Z, KD.k, KD.seed, 100, true); KD.it = 0; const last = KD.run.hist[KD.run.hist.length - 1];
+  KM.run = { L: last.L, C: last.C }; KM.names = nameGroups(last.C.map(toZ)); kmDraw(); profile(); cards(); paint3(); if (M3.sel != null) pickShop(M3.sel); }
+function kmStep(){ if (KD.it < KD.run.hist.length - 1){ KD.it++; kmDraw(); return true; } return false; }
+function kmPlay(){ if (KD.play) return; if (KD.it >= KD.run.hist.length - 1) KD.it = 0; KD.play = true; $('kmRun').textContent = '❚❚ Pause'; const tick = () => { if (!KD.play) return; if (!kmStep()){ KD.play = false; $('kmRun').textContent = '▶ Run'; return; } setTimeout(tick, reduce ? 30 : 650); }; kmDraw(); setTimeout(tick, reduce ? 30 : 650); }
+const colOf = c => KM.names ? KM.names[c].c : '#999';
+function axis(j){ const v = A.X.map(r => r[j]), lg = j === 0; let lo = Math.min(...v), hi = Math.max(...v); if (lg){ lo = Math.log10(lo); hi = Math.log10(hi); } const pad = (hi - lo) * .04; return { lo: lo - pad, hi: hi + pad, f: x => lg ? Math.log10(Math.max(1, x)) : x, lg }; }
+function kmDraw(){ const H = KD.run.hist[KD.it], last = KD.it === KD.run.hist.length - 1;
+  $('kmSt').innerHTML = `<div>Step<b>${KD.it === 0 ? 'Start' : KD.it + ' of ' + (KD.run.hist.length - 1)}</b></div><div>Shops that moved<b>${KD.it === 0 ? '—' : fmtIN(H.moved)}</b></div><div>Total distance²<b>${H.inertia == null ? '—' : fmtIN(H.inertia)}</b></div>${last ? '<div style="background:var(--pri)">Done<b>Settled</b></div>' : ''}`;
+  if (KD.view === '3d'){ km3Draw(H); return; } const cv = $('kmCv'), r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); if (!r.width) return; cv.width = r.width * dpr; cv.height = r.height * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = r.width, Ht = r.height, m = { l: 56, r: 14, t: 64, b: 40 }, ax = axis(KD.fx), ay = axis(KD.fy), X = v => m.l + (ax.f(v) - ax.lo) / (ax.hi - ax.lo) * (W - m.l - m.r), Y = v => Ht - m.b - (ay.f(v) - ay.lo) / (ay.hi - ay.lo) * (Ht - m.t - m.b);
+  g.clearRect(0, 0, W, Ht); g.strokeStyle = '#E5E7EB'; g.fillStyle = '#6B7280'; g.font = '10px ' + getComputedStyle(document.body).fontFamily; g.lineWidth = 1;
+  const ticks = (a, n) => a.lg ? [500, 1000, 2000, 5000, 10000, 20000, 50000].map(Math.log10).filter(t => t >= a.lo && t <= a.hi) : d3.ticks(a.lo, a.hi, n);
+  ticks(ax, 5).forEach(t => { const x = m.l + (t - ax.lo) / (ax.hi - ax.lo) * (W - m.l - m.r); g.beginPath(); g.moveTo(x, m.t); g.lineTo(x, Ht - m.b); g.stroke(); const v = ax.lg ? 10 ** t : t; g.textAlign = 'center'; g.fillText(KD.fx === 0 ? '₹' + d3.format('~s')(Math.round(v)) : d3.format('~')(+v.toFixed(1)), x, Ht - m.b + 14); });
+  ticks(ay, 4).forEach(t => { const y = Ht - m.b - (t - ay.lo) / (ay.hi - ay.lo) * (Ht - m.t - m.b); g.beginPath(); g.moveTo(m.l, y); g.lineTo(W - m.r, y); g.stroke(); const v = ay.lg ? 10 ** t : t; g.textAlign = 'right'; g.fillText(KD.fy === 0 ? '₹' + d3.format('~s')(Math.round(v)) : d3.format('~')(+v.toFixed(1)), m.l - 6, y + 3); });
+  g.fillStyle = '#1C1433'; g.font = '700 11px ' + getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.fillText(FEAT[KD.fx].n + (ax.lg ? ' (log scale)' : ''), m.l + (W - m.l - m.r) / 2, Ht - 8); g.save(); g.translate(13, m.t + (Ht - m.t - m.b) / 2); g.rotate(-Math.PI / 2); g.fillText(FEAT[KD.fy].n + (ay.lg ? ' (log scale)' : ''), 0, 0); g.restore();
+  A.X.forEach((p, i) => { const c = H.L[i]; g.fillStyle = c < 0 ? 'rgba(120,120,130,.35)' : colOf(c); g.globalAlpha = c < 0 ? 1 : .6; g.beginPath(); g.arc(X(p[KD.fx]), Y(p[KD.fy]), 2.1, 0, 7); g.fill(); }); g.globalAlpha = 1;
+  const hs = KD.run.hist.slice(0, KD.it + 1).map(h => h.C.map(toRaw)); for (let c = 0; c < KD.k; c++){ g.strokeStyle = '#1C1433'; g.lineWidth = 1.4; g.setLineDash([3, 3]); g.beginPath(); hs.forEach((C, q) => { const x = X(C[c][KD.fx]), y = Y(C[c][KD.fy]); q ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
+    const C = hs[hs.length - 1][c], x = X(C[KD.fx]), y = Y(C[KD.fy]); g.fillStyle = colOf(c); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.stroke(); g.strokeStyle = '#1C1433'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 10.5, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.font = '800 10px sans-serif'; g.textAlign = 'center'; g.fillText(c + 1, x, y + 3.5); } }
+/* the same thing in 3D */
+let K3 = null;
+function km3Init(){ if (K3 || !has3) return K3; const cv = $('km3'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); const scene = new THREE.Scene(); scene.background = new THREE.Color('#FBFAFD');
+  const camera = new THREE.PerspectiveCamera(40, 1, .1, 500), controls = new THREE.OrbitControls(camera, cv); camera.position.set(52, 38, 62); controls.enableDamping = true; controls.autoRotate = !reduce; controls.autoRotateSpeed = .6;
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array(NS * 3), col = new Float32Array(NS * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.35, vertexColors: true, transparent: true, opacity: .85 })); scene.add(pts);
+  const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(48, 48, 48)), new THREE.LineBasicMaterial({ color: 0xC9C3D9 })); scene.add(box);
+  const cents = range(8).map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1.6, 20, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .4 })); scene.add(m); return m; }); scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 1.1));
+  const ro = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }; addEventListener('resize', ro);
+  K3 = { renderer, scene, camera, controls, geo, pos, col, cents, ro }; let vis = false; if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(loop); }).observe(cv);
+  const v = new THREE.Vector3(); function loop(){ if (!vis || KD.view !== '3d') return; controls.update(); renderer.render(scene, camera); const W = cv.clientWidth, H = cv.clientHeight; [...$('km3L').children].forEach((e, k) => { const p = [[26, -24, -24], [-24, 26, -24], [-24, -24, 26]][k]; v.set(...p).project(camera); e.style.transform = `translate(${(v.x * .5 + .5) * W}px,${(-v.y * .5 + .5) * H}px)`; }); requestAnimationFrame(loop); } K3.loop = loop; return K3; }
+function km3Draw(H){ const K = km3Init(); if (!K) return; K.ro(); const ax = [KD.fx, KD.fy, KD.fz], sc = j => { const a = axis(j); return v => ((a.f(v) - a.lo) / (a.hi - a.lo) - .5) * 48; }, S = ax.map(sc), c = new THREE.Color();
+  A.X.forEach((p, i) => { K.pos[i * 3] = S[0](p[ax[0]]); K.pos[i * 3 + 1] = S[1](p[ax[1]]); K.pos[i * 3 + 2] = S[2](p[ax[2]]); c.set(H.L[i] < 0 ? '#A3A3AD' : colOf(H.L[i])); K.col[i * 3] = c.r; K.col[i * 3 + 1] = c.g; K.col[i * 3 + 2] = c.b; }); K.geo.attributes.position.needsUpdate = K.geo.attributes.color.needsUpdate = true;
+  K.cents.forEach((m, k) => { if (k >= KD.k){ m.visible = false; return; } const C = toRaw(H.C[k]); m.visible = true; m.position.set(S[0](C[ax[0]]), S[1](C[ax[1]]), S[2](C[ax[2]])); m.material.color.set(colOf(k)); });
+  $('km3L').innerHTML = ax.map(j => `<span>${FEAT[j].n} →</span>`).join(''); requestAnimationFrame(K.loop); }
+/* elbow and silhouette */
+function drawElbow(){ const el = $('kmEl'); if (!hasD3) return; const W = 360, H = 250, m = { l: 44, r: 40, t: 12, b: 30 }, K = A.K, x = d3.scaleBand().domain(K).range([m.l, W - m.r]).padding(.35), yi = d3.scaleLinear().domain([0, d3.max(K, k => A.runs[k].inertia) * 1.05]).range([H - m.b, m.t]), ys = d3.scaleLinear().domain([0, .7]).range([H - m.b, m.t]);
+  const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickFormat(k => 'k=' + k)); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(yi).ticks(4).tickFormat(d3.format('~s'))); svg.append('g').attr('class', 'axis').attr('transform', `translate(${W - m.r},0)`).call(d3.axisRight(ys).ticks(4));
+  svg.selectAll('rect.s').data(K).join('rect').attr('class', 's').attr('x', k => x(k)).attr('width', x.bandwidth()).attr('y', k => ys(A.runs[k].sil)).attr('height', k => H - m.b - ys(A.runs[k].sil)).attr('rx', 3).attr('fill', k => k === KD.k ? 'var(--acc)' : '#D9D3EA');
+  const ln = d3.line().x(k => x(k) + x.bandwidth() / 2).y(k => yi(A.runs[k].inertia)); svg.append('path').attr('d', ln(K)).attr('fill', 'none').attr('stroke', 'var(--deep)').attr('stroke-width', 2.4);
+  svg.selectAll('circle').data(K).join('circle').attr('cx', k => x(k) + x.bandwidth() / 2).attr('cy', k => yi(A.runs[k].inertia)).attr('r', k => k === KD.k ? 6 : 3.5).attr('fill', k => k === KD.k ? 'var(--pri)' : 'var(--deep)').attr('stroke', '#fff').attr('stroke-width', 1.5);
+  svg.selectAll('rect.h').data(K).join('rect').attr('class', 'h').attr('x', k => x(k) - x.step() * x.padding() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent').style('cursor', 'pointer').on('click', (e, k) => setK(k)).on('mousemove', (e, k) => showTip(`<b>k = ${k}</b><br>Total distance²: ${fmtIN(A.runs[k].inertia)}<br>Silhouette: ${A.runs[k].sil.toFixed(2)}`, e)).on('mouseleave', hideTip);
+  svg.append('text').attr('x', m.l).attr('y', 9).attr('font-size', 9).attr('fill', 'var(--muted)').text('— elbow'); svg.append('text').attr('x', W - m.r).attr('y', 9).attr('text-anchor', 'end').attr('font-size', 9).attr('fill', 'var(--muted)').text('bars: silhouette'); }
+function setK(k){ KD.k = k; $('kmKs').value = k; $('kmK').textContent = k; kmRun(); drawElbow(); }
+function profile(){ const last = KD.run.hist[KD.run.hist.length - 1], L = last.L, rows = range(KD.k).map(c => { const idx = range(NS).filter(i => L[i] === c), av = FEAT.map((f, j) => mean(idx.map(i => A.X[i][j]))); return { c, n: idx.length, av, z: av.map((v, j) => (v - A.st.mu[j]) / A.st.sd[j]) }; }).sort((a, b) => b.n - a.n);
+  const cell = z => { const t = clamp(z / 1.6, -1, 1); return t >= 0 ? `rgba(18,154,72,${(.08 + t * .5).toFixed(2)})` : `rgba(226,51,107,${(.08 - t * .5).toFixed(2)})`; };
+  $('kmProf').innerHTML = `<thead><tr><th>Group</th><th class="r">Shops</th>${FEAT.map(f => `<th class="r">${f.n}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td class="h"><span class="dot" style="background:${KM.names[r.c].c}"></span>${r.c + 1} · ${esc(KM.names[r.c].n)}</td><td class="r">${fmtIN(r.n)}</td>${r.av.map((v, j) => `<td class="r" style="background:${cell(r.z[j])}">${FEAT[j].f(v)}</td>`).join('')}</tr>`).join('')}</tbody>`; KD.rows = rows; }
+
+/* =====================================================================
+   03 · PYTHON
+   ===================================================================== */
+const PY_SRC = `# K-means for 2,400 kirana shops, written out step by step.
+# Each shop is six numbers: monthly order value, orders a month, Brand packs stocked,
+# growth over 12 weeks, days since its last order, and the dip in school holidays.
+
+def mulberry32(a):                       # the same random numbers as the page
+    a &= 0xFFFFFFFF
+    def rand():
+        nonlocal a
+        a = (a + 0x6D2B79F5) & 0xFFFFFFFF
+        t = ((a ^ (a >> 15)) * (1 | a)) & 0xFFFFFFFF
+        t = ((t + (((t ^ (t >> 7)) * (61 | t)) & 0xFFFFFFFF)) ^ t) & 0xFFFFFFFF
+        return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296
+    return rand
+
+def standardise(X):                      # put every column on the same scale: mean 0, spread 1
+    n, p = len(X), len(X[0]); mu = []; sd = []
+    for j in range(p):
+        s = 0
+        for i in range(n): s += X[i][j]
+        mu.append(s / n)
+        v = 0
+        for i in range(n): v += (X[i][j] - mu[j]) * (X[i][j] - mu[j])
+        sd.append((v / n) ** 0.5)
+    return [[(v - mu[j]) / sd[j] for j, v in enumerate(r)] for r in X], mu, sd
+
+def d2(a, b):                            # squared distance between two shops
+    s = 0
+    for j in range(len(a)):
+        t = a[j] - b[j]; s += t * t
+    return s
+
+def kmeans(Z, k, seed, max_it=100):
+    rand = mulberry32(seed); n = len(Z)
+    C = [Z[int(rand() * n)][:]]          # k-means++: first centre at random,
+    D = [float("inf")] * n
+    while len(C) < k:                    # then each new centre far from the ones chosen
+        tot = 0
+        for i in range(n):
+            d = d2(Z[i], C[-1])
+            if d < D[i]: D[i] = d
+            tot += D[i]
+        r = rand() * tot; i = 0
+        while i < n - 1:
+            r -= D[i]
+            if r <= 0: break
+            i += 1
+        C.append(Z[i][:])
+    L = [-1] * n; inertia = 0; it = 0
+    for it in range(1, max_it + 1):
+        moved = 0
+        for i in range(n):               # 1. assign every shop to its nearest centre
+            b, bd = 0, d2(Z[i], C[0])
+            for c in range(1, k):
+                d = d2(Z[i], C[c])
+                if d < bd: bd, b = d, c
+            if L[i] != b: moved += 1; L[i] = b
+        for c in range(k):               # 2. move every centre to the middle of its shops
+            s = [0] * len(Z[0]); m = 0
+            for i in range(n):
+                if L[i] == c:
+                    m += 1
+                    for j in range(len(s)): s[j] += Z[i][j]
+            if m: C[c] = [v / m for v in s]
+        inertia = 0
+        for i in range(n): inertia += d2(Z[i], C[L[i]])
+        if not moved: break              # 3. stop when no shop changes group
+    return dict(C=C, L=L, inertia=inertia, it=it)
+
+def best_of(Z, k, seeds):                # run from a few starts, keep the tightest
+    best = None
+    for s in seeds:
+        r = kmeans(Z, k, s)
+        if best is None or r["inertia"] < best["inertia"]: best = r; best["seed"] = s
+    return best
+`;
+let PYO = null, SK = false;
+const pyHtml = s => esc(s).replace(/(#[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|break|continue|True|False|None|is|with|from|as|elif|nonlocal)\b/g, '<span class="k">$1</span>');
+async function pyLoad(log){ if (PYO) return; log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+  const t0 = performance.now(); PYO = await loadPyodide(); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); PYO.setStdout({ batched: s => log(s) }); }
+function pyData(){ const last = KD.run.hist[KD.run.hist.length - 1]; return JSON.stringify({ X: A.X, k: KD.k, seed: KD.seed, scale: KD.scale, names: KM.names.map(n => n.n), feat: FEAT.map(f => f.n), js: { L: last.L, inertia: last.inertia, it: KD.run.hist.length - 1 } }); }
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }; out.textContent = '';
+  try { await pyLoad(log); PYO.globals.set('DATA', pyData()); await PYO.runPythonAsync(PY_SRC + `
+import json, time
+d = json.loads(DATA); t0 = time.time(); X = d["X"]; k = d["k"]
+print(f"{len(X):,} shops × {len(X[0])} numbers · k = {k} · {'scaled' if d['scale'] else 'not scaled'} · start {d['seed']}")
+Z = standardise(X)[0] if d["scale"] else [r[:] for r in X]
+r = kmeans(Z, k, d["seed"])
+print(f"Settled after {r['it']} rounds · total distance² {r['inertia']:,.0f}")
+for c in sorted(range(k), key=lambda c: -r["L"].count(c)):
+    rows = [X[i] for i in range(len(X)) if r["L"][i] == c]; n = len(rows)
+    av = [sum(x[j] for x in rows) / n for j in range(len(X[0]))]
+    print(f"  {c + 1}. {d['names'][c]:<22} {n:>5} shops · ₹{av[0]:>7,.0f}/month · {av[1]:4.1f} orders · growth {av[3]:+4.0f}% · last order {av[4]:3.0f} d · holiday dip {av[5]:3.0f}%")
+if d["scale"]:
+    print("Elbow: ", " · ".join(f"k={kk} {best_of(Z, kk, [1, 2, 3, 4])['inertia']:,.0f}" for kk in range(2, 9)))
+same = r["L"] == d["js"]["L"] and r["inertia"] == d["js"]["inertia"]
+print(f"Done in {time.time() - t0:.1f} s · every shop in the same group as on the page: {'yes' if same else 'no'}")
+`); } catch (e){ log('Could not run Python here: ' + e.message + '\nThe JavaScript on this page runs the same k-means.'); } btn.disabled = false; }
+async function runSk(){ const out = $('pyOut'), btn = $('skGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; };
+  try { await pyLoad(log); if (!SK){ log('Loading scikit-learn…'); const t0 = performance.now(); await PYO.loadPackage('scikit-learn'); PYO.runPython('import sklearn'); SK = true; log(`scikit-learn ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); } PYO.globals.set('DATA', pyData());
+    await PYO.runPythonAsync(`
+import json, numpy as np
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import silhouette_score
+d = json.loads(DATA); X = np.array(d["X"], dtype=float)
+Z = StandardScaler().fit_transform(X) if d["scale"] else X
+km = KMeans(n_clusters=d["k"], n_init=10, random_state=0).fit(Z)
+ours = np.array(d["js"]["L"]); best = {}
+for c in range(d["k"]):                      # match each scikit-learn group to ours
+    m = km.labels_ == c
+    best[c] = int(np.bincount(ours[m], minlength=d["k"]).argmax())
+agree = np.mean([best[c] == o for c, o in zip(km.labels_, ours)])
+print("")
+print(f"scikit-learn KMeans(n_clusters={d['k']}, n_init=10) · total distance² {km.inertia_:,.0f} (page: {d['js']['inertia']:,.0f})")
+print(f"Silhouette: {silhouette_score(Z, km.labels_, sample_size=800, random_state=0):.2f}")
+print(f"Shops in the same group as the hand-written k-means: {agree:.1%}")
+`); } catch (e){ log(/numpy|sklearn|integrity|fetch/i.test(e.message) ? 'scikit-learn could not be downloaded here. It needs internet access to cdn.jsdelivr.net; the hand-written k-means above does not.' : 'Could not run scikit-learn here: ' + String(e.message).split('\n').slice(-2).join(' ')); } btn.disabled = false; }
+
+/* =====================================================================
+   04 · PLAYBOOK
+   ===================================================================== */
+const TRAIT = (z, j) => { const f = FEAT[j].n.toLowerCase(); if (j === 0) return z > 0 ? 'buys a lot' : 'small orders'; if (j === 1) return z > 0 ? 'orders often' : 'orders rarely'; if (j === 2) return z > 0 ? 'wide range' : 'few packs'; if (j === 3) return z > 0 ? 'growing fast' : 'orders falling'; if (j === 4) return z > 0 ? 'long gap since last order' : 'ordered recently'; return z > 0 ? 'drops in holidays' : 'steady all year'; };
+function cards(){ $('grpCards').innerHTML = KD.rows.map(r => { const nm = KM.names[r.c], top = r.z.map((z, j) => ({ z, j })).sort((a, b) => Math.abs(b.z) - Math.abs(a.z)).slice(0, 3);
+  return `<div class="gcard" style="--c:${nm.c}"><h6>${r.c + 1} · ${esc(nm.n)}</h6><div class="n">${fmtIN(r.n)} shops · ₹${fmtIN(r.av[0])} a month on average</div><div class="tr">${top.map(t => `<span>${TRAIT(t.z, t.j)}</span>`).join('')}</div><p>${esc(ACT[nm.k] || ACT.x0)}</p></div>`; }).join(''); }
+function pbData(){ return KD.rows.map(r => ({ group: r.c + 1, shops: r.n, rule_based_name: KM.names[r.c].n, averages: Object.fromEntries(FEAT.map((f, j) => [f.n, +r.av[j].toFixed(1)])), vs_territory_average_in_sd: Object.fromEntries(FEAT.map((f, j) => [f.n, +r.z[j].toFixed(2)])) })); }
+function pbRules(){ const PITCH = { big: '"Bhaiya, aapka order ab WhatsApp pe le lenge, aur 100-piece jar pe extra scheme hai."', top: '"Chhote packs khatam na hon, isliye ab hafte mein do baar aayenge."', sch: '"Term shuru ho raha hai, display jar aur 2-rupee packs pehle se rakh lijiye."', slip: '"Pichle mahine order kam hua, koi dikkat thi? Is hafte ke liye chhota scheme hai."', new: '"Naya flavour try kijiye, display jar free hai, har hafte aayenge."' };
+  return `**Playbook for ${KD.k} groups** (built from the numbers; add a GenAI key to have it named and written in fuller words)\n\n` + KD.rows.map(r => { const nm = KM.names[r.c]; return `- **${r.c + 1} · ${nm.n} (${fmtIN(r.n)} shops):** ${ACT[nm.k] || ACT.x0} Pitch: ${PITCH[nm.k] || '"Core packs ka stock check kar lein?"'}`; }).join('\n'); }
+async function pbGo(){ await streamOrRules($('pbOut'), $('pbGo'), 'You help a candy brand sales team at a leading FMCG company in Lucknow. You get the average numbers of each group of kirana shops found by k-means. For each group: give it a short memorable name based on its numbers (not the rule-based name if a better one fits), one line on what the numbers say, the visit plan (how often, phone or visit), which packs to push, and a one-line pitch for the salesman in Hinglish in quotes. Use markdown bullets, one bullet per group, starting with the bold group number and name. No other text.', JSON.stringify(pbData()), pbRules()); }
+
+/* =====================================================================
+   IMPACT · transition matrix and bullet chart
+   ===================================================================== */
+const ENDS = ['big', 'top', 'sch', 'new', 'slip', 'lost'], ROWS = ['big', 'top', 'sch', 'new', 'slip'], ELAB = k => k === 'lost' ? 'Stopped buying' : TYPES[k].n;
+function drawTM(mode){ const el = $('tm'); if (!hasD3) return; const O = A.O[mode], cnt = ROWS.map(r => ENDS.map(e => O.filter(o => o.g === r && o.end === e).length)), W = 560, H = 430, m = { l: 132, r: 44, t: 76, b: 30 }, cw = (W - m.l - m.r) / ENDS.length, ch = (H - m.t - m.b) / ROWS.length, mx = 1200;
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'cells'); ENDS.forEach((e, j) => { const t = svg.append('text').attr('transform', `translate(${m.l + j * cw + cw / 2},${m.t - 8})rotate(-28)`).attr('font-size', 10).attr('font-weight', 700).attr('fill', e === 'lost' ? '#C0392B' : 'var(--ink)').text(ELAB(e)); });
+    ROWS.forEach((r, i) => svg.append('text').attr('x', m.l - 8).attr('y', m.t + i * ch + ch / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', 'var(--ink)').text(TYPES[r].n)); svg.append('text').attr('x', m.l + (W - m.l - m.r) / 2).attr('y', 12).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', 'var(--muted)').text('three months later →'); svg.append('text').attr('class', 'ft').attr('x', m.l).attr('y', H - 8).attr('font-size', 11).attr('font-weight', 700).attr('fill', 'var(--ink)'); }
+  const data = []; ROWS.forEach((r, i) => ENDS.forEach((e, j) => data.push({ r, e, i, j, v: cnt[i][j], tot: sum(cnt[i]) })));
+  const gs = svg.select('.cells').selectAll('g').data(data).join(en => { const g = en.append('g'); g.append('rect'); g.append('text'); return g; }).attr('transform', d => `translate(${m.l + d.j * cw},${m.t + d.i * ch})`);
+  gs.on('mousemove', (ev, d) => showTip(`<b>${TYPES[d.r].n}</b> → ${ELAB(d.e)}<br>${fmtIN(d.v)} shops (${Math.round(d.v / Math.max(1, d.tot) * 100)}% of the group)`, ev)).on('mouseleave', hideTip);
+  gs.select('rect').attr('width', cw - 3).attr('height', ch - 3).attr('rx', 6).attr('stroke', d => d.r === d.e ? 'var(--deep)' : 'none').attr('stroke-width', 1.5).transition().duration(reduce ? 0 : 600).attr('fill', d => d.v === 0 ? '#F3F4F6' : d.e === 'lost' ? d3.interpolateRgb('#FDE2E7', '#C0392B')(Math.sqrt(d.v / mx)) : d3.interpolateRgb('#E6F5EC', '#0E7A3A')(Math.sqrt(d.v / mx)));
+  gs.select('text').attr('x', cw / 2 - 1.5).attr('y', ch / 2 + 4).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 700).attr('fill', d => Math.sqrt(d.v / mx) > .5 ? '#fff' : 'var(--ink)').text(d => d.v ? fmtIN(d.v) : '');
+  const lost = O.filter(o => o.end === 'lost').length, sl = O.filter(o => o.g === 'slip'), wb = sl.filter(o => o.end !== 'slip' && o.end !== 'lost').length; svg.select('.ft').text(`${fmtIN(lost)} shops stopped buying · ${Math.round(wb / sl.length * 100)}% of slipping shops won back`); }
+function drawBL(mode){ const el = $('bl'); if (!hasD3) return; const W = 560, H = 430, m = { l: 132, r: 50, t: 20, b: 40 }, rows = ROWS.map(r => { const O = A.O[mode].filter(o => o.g === r); return { r, v: sum(O.map(o => o.v1)) / sum(O.map(o => o.v0)) * 100 }; }), y = d3.scaleBand().domain(ROWS).range([m.t, H - m.b]).padding(.3), x = d3.scaleLinear().domain([0, 130]).range([m.l, W - m.r]);
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([0, 20, 40, 60, 80, 100, 120]).tickFormat(v => v + '%'));
+    ROWS.forEach(r => { const g = svg.append('g').attr('class', 'b-' + r); [[0, 80, '#E9E6F0'], [80, 100, '#D9D4E6'], [100, 130, '#C9C2DC']].forEach(([a, b, c]) => g.append('rect').attr('x', x(a)).attr('width', x(b) - x(a)).attr('y', y(r)).attr('height', y.bandwidth()).attr('fill', c));
+      g.append('rect').attr('class', 'bar').attr('x', x(0)).attr('y', y(r) + y.bandwidth() * .3).attr('height', y.bandwidth() * .4).attr('fill', TYPES[r].c); g.append('line').attr('x1', x(100)).attr('x2', x(100)).attr('y1', y(r) + y.bandwidth() * .12).attr('y2', y(r) + y.bandwidth() * .88).attr('stroke', 'var(--deep)').attr('stroke-width', 3);
+      g.append('text').attr('x', m.l - 8).attr('y', y(r) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', 'var(--ink)').text(TYPES[r].n); g.append('text').attr('class', 'v').attr('y', y(r) + y.bandwidth() / 2 + 4).attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--ink)'); });
+    [['Behind', 40], ['On track', 90], ['Ahead', 115]].forEach(([t, v]) => svg.append('text').attr('x', x(v)).attr('y', m.t - 6).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', 'var(--muted)').text(t)); }
+  rows.forEach(o => { const g = svg.select('.b-' + o.r); g.select('.bar').transition().duration(reduce ? 0 : 700).attr('width', x(Math.min(130, o.v)) - x(0)); g.select('.v').transition().duration(reduce ? 0 : 700).attr('x', x(Math.min(130, o.v > 88 ? Math.max(o.v, 100) : o.v)) + 6).text(Math.round(o.v) + '%'); g.on('mousemove', ev => showTip(`<b>${TYPES[o.r].n}</b><br>Monthly sales three months on: ${Math.round(o.v)}% of the start<br>${mode === 'after' ? 'New beats' : 'Old beats'}`, ev)).on('mouseleave', hideTip); }); }
+
+/* ---------- hero: a shop shelf of candy jars ---------- */
+function hero(){ const cv = $('heroCv'); if (!cv) return; const g = cv.getContext('2d'); let W = 0, H = 0, jars = [];
+  const size = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); const R = mulberry32(12); jars = range(Math.round(W * H / 2600)).map(() => ({ x: R() * W, y: R() * H, c: (R() * 5) | 0, ph: R() * 6, s: 2.2 + R() * 2.4 })); };
+  size(); addEventListener('resize', size); let vis = true, t0 = performance.now(); if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(draw); }).observe(cv);
+  const cols = TK.map(k => TYPES[k].c), cx = c => [.45, .62, .8, .58, .82][c], cy = c => [.3, .62, .28, .9, .7][c];
+  function draw(now){ if (!vis) return; const t = reduce ? 6 : (now - t0) / 1000, k = clamp((Math.sin(t * .35) + 1) / 2 * 1.4 - .2, 0, 1); g.clearRect(0, 0, W, H);
+    jars.forEach(j => { const fa = W > 700 ? clamp((j.x - W * .32) / (W * .2), 0, 1) : .35; if (fa <= 0) return; const tx = W * cx(j.c) + Math.cos(j.ph + t * .3) * W * .07, ty = H * cy(j.c) + Math.sin(j.ph * 1.7 + t * .3) * H * .08, x = j.x + (tx - j.x) * k, y = j.y + (ty - j.y) * k;
+      g.globalAlpha = fa * .85; g.fillStyle = k > .15 ? cols[j.c] : 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(x, y, j.s, 0, 7); g.fill(); });
+    g.globalAlpha = 1; if (!reduce) requestAnimationFrame(draw); }
+  requestAnimationFrame(draw); }
+
+/* ---------- boot ---------- */
+function onShop(i){}
+(function boot(){ hero(); $('cPlay').textContent = M3.play ? '❚❚ Pause' : '▶ Play';
+  segBind('cp', v => { M3.pol = v; M3.done = {}; }); segBind('cl', v => { M3.layer = v; paint3(); }); segBind('cs', v => { M3.sp = +v; }); segBind('cc', v => camGo(v));
+  $('cPlay').onclick = () => { M3.play = !M3.play; $('cPlay').textContent = M3.play ? '❚❚ Pause' : '▶ Play'; };
+  const opts = sel => FEAT.map((f, j) => `<option value="${j}"${j === sel ? ' selected' : ''}>${f.n}</option>`).join(''); $('kmX').innerHTML = opts(KD.fx); $('kmY').innerHTML = opts(KD.fy); $('kmZ').innerHTML = opts(KD.fz);
+  $('kmX').onchange = e => { KD.fx = +e.target.value; kmDraw(); }; $('kmY').onchange = e => { KD.fy = +e.target.value; kmDraw(); }; $('kmZ').onchange = e => { KD.fz = +e.target.value; kmDraw(); };
+  $('kmKs').oninput = e => setK(+e.target.value); segBind('ksc', v => { KD.scale = v === 'on'; kmRun(); });
+  segBind('kv', v => { KD.view = v; $('kmCv').style.display = v === '2d' ? '' : 'none'; $('km3').style.display = v === '3d' ? '' : 'none'; $('km3L').style.display = v === '3d' ? '' : 'none'; $('kmZw').style.display = v === '3d' ? '' : 'none'; kmDraw(); });
+  $('kmNew').onclick = () => { KD.seed = KD.seed % 50 + 1; KD.play = false; $('kmRun').textContent = '▶ Run'; kmRun(); }; $('kmStep').onclick = () => { KD.play = false; $('kmRun').textContent = '▶ Run'; kmStep(); };
+  $('kmRun').onclick = () => { if (KD.play){ KD.play = false; $('kmRun').textContent = '▶ Run'; } else kmPlay(); };
+  kmRun(); KD.it = KD.run.hist.length - 1; drawElbow(); addEventListener('resize', () => { if (KD.view === '2d') kmDraw(); });
+  whenVisible($('kmCv'), () => { KD.it = 0; kmDraw(); if (!reduce) setTimeout(kmPlay, 900); }); whenVisible($('city'), build3D);
+  $('pyCode').innerHTML = pyHtml(PY_SRC); $('pyGo').onclick = runPy; $('skGo').onclick = runSk; $('pbGo').onclick = pbGo;
+  segBind('tm', drawTM); segBind('bl', drawBL); drawTM('after'); drawBL('after');
+  window.__ds = { A, KD, KM, M3 };
+})();
+
+})();
+
+</script>
+</body>
+</html>

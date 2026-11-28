@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Airports · Turnaround Control Tower | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting helped a metro airport operator predict departure delays an hour ahead, dispatch ground crews by slack, move late arrivals to free stands and brief the evening bank at a metro hub airport.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#0E7490; --deep:#0A1633; --acc:#D97706; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(14,116,144,.15); --acc-15:rgba(217,119,6,.18);
+  --bg:#F3F5F9; --text:#0A1633; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(10,22,51,.06),0 8px 24px rgba(10,22,51,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FCD34D}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FCD34D}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FCD34D;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FCD34D;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#24346B 0%,#101A3C 50%,#050A1C 100%)}
+.hero .eyebrow,.hero .pill span{color:#FCD34D}
+.hero h1 em{color:#FCD34D;font-style:italic}
+.badge{color:#FCD34D}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#0A1633 0%,#0E7490 38%,#FCD34D 50%,#0E7490 62%,#0A1633 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E3F3F7;color:#0E7490}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FCD34D;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#0E7490,#D97706,#3B82C4,#23915F,#0E7490) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#EEF6F9}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#EEF6F9;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F7FAFC}
+
+/* ---------- apron page ---------- */
+
+#apLbl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sl{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;font:700 .6rem var(--sans);color:#fff;background:rgba(8,16,40,.78);border:1px solid rgba(255,255,255,.18);border-left:3px solid #22C55E;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.sl i{font-style:normal;opacity:.85;margin-left:3px} .sl.a{border-left-color:#F59E0B} .sl.r{border-left-color:#E5383B;background:rgba(90,14,24,.85)} .sl.on{outline:2px solid #FCD34D}
+.sl:focus-visible{outline:2px solid #FCD34D}
+.hud3 .tcard{display:flex;flex-direction:column;gap:4px;min-width:250px;max-width:300px}
+.tcard b{font-size:.8rem} .tc{display:grid;grid-template-columns:78px minmax(0,1fr);gap:6px;align-items:center;font-size:.62rem}
+.tc i{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden} .tc em{display:block;height:100%;border-radius:99px}
+.tab tr.sel td{background:#E3F3F7}
+.gk{display:flex;gap:12px;flex-wrap:wrap;font-size:.66rem;color:var(--muted);margin-top:6px} .gk span{display:flex;gap:5px;align-items:center} .gk i{width:12px;height:8px;border-radius:2px;display:inline-block}
+.apron{position:relative;height:660px;border-radius:16px;overflow:hidden;background:#101A3C;border:1px solid var(--line)}
+.apron canvas{width:100%;height:100%;display:block;touch-action:none}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--deep);font-size:.85rem;background:#EEF2F5}
+.hud3{position:absolute;inset:0;pointer-events:none;font-family:var(--sans);color:#fff}
+.hud3 .h-tl{position:absolute;left:12px;top:12px;background:rgba(8,16,40,.78);border-radius:12px;padding:8px 12px;backdrop-filter:blur(4px);max-width:60%}
+.hud3 .h-tl b{font:400 1.9rem var(--serif);display:block;line-height:1.05}
+.hud3 .h-tl span{font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;opacity:.88;display:block}
+.hud3 .h-tr{position:absolute;right:12px;top:12px;display:grid;grid-template-columns:repeat(2,auto);gap:4px}
+.hud3 .h-tr div{background:rgba(8,16,40,.78);border-radius:9px;padding:5px 9px;text-align:right;backdrop-filter:blur(4px)}
+.hud3 .h-tr div b{display:block;font:400 1.05rem var(--serif)} .hud3 .h-tr div span{font-size:.55rem;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.hud3 .h-tr .r b{color:#FF9AA5} .hud3 .h-tr .g b{color:#8BE3B4}
+.hud3 .h-bl{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:62%}
+.hud3 .h-bl span{font:700 .62rem var(--sans);background:rgba(8,16,40,.78);border-radius:99px;padding:4px 9px;display:flex;gap:5px;align-items:center}
+.hud3 .h-bl span i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.hud3 .h-br{position:absolute;right:12px;bottom:12px;background:rgba(8,16,40,.78);border-radius:10px;padding:7px 11px;font-size:.7rem;max-width:44%;line-height:1.4}
+.hud3 .h-br.warn{background:rgba(160,20,40,.88)}
+.ctl3{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.ctl3 .clk{flex:1;min-width:160px;display:flex;gap:8px;align-items:center;font-size:.72rem;color:var(--muted)}
+.ctl3 input[type=range]{flex:1;accent-color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+details.py summary{cursor:pointer;font-weight:700;font-size:.78rem;color:var(--deep)}
+pre.code{background:#0A1633;color:#E6EDF7;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;max-height:340px;margin:8px 0 0;white-space:pre}
+pre.code .k{color:#FFC24B} pre.code .c{color:#8AA0C2} pre.code .s{color:#9BE7BF}
+pre.con{background:#071a33;color:#BFF5D4;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);min-height:140px;max-height:360px;overflow:auto;margin:0;white-space:pre-wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:600 .7rem var(--sans);border:1px dashed var(--line);border-radius:99px;padding:5px 10px;background:#fff;color:var(--deep);cursor:pointer;text-align:left}
+.chips button:hover{border-style:solid;border-color:var(--pri)}
+.meter{height:8px;border-radius:99px;background:#E7ECF2;overflow:hidden} .meter i{display:block;height:100%;border-radius:99px;transition:width .5s}
+.bl-lab{font:700 10px var(--sans)}
+@media (max-width:980px){.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.apron{height:480px}.hud3 .h-tl b{font-size:1.4rem}.hud3 .h-tr div:nth-child(n+5){display:none}.hud3 .h-br{display:none}.hud3 .h-bl{max-width:94%}.hud3 .h-bl span:nth-child(n+4){display:none}.cmpk{grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:minmax(0,1fr)}.logos img.cl.dt{height:23px}.hud3 .h-tr{display:none}.hud3 .h-tl{max-width:80%}#mRes{min-width:0!important;font-size:.7rem}#mRes td,#mRes th{padding:5px 4px}.ev{grid-template-columns:minmax(0,1fr)}.ev canvas{width:100%;height:auto;aspect-ratio:4/3}.bkr{grid-template-columns:70px minmax(0,1fr)}}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F3F5F9}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#EEF6F9;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FCD34D}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#101A3C!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FCD34D} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Airport Turnaround Control</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Airports × Havish M Consulting</div>
+    <h1>Turn every aircraft on time. <em>Before the delay happens.</em></h1>
+    <p class="sub">Every evening at a busy metro airport, a wave of arrivals lands within the hour and has to be turned round and sent out again. Each turnaround needs six crews at the right stand at the right minute: buses, baggage, fuel, catering, cleaning and a pushback tug. Crews were radioed once a task was ready and served first come, first served, so one late arrival rippled through the whole bank. HMC built a turnaround control tower with the airport's operations team. It predicts each departure's delay an hour ahead, sends crews to the flights with the least slack before they are needed, moves late arrivals to free stands, and writes the shift briefing when fog or a breakdown hits.</p>
+    <div class="pills">
+      <span class="pill"><span>Client</span>Airports</span>
+      <span class="pill"><span>Function</span>Airside Operations</span>
+      <span class="pill"><span>Theme</span>ML, Python Optimisation &amp; GenAI</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Departures within 15 minutes of schedule</div><div class="val"><span class="count" data-to="82">0</span><small>%</small></div><div class="delta">▲ from 72% in the evening bank</div></div>
+      <div class="card kpi reveal"><div class="label">Delay minutes caused on the ground</div><div class="val"><span class="count" data-to="61">0</span><small>% fewer</small></div><div class="delta">▼ crews there before they're needed</div></div>
+      <div class="card kpi reveal"><div class="label">Average departure delay</div><div class="val"><span class="count" data-to="6.7" data-dp="1">0</span><small>min</small></div><div class="delta">▼ from 13.2 minutes</div></div>
+      <div class="card kpi reveal"><div class="label">Ground vehicle kilometres</div><div class="val"><span class="count" data-to="29">0</span><small>% fewer</small></div><div class="delta">▼ nearest vehicle, not first free</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>Crews arrived after the task was ready, in the wrong order</h2>
+      <p class="lead">A turnaround is a relay of six crews. Each one that arrives late eats the slack, and in the evening bank there isn't much to eat.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg></div><h3>Called too late</h3><p>Crews were radioed only when a task became ready. Two to five minutes went on every call, plus the drive, at every step of every turnaround.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/><path d="M18 14l3 3-3 3"/></svg></div><h3>First come, first served</h3><p>A flight with 40 minutes in hand got the bus before one with five. Vehicles went to whoever asked first, from wherever they happened to be.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M2 16l20-6"/><path d="M6 15l2 4M14 12.6l2 4.4"/><circle cx="19" cy="6" r="2"/></svg></div><h3>One late arrival, many late departures</h3><p>A departure still on stand kept the next arrival waiting on the taxiway, and the delay rolled on to the flight after that.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 10h18M5 14h14M7 18h10"/><path d="M8 6c1-2 7-2 8 0"/></svg></div><h3>Fog and breakdowns by phone</h3><p>When fog slowed arrivals or bowsers broke down, the duty manager re-planned on the phone, one airline and one crew at a time.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>Predict the delay, then dispatch against it</h2>
+      <p class="lead">Each flight's predicted delay sets its priority. Every crew is sent to arrive as the task becomes ready, nearest vehicle first.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">8 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One pier</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Both airports</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · Turnaround study</h3><p>We timed 400 evening turnarounds, step by step, on one pier.</p><ul><li>When each crew was called, when it arrived and when it started.</li><li>Ground vehicle logs: where each vehicle drove and how long it waited.</li><li>Flight milestones and radar ETAs, compared with what actually happened.</li></ul><p class="deliv"><b>Deliverable:</b> Where the minutes go in a turnaround.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · Dispatch rules</h3><p>Rules agreed with ground handlers and airlines.</p><ul><li>Call a crew so it arrives as the task becomes ready.</li><li>Least slack first; nearest vehicle wins.</li><li>Move a late arrival to a free stand of the same kind.</li></ul><p class="deliv"><b>Deliverable:</b> Dispatch policy and data feeds.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Control tower</h3><p>Delay model, dispatch engine and GenAI briefings.</p><ul><li>scikit-learn model trained on past evenings.</li><li>Python dispatch engine, re-run every minute.</li><li>Shift briefings and airline messages drafted by GenAI.</li></ul><p class="deliv"><b>Deliverable:</b> Control tower for the operations centre.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · Pier C, evening bank</h3><p>Dispatchers work from the plan, with the reason for each call on their tablet.</p><ul><li>Ground handlers' crews dispatched from the plan.</li><li>Stand moves approved by the duty manager.</li><li>Daily review of late departures by cause.</li></ul><p class="deliv"><b>Deliverable:</b> Pilot results.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Both airports</h3><p>All piers and banks at the hub, then the second airport.</p><ul><li>Model retrained weekly; fog season handled separately.</li><li>Fleet size planned from the simulation.</li><li>Same engine for winter fog contingency plans.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution</div>
+      <h2>Open the turnaround control tower</h2>
+      <p class="lead">One synthetic evening on a Terminal 3 pier at a metro hub airport: 66 departures, 10 contact stands with aerobridges, 6 remote stands with buses, and 36 ground vehicles. Airlines and flights are fictional. The delay model, the minute-by-minute dispatch simulation and the 3D apron all run on this page, and the dispatch engine also runs as real Python in your browser.</p>
+    </div>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the control tower</h3>
+        <p class="note">Optional. The 3D apron, delay model and dispatch run without a key. Add your OpenAI key to write the duty manager's shift briefing and messages to airlines when the evening goes wrong.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <!-- 01 3D APRON -->
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · The apron in 3D</div><h3>Watch the evening bank, minute by minute</h3><p>Aircraft land, taxi in and dock at the aerobridges or remote stands. Buses, baggage trains, fuel bowsers, catering lifts, cleaners and pushback tugs move to each one, and every stand shows its turnaround filling up. The light runs from sunset into the night. Switch between today's dispatch and the plan, follow a flight, or watch from the control tower.</p></div></div>
+      <div class="ctl3" style="margin:0 0 10px">
+        <div class="seg" role="group" aria-label="Dispatch"><button type="button" data-ad="before" aria-pressed="false">Today's dispatch</button><button type="button" data-ad="after" aria-pressed="true">Control tower plan</button></div>
+        <span class="note" id="apScn"></span>
+      </div>
+      <div class="apron" id="apron">
+        <canvas id="apCv" aria-label="3D airport apron with aircraft turnarounds and ground vehicles"></canvas>
+        <div id="apLbl"></div>
+        <div class="hud3">
+          <div class="h-tl"><span>Terminal 3 · Pier C</span><b id="apClk">17:45</b><span>Evening bank · synthetic</span></div>
+          <div class="h-tr" id="apHud"></div>
+          <div class="h-bl"><span><i style="background:#22C55E"></i>On time</span><span><i style="background:#F59E0B"></i>Up to 15 min late</span><span><i style="background:#E5383B"></i>Over 15 min late</span><span><i style="background:#FCD34D"></i>Ring = turnaround done</span></div>
+          <div class="h-br tcard" id="apSel" style="display:none"></div>
+        </div>
+      </div>
+      <div class="ctl3">
+        <button class="btn sm go" id="apPlay" type="button">❚❚ Pause</button>
+        <div class="clk"><span id="apClk2">Time</span><input type="range" id="apSl" min="990" max="1465" step="1" value="1065" aria-label="Time of evening"></div>
+        <div class="seg sm" role="group" aria-label="Speed"><button type="button" data-sp="0.6" aria-pressed="false">Slow</button><button type="button" data-sp="1.5" aria-pressed="true">Normal</button><button type="button" data-sp="5" aria-pressed="false">Fast</button></div>
+        <div class="seg sm" role="group" aria-label="Camera"><button type="button" data-av="over" aria-pressed="true">Overview</button><button type="button" data-av="tower" aria-pressed="false">Tower</button><button type="button" data-av="follow" aria-pressed="false">Follow flight</button></div>
+      </div>
+      <div class="cmpk" id="aKpi" style="margin-top:12px"></div>
+    </div>
+
+    <!-- 02 DELAY MODEL -->
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · Predict the delay</div><h3>Every departure scored an hour before it leaves</h3><p>A model trained on past evenings predicts each departure's off-block delay from what's known an hour out: how late the inbound is, the slack in the schedule, a remote stand or wide body, how busy that half hour is, and whether the previous flight on the stand is running late. Pick a flight to see why, and how its turnaround runs today against the plan.</p></div></div>
+      <div class="cmpk" id="mKpi" style="margin-bottom:12px"></div>
+      <div class="card split d1" style="overflow:hidden">
+        <div>
+          <h4 class="lbl">Evening departures</h4>
+          <div class="scroll" style="max-height:470px"><table class="tab" id="fTab"><thead><tr><th>Flight</th><th>Stand</th><th class="r">STD</th><th class="r">Inbound</th><th class="r">Predicted</th><th class="r">Today</th><th class="r">Plan</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="side">
+          <div class="tile"><h5 id="fName">Flight</h5><p class="sub" id="fSub"></p><div class="chart" id="fDrv"></div></div>
+          <div class="tile"><h5>Turnaround: today against the plan</h5><p class="sub">Each bar is a crew's job · thin line = when it could have started</p><div class="chart" id="fGantt"></div></div>
+          <button class="btn sm" id="fShow" type="button">Show this flight in 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03 DISPATCH -->
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · Dispatch the crews</div><h3>Least slack first, nearest vehicle, on arrival</h3><p>The same 36 vehicles, the same flights, two ways of dispatching. Today, a crew is radioed once a task is ready and goes to whoever asked first. In the plan, crews are sent ahead to arrive as the task becomes ready, the flight with the least slack goes first, the nearest vehicle wins, and a late arrival is moved to a free stand.</p></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div class="seg" role="group" aria-label="Dispatch"><button type="button" data-gp="before" aria-pressed="false">Today's dispatch</button><button type="button" data-gp="after" aria-pressed="true">Control tower plan</button></div><span class="note" id="gpNote"></span></div>
+      <div class="cmpk" id="dKpi" style="margin-bottom:12px"></div>
+      <div class="tile"><h5>Every vehicle's evening</h5><p class="sub">One row per vehicle · each block a job, coloured by whether that flight left on time</p><div class="scroll" style="max-height:560px"><div class="chart" id="vGantt"></div></div></div>
+      <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">Run the dispatch engine in Python</h5><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button></div><p class="sub">Loads Python (Pyodide) in your browser, replays the evening minute by minute for both ways of dispatching, and checks every off-block time against this page</p><pre class="con" id="pyOut">Python output appears here. The first run downloads Python (about 10 MB) and takes 10–20 seconds.</pre>
+        <details class="py" style="margin-top:8px"><summary>See the Python dispatch engine</summary><pre class="code" id="pyCode"></pre></details></div>
+    </div>
+
+    <!-- 04 DISRUPTION -->
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · When the evening goes wrong</div><h3>Re-plan in seconds, brief everyone in one go</h3><p>Pick a disruption. The whole evening is re-simulated both ways, including the 3D apron above. GenAI then writes the duty manager's shift briefing and a message to each affected airline.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="seg" role="group" aria-label="Disruption" style="margin-bottom:12px;flex-wrap:wrap"><button type="button" data-sc="none" aria-pressed="true">Normal evening</button><button type="button" data-sc="fog" aria-pressed="false">Fog and flow control</button><button type="button" data-sc="bowser" aria-pressed="false">Three fuel bowsers down</button><button type="button" data-sc="bank" aria-pressed="false">Early arrivals bunch up</button></div>
+      <div class="cmpk" id="sKpi" style="margin-bottom:12px"></div>
+      <div class="g2">
+        <div class="tile"><h5>Flights the plan gets out on time</h5><p class="sub">Late today, on time with the control tower plan</p><div class="scroll" style="max-height:330px"><table class="tab" id="svTab"><thead><tr><th>Flight</th><th class="r">STD</th><th class="r">Today</th><th class="r">Plan</th><th>What changed</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="tile"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ai" id="bGo" type="button">✦ Duty manager's briefing</button><button class="btn sm ai" id="aGo" type="button">✦ Message to airlines</button></div><div class="out" id="bOut" style="margin-top:10px" aria-live="polite"><p class="note">The briefing or airline message appears here.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>The evening leaves on time</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Departures against the schedule</h3><p class="sub">Cumulative flow: flights scheduled to leave by each minute against flights actually gone · the gap is the backlog</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-cf="before" aria-pressed="false">Before</button><button type="button" data-cf="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="cf"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Where the delay minutes build up</h3><p class="sub">Circular barplot: one bar per stand, laid round the pier · length = departure delay minutes in the evening</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-cb="before" aria-pressed="false">Before</button><button type="button" data-cb="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="cb"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the evening bank runs now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">When a crew is called</th><td class="b">When the task is ready, by radio</td><td class="a">Ahead, timed to arrive as it becomes ready</td></tr>
+          <tr><th scope="row">Who goes first</th><td class="b">Whoever asked first</td><td class="a">The flight with the least slack</td></tr>
+          <tr><th scope="row">Which vehicle</th><td class="b">The first one free</td><td class="a">The nearest one free</td></tr>
+          <tr><th scope="row">Late arrival, stand still busy</th><td class="b">Waits on the taxiway</td><td class="a">Moved to a free stand of the same kind</td></tr>
+          <tr><th scope="row">Knowing a flight will be late</th><td class="b">When it misses its slot</td><td class="a">An hour ahead, with the reason</td></tr>
+          <tr><th scope="row">Fog or a breakdown</th><td class="b">Re-planned by phone</td><td class="a">Re-simulated in seconds, briefing drafted</td></tr>
+          <tr><th scope="row">On-time departures, evening bank</th><td class="b">About 72%</td><td class="a">About 82%</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The control tower stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Flight milestones &amp; radar ETAs <em>live feed of on-block, off-block and estimated arrival times</em></span>
+      <span class="chip"><i></i>Python · scikit-learn <em>departure delay model</em></span>
+      <span class="chip"><i></i>Python dispatch engine <em>minute-by-minute simulation, least-slack dispatch</em></span>
+      <span class="chip"><i></i>Pyodide <em>Python running in the browser</em></span>
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>shift briefings, airline messages</em></span>
+      <span class="chip"><i></i>three.js &amp; D3.js <em>3D apron and charts</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any airport can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Call the crew before the task</h3><p>A crew that arrives as the task becomes ready saves the radio minutes and the drive on every step of every turnaround.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Serve the flight with the least slack</h3><p>First come, first served spends scarce buses and tugs on flights that could have waited. Predicted slack is the better queue.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>A stand is a resource too</h3><p>Moving a late arrival to a free stand stops one delay becoming three.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_apt_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_apt_key', k); else localStorage.removeItem('hmc_apt_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Shift briefings and airline messages now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_apt_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* =====================================================================
+   ENGINE · one evening bank on a metro airport pier (synthetic data)
+   flights → turnaround tasks → ground crews → minute-by-minute simulation
+   ===================================================================== */
+const T0 = 990, T1 = 1470;                      // 16:30 → 00:30, minutes after midnight
+const hhmm = m => { m = Math.round(m); const h = Math.floor(m / 60) % 24, mm = ((m % 60) + 60) % 60; return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); };
+const gauss = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const fmtIN = v => Math.round(v).toLocaleString('en-IN');
+/* stands: contact stands along the pier (aerobridges), remote stands across the taxilane (buses) */
+const STANDS = (() => { const S = [], seq = ['N', 'N', 'W', 'N', 'N', 'N', 'W', 'N', 'N', 'N']; let x = -256;
+  seq.forEach((t, i) => { const w = t === 'W' ? 72 : 46; S.push({ k: 'C' + (i + 1), x: x + w / 2, z: 14, wb: t === 'W', contact: true }); x += w; });
+  for (let i = 0; i < 6; i++) S.push({ k: 'R' + (i + 1), x: -138 + i * 46, z: 125, wb: false, contact: false });
+  return S; })();
+const SK = Object.fromEntries(STANDS.map(s => [s.k, s]));
+const DEPOT = { x: 300, z: 6 };
+const AIRL = [{ k: 'KS', n: 'Kestrel Air', c: '#1F6FEB' }, { k: 'SA', n: 'Saffron Airways', c: '#F08C00' }, { k: 'MN', n: 'Monsoon Jet', c: '#0EA5A4' }, { k: 'HM', n: 'Himalaya Air', c: '#2F9E44' }, { k: 'GL', n: 'Gulfline', c: '#9B1C31' }];
+const AK = Object.fromEntries(AIRL.map(a => [a.k, a]));
+const DOM = ['BOM', 'BLR', 'HYD', 'MAA', 'CCU', 'GOI', 'PNQ', 'AMD', 'COK', 'LKO', 'GAU', 'IXB'], NBI = ['DXB', 'DOH', 'KTM', 'BKK', 'MCT'], WBI = ['LHR', 'FRA', 'SIN', 'JFK', 'SYD', 'NRT', 'CDG'];
+const TYPES = { A320: { L: 37.6, S: 35.8, wb: 0, pax: 186 }, A321: { L: 44.5, S: 35.8, wb: 0, pax: 222 }, B738: { L: 39.5, S: 35.9, wb: 0, pax: 189 }, B789: { L: 62.8, S: 60.1, wb: 1, pax: 290 }, A359: { L: 66.8, S: 64.8, wb: 1, pax: 316 } };
+/* turnaround tasks: resource, duration (narrow / wide body), what must finish first, earliest start after on-block */
+const TASKS = [
+  { k: 'deb', n: 'Deboarding', r: 'bus', d: [10, 22], dep: [], e: 2 },
+  { k: 'bag', n: 'Baggage', r: 'bag', d: [28, 55], dep: [], e: 2 },
+  { k: 'fue', n: 'Fuelling', r: 'fuel', d: [15, 35], dep: [], e: 4 },
+  { k: 'cat', n: 'Catering', r: 'cat', d: [12, 30], dep: ['deb'], e: 0, ov: 5 },
+  { k: 'cln', n: 'Cleaning', r: 'cln', d: [10, 25], dep: ['deb'], e: 0 },
+  { k: 'brd', n: 'Boarding', r: 'bus', d: [18, 32], dep: ['cln', 'cat'], e: 0 },
+  { k: 'psh', n: 'Pushback', r: 'tug', d: [5, 6], dep: ['brd', 'bag', 'fue'], e: 0 }];
+const TK = Object.fromEntries(TASKS.map(t => [t.k, t]));
+const FLEET = { fuel: 5, cat: 4, cln: 5, bag: 8, bus: 10, tug: 4 };
+const RN = { fuel: 'Fuel bowser', cat: 'Catering truck', cln: 'Cleaning team', bag: 'Baggage team', bus: 'Apron bus', tug: 'Pushback tug' };
+const roadD = (a, b) => { const za = a.z > 60 ? 118 : 6, zb = b.z > 60 ? 118 : 6; return Math.abs(a.x - b.x) + Math.abs(za - zb) * (za !== zb ? 1.6 : 0) + 30; };
+const travel = (a, b) => 1.5 + roadD(a, b) / 330;            // minutes, apron speed about 20 km/h plus positioning
+
+function genFlights(seed){ const R = mulberry32(seed), F = []; let id = 0;
+  STANDS.forEach(s => { let t = 975 + Math.floor(R() * 70);
+    while (t < 1355){ const wb = s.wb && R() < .95, ty = wb ? (R() < .5 ? 'B789' : 'A359') : ['A320', 'A321', 'B738'][Math.floor(R() * 3)], al = wb ? AIRL[4] : AIRL[Math.floor(R() * 4)];
+      const intl = wb || R() < .18, dest = wb ? WBI[Math.floor(R() * WBI.length)] : intl ? NBI[Math.floor(R() * NBI.length)] : DOM[Math.floor(R() * DOM.length)], orig = wb ? WBI[Math.floor(R() * WBI.length)] : DOM[Math.floor(R() * DOM.length)];
+      const ground = wb ? 105 + Math.floor(R() * 25) : (s.contact ? 50 : 56) + Math.floor(R() * 16), sta = t, std = t + ground;
+      const u = R(), inb = u < .66 ? Math.max(-8, Math.round(gauss(R) * 4)) : u < .92 ? 5 + Math.round(R() * 16) : 22 + Math.round(R() * 34);
+      const pax = Math.round(TYPES[ty].pax * (.72 + R() * .26)), fn = al.k + ' ' + (wb ? 1 : 2) + String(100 + Math.floor(R() * 800));
+      F.push({ id: id++, s: s.k, al: al.k, fn, ty, wb, orig, dest, sta, std, inb, pax, tr: Math.round(pax * (intl ? .3 : .08)), intl, buffer: ground - (wb ? 95 : s.contact ? 40 : 46) });
+      t = std + 18 + Math.floor(R() * 30); } });
+  return F.sort((a, b) => a.sta - b.sta || a.s.localeCompare(b.s)); }
+
+/* scenarios change what happens on the night */
+const SCEN = { none: { n: 'Normal evening' }, fog: { n: 'Fog and ATC flow control' }, bowser: { n: 'Two fuel bowsers down' }, bank: { n: 'Early arrivals bunch up' } };
+function applyScen(F, sc, seed){ const R = mulberry32(seed); return F.map(f => { const g = { ...f };
+  if (sc === 'fog' && f.sta >= 1080 && f.sta <= 1215) g.inb = f.inb + 18 + Math.round(R() * 38);
+  if (sc === 'bank' && f.sta >= 1110 && f.sta <= 1170 && R() < .55) g.inb = -14 - Math.round(R() * 8);
+  return g; }); }
+function downRes(sc){ return sc === 'bowser' ? [{ r: 'fuel', ids: [0, 1, 2], from: 1100, to: 1230 }] : []; }
+
+/* ---------- minute-by-minute simulation ----------
+   policy 'before': crews are called when a task is ready, first come first served
+   policy 'after' : crews are called ahead using the predicted on-block time and sent to the flight with least slack */
+function simulate(F0, policy, sc){ const F = F0.map(f => ({ ...f, T: {}, ob: null, off: null, stWait: 0 })), res = [], logs = [], down = downRes(sc);
+  Object.entries(FLEET).forEach(([r, n]) => { for (let i = 0; i < n; i++) res.push({ id: res.length, r, i, pos: { ...DEPOT }, free: T0, segs: [], km: 0 }); });
+  F.forEach(f => TASKS.forEach(t => { f.T[t.k] = { k: t.k, f, dur: t.d[f.wb ? 1 : 0] + (t.r === 'bus' && !SK[f.s].contact ? 6 : 0), st: 'wait', start: null, end: null, res: [], need: t.r === 'bus' ? (SK[f.s].contact ? 0 : 2) : 1 }; }));
+  const standBusy = {}, ready = (f, k, t) => { const T = TK[k], x = f.T[k]; if (f.ob === null) return null; if (T.dep.some(d => f.T[d].end === null)) return null;
+    let e = f.ob + T.e; T.dep.forEach(d => { e = Math.max(e, f.T[d].end); }); if (k === 'cat') e = Math.max(f.ob + 6, f.T.deb.start !== null ? f.T.deb.start + T.ov : 1e9); if (k === 'brd') e = Math.max(e, f.std - (f.wb ? 45 : 30)); if (k === 'psh') e = Math.max(e, f.std - 1); return e; };
+  const remain = (f, now) => { const rem = k => { const x = f.T[k]; return x.end !== null ? 0 : x.start !== null ? Math.max(0, x.start + x.dur - now) : x.dur; }; const ob = f.ob === null ? Math.max(0, f.sta + f.inb - now) : 0;
+    return ob + Math.max(rem('bag'), rem('fue'), rem('deb') + Math.max(rem('cln'), rem('cat')) + rem('brd')) + rem('psh'); };
+  const isDown = (r, t) => down.some(d => d.r === r.r && d.ids.includes(r.i) && t >= d.from && t < d.to);
+  for (let now = T0; now <= T1; now++){
+    // aircraft arrive on stand when it is free
+    F.forEach(f => { if (f.ob !== null) return; const eta = f.sta + f.inb; if (now < eta) return; const occ = standBusy[f.s];
+      if (occ && occ !== f && policy === 'after'){ const S0 = SK[f.s], alt = STANDS.find(s => s.k !== f.s && !standBusy[s.k] && s.contact === S0.contact && (s.wb || !f.wb) && !F.some(g => g !== f && g.s === s.k && g.ob === null && g.sta + g.inb < now + 50)); if (alt){ f.swap = f.s; f.s = alt.k; } }
+      if (standBusy[f.s] && standBusy[f.s] !== f){ f.stWait++; return; } f.ob = now; standBusy[f.s] = f; });
+    // finish work
+    F.forEach(f => TASKS.forEach(T => { const x = f.T[T.k]; if (x.st === 'work' && now >= x.start + x.dur){ x.st = 'done'; x.end = x.start + x.dur; if (T.k === 'psh'){ f.off = x.start; standBusy[f.s] = null; } } }));
+    // requests
+    const reqs = [];
+    F.forEach(f => { if (f.off !== null) return; TASKS.forEach(T => { const x = f.T[T.k]; if (x.st !== 'wait' && x.st !== 'req') return; if (x.need === 0){ const e = ready(f, T.k, now); if (e !== null && now >= e){ x.st = 'work'; x.start = now; } return; }
+      let e = ready(f, T.k, now), lead = 0;
+      if (policy === 'after'){ // look ahead with the predicted on-block time
+        if (e === null && f.ob === null && T.dep.length === 0){ const eta = f.sta + f.inb; if (eta - now <= 15) e = eta + T.e; }
+        lead = 8; } else lead = -2;   // before: radio call goes out about 2 minutes after the task is ready
+      if (e === null || now < e - lead) return; x.st = 'req'; x.rt = x.rt ?? now; reqs.push({ x, f, T, e, slack: f.std - (now + remain(f, now)) }); }); });
+    if (policy === 'after') reqs.sort((a, b) => a.slack - b.slack || a.e - b.e); else reqs.sort((a, b) => a.x.rt - b.x.rt || a.f.id - b.f.id);
+    for (const q of reqs){ const pool = res.filter(r => r.r === q.T.r && r.free <= now && !isDown(r, now)); if (pool.length < q.x.need) continue;
+      const pos = SK[q.f.s]; if (policy === 'after'){ pool.sort((a, b) => travel(a.pos, pos) - travel(b.pos, pos)); if (now + travel(pool[q.x.need - 1].pos, pos) < q.e - 1) continue; } const use = pool.slice(0, q.x.need); let arrive = now;
+      use.forEach(r => { const tt = travel(r.pos, pos); arrive = Math.max(arrive, now + tt); r.km += roadD(r.pos, pos) / 1000; r.segs.push({ t0: now, t1: now + tt, from: { ...r.pos }, to: { x: pos.x, z: pos.z }, f: q.f.id, k: q.T.k }); r.pos = { x: pos.x, z: pos.z }; });
+      const start = Math.max(Math.ceil(arrive), q.e), end = start + q.x.dur; q.x.st = 'sched'; q.x.start = start; q.x.res = use.map(r => r.id); q.x.arr = arrive;
+      q.x.segs = []; use.forEach(r => { r.free = end; const sg = { t0: start, t1: end, at: { x: pos.x, z: pos.z }, f: q.f.id, k: q.T.k, work: true }; r.segs.push(sg); q.x.segs.push(sg); }); }
+    F.forEach(f => TASKS.forEach(T => { const x = f.T[T.k]; if (x.st === 'sched' && now >= x.start){ if (f.ob === null || now < f.ob + T.e){ x.start = now + 1; x.res.forEach(id => { res[id].free = Math.max(res[id].free, x.start + x.dur); }); x.segs.forEach(sg => { sg.t0 = x.start; sg.t1 = x.start + x.dur; }); } else x.st = 'work'; } }));
+  }
+  // return trips are not needed for metrics; vehicles idle where they last worked
+  F.forEach(f => { f.delay = f.off === null ? 120 : Math.max(0, f.off - f.std); f.otp = f.delay <= 15; const inbDelay = Math.max(0, (f.ob ?? f.sta + f.inb) - f.sta); f.prop = Math.max(0, inbDelay - f.buffer); f.gnd = Math.max(0, f.delay - f.prop); });
+  const dep = F.filter(f => f.std <= T1 - 30);
+  return { F, res, policy, sc, otp: dep.filter(f => f.otp).length / dep.length, avg: mean(dep.map(f => f.delay)), late: dep.filter(f => !f.otp).length, n: dep.length, gnd: sum(dep.map(f => f.gnd)), prop: sum(dep.map(f => Math.min(f.delay, f.prop))), km: sum(res.map(r => r.km)), standWait: sum(F.map(f => f.stWait)), util: sum(res.map(r => sum(r.segs.filter(s => s.work).map(s => s.t1 - s.t0)))) / (res.length * (T1 - T0)) }; }
+
+/* ---------- delay model: predict off-block delay an hour before departure ---------- */
+const MF = ['Inbound delay', 'Turnaround buffer', 'Delay beyond buffer', 'Remote stand (buses)', 'Wide body', 'Departures in the same 30 min', 'Passenger load', 'Transfer bags', 'Previous flight on stand late'];
+function featRow(f, F, prevLate){ const peak = F.filter(g => Math.abs(g.std - f.std) <= 15).length, ld = f.pax / TYPES[f.ty].pax, inb = Math.max(-10, f.inb);
+  return [inb, f.buffer, Math.max(0, inb - f.buffer), SK[f.s].contact ? 0 : 1, f.wb ? 1 : 0, peak, ld, f.tr / 50, prevLate]; }
+function prevLateMap(F, S){ const m = {}; STANDS.forEach(s => { const fs = S.F.filter(f => f.s === s.k || f.swap === s.k).sort((a, b) => a.sta - b.sta); fs.forEach((f, i) => { const p = fs[i - 1]; m[f.id] = p ? Math.max(0, Math.min(40, (p.sta + p.inb + (p.std - p.sta)) - (f.sta + f.inb))) / 10 : 0; }); }); return m; }
+function trainDelay(nights){ const X = [], Y = [], NV = [];
+  for (let n = 0; n < nights; n++){ const F = genFlights(100 + n * 7), sc = n % 5 === 3 ? 'fog' : n % 7 === 4 ? 'bank' : 'none', G = applyScen(F, sc, 200 + n), S = simulate(G, 'before', sc), pl = prevLateMap(G, S);
+    S.F.forEach(f => { X.push(featRow(f, S.F, pl[f.id] || 0)); Y.push(f.delay); NV.push(Math.max(0, Math.max(-10, f.inb) - f.buffer)); }); }
+  const nT = Math.floor(X.length * .8), mu = MF.map((_, i) => mean(X.slice(0, nT).map(x => x[i]))), sd = MF.map((_, i) => Math.sqrt(mean(X.slice(0, nT).map(x => (x[i] - mu[i]) ** 2))) || 1), Z = X.map(x => x.map((v, i) => (v - mu[i]) / sd[i]));
+  let w = MF.map(() => 0), b = mean(Y.slice(0, nT)); for (let it = 0; it < 900; it++){ const g = MF.map(() => 0); let gb = 0; for (let i = 0; i < nT; i++){ const e = b + sum(Z[i].map((v, j) => v * w[j])) - Y[i]; Z[i].forEach((v, j) => g[j] += e * v); gb += e; } w = w.map((v, j) => v - .05 * (g[j] / nT + .01 * v)); b -= .05 * gb / nT; }
+  const pred = Z.map(z => Math.max(0, b + sum(z.map((v, j) => v * w[j])))), te = range(X.length - nT).map(i => i + nT);
+  const mae = mean(te.map(i => Math.abs(pred[i] - Y[i]))), maeN = mean(te.map(i => Math.abs(NV[i] - Y[i])));
+  const tp = te.filter(i => pred[i] > 15 && Y[i] > 15).length, fp = te.filter(i => pred[i] > 15 && Y[i] <= 15).length, fn = te.filter(i => pred[i] <= 15 && Y[i] > 15).length;
+  return { w, b, mu, sd, mae, maeN, prec: tp / Math.max(1, tp + fp), rec: tp / Math.max(1, tp + fn), n: X.length, nT }; }
+function predictDelay(M, x){ const z = x.map((v, i) => (v - M.mu[i]) / M.sd[i]), c = z.map((v, i) => v * M.w[i]); return { p: Math.max(0, M.b + sum(c)), c }; }
+
+/* =====================================================================
+   3D APRON · pier, aerobridges, aircraft, ground vehicles, dusk to night
+   1 scene unit = 1 m · x along the pier, z out to the airside, aircraft face −z on stand
+   ===================================================================== */
+const A3 = { ok: false, clock: 1050, speed: 1.5, play: true, sel: null, view: 'over' };
+const RWZ = 330, TWZ = 230, TLZ = 100;
+const VCOL = { fuel: 0xE9EDF2, cat: 0xF4F4F4, cln: 0x2F9E44, bag: 0xF2C230, bus: 0x1E5AA8, tug: 0xF2C230 };
+function texC(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+function polyPose(P, f){ const L = []; let tot = 0; for (let i = 1; i < P.length; i++){ const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); L.push(d); tot += d; }
+  let s = clamp(f, 0, 1) * tot; for (let i = 0; i < L.length; i++){ if (s <= L[i] || i === L.length - 1){ const a = P[i], b = P[i + 1], k = L[i] ? Math.min(1, s / L[i]) : 1; return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, dx: b[0] - a[0], dz: b[1] - a[1], len: tot }; } s -= L[i]; }
+  const b = P[P.length - 1]; return { x: b[0], z: b[1], dx: 1, dz: 0, len: tot }; }
+const plen = P => { let t = 0; for (let i = 1; i < P.length; i++) t += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return t; };
+const yawOf = (dx, dz) => Math.atan2(-dx, -dz);
+
+function build3A(){ const el = $('apron'); if (!has3){ el.insertAdjacentHTML('beforeend', '<div class="no3d">The 3D apron needs WebGL and an internet connection to load three.js. The flight board, delay model and dispatch plan below still work.</div>'); return; }
+  const cv = $('apCv'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 2, 2, 6000), controls = new THREE.OrbitControls(camera, cv); controls.enableDamping = true; controls.dampingFactor = .08; controls.maxPolarAngle = Math.PI * .48; controls.minDistance = 25; controls.maxDistance = 1400;
+  scene.fog = new THREE.Fog(0x9DB4D6, 900, 2600);
+  const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8 }, o || {}));
+  const add = (geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (!o || o.sh !== false){ m.castShadow = !!(o && o.cast); m.receiveShadow = true; } scene.add(m); return m; };
+  /* sky dome */
+  const skyC = document.createElement('canvas'); skyC.width = 8; skyC.height = 256; const skyT = new THREE.CanvasTexture(skyC); const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })); scene.add(sky);
+  /* lights */
+  const hemi = new THREE.HemisphereLight(0xDDE8FF, 0x5A5448, .7), sun = new THREE.DirectionalLight(0xFFE2B8, 1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -420, right: 420, top: 260, bottom: -260, near: 50, far: 1600 }); sun.shadow.bias = -.0005; scene.add(hemi, sun, sun.target); sun.target.position.set(0, 0, 90);
+  const moon = new THREE.DirectionalLight(0x9DB4FF, 0); moon.position.set(200, 400, 300); scene.add(moon);
+  const floods = [-240, -80, 80, 240].map(x => { const p = new THREE.PointLight(0xFFD9A0, 0, 260, 1.6); p.position.set(x, 32, 62); scene.add(p); return p; });
+  /* ground */
+  add(new THREE.PlaneGeometry(4000, 4000), std(0x5E7445, { roughness: 1 }), 0, -.05, 0, { sh: true }).rotation.x = -Math.PI / 2;
+  const apT = texC(256, 256, (g, w, h) => { g.fillStyle = '#B9BBBE'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1800; i++){ g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},${Math.random() * .05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h); }); apT.wrapS = apT.wrapT = THREE.RepeatWrapping; apT.repeat.set(70, 26);
+  add(new THREE.PlaneGeometry(700, 252), std(0xffffff, { map: apT, roughness: .95 }), 25, 0, 126).rotation.x = -Math.PI / 2;
+  const asph = std(0x4A4D52, { roughness: .95 });
+  add(new THREE.PlaneGeometry(1500, 24), asph, -50, .03, TWZ).rotation.x = -Math.PI / 2;
+  const rwT = texC(1024, 64, (g, w, h) => { g.fillStyle = '#3E4146'; g.fillRect(0, 0, w, h); g.fillStyle = '#E8E8E8'; for (let x = 60; x < w - 60; x += 28) g.fillRect(x, h / 2 - 1, 14, 2); for (let k = 0; k < 8; k++){ g.fillRect(8, 6 + k * 7, 34, 3); g.fillRect(w - 42, 6 + k * 7, 34, 3); } g.fillRect(0, 2, w, 1.5); g.fillRect(0, h - 3.5, w, 1.5); });
+  add(new THREE.PlaneGeometry(1600, 60), std(0xffffff, { map: rwT, roughness: .9 }), 0, .04, RWZ).rotation.x = -Math.PI / 2;
+  [[-300, (TLZ + TWZ) / 2, 24, TWZ - TLZ + 24], [300, (TLZ + TWZ) / 2, 24, TWZ - TLZ + 24], [-640, (TWZ + RWZ) / 2, 24, RWZ - TWZ], [165, (TWZ + RWZ) / 2, 24, RWZ - TWZ]].forEach(([x, z, w, l]) => add(new THREE.PlaneGeometry(w, l), asph, x, .03, z).rotation.x = -Math.PI / 2);
+  const yel = std(0xF2C230, { roughness: .6, emissive: 0x3A2A00 });
+  add(new THREE.PlaneGeometry(640, .5), yel, 0, .06, TLZ).rotation.x = -Math.PI / 2; add(new THREE.PlaneGeometry(1500, .5), yel, -50, .06, TWZ).rotation.x = -Math.PI / 2;
+  [6, 118].forEach(z => { add(new THREE.PlaneGeometry(660, .3), std(0xffffff), 20, .06, z - 4).rotation.x = -Math.PI / 2; add(new THREE.PlaneGeometry(660, .3), std(0xffffff), 20, .06, z + 4).rotation.x = -Math.PI / 2; });
+  STANDS.forEach(s => { const l = add(new THREE.PlaneGeometry(.45, s.contact ? 82 : 100), yel, s.x, .07, s.contact ? 14 + 41 : 125 + 52); l.rotation.x = -Math.PI / 2; });
+  /* runway and taxiway edge lights */
+  { const P = []; for (let x = -800; x <= 800; x += 30){ P.push(x, .4, RWZ - 31, x, .4, RWZ + 31); } for (let x = -780; x <= 700; x += 40){ P.push(x, .3, TWZ - 13, x, .3, TWZ + 13); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    const cols = []; for (let i = 0; i < P.length / 3; i++){ const tw = P[i * 3 + 2] > RWZ - 40; cols.push(...(tw ? [1, .93, .75] : [.3, .55, 1])); } g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); A3.edge = new THREE.Points(g, new THREE.PointsMaterial({ size: 3.2, vertexColors: true, transparent: true, opacity: 0, sizeAttenuation: true, depthWrite: false })); scene.add(A3.edge); }
+  /* terminal: glass pier with a wave roof */
+  const glassT = texC(512, 128, (g, w, h) => { g.fillStyle = '#7E95AD'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, w, h * .45); g.fillStyle = '#4C5E70'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 2, h); g.fillRect(0, h * .5, w, 3); });
+  glassT.wrapS = THREE.RepeatWrapping; glassT.repeat.set(18, 1);
+  const glowT = texC(512, 128, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16){ g.fillStyle = `rgba(255,${200 + Math.random() * 40},${140 + Math.random() * 60},${.55 + Math.random() * .4})`; g.fillRect(x + 3, 6, 10, h * .42); g.fillRect(x + 3, h * .55, 10, h * .4); } }); glowT.wrapS = THREE.RepeatWrapping; glowT.repeat.set(18, 1);
+  const facade = std(0xffffff, { map: glassT, emissiveMap: glowT, emissive: 0xffffff, emissiveIntensity: 0, roughness: .25, metalness: .35 }); A3.facade = facade;
+  add(new THREE.BoxGeometry(590, 22, 44), [std(0xC8CDD3), std(0xC8CDD3), std(0xC8CDD3), std(0xC8CDD3), facade, std(0xC8CDD3)], 0, 11, -22, { cast: true });
+  const roof = add(new THREE.BoxGeometry(606, 1.6, 56), std(0xE6E8EA, { roughness: .5, metalness: .2 }), 0, 22.8, -20, { cast: true });
+  const vault = add(new THREE.CylinderGeometry(30, 30, 604, 40, 1, true, -Math.PI / 2, Math.PI), std(0xE9ECEF, { roughness: .35, metalness: .35, side: THREE.DoubleSide }), 0, 23.4, -20, { cast: true }); vault.rotation.z = Math.PI / 2; vault.scale.set(.22, 1, 1);
+  for (let i = 0; i < 25; i++) add(new THREE.BoxGeometry(.6, 1.2, 58), std(0xB9C0C8, { metalness: .5, roughness: .4 }), -288 + i * 24, 24.2, -20);
+  /* sector sign on the facade */
+  const lgT = texC(1024, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#003974'; g.font = '900 130px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('AIRPORTS', w / 2, h / 2); });
+  
+  add(new THREE.PlaneGeometry(40, 10), new THREE.MeshBasicMaterial({ map: lgT }), 0, 16.2, .25, { sh: false });
+  const nmT = texC(1024, 128, (g, w, h) => { g.fillStyle = '#1D2B3E'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '700 64px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TERMINAL 3 · PIER C', w / 2, h / 2 + 3); });
+  add(new THREE.PlaneGeometry(90, 11.25 * .9), new THREE.MeshBasicMaterial({ map: nmT }), -150, 17, .25, { sh: false });
+  /* control tower */
+  add(new THREE.CylinderGeometry(4.2, 6, 72, 20), std(0xE4E6E9, { roughness: .5 }), 365, 36, -40, { cast: true });
+  const cab = add(new THREE.CylinderGeometry(12, 9, 8, 20), std(0x6E8BA8, { roughness: .2, metalness: .5, emissive: 0x5A7FA8, emissiveIntensity: 0 }), 365, 76, -40, { cast: true }); A3.cab = cab;
+  add(new THREE.CylinderGeometry(13, 13, 1.4, 20), std(0xD5D9DE), 365, 80.7, -40); add(new THREE.CylinderGeometry(.25, .25, 14, 6), std(0x999999), 365, 88, -40);
+  A3.towerBeacon = add(new THREE.SphereGeometry(.9, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3030 }), 365, 95, -40, { sh: false });
+  /* flood light masts */
+  [-240, -80, 80, 240].forEach(x => { add(new THREE.CylinderGeometry(.5, .7, 34, 8), std(0x8A9097), x, 17, 62, { cast: true }); add(new THREE.BoxGeometry(6, 1.6, 1.2), std(0xEEEEEE, { emissive: 0xFFE2A8, emissiveIntensity: 0 }), x, 34, 62); });
+  A3.lampMats = scene.children.filter(m => m.material && m.material.emissive && m.material.emissive.getHex() === 0xFFE2A8).map(m => m.material);
+  /* aerobridges */
+  const bridgeM = std(0xC5CCD4, { roughness: .45, metalness: .35 }), glassB = std(0x7FA1C0, { roughness: .2, metalness: .4 });
+  A3.bridges = STANDS.filter(s => s.contact).map(s => { const rx = s.x - (s.wb ? 16 : 11), rz = 8;
+    add(new THREE.BoxGeometry(3.2, 3.2, rz), bridgeM, rx, 5.4, rz / 2, { cast: true }); add(new THREE.CylinderGeometry(2.4, 2.4, 3.8, 14), glassB, rx, 5.4, rz, { cast: true }); add(new THREE.CylinderGeometry(.6, .6, 5.4, 8), bridgeM, rx, 2.7, rz);
+    const tun = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 1), bridgeM); tun.castShadow = true; scene.add(tun); const leg = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4, 1.4), std(0x6A7078)); leg.castShadow = true; scene.add(leg);
+    return { s, rx, rz, tun, leg, cur: 0 }; });
+  /* dock depot sign */
+  add(new THREE.PlaneGeometry(26, 12), std(0x9BA3AC), 318, .05, 28).rotation.x = -Math.PI / 2;
+  const ro = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }; ro(); addEventListener('resize', ro);
+  Object.assign(A3, { ok: true, renderer, scene, camera, controls, sun, hemi, moon, floods, sky, skyC, skyT, std, planes: {}, veh: [], rings: {}, labels: {} });
+  cv.addEventListener('pointerdown', () => { A3.userCam = true; });
+  camA('over', true);
+  let vis = false, last = performance.now(); if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis){ last = performance.now(); requestAnimationFrame(loop); } }, { threshold: .05 }).observe(cv); else { vis = true; requestAnimationFrame(loop); }
+  function loop(now){ if (!vis) return; const dt = Math.min(.1, (now - last) / 1000); last = now; frameA(dt, now / 1000); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); }
+}
+
+/* ---------- aircraft ---------- */
+function shapeTrap(root, tip, span, sweep){ const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(span, sweep); s.lineTo(span, sweep + tip); s.lineTo(0, root); s.lineTo(0, 0); return s; }
+function mkPlane(ty, al){ const T = TYPES[ty], L = T.L, S = T.S, wb = T.wb, r = wb ? 2.9 : 2.0, g = new THREE.Group(), col = new THREE.Color(AK[al].c), std = A3.std;
+  const ftex = texC(512, 512, (c, w, h) => { c.fillStyle = '#F7F8FA'; c.fillRect(0, 0, w, h); [.25, .75].forEach(u => { c.fillStyle = '#1C2533'; for (let v = 40; v < h - 40; v += 9) c.fillRect(u * w - 4, v, 8, 5); c.fillStyle = AK[al].c; c.fillRect(u * w + (u < .5 ? 10 : -22), 30, 12, h - 60); }); c.fillStyle = AK[al].c; c.fillRect(0, h - 40, w, 40); });
+  const white = std(0xffffff, { map: ftex, roughness: .4, metalness: .15 }), plain = std(0xF4F5F7, { roughness: .4, metalness: .15 }), grey = std(0xB8BEC6, { roughness: .45, metalness: .5 }), tail = std(col, { roughness: .45 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L * .7, 22, 1, true), white); body.rotation.x = Math.PI / 2; body.position.z = -L / 2 + r * 1.9 + L * .35; g.add(body);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), plain); nose.rotation.x = -Math.PI / 2; nose.scale.set(1, 1.9, 1); nose.position.z = -L / 2 + r * 1.9; g.add(nose);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(r, L * .3 - r * 1.9 + .2, 22, 1, true), plain); cone.rotation.x = Math.PI / 2; cone.position.set(0, r * .3, L / 2 - (L * .3 - r * 1.9) / 2); cone.scale.set(1, 1, .75); g.add(cone);
+  const wsh = shapeTrap(L * .17, L * .055, S / 2 - r, L * .2), wg = new THREE.ExtrudeGeometry(wsh, { depth: .45, bevelEnabled: false }); wg.rotateX(Math.PI / 2);
+  [1, -1].forEach(sd => { const w = new THREE.Mesh(wg, grey); w.scale.x = sd; w.position.set(sd * r * .7, -r * .42, -L * .14); g.add(w);
+    const en = new THREE.Mesh(new THREE.CylinderGeometry(wb ? 1.55 : 1.05, wb ? 1.3 : .9, wb ? 6 : 4.4, 18), plain); en.rotation.x = Math.PI / 2; en.position.set(sd * (S * (wb ? .19 : .17)), -r * .42 - (wb ? 1.9 : 1.3), -L * .13 + (S * (wb ? .19 : .17)) * .25); g.add(en);
+    const nav = new THREE.Mesh(new THREE.SphereGeometry(.35, 8, 6), new THREE.MeshBasicMaterial({ color: sd > 0 ? 0x22FF66 : 0xFF2A2A })); nav.position.set(sd * (S / 2 - .2), -r * .42, -L * .14 + L * .2 + .2); g.add(nav); });
+  const hs = new THREE.ExtrudeGeometry(shapeTrap(L * .1, L * .045, S * .17, L * .08), { depth: .3, bevelEnabled: false }); hs.rotateX(Math.PI / 2);
+  [1, -1].forEach(sd => { const h = new THREE.Mesh(hs, grey); h.scale.x = sd; h.position.set(0, r * .45, L / 2 - L * .14); g.add(h); });
+  const fs = new THREE.Shape(); const fc = L * .17, fh = r * (wb ? 3.2 : 3.5); fs.moveTo(0, 0); fs.lineTo(fc * .62, fh); fs.lineTo(fc * .95, fh); fs.lineTo(fc, 0); fs.lineTo(0, 0);
+  const fg = new THREE.ExtrudeGeometry(fs, { depth: .5, bevelEnabled: false }); fg.rotateY(-Math.PI / 2); const fin = new THREE.Mesh(fg, tail); fin.position.set(.25, r * .6, L / 2 - fc - L * .03); g.add(fin);
+  const gear = std(0x30343A); [[0, -L / 2 + r * 2.4], [r * .9, -L * .05], [-r * .9, -L * .05]].forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, (wb ? 2.6 : 1.7), 8), gear); m.position.set(x, -r - (wb ? 1.3 : .85), z); g.add(m); });
+  const bcn = new THREE.Mesh(new THREE.SphereGeometry(.4, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020 })); bcn.position.set(0, r + .3, 0); g.add(bcn);
+  g.traverse(m => { if (m.isMesh){ m.castShadow = true; } }); g.userData = { L, S, r, h: r + (wb ? 2.6 : 1.7), bcn }; return g; }
+
+/* ---------- vehicles ---------- */
+function mkVeh(type){ const g = new THREE.Group(), std = A3.std, c = VCOL[type], box = (w, h, l, col, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), std(col, { roughness: .6 })); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  const wheels = (w, l, y) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .4, 10), std(0x1A1A1A)); m.rotation.z = Math.PI / 2; m.position.set(a * w / 2, y, b * l * .35); g.add(m); });
+  let lift = null;
+  if (type === 'fuel'){ box(2.5, 2, 2.6, 0xD8DDE3, 0, 1.5, -3.6); const tk = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 6.4, 16), std(0xF2F4F6, { roughness: .35, metalness: .3 })); tk.rotation.x = Math.PI / 2; tk.position.set(0, 2.1, 1.1); tk.castShadow = true; g.add(tk); box(2.55, .35, 6.5, 0xD62828, 0, 1.9, 1.1); wheels(2.4, 9, .45); }
+  else if (type === 'cat'){ box(2.4, 2, 2.2, 0xEDEDED, 0, 1.4, -3.4); box(2.6, .5, 6.5, 0x555A60, 0, .9, .6); lift = box(2.6, 2.8, 5.6, 0xF4F4F4, 0, 2.6, .9); box(2.62, .4, 5.62, 0xF08C00, 0, 1.4, .9); wheels(2.4, 8, .45); }
+  else if (type === 'cln'){ box(2.2, 2.3, 5, VCOL.cln, 0, 1.4, 0); box(2.25, .7, 1.4, 0x1A2533, 0, 2, -1.9); wheels(2.1, 5, .45); }
+  else if (type === 'bag'){ box(1.8, 1.4, 2.6, 0xF2C230, 0, 1, -4); for (let i = 0; i < 3; i++){ box(1.8, 1.2, 2.6, 0x7B8590, 0, 1, -.6 + i * 3.1); } }
+  else if (type === 'bus'){ box(2.8, 3.1, 13, 0x1E5AA8, 0, 1.9, 0); box(2.85, 1, 11.5, 0xBFD4EA, 0, 2.5, .2); box(2.86, .35, 13, 0xffffff, 0, 1.1, 0); wheels(2.7, 13, .5); }
+  else { box(3, 1.4, 6, 0xF2C230, 0, .95, 0); box(2.2, .9, 1.8, 0x1A2533, 0, 1.9, 1.6); wheels(3, 6, .5); }
+  g.userData = { type, lift }; return g; }
+
+/* ---------- where things are at minute t ---------- */
+function standPose(f){ const s = SK[f.s], L = TYPES[f.ty].L; return { x: s.x, z: s.z + L / 2, nz: s.z, contact: s.contact }; }
+function planePose(f, t){ const L = TYPES[f.ty].L, st = standPose(f);
+  if (f.ob === null || f.ob === undefined) return null;
+  const arr = st.contact ? [[165, RWZ], [165, TWZ], [300, TWZ], [300, TLZ], [st.x, TLZ], [st.x, st.z]] : [[165, RWZ], [165, TWZ], [st.x, TWZ], [st.x, st.z]];
+  const tTx = plen(arr) / 700, tA = f.ob - tTx;
+  if (t < tA - 2.6) return null;
+  if (t < tA - 1.1){ const k = (t - (tA - 2.6)) / 1.5, x = -1100 + 800 * k, y = 80 * (1 - k); return { x, y, z: RWZ, yaw: yawOf(1, 0), pitch: .05, mv: 1 }; }
+  if (t < tA){ const k = (t - (tA - 1.1)) / 1.1, e = 1 - Math.pow(1 - k, 2); return { x: -300 + 465 * e, y: 0, z: RWZ, yaw: yawOf(1, 0), mv: 1 }; }
+  if (t < f.ob){ const p = polyPose(arr, (t - tA) / tTx); return { x: p.x, y: 0, z: p.z, yaw: yawOf(p.dx, p.dz), mv: 1 }; }
+  if (f.off === null || t < f.off) return { x: st.x, y: 0, z: st.z, yaw: 0, on: 1 };
+  const pz = st.contact ? TLZ : TWZ, push = 4, tp = t - f.off;
+  if (tp < push){ const k = tp / push, e = k * k * (3 - 2 * k); return { x: st.x, y: 0, z: st.z + (pz - st.z) * e, yaw: 0, mv: 1, push: 1 }; }
+  const dep = st.contact ? [[st.x, TLZ], [-300, TLZ], [-300, TWZ], [-640, TWZ], [-640, RWZ]] : [[st.x, TWZ], [-640, TWZ], [-640, RWZ]], tTx2 = plen(dep) / 650;
+  if (tp < push + .6){ const k = (tp - push) / .6; return { x: st.x, y: 0, z: pz, yaw: k * Math.PI / 2, mv: 1 }; }
+  if (tp < push + .6 + tTx2){ const p = polyPose(dep, (tp - push - .6) / tTx2); return { x: p.x, y: 0, z: p.z, yaw: yawOf(p.dx, p.dz), mv: 1 }; }
+  const tr = tp - push - .6 - tTx2; if (tr < 1){ const e = tr * tr; return { x: -640 + 820 * e, y: 0, z: RWZ, yaw: yawOf(1, 0), mv: 1 }; }
+  if (tr < 2.6){ const k = (tr - 1) / 1.6; return { x: 180 + 1100 * k, y: 140 * k * k + 10 * k, z: RWZ, yaw: yawOf(1, 0), pitch: -.16, mv: 1 }; }
+  return null; }
+const SVC = { fuel: (f, L, S, r) => [S * .24, L * .45, 0], cat: (f, L, S, r) => [r + 3.4, 7.5, Math.PI], cln: (f, L, S, r) => [-r - 4, L * .72, 0], bag: (f, L, S, r) => [r + 3, L * .6, 0], bus: (f, L, S, r, i) => [-r - 7, 6 + i * 15, 0], tug: (f, L, S, r) => [0, -4.5, Math.PI] };
+function svcPos(r, f){ const st = standPose(f), T = TYPES[f.ty], rr = T.wb ? 2.9 : 2, idx = r.r === 'bus' ? (f.T.deb.res.concat(f.T.brd.res).indexOf(r.id) % 2) : 0, [dx, dz, yw] = SVC[r.r](f, T.L, T.S, rr, idx); return { x: st.x + dx, z: st.nz + dz, yaw: yw }; }
+function depotSlot(r){ return { x: 300 + (r.id % 6) * 6, z: 18 + Math.floor(r.id / 6) * 8, yaw: 0 }; }
+function vehPose(r, t, S){ const segs = r.segs; let lastPos = depotSlot(r), lastWork = null;
+  for (let i = 0; i < segs.length; i++){ const s = segs[i], f = S.byId[s.f]; const dst = svcPos(r, f);
+    if (t < s.t0) break;
+    if (!s.work){ if (t < s.t1){ const from = lastPos, rz0 = from.z > 60 ? 118 : 6, rz1 = dst.z > 60 ? 118 : 6, P = [[from.x, from.z], [from.x, rz0], [dst.x, rz0], [dst.x, rz1], [dst.x, dst.z]], p = polyPose(P, (t - s.t0) / Math.max(.2, s.t1 - s.t0)); return { x: p.x, z: p.z, yaw: yawOf(p.dx, p.dz), mv: 1 }; } lastPos = dst; continue; }
+    if (t < s.t1){ if (r.r === 'tug' && s.k === 'psh'){ const pp = planePose(f, t); if (pp && pp.push){ const L = TYPES[f.ty].L; return { x: pp.x, z: pp.z - L / 2 - 4.5, yaw: Math.PI, mv: 1 }; } } return { ...dst, work: 1, k: s.k, f }; }
+    const pk = parkPos(r, f); if (t < s.t1 + .6){ const k = (t - s.t1) / .6; return { x: dst.x + (pk.x - dst.x) * k, z: dst.z + (pk.z - dst.z) * k, yaw: yawOf(pk.x - dst.x, pk.z - dst.z), mv: 1 }; } lastPos = pk; lastWork = s; }
+  return lastPos; }
+function parkPos(r, f){ const st = SK[f.s], rz = st.z > 60 ? 118 : 6; return { x: st.x + (r.id % 5 - 2) * 4.5, z: rz + (r.id % 2 ? 2 : -2), yaw: Math.PI / 2 }; }
+
+/* ---------- sky and light by clock ---------- */
+const SKY = [[990, '#5B8FD0', '#F7D9A8', 1.05, .9], [1035, '#4A72B8', '#F6B26B', .85, .82], [1055, '#36508F', '#F08A50', .5, .72], [1072, '#283670', '#C8607A', .12, .6], [1090, '#18204C', '#5A4278', 0, .5], [1115, '#0C1230', '#26285A', 0, .44], [1440, '#080B22', '#181C40', 0, .42]];
+const lerpHex = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
+function skyAt(t){ let i = 0; while (i < SKY.length - 2 && t > SKY[i + 1][0]) i++; const a = SKY[i], b = SKY[i + 1], k = clamp((t - a[0]) / (b[0] - a[0]), 0, 1); return { top: lerpHex(a[1], b[1], k), hor: lerpHex(a[2], b[2], k), sun: a[3] + (b[3] - a[3]) * k, amb: a[4] + (b[4] - a[4]) * k }; }
+let skyLast = -1;
+function lightA(t){ const s = skyAt(t), night = clamp((1072 - t) / -40, 0, 1);
+  if (Math.abs(t - skyLast) > .5){ skyLast = t; const g = A3.skyC.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, s.top); gr.addColorStop(.47, s.hor); gr.addColorStop(.53, s.hor); gr.addColorStop(1, '#2A2A30'); g.fillStyle = gr; g.fillRect(0, 0, 8, 256); A3.skyT.needsUpdate = true; A3.scene.fog.color.set(s.hor); }
+  const sa = clamp((t - 990) / 90, 0, 1); A3.sun.position.set(-500 + 0 * sa, 60 + 260 * (1 - sa), 160 - 80 * sa); A3.sun.intensity = s.sun * .95; A3.sun.castShadow = s.sun > .04; A3.sun.color.set(lerpHex('#FFF0D6', '#FF9A5A', sa));
+  A3.hemi.intensity = s.amb; A3.moon.intensity = .38 * night; A3.floods.forEach(p => p.intensity = 1.25 * night); A3.lampMats.forEach(m => m.emissiveIntensity = 1.6 * night);
+  A3.facade.emissiveIntensity = .15 + .95 * night; A3.cab.material.emissiveIntensity = .2 + .9 * night; A3.edge.material.opacity = clamp((t - 1050) / 25, 0, 1); }
+
+/* ---------- per frame ---------- */
+let hudT = 0;
+function frameA(dt, wall){ if (!SIMA) return; if (A3.play) A3.clock = Math.min(T1 - 5, A3.clock + dt * A3.speed); if (A3.clock >= T1 - 5.01 && A3.play){ A3.clock = 1000; }
+  const t = A3.clock, S = SIMA; lightA(t); A3.towerBeacon.visible = Math.floor(wall * 1.4) % 2 === 0;
+  const seen = new Set();
+  S.F.forEach(f => { const p = planePose(f, t); let g = A3.planes[f.id]; if (!p){ if (g) g.visible = false; return; } if (!g){ g = A3.planes[f.id] = mkPlane(f.ty, f.al); A3.scene.add(g); }
+    g.visible = true; g.position.set(p.x, g.userData.h + (p.y || 0), p.z); g.rotation.set(0, p.yaw, 0); if (p.pitch) g.rotateX(p.pitch); g.userData.bcn.visible = p.mv ? Math.floor(wall * 2.2 + f.id) % 2 === 0 : false; if (p.on) seen.add(f.s); g.userData.f = f; });
+  A3.bridges.forEach(b => { const f = S.F.find(g => g.s === b.s.k && g.ob !== null && t >= g.ob && (g.off === null || t < g.off)); const tgt = f ? 1 : 0; b.cur += (tgt - b.cur) * Math.min(1, dt * 1.6);
+    const T = f ? TYPES[f.ty] : TYPES.A320, r = T.wb ? 2.9 : 2, door = { x: b.s.x - r - 1.6, z: 14 + (T.wb ? 9 : 6.5) }, rest = { x: b.rx + 2, z: b.rz + 7 }, e = { x: rest.x + (door.x - rest.x) * b.cur, z: rest.z + (door.z - rest.z) * b.cur };
+    const sx = b.rx, sz = b.rz, len = Math.hypot(e.x - sx, e.z - sz); b.tun.position.set((sx + e.x) / 2, 5.4, (sz + e.z) / 2); b.tun.scale.set(1, 1, len); b.tun.rotation.set(0, Math.atan2(e.x - sx, e.z - sz), 0); b.leg.position.set(sx + (e.x - sx) * .8, 2, sz + (e.z - sz) * .8); });
+  if (!A3.veh.length) S.res.forEach(r => { const g = mkVeh(r.r); A3.scene.add(g); A3.veh.push(g); });
+  let moving = 0; S.res.forEach((r, i) => { const p = vehPose(r, t, S), g = A3.veh[i]; g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw || 0; if (p.mv) moving++; if (g.userData.lift) g.userData.lift.position.y = p.work && p.k === 'cat' ? 2.6 + (TYPES[p.f.ty].wb ? 3.6 : 1.9) : 2.6; });
+  ringsA(t, S); if (performance.now() - hudT > 150){ hudT = performance.now(); hudA(t, S, moving); labelsA(t, S); }
+  if (A3.view === 'follow' && A3.sel != null && !A3.userCam){ const f = S.byId[A3.sel], p = planePose(f, t); if (p){ const tg = new THREE.Vector3(p.x, 6, p.z); A3.controls.target.lerp(tg, Math.min(1, dt * 2)); A3.camera.position.lerp(tg.clone().add(new THREE.Vector3(70, 55, 85)), Math.min(1, dt * 1.2)); } }
+  if (A3.fly){ const T = A3.fly; T.t += dt; const k = Math.min(1, T.t / 1.4), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; A3.camera.position.lerpVectors(T.p0, T.p1, e); A3.controls.target.lerpVectors(T.t0, T.t1, e); if (k >= 1) A3.fly = null; } }
+function onStand(S, s, t){ return S.F.find(g => g.s === s && g.ob !== null && t >= g.ob && (g.off === null || t < g.off + 1)); }
+function progress(f, t){ let d = 0, tot = 0; TASKS.forEach(T => { const x = f.T[T.k]; tot += x.dur; if (x.start !== null && t > x.start) d += Math.min(x.dur, t - x.start); }); return d / tot; }
+const stCol = f => f.delay > 15 ? 0xE5383B : f.delay > 4 ? 0xF59E0B : 0x22C55E;
+function ringsA(t, S){ STANDS.forEach(s => { const f = onStand(S, s.k, t); let R = A3.rings[s.k];
+  if (!R){ const bg = new THREE.Mesh(new THREE.RingGeometry(5.2, 6.6, 48), new THREE.MeshBasicMaterial({ color: 0x0A1633, transparent: true, opacity: .55, depthWrite: false })); bg.rotation.x = -Math.PI / 2; bg.position.set(s.x, .25, s.z - 8); const fg = new THREE.Mesh(new THREE.RingGeometry(5.2, 6.6, 48, 1, 0, .01), new THREE.MeshBasicMaterial({ color: 0x22C55E, depthWrite: false, side: THREE.DoubleSide })); fg.rotation.x = -Math.PI / 2; fg.position.set(s.x, .3, s.z - 8); A3.scene.add(bg, fg); R = A3.rings[s.k] = { bg, fg, pr: -1 }; }
+  R.bg.visible = R.fg.visible = !!f; if (!f) return; const pr = Math.round(progress(f, t) * 60) / 60; if (pr !== R.pr){ R.pr = pr; R.fg.geometry.dispose(); R.fg.geometry = new THREE.RingGeometry(5.2, 6.6, 48, 1, Math.PI / 2, -Math.max(.01, pr) * Math.PI * 2); } R.fg.material.color.setHex(stCol(f)); }); }
+function labelsA(t, S){ const box = $('apLbl'), w = A3.renderer.domElement.clientWidth, h = A3.renderer.domElement.clientHeight, small = w < 560;
+  STANDS.forEach(s => { const f = onStand(S, s.k, t); let el = A3.labels[s.k]; if (!el){ el = document.createElement('button'); el.type = 'button'; el.className = 'sl'; box.appendChild(el); el.onclick = () => { const g = el._f; if (g) selectFlight(g.id, true); }; A3.labels[s.k] = el; }
+    if (!f){ el.style.display = 'none'; return; } el._f = f; const p = new THREE.Vector3(s.x, s.contact ? 16 : 14, s.z - 9).project(A3.camera), on = p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05; el.style.display = on ? '' : 'none'; if (!on) return;
+    const late = f.delay > 15, warn = f.delay > 4; el.className = 'sl ' + (late ? 'r' : warn ? 'a' : 'g') + (A3.sel === f.id ? ' on' : ''); el.innerHTML = small ? `<b>${s.k}</b>` : `<b>${s.k}</b> ${f.fn} → ${f.dest} <i>${hhmm(f.std)}${f.delay > 4 ? ' +' + Math.round(f.delay) : ''}</i>`;
+    el.style.transform = `translate(${(p.x * .5 + .5) * w}px,${(-p.y * .5 + .5) * h}px) translate(-50%,-100%)`; }); }
+function hudA(t, S, moving){ const dep = S.F.filter(f => f.off !== null && f.off <= t), ot = dep.filter(f => f.delay <= 15).length, onS = S.F.filter(f => f.ob !== null && t >= f.ob && (f.off === null || t < f.off)).length, lateNow = S.F.filter(f => f.ob !== null && t >= f.ob && (f.off === null || t < f.off) && f.delay > 15).length;
+  $('apClk').textContent = hhmm(t); $('apSl').value = Math.round(t);
+  $('apHud').innerHTML = `<div><b>${dep.length ? Math.round(ot / dep.length * 100) + '%' : '—'}</b><span>On time so far</span></div><div><b>${dep.length}</b><span>Departed</span></div><div><b>${onS}</b><span>On stand</span></div><div class="${lateNow ? 'r' : 'g'}"><b>${lateNow}</b><span>Running late</span></div><div><b>${moving}</b><span>Vehicles moving</span></div><div><b>${A3.mode === 'after' ? 'Plan' : 'Today'}</b><span>Dispatch</span></div>`;
+  if (A3.sel != null){ const f = S.byId[A3.sel]; $('apSel').innerHTML = turnCard(f, t); $('apSel').style.display = ''; } else $('apSel').style.display = 'none'; }
+function turnCard(f, t){ const rows = TASKS.map(T => { const x = f.T[T.k], d = x.start !== null && t > x.start ? Math.min(1, (t - x.start) / x.dur) : 0; return `<div class="tc"><span>${T.n}</span><i><em style="width:${Math.round(d * 100)}%;background:${d >= 1 ? '#22C55E' : '#FCD34D'}"></em></i></div>`; }).join('');
+  return `<b>${f.fn} ${f.orig} → ${f.dest}</b><span class="note" style="color:#CFE3FF">${f.ty} · stand ${f.s}${f.swap ? ' (moved from ' + f.swap + ')' : ''} · STD ${hhmm(f.std)} · ${f.off !== null && f.off <= t ? 'off-block ' + hhmm(f.off) : f.delay > 4 ? 'expected +' + Math.round(f.delay) + ' min' : 'on time'}</span>${rows}`; }
+function camA(v, snap){ if (!A3.ok) return; A3.view = v; A3.userCam = false; document.querySelectorAll('[data-av]').forEach(b => b.setAttribute('aria-pressed', b.dataset.av === v)); const a = A3.camera.aspect || 2, k = a < 1 ? 1.8 : a < 1.4 ? 1.3 : 1;
+  let P, T; if (v === 'tower'){ P = new THREE.Vector3(349, 86, -22); T = new THREE.Vector3(40, 0, 120); }
+  else if (v === 'follow'){ const f = SIMA && A3.sel != null ? SIMA.byId[A3.sel] : null, st = f ? standPose(f) : { x: 0, z: 40 }; P = new THREE.Vector3(st.x + 70, 55, st.z + 85); T = new THREE.Vector3(st.x, 6, st.z); }
+  else { P = new THREE.Vector3(330 * k, 88 * k, 255 * k); T = new THREE.Vector3(-70, 0, 95); }
+  if (snap || reduce){ A3.camera.position.copy(P); A3.controls.target.copy(T); A3.controls.update(); } else A3.fly = { t: 0, p0: A3.camera.position.clone(), p1: P, t0: A3.controls.target.clone(), t1: T }; }
+
+/* =====================================================================
+   PAGE · modules, charts, GenAI, Python, hero
+   ===================================================================== */
+const FL = genFlights(17);
+let SC = 'none', SIM = null, SIMA = null, MODEL = null, PRED = {}, SELF = null, GP = 'after';
+const STCOL = d => d > 15 ? '#E5383B' : d > 4 ? '#F59E0B' : '#22C55E';
+const pct = v => Math.round(v * 100) + '%', mins = v => (Math.round(v * 10) / 10).toFixed(1) + ' min';
+function runSims(){ const G = applyScen(FL, SC, 5); SIM = { G, before: simulate(G, 'before', SC), after: simulate(G, 'after', SC) }; ['before', 'after'].forEach(k => { SIM[k].byId = Object.fromEntries(SIM[k].F.map(f => [f.id, f])); }); SIMA = SIM[A3.mode || 'after']; if (MODEL) predictAll(); }
+function predictAll(){ const S = SIM.before, pl = prevLateMap(SIM.G, S); PRED = {}; S.F.forEach(f => { PRED[f.id] = predictDelay(MODEL, featRow(f, S.F, pl[f.id] || 0)); }); }
+const tag2 = (a, b, lowGood, f, other) => { const d = a - b; if (Math.abs(d) < 1e-9) return 'same as ' + other; const good = lowGood ? d < 0 : d > 0; return `<b class="${good ? 'pos' : 'neg'}">${d > 0 ? '+' : '−'}${f(Math.abs(d))}</b> vs ${other}`; };
+function kpiSet(A, O, other){ return [['On time, within 15 min', pct(A.otp), tag2(A.otp * 100, O.otp * 100, false, v => Math.round(v) + ' pts', other)], ['Average delay', mins(A.avg), tag2(A.avg, O.avg, true, v => v.toFixed(1) + ' min', other)], ['Late departures', `${A.late} of ${A.n}`, tag2(A.late, O.late, true, v => v, other)], ['Delay caused on the ground', fmtIN(A.gnd) + ' min', tag2(A.gnd, O.gnd, true, v => fmtIN(v) + ' min', other)], ['Vehicle km', A.km.toFixed(0), tag2(A.km, O.km, true, v => v.toFixed(0) + ' km', other)], ['Stand moves', A.F.filter(f => f.swap).length, A.policy === 'after' ? 'late arrivals re-parked' : 'none: arrivals wait']]
+  .map(x => `<div class="ms"><div class="k">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div></div>`).join(''); }
+function aKpi(){ const A = SIMA, O = SIM[A.policy === 'after' ? 'before' : 'after']; $('aKpi').innerHTML = kpiSet(A, O, A.policy === 'after' ? 'today' : 'the plan'); $('apScn').textContent = SC === 'none' ? '' : 'Scenario: ' + SCEN[SC].n + ' (set in module 04)'; }
+function setDisp(m){ A3.mode = m; SIMA = SIM[m]; document.querySelectorAll('[data-ad]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ad === m)); aKpi(); }
+
+/* ---------- 02 · flight board ---------- */
+function fTab(){ const B = SIM.before, A = SIM.after, rows = B.F.slice().sort((a, b) => a.std - b.std);
+  $('fTab').querySelector('tbody').innerHTML = rows.map(f => { const p = PRED[f.id] ? PRED[f.id].p : 0, a = A.byId[f.id]; return `<tr data-id="${f.id}" class="${SELF === f.id ? 'sel' : ''}"><td><i class="dot" style="background:${AK[f.al].c}"></i><b>${f.fn}</b> <span class="note">${f.dest}</span></td><td>${a.s}${a.swap ? '*' : ''}</td><td class="r">${hhmm(f.std)}</td><td class="r">${f.inb > 2 ? '+' + f.inb : 'on time'}</td><td class="r"><span class="tag ${p > 15 ? 'r' : p > 5 ? 'a' : 'g'}">+${Math.round(p)}</span></td><td class="r" style="color:${STCOL(f.delay)}">+${Math.round(f.delay)}</td><td class="r" style="color:${STCOL(a.delay)}">+${Math.round(a.delay)}</td></tr>`; }).join('');
+  $('fTab').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => selectFlight(+tr.dataset.id, false)); }
+function selectFlight(id, from3D){ SELF = id; A3.sel = id; $('fTab').querySelectorAll('tbody tr').forEach(tr => tr.classList.toggle('sel', +tr.dataset.id === id)); fDet(); if (from3D) return; }
+function fDet(){ if (SELF === null) return; const f = SIM.before.byId[SELF], a = SIM.after.byId[SELF], P = PRED[f.id];
+  $('fName').innerHTML = `<i class="dot" style="background:${AK[f.al].c}"></i>${f.fn} · ${AK[f.al].n} · ${f.orig} → ${f.dest}`; $('fSub').textContent = `${f.ty} · stand ${f.s}${a.swap ? ` (plan moves it to ${a.s})` : ''} · STA ${hhmm(f.sta)}, inbound ${f.inb > 2 ? f.inb + ' min late' : 'on time'} · STD ${hhmm(f.std)} · predicted +${Math.round(P ? P.p : 0)} min`;
+  drawDrv(P, f); drawFG(f, a); }
+function drawDrv(P, f){ const el = $('fDrv'); if (!hasD3 || !P) return; const x0 = featRow(f, SIM.before.F, 0), vals = [`${Math.max(-10, f.inb)} min`, `${f.buffer} min`, `${Math.max(0, Math.max(-10, f.inb) - f.buffer)} min`, SK[f.s].contact ? 'no' : 'yes', f.wb ? 'yes' : 'no', `${x0[5]} flights`, pct(f.pax / TYPES[f.ty].pax), `${f.tr} bags`, ''];
+  const rows = MF.map((n, i) => ({ n, v: P.c[i], val: vals[i] })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 7), W = 440, rh = 20, ml = 214, H = rows.length * rh + 4, mx = Math.max(4, d3.max(rows, r => Math.abs(r.v))), x = d3.scaleLinear().domain([-mx, mx]).range([ml + 26, W - 30]);
+  const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', H).attr('stroke', 'var(--line)');
+  const g = svg.selectAll('g').data(rows).join('g').attr('transform', (d, i) => `translate(0,${i * rh})`);
+  g.append('text').attr('x', ml - 6).attr('y', 14).attr('text-anchor', 'end').attr('font-size', 10.5).attr('fill', 'var(--deep)').text(d => d.n + (d.val ? ' · ' + d.val : ''));
+  g.append('rect').attr('x', d => Math.min(x(0), x(d.v))).attr('y', 4).attr('height', 12).attr('rx', 2).attr('width', d => Math.abs(x(d.v) - x(0))).attr('fill', d => d.v > 0 ? '#E5383B' : '#22C55E').attr('opacity', .85);
+  g.append('text').attr('x', d => d.v > 0 ? x(d.v) + 3 : x(d.v) - 3).attr('text-anchor', d => d.v > 0 ? 'start' : 'end').attr('y', 14).attr('font-size', 9.5).attr('fill', 'var(--muted)').text(d => (d.v > 0 ? '+' : '−') + Math.abs(d.v).toFixed(1)); }
+function drawFG(b, a){ const el = $('fGantt'); if (!hasD3) return; const W = 440, rh = 24, ml = 74, H = TASKS.length * rh + 26, t0 = Math.min(b.ob ?? b.sta, a.ob ?? a.sta) - 4, t1 = Math.max(b.off ?? b.std, a.off ?? a.std, b.std) + 8, x = d3.scaleLinear().domain([t0, t1]).range([ml, W - 8]);
+  const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - 18})`).call(d3.axisBottom(x).ticks(5).tickFormat(hhmm));
+  TASKS.forEach((T, i) => { const y = i * rh; svg.append('text').attr('x', ml - 6).attr('y', y + 15).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--deep)').text(T.n);
+    [[b, 3, '#9AA4B2'], [a, 12, 'var(--pri)']].forEach(([f, dy, c]) => { const k = f.T[T.k]; if (k.start === null) return; svg.append('rect').attr('x', x(k.start)).attr('y', y + dy).attr('width', Math.max(1.5, x(k.start + k.dur) - x(k.start))).attr('height', 8).attr('rx', 2).attr('fill', c); }); });
+  [[b.std, 'var(--deep)', 'STD'], [b.off, '#9AA4B2', 'today'], [a.off, 'var(--pri)', 'plan']].forEach(([v, c, l], i) => { if (v === null || v === undefined) return; svg.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', 0).attr('y2', H - 18).attr('stroke', c).attr('stroke-dasharray', i ? '2 2' : '4 3').attr('stroke-width', i ? 1.2 : 1.5); svg.append('text').attr('x', x(v) + 2).attr('y', 8 + i * 9).attr('font-size', 8.5).attr('font-weight', 700).attr('fill', c).text(i ? `off-block ${l}` : l); }); }
+function mKpi(){ const M = MODEL; $('mKpi').innerHTML = [['Average error', mins(M.mae), `naive rule: ${mins(M.maeN)}`], ['Late flights caught', pct(M.rec), 'of departures over 15 min late'], ['Flags that were right', pct(M.prec), 'when it says late, it is'], ['Warning', '60 min', 'before scheduled departure'], ['Trained on', fmtIN(M.nT) + ' flights', '14 synthetic evenings, 20% held out'], ['Top driver', 'Inbound delay', 'then delay beyond the buffer']]
+  .map(x => `<div class="ms"><div class="k">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div></div>`).join(''); }
+
+/* ---------- 03 · dispatch Gantt ---------- */
+function dKpi(){ const A = SIM[GP], O = SIM[GP === 'after' ? 'before' : 'after']; $('dKpi').innerHTML = kpiSet(A, O, GP === 'after' ? 'today' : 'the plan'); const drv = sum(A.res.map(r => sum(r.segs.filter(s => !s.work).map(s => s.t1 - s.t0)))); $('gpNote').textContent = `Vehicles spent ${fmtIN(drv)} minutes driving between jobs`; }
+function drawVG(){ const el = $('vGantt'); if (!hasD3) return; const S = SIM[GP], rows = S.res, W = 1000, rh = 13, gap = 10, ml = 108, types = Object.keys(FLEET); let y = 18; const Y = {}; types.forEach(t => { rows.filter(r => r.r === t).forEach(r => { Y[r.id] = y; y += rh; }); y += gap; }); const H = y + 6, x = d3.scaleLinear().domain([T0, T1 - 20]).range([ml, W - 8]);
+  const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`).style('min-width', '760px');
+  svg.append('g').attr('class', 'axis').attr('transform', 'translate(0,14)').call(d3.axisTop(x).ticks(9).tickFormat(hhmm));
+  types.forEach(t => { const ys = rows.filter(r => r.r === t).map(r => Y[r.id]); svg.append('text').attr('x', 4).attr('y', (Math.min(...ys) + Math.max(...ys)) / 2 + rh / 2 + 3).attr('font-size', 10.5).attr('font-weight', 700).attr('fill', 'var(--deep)').text(RN[t].replace(/s$/, 'se') + 's'); svg.append('rect').attr('x', ml).attr('y', Math.min(...ys) - 1).attr('width', W - ml - 8).attr('height', ys.length * rh + 2).attr('fill', '#F6F8FB'); });
+  const segs = []; rows.forEach(r => r.segs.forEach(s => segs.push({ r, s })));
+  svg.append('g').selectAll('rect').data(segs).join('rect').attr('x', d => x(d.s.t0)).attr('width', d => Math.max(.8, x(d.s.t1) - x(d.s.t0))).attr('y', d => Y[d.r.id] + (d.s.work ? 1.5 : 5.5)).attr('height', d => d.s.work ? rh - 3 : 2).attr('rx', 1.5)
+    .attr('fill', d => d.s.work ? (S.byId[d.s.f].delay > 15 ? '#E5383B' : 'var(--pri)') : '#B9C2CE').attr('opacity', d => d.s.work ? .9 : .9)
+    .on('mousemove', (ev, d) => { const f = S.byId[d.s.f]; showTip(`<div class="t">${RN[d.r.r]} ${d.r.i + 1} · ${d.s.work ? TK[d.s.k].n : 'driving'}</div>${f.fn} on ${f.s} · ${hhmm(d.s.t0)}–${hhmm(d.s.t1)}<br>Flight left ${f.delay > 15 ? '<b style="color:#E5383B">+' + Math.round(f.delay) + ' min late</b>' : 'on time'}`, ev); }).on('mouseleave', hideTip); }
+
+/* ---------- 04 · disruption ---------- */
+function whatChanged(b, a){ if (a.swap) return `Moved from ${a.swap} to ${a.s}, no wait for the stand`; if (b.ob !== null && a.ob !== null && b.ob - a.ob >= 3) return `On stand ${b.ob - a.ob} min sooner: previous flight left on time`; let best = null; TASKS.filter(T => T.k !== 'psh').forEach(T => { const x = b.T[T.k], y = a.T[T.k]; if (x.start === null || y.start === null) return; const d = (x.start - b.ob) - (y.start - a.ob); if (!best || d > best.d) best = { d, T }; }); return best && best.d > 1 ? `${best.T.n} crew there ${Math.round(best.d)} min sooner` : 'Crews prioritised by slack'; }
+function m4(){ const B = SIM.before, A = SIM.after, saved = B.F.filter(f => f.delay > 15 && A.byId[f.id].delay <= 15).sort((p, q) => p.std - q.std);
+  $('sKpi').innerHTML = [['On time · today', pct(B.otp), SCEN[SC].n], ['On time · plan', pct(A.otp), `<b class="pos">+${Math.round((A.otp - B.otp) * 100)} pts</b>`], ['Average delay · today', mins(B.avg), ''], ['Average delay · plan', mins(A.avg), `<b class="pos">−${(B.avg - A.avg).toFixed(1)} min</b>`], ['Flights saved', saved.length, 'late today, on time with the plan'], ['Ground delay saved', fmtIN(B.gnd - A.gnd) + ' min', 'across the evening']]
+    .map((x, i) => `<div class="ms"><div class="k">${x[0]}</div><div class="v ${i === 1 || i === 3 || i === 4 ? 'pos' : ''}">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('');
+  $('svTab').querySelector('tbody').innerHTML = saved.map(f => { const a = A.byId[f.id]; return `<tr><td><b>${f.fn}</b> <span class="note">${f.dest}</span></td><td class="r">${hhmm(f.std)}</td><td class="r" style="color:#E5383B">+${Math.round(f.delay)}</td><td class="r" style="color:${STCOL(a.delay)}">+${Math.round(a.delay)}</td><td style="font-size:.7rem">${whatChanged(f, a)}</td></tr>`; }).join('') || '<tr><td colspan="5" class="note">No flights change status in this scenario.</td></tr>';
+  $('bOut').innerHTML = '<p class="note">The briefing or airline message appears here.</p>'; }
+function riskList(){ const A = SIM.after; return A.F.filter(f => f.delay > 15).sort((p, q) => p.std - q.std).map(f => ({ flight: f.fn, airline: AK[f.al].n, dest: f.dest, stand: f.s, std: hhmm(f.std), expected_off_block: hhmm(f.off ?? f.std + f.delay), delay_min: Math.round(f.delay), inbound_late_min: Math.max(0, f.inb) })); }
+function briefRules(){ const B = SIM.before, A = SIM.after, R = riskList(), sw = A.F.filter(f => f.swap), down = downRes(SC);
+  const cause = SC === 'fog' ? 'Fog and flow control are holding arrivals 20–55 minutes between 18:00 and 20:15.' : SC === 'bowser' ? 'Three of five fuel bowsers are out of service from 18:20 to 20:30.' : SC === 'bank' ? 'A group of arrivals is landing up to 20 minutes early around 18:30–19:30, bunching the bank.' : 'A normal evening bank.';
+  return `**Shift briefing · Pier C evening bank · ${SCEN[SC].n}**\n\n- **Situation:** ${cause} With the control tower plan we expect **${pct(A.otp)} on time** (${pct(B.otp)} if we dispatch as usual), average delay ${mins(A.avg)}.\n- **Priority flights:** ${R.slice(0, 5).map(r => `${r.flight} (${r.std}, +${r.delay_min})`).join(', ') || 'none expected late'}.\n- **Stand moves:** ${sw.length ? sw.map(f => `${f.fn} ${f.swap} → ${f.s}`).join(', ') : 'none needed'}.\n${down.length ? `- **Fuel:** two bowsers cover all wide bodies first; narrow bodies fuelled in order of slack.\n` : ''}- **Crews:** follow the tablet: least slack first, nearest vehicle. Do not hold a bus for a flight with more than 20 minutes in hand.\n- **Airlines:** updated off-block times sent for ${R.length} flight${R.length === 1 ? '' : 's'}; next review at ${hhmm(Math.round(A3.clock / 15) * 15 + 30)}.`; }
+function airRules(){ const R = riskList(), by = {}; R.forEach(r => (by[r.airline] = by[r.airline] || []).push(r)); if (!R.length) return '**No airline messages needed.** All departures are expected within 15 minutes of schedule.';
+  return Object.entries(by).map(([al, rs]) => `**To ${al} operations control**\n\n${SC === 'fog' ? 'Fog and flow control are delaying inbound aircraft this evening.' : SC === 'bowser' ? 'We have reduced fuel bowser capacity on Pier C until about 20:30.' : 'Inbound timings on Pier C are bunching this evening.'} Expected off-block times for your flights:\n${rs.map(r => `- ${r.flight} to ${r.dest}, stand ${r.stand}: STD ${r.std}, expected ${r.expected_off_block} (+${r.delay_min} min)`).join('\n')}\n\nCrews are prioritised for these turnarounds. We will update you if anything changes.`).join('\n\n'); }
+function writeBrief(kind){ const B = SIM.before, A = SIM.after, data = { scenario: SCEN[SC].n, on_time_plan: pct(A.otp), on_time_usual_dispatch: pct(B.otp), avg_delay_plan_min: +A.avg.toFixed(1), flights_expected_late: riskList(), stand_moves: A.F.filter(f => f.swap).map(f => ({ flight: f.fn, from: f.swap, to: f.s })), equipment_down: downRes(SC) };
+  if (kind === 'brief') streamOrRules($('bOut'), $('bGo'), 'You are the duty manager\'s assistant in the airport operations centre at a metro hub airport. Write a short shift briefing (under 160 words) for the Pier C evening bank: situation, expected on-time performance, priority flights, stand moves, instructions to crews, and when the next review is. Bullets, plain English, use only the data given.', JSON.stringify(data), briefRules());
+  else streamOrRules($('bOut'), $('aGo'), 'You write short, factual messages from airport operations to airline operations control. One message per airline, listing each affected flight with stand, scheduled and expected off-block time. Courteous, no blame, under 140 words in total. Use only the data given.', JSON.stringify(data), airRules()); }
+
+/* ---------- Python ---------- */
+const PY_SRC = `# Turnaround simulator: minute by minute, one evening bank on the pier.
+# policy "before": crews are radioed once a task is ready, first come first served.
+# policy "after":  crews are sent ahead on the predicted on-block time, least slack first,
+#                  nearest vehicle first, and a late arrival is moved to a free stand.
+import math
+
+TASKS = [  # key, resource, duration (narrow, wide), must finish first, earliest start after on-block
+    ("deb", "bus",  (10, 22), [],                  2),
+    ("bag", "bag",  (28, 55), [],                  2),
+    ("fue", "fuel", (15, 35), [],                  4),
+    ("cat", "cat",  (12, 30), ["deb"],             0),
+    ("cln", "cln",  (10, 25), ["deb"],             0),
+    ("brd", "bus",  (18, 32), ["cln", "cat"],      0),
+    ("psh", "tug",  (5, 6),   ["brd", "bag", "fue"], 0),
+]
+
+def road(a, b):
+    za = 118 if a["z"] > 60 else 6
+    zb = 118 if b["z"] > 60 else 6
+    return abs(a["x"] - b["x"]) + abs(za - zb) * (1.6 if za != zb else 0) + 30
+
+def travel(a, b):
+    return 1.5 + road(a, b) / 330
+
+def simulate(flights, stands, fleet, depot, policy, down, t0, t1):
+    SK = {s["k"]: s for s in stands}
+    F = [dict(f, T={}, ob=None, off=None, swap=None) for f in flights]
+    res = []
+    for r, n in fleet.items():
+        for i in range(n):
+            res.append(dict(id=len(res), r=r, i=i, pos=dict(depot), free=t0))
+    for f in F:
+        for k, r, d, dep, e in TASKS:
+            remote = not SK[f["s"]]["contact"]
+            f["T"][k] = dict(k=k, st="wait", start=None, end=None, rt=None,
+                             dur=d[1 if f["wb"] else 0] + (6 if r == "bus" and remote else 0),
+                             need=(0 if not remote else 2) if r == "bus" else 1, res=[])
+    TD = {k: (r, d, dep, e) for k, r, d, dep, e in TASKS}
+    busy = {}
+
+    def ready(f, k):
+        r, d, dep, e0 = TD[k]
+        if f["ob"] is None: return None
+        if any(f["T"][x]["end"] is None for x in dep): return None
+        e = f["ob"] + e0
+        for x in dep: e = max(e, f["T"][x]["end"])
+        if k == "cat":
+            ds = f["T"]["deb"]["start"]
+            e = max(f["ob"] + 6, ds + 5 if ds is not None else 1e9)
+        if k == "brd": e = max(e, f["std"] - (45 if f["wb"] else 30))
+        if k == "psh": e = max(e, f["std"] - 1)
+        return e
+
+    def remain(f, now):
+        def rem(k):
+            x = f["T"][k]
+            if x["end"] is not None: return 0
+            if x["start"] is not None: return max(0, x["start"] + x["dur"] - now)
+            return x["dur"]
+        ob = max(0, f["sta"] + f["inb"] - now) if f["ob"] is None else 0
+        return ob + max(rem("bag"), rem("fue"), rem("deb") + max(rem("cln"), rem("cat")) + rem("brd")) + rem("psh")
+
+    def is_down(r, t):
+        return any(d["r"] == r["r"] and r["i"] in d["ids"] and d["from"] <= t < d["to"] for d in down)
+
+    for now in range(t0, t1 + 1):
+        for f in F:                                            # aircraft reach the stand
+            if f["ob"] is not None or now < f["sta"] + f["inb"]: continue
+            occ = busy.get(f["s"])
+            if occ is not None and occ is not f and policy == "after":
+                s0 = SK[f["s"]]
+                for s in stands:
+                    if s["k"] != f["s"] and busy.get(s["k"]) is None and s["contact"] == s0["contact"] and (s["wb"] or not f["wb"]) \\
+                       and not any(g is not f and g["s"] == s["k"] and g["ob"] is None and g["sta"] + g["inb"] < now + 50 for g in F):
+                        f["swap"], f["s"] = f["s"], s["k"]; break
+            if busy.get(f["s"]) is not None and busy.get(f["s"]) is not f: continue
+            f["ob"] = now; busy[f["s"]] = f
+        for f in F:                                            # work that finishes
+            for k, *_ in TASKS:
+                x = f["T"][k]
+                if x["st"] == "work" and now >= x["start"] + x["dur"]:
+                    x["st"], x["end"] = "done", x["start"] + x["dur"]
+                    if k == "psh": f["off"] = x["start"]; busy[f["s"]] = None
+        reqs = []
+        for f in F:                                            # who needs a crew now
+            if f["off"] is not None: continue
+            for k, r, d, dep, e0 in TASKS:
+                x = f["T"][k]
+                if x["st"] not in ("wait", "req"): continue
+                if x["need"] == 0:
+                    e = ready(f, k)
+                    if e is not None and now >= e: x["st"], x["start"] = "work", now
+                    continue
+                e = ready(f, k)
+                if policy == "after":
+                    if e is None and f["ob"] is None and not dep and f["sta"] + f["inb"] - now <= 15:
+                        e = f["sta"] + f["inb"] + e0
+                    lead = 8
+                else:
+                    lead = -2
+                if e is None or now < e - lead: continue
+                x["st"] = "req"
+                if x["rt"] is None: x["rt"] = now
+                reqs.append(dict(x=x, f=f, k=k, r=r, e=e, slack=f["std"] - (now + remain(f, now))))
+        if policy == "after": reqs.sort(key=lambda q: (q["slack"], q["e"]))
+        else: reqs.sort(key=lambda q: (q["x"]["rt"], q["f"]["id"]))
+        for q in reqs:                                         # send vehicles
+            x, f = q["x"], q["f"]
+            pool = [r for r in res if r["r"] == q["r"] and r["free"] <= now and not is_down(r, now)]
+            if len(pool) < x["need"]: continue
+            pos = SK[f["s"]]
+            if policy == "after":
+                pool.sort(key=lambda r: travel(r["pos"], pos))
+                if now + travel(pool[x["need"] - 1]["pos"], pos) < q["e"] - 1: continue
+            use, arrive = pool[:x["need"]], now
+            for r in use:
+                arrive = max(arrive, now + travel(r["pos"], pos)); r["pos"] = dict(x=pos["x"], z=pos["z"])
+            x["start"] = max(math.ceil(arrive), q["e"]); x["st"] = "sched"; x["res"] = [r["id"] for r in use]
+            for r in use: r["free"] = x["start"] + x["dur"]
+        for f in F:                                            # vehicles start when the aircraft is there
+            for k, r, d, dep, e0 in TASKS:
+                x = f["T"][k]
+                if x["st"] == "sched" and now >= x["start"]:
+                    if f["ob"] is None or now < f["ob"] + e0:
+                        x["start"] = now + 1
+                        for i in x["res"]: res[i]["free"] = max(res[i]["free"], x["start"] + x["dur"])
+                    else: x["st"] = "work"
+    return [dict(id=f["id"], fn=f["fn"], std=f["std"], off=f["off"], s=f["s"], swap=f["swap"]) for f in F]
+`;
+let PYO = null;
+const pyHtml = s => esc(s).replace(/(#[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|break|continue|True|False|None|is|with|from|as|elif)\b/g, '<span class="k">$1</span>');
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }; out.textContent = '';
+  try { if (!PYO){ log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+      const t0 = performance.now(); PYO = await loadPyodide(); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); }
+    log(`Replaying ${hhmm(T0)}–${hhmm(T1)} minute by minute · ${SIM.G.length} flights · ${sum(Object.values(FLEET))} vehicles · ${SCEN[SC].n}`);
+    PYO.globals.set('DATA', JSON.stringify({ F: SIM.G.map(f => ({ id: f.id, fn: f.fn, s: f.s, wb: f.wb, sta: f.sta, std: f.std, inb: f.inb })), stands: STANDS, fleet: FLEET, depot: DEPOT, down: downRes(SC), T0, T1, js: { before: SIM.before.F.map(f => [f.id, f.off]), after: SIM.after.F.map(f => [f.id, f.off]) } })); PYO.setStdout({ batched: s => log(s) });
+    await PYO.runPythonAsync(PY_SRC + `
+import json, time
+d = json.loads(DATA)
+for pol, name in (("before", "Today's dispatch"), ("after", "Control tower plan")):
+    t0 = time.time()
+    R = simulate(d["F"], d["stands"], d["fleet"], d["depot"], pol, d["down"], d["T0"], d["T1"])
+    dep = [r for r in R if r["std"] <= d["T1"] - 30]
+    delays = [max(0, (r["off"] if r["off"] is not None else r["std"] + 120) - r["std"]) for r in dep]
+    ot = sum(1 for x in delays if x <= 15)
+    same = [[r["id"], r["off"]] for r in R] == d["js"][pol]
+    print(f"{name:<20} on time {ot}/{len(dep)} ({ot / len(dep):.0%}) · avg delay {sum(delays) / len(dep):.1f} min · {time.time() - t0:.2f} s")
+    print(f"{'':<20} {'every off-block time matches the page' if same else 'differs from the page'}")
+moves = [r for r in R if r["swap"]]
+print("Stand moves in the plan: " + (", ".join(f"{r['fn']} {r['swap']}→{r['s']}" for r in moves) or "none"))
+`); } catch (e){ log('Could not run Python here: ' + e.message + '\nThe JavaScript engine above uses the same logic.'); }
+  btn.disabled = false; }
+
+/* ---------- impact charts ---------- */
+function drawCF(mode){ const el = $('cf'); if (!hasD3) return; const S = SIM[mode], O = SIM[mode === 'after' ? 'before' : 'after'], W = 560, H = 330, m = { l: 40, r: 16, t: 16, b: 34 }, TA = 1035, TB = 1275, ts = d3.range(TA, TB + 1), dep = S.F.filter(f => f.std <= TB);
+  const sch = ts.map(t => dep.filter(f => f.std <= t).length), act = ts.map(t => dep.filter(f => f.off !== null && f.off <= t).length), oth = ts.map(t => O.F.filter(f => f.std <= TB && f.off !== null && f.off <= t).length);
+  const x = d3.scaleLinear().domain([TA, TB]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, dep.length]).range([H - m.b, m.t]);
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); ['ax', 'ay', 'gap', 'oth', 'sch', 'act', 'lab'].forEach(c => svg.append('g').attr('class', c)); }
+  svg.select('.ax').attr('class', 'ax axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(8).tickFormat(hhmm)); svg.select('.ay').attr('class', 'ay axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6));
+  const T = svg.transition().duration(reduce ? 0 : 700), area = d3.area().x((d, i) => x(ts[i])).y0((d, i) => y(sch[i])).y1(d => y(d)).curve(d3.curveStepAfter), line = d3.line().x((d, i) => x(ts[i])).y(d => y(d)).curve(d3.curveStepAfter);
+  svg.select('.gap').selectAll('path').data([act]).join('path').attr('fill', mode === 'after' ? 'rgba(14,116,144,.32)' : 'rgba(229,56,59,.35)').transition(T).attr('d', area);
+  svg.select('.oth').selectAll('path').data([oth]).join('path').attr('fill', 'none').attr('stroke', '#A9B2BF').attr('stroke-dasharray', '4 3').transition(T).attr('d', line);
+  svg.select('.sch').selectAll('path').data([sch]).join('path').attr('fill', 'none').attr('stroke', 'var(--deep)').attr('stroke-width', 1.8).attr('d', line);
+  svg.select('.act').selectAll('path').data([act]).join('path').attr('fill', 'none').attr('stroke', mode === 'after' ? 'var(--pri)' : '#E5383B').attr('stroke-width', 2.4).transition(T).attr('d', line);
+  let mx = 0, at = T0; ts.forEach((t, i) => { if (sch[i] - act[i] > mx){ mx = sch[i] - act[i]; at = t; } });
+  svg.select('.lab').selectAll('text').data([`Scheduled to have left`, `Actually gone · ${mode === 'after' ? 'plan' : 'today'}`, `Biggest backlog ${mx} flights at ${hhmm(at)} · 17:15–21:15`]).join('text').attr('font-size', 10.5).attr('font-weight', (d, i) => i === 2 ? 800 : 600).attr('fill', (d, i) => i === 0 ? 'var(--deep)' : i === 1 ? (mode === 'after' ? 'var(--pri)' : '#E5383B') : 'var(--deep)').attr('x', (d, i) => i === 2 ? W - m.r : m.l + 8).attr('text-anchor', (d, i) => i === 2 ? 'end' : 'start').attr('y', (d, i) => i === 2 ? H - m.b - 10 : m.t + 6 + i * 14).text(d => d); }
+function drawCB(mode){ const el = $('cb'); if (!hasD3) return; const W = 560, H = 380, cx = W / 2, cy = H / 2 + 4, r0 = 62, r1 = 168, Sb = SIM.before, S = SIM[mode];
+  const val = St => STANDS.map(s => ({ s, v: sum(St.F.filter(f => f.s === s.k && f.std <= T1 - 30).map(f => f.delay)) })), cur = val(S), mx = Math.max(60, d3.max(val(Sb), d => d.v)), a = d3.scaleBand().domain(STANDS.map(s => s.k)).range([-Math.PI * .92, Math.PI * .92]).padding(.18), rr = d3.scaleRadial().domain([0, mx]).range([r0, r1]);
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'grid'); svg.append('g').attr('class', 'bars'); svg.append('g').attr('class', 'labs'); svg.append('g').attr('class', 'mid'); }
+  const g = svg.select('.grid').attr('transform', `translate(${cx},${cy})`); g.selectAll('circle').data([mx * .25, mx * .5, mx]).join('circle').attr('r', d => rr(d)).attr('fill', 'none').attr('stroke', '#E3E8EF').attr('stroke-dasharray', '3 3');
+  g.selectAll('text').data([mx * .5, mx]).join('text').attr('x', 3).attr('y', d => -rr(d) - 2).attr('font-size', 9).attr('fill', 'var(--muted)').text(d => Math.round(d) + ' min');
+  const arc = d3.arc().innerRadius(r0).outerRadius(d => rr(d.v)).startAngle(d => a(d.s.k)).endAngle(d => a(d.s.k) + a.bandwidth()).padAngle(.01).padRadius(r0);
+  svg.select('.bars').attr('transform', `translate(${cx},${cy})`).selectAll('path').data(cur, d => d.s.k).join(en => en.append('path').each(function(d){ this._v = 0; })).attr('fill', d => d.s.contact ? 'var(--pri)' : '#D97706').attr('opacity', .88)
+    .on('mousemove', (ev, d) => showTip(`<div class="t">Stand ${d.s.k} · ${d.s.contact ? 'aerobridge' : 'remote, buses'}</div>${fmtIN(d.v)} delay minutes this evening (${mode === 'after' ? 'plan' : 'today'})`, ev)).on('mouseleave', hideTip)
+    .transition().duration(reduce ? 0 : 750).attrTween('d', function(d){ const i = d3.interpolate(this._v || 0, d.v); this._v = d.v; return t => arc({ s: d.s, v: i(t) }); });
+  svg.select('.labs').attr('transform', `translate(${cx},${cy})`).selectAll('text').data(STANDS).join('text').attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--deep)').attr('text-anchor', 'middle').attr('dy', '.35em').attr('transform', s => { const an = a(s.k) + a.bandwidth() / 2, R = r1 + 14; return `translate(${Math.sin(an) * R},${-Math.cos(an) * R})`; }).text(s => s.k);
+  const tot = sum(cur.map(d => d.v)); svg.select('.mid').attr('transform', `translate(${cx},${cy})`).selectAll('text').data([fmtIN(tot), 'delay min', mode === 'after' ? 'with the plan' : 'today']).join('text').attr('text-anchor', 'middle').attr('y', (d, i) => i === 0 ? -4 : i === 1 ? 14 : 28).attr('font-size', (d, i) => i === 0 ? 24 : 10.5).attr('font-family', (d, i) => i === 0 ? 'var(--serif)' : 'inherit').attr('fill', (d, i) => i === 2 ? (mode === 'after' ? 'var(--pri)' : '#E5383B') : 'var(--deep)').attr('font-weight', (d, i) => i === 2 ? 800 : 400).text(d => d); }
+
+/* ---------- hero: runway at dusk with a departure climbing out ---------- */
+function hero(){ const cv = $('heroCv'); if (!cv) return; const g = cv.getContext('2d'); let W = 0, H = 0, dpr = 1; const size = () => { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = Math.round(r.width * dpr); H = cv.height = Math.round(r.height * dpr); }; size(); addEventListener('resize', size);
+  let t0 = performance.now(), vis = true; if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(draw); }).observe(cv);
+  const P = (u, v) => { const hz = H * .5, vx = W * .62, d = 1 / (1 + v * 9); return [vx + u * W * .9 * d, hz + H * .52 * d]; };
+  function plane(x, y, s, a){ g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.ellipse(0, 0, 26, 3.4, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(-4, 0); g.lineTo(6, -20); g.lineTo(11, -20); g.lineTo(6, 0); g.closePath(); g.fill(); g.beginPath(); g.moveTo(-4, 0); g.lineTo(6, 13); g.lineTo(10, 13); g.lineTo(6, 0); g.fill(); g.beginPath(); g.moveTo(-22, 0); g.lineTo(-27, -11); g.lineTo(-23, -11); g.lineTo(-17, 0); g.fill(); g.fillStyle = '#FF3B3B'; g.beginPath(); g.arc(7.5, -20, 1.6, 0, 7); g.fill(); g.restore(); }
+  function draw(now){ if (!vis) return; const t = reduce ? 3 : (now - t0) / 1000; g.clearRect(0, 0, W, H);
+    const hz = H * .5; g.fillStyle = 'rgba(255,255,255,.04)'; g.beginPath(); const a = P(-1, 0), b = P(1, 0), c = P(.06, 6), d = P(-.06, 6); g.moveTo(...a); g.lineTo(...b); g.lineTo(...c); g.lineTo(...d); g.closePath(); g.fill();
+    for (let k = 0; k < 46; k++){ const v = (k + (t * 1.6 % 1)) * .14, [x1, y1] = P(-1.02, v), [x2, y2] = P(1.02, v), s = Math.max(.6, 3.2 / (1 + v * 2)) * dpr; g.fillStyle = 'rgba(255,214,140,.9)'; g.beginPath(); g.arc(x1, y1, s, 0, 7); g.fill(); g.beginPath(); g.arc(x2, y2, s, 0, 7); g.fill(); if (k % 2 === 0){ const [x3, y3] = P(0, v); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(x3 - s * 1.6, y3 - s * .25, s * 3.2, s * .5); } }
+    for (let k = 0; k < 9; k++){ const v = -.02 - k * .012, on = Math.floor(t * 9) % 9 === k; [-.6, -.3, 0, .3, .6].forEach(u => { const [x, y] = P(u * .6, v); g.fillStyle = on ? 'rgba(255,255,255,1)' : 'rgba(255,240,200,.5)'; g.beginPath(); g.arc(x, y + (1 - k / 9) * 0 , (on ? 3 : 1.6) * dpr, 0, 7); g.fill(); }); }
+    const cyc = (t % 9) / 9; if (cyc < .82){ const k = cyc / .82, e = k * k, x = W * .62 + (-.25 + e * 1.4) * W * .5, y = H * .78 - e * e * H * .62, s = (1.6 - k * .9) * dpr; g.globalAlpha = Math.min(1, (1 - k) * 3); plane(x, y, s, -.12 - k * .25); g.globalAlpha = 1;
+      g.strokeStyle = `rgba(255,255,255,${.12 * (1 - k)})`; g.lineWidth = 2 * dpr; g.beginPath(); g.moveTo(x - 40 * s, y + 10 * s); g.lineTo(x - 140 * s, y + 40 * s); g.stroke(); }
+    if (!reduce) requestAnimationFrame(draw); }
+  requestAnimationFrame(draw); }
+
+/* ---------- boot ---------- */
+(function boot(){
+  A3.mode = 'after'; hero(); runSims(); aKpi();
+  segBind('ad', v => setDisp(v)); segBind('av', v => { if (v === 'follow'){ const cur = A3.sel != null ? SIMA.byId[A3.sel] : null, onS = g => g.ob !== null && A3.clock >= g.ob - 6 && (g.off === null || A3.clock < g.off + 8); if (!cur || !onS(cur)){ const f = SIMA.F.filter(onS).sort((a, b) => b.delay - a.delay)[0] || SIMA.F[0]; selectFlight(f.id, false); } } camA(v); });
+  segBind('sp', v => { A3.speed = +v; });
+  $('apPlay').onclick = () => { A3.play = !A3.play; $('apPlay').textContent = A3.play ? '❚❚ Pause' : '▶ Play'; };
+  $('apSl').oninput = e => { A3.clock = +e.target.value; };
+  segBind('gp', v => { GP = v; dKpi(); drawVG(); });
+  segBind('sc', v => { SC = v; runSims(); aKpi(); fTab(); fDet(); dKpi(); drawVG(); m4(); drawCF(curCF); drawCB(curCB); });
+  let curCF = 'after', curCB = 'after'; segBind('cf', v => { curCF = v; drawCF(v); }); segBind('cb', v => { curCB = v; drawCB(v); });
+  $('bGo').onclick = () => writeBrief('brief'); $('aGo').onclick = () => writeBrief('air'); $('pyGo').onclick = runPy; $('pyCode').innerHTML = pyHtml(PY_SRC);
+  $('fShow').onclick = () => { if (SELF === null) return; const f = SIMA.byId[SELF]; A3.clock = Math.max(T0 + 5, (f.ob ?? f.sta) - 10); A3.play = true; $('apPlay').textContent = '❚❚ Pause'; $('apron').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); setTimeout(() => camA('follow'), 400); };
+  dKpi(); drawVG(); m4(); drawCF('after'); drawCB('after');
+  setTimeout(() => { MODEL = trainDelay(14); predictAll(); mKpi(); fTab(); const first = SIM.before.F.filter(f => f.delay > 15).sort((a, b) => a.std - b.std)[0] || SIM.before.F[0]; selectFlight(first.id, false); A3.sel = null; build3A(); }, 60);
+  window.__cs = { SIM: () => SIM, A3, FL };
+})();
+
+})();
+
+</script>
+</body>
+</html>

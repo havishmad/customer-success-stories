@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power Transmission Company · AOP &amp; Budget Planning | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting rebuilt a power transmission company's annual operating plan with Power Query, driver-based modelling, validation, scenario simulation and GenAI commentary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#0A5FA8; --deep:#0B2545; --acc:#2BA3D8; --bad:#D9534F; --good:#1F9D74; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#1F9D74; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(10,95,168,.15); --acc-15:rgba(43,163,216,.18);
+  --bg:#F5F7FA; --text:#0B2545; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(11,37,69,.06),0 8px 24px rgba(11,37,69,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#0F3B66 0%,#0B2545 45%,#07182E 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#7CC4F0}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#7CC4F0}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#7CC4F0;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#3A4A58}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#3A4A58}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#7CC4F0;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#0F3B66 0%,#0B2545 50%,#07182E 100%)}
+.hero .eyebrow,.hero .pill span{color:#7CC4F0}
+.hero h1 em{color:#7CC4F0;font-style:italic}
+.badge{color:#7CC4F0}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#0B2545 0%,#0A5FA8 38%,#7CC4F0 50%,#0A5FA8 62%,#0B2545 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E6EFF8;color:#0A5FA8}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#7CC4F0;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#0A5FA8,#2BA3D8,#3B82C4,#1F9D74,#0A5FA8) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F3F6FA}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F3F6FA;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F8FAFC}
+
+/* ---------- Power Transmission Company · AOP & budget planning (report style) ---------- */
+.logos img.cl.st{height:26px}@media (max-width:640px){.logos img.cl.st{height:20px}}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:center}
+h5.ht{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--deep);font-weight:700;line-height:1.35;margin:0 0 6px}
+.chap{display:flex;flex-wrap:wrap;gap:0;margin:-6px 0 26px;border-top:1px solid var(--deep);border-bottom:1px solid var(--line)}.chap a{font:700 .7rem var(--sans);letter-spacing:.04em;padding:10px 14px;color:var(--deep);text-decoration:none;border-right:1px solid var(--line)}.chap a:hover{background:#F2F6FA;color:var(--pri)}
+/* report-style exhibits */
+.module .badge{background:none;border-radius:0;padding:8px 0 0;border-top:3px solid var(--pri);color:var(--pri);font-size:.66rem;letter-spacing:.16em;margin-bottom:10px}
+.module .mod-head h3{font-size:1.6rem;line-height:1.2;max-width:820px}
+.src{font-size:.68rem;color:var(--muted);margin:8px 0 0;padding-top:6px;border-top:1px solid var(--line)}
+.tile{border-radius:4px}
+/* hero viz */
+.hv{position:relative;max-width:420px;justify-self:center;width:100%}.hv svg{display:block;width:100%;height:auto}
+.hv-cap{display:flex;flex-direction:column;align-items:center;margin-top:-6px;color:#CFE0EC;font:600 .68rem var(--sans);letter-spacing:.08em;text-transform:uppercase}.hv-cap b{font:400 2.3rem var(--serif);letter-spacing:0;text-transform:none;color:#fff;line-height:1.1}
+/* power query mock */
+.pq{border:1px solid #C9D3DD;border-radius:6px;overflow:hidden;background:#fff;box-shadow:0 14px 40px rgba(11,37,69,.08)}
+.pq-bar{display:flex;align-items:center;gap:10px;background:#0B2545;color:#fff;padding:8px 12px}.pq-dots{display:flex;gap:5px}.pq-dots i{width:9px;height:9px;border-radius:50%;background:#3D5674}.pq-title{font:700 .74rem var(--sans);flex:1}
+.pq-ctl{display:flex;gap:5px}.pq-b{font:700 .68rem var(--sans);background:#16365E;color:#fff;border:1px solid #2A4E7A;border-radius:4px;padding:5px 9px;cursor:pointer}.pq-b.go{background:#2BA3D8;border-color:#2BA3D8;color:#062038;min-width:78px}
+.pq-fx{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid #DDE3EA;padding:7px 12px;background:#FAFBFC;min-height:38px}.pq-fx span{font:italic 700 .74rem Georgia,serif;color:#6B7280;padding-top:1px}.pq-fx code{font:500 .7rem/1.5 var(--mono);color:#0B2545;white-space:pre-wrap;word-break:break-word}.pq-fx code b{color:#0A5FA8}
+.pq-body{display:grid;grid-template-columns:150px minmax(0,1fr) 190px;min-height:380px}
+.pq-q,.pq-steps{background:#F7F9FB;padding:10px;font-size:.72rem}.pq-q{border-right:1px solid #DDE3EA}.pq-steps{border-left:1px solid #DDE3EA}
+.pq-q h6,.pq-steps h6{margin:0 0 8px;font:800 .6rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#6B7280}.pq-q div{padding:5px 8px;border-radius:3px;color:#374151}.pq-q div.on{background:#DCEAF7;color:#0B2545;font-weight:700}
+.pq-steps ol{margin:0;padding:0;list-style:none;counter-reset:s}.pq-steps li{counter-increment:s;padding:5px 8px;border-radius:3px;cursor:pointer;color:#9AA5B1;display:flex;gap:6px;transition:background .2s}.pq-steps li::before{content:"⚙";color:inherit}.pq-steps li.dn{color:#374151}.pq-steps li.on{background:#0A5FA8;color:#fff;font-weight:700}
+.pq-grid{overflow:auto;max-height:420px}.pq-grid table{border-collapse:collapse;font-size:.7rem;min-width:100%}.pq-grid th,.pq-grid td{border:1px solid #E5E9EE;padding:4px 8px;white-space:nowrap;text-align:left;transition:background .4s,color .4s}
+.pq-grid thead th{background:#F1F4F7;font-weight:700;color:#0B2545;position:sticky;top:0}.pq-grid .ty{font:600 .56rem var(--mono);color:#8A96A3;margin-right:5px}.pq-grid .rn{color:#9AA5B1;background:#F7F9FB;text-align:right;width:28px;font-size:.62rem}.pq-grid td.n{text-align:right;font-family:var(--mono)}.pq-grid .nul{color:#B0B8C1;font-style:italic}
+.pq-grid .rm,.pq-grid tr.rm td{background:#FDE7E6!important;color:#B42318;text-decoration:line-through}.pq-grid .nw,.pq-grid tr.nw td{animation:pqn 1.6s ease-out}.pq-grid th.nwh{animation:pqn 1.6s ease-out}
+@keyframes pqn{0%{background:#C8F0DE}100%{background:transparent}}
+.pq-grid tr.more td{color:#6B7280;font-style:italic;background:#FAFBFC}
+.pq-st{border-top:1px solid #DDE3EA;padding:9px 12px;font-size:.76rem;color:#374151;background:#fff}.pq-k{font:800 .6rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#0A5FA8;margin-right:8px}
+/* validation */
+.vt-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}.vt-sum{font-size:.78rem;color:#374151}.vt-sum .g{color:#1F9D74;font-weight:700}.vt-sum .a{color:#B7791F;font-weight:700}.vt-sum .r{color:#D9534F;font-weight:700}
+table.vt{border-collapse:separate;border-spacing:5px;width:100%}.vt th{font-size:.72rem;text-align:left;color:#0B2545;white-space:nowrap;padding-right:6px}.vt thead th{font-size:.62rem;font-weight:700;color:#6B7280;vertical-align:bottom;white-space:normal;line-height:1.25;text-align:center;min-width:62px}
+.vt td{padding:0}.vc{display:grid;place-items:center;height:34px;border-radius:4px;font-weight:800;font-size:.9rem;background:#F1F4F7;color:transparent}
+.vc.p,.vc.a,.vc.f{animation:vcin .45s var(--d,0ms) both cubic-bezier(.2,.8,.3,1.3)}.vc.p{background:#E3F3EC;color:#1F9D74}.vc.a{background:#FFF3DC;color:#B7791F}.vc.f{background:#FBE3E2;color:#D9534F;box-shadow:0 0 0 0 rgba(217,83,79,.5);animation:vcin .45s var(--d,0ms) both,vcp 1.8s calc(var(--d,0ms) + .5s) 3}
+@keyframes vcin{from{transform:scale(.3);opacity:0}}@keyframes vcp{70%{box-shadow:0 0 0 8px rgba(217,83,79,0)}100%{box-shadow:0 0 0 0 rgba(217,83,79,0)}}
+.vt-issues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.vi{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;font-size:.74rem;line-height:1.45;border-left:3px solid #E8A33D;background:#FFFBF2;padding:8px 10px;animation:cce .5s ease-out both}.vi.f{border-color:#D9534F;background:#FDF5F4}.vi .vc{height:26px;font-size:.78rem;animation:none}
+@keyframes cce{from{opacity:0;transform:translateY(6px)}}
+/* cube */
+.cb{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.cb-stage{position:relative;height:500px;border:1px solid var(--line);border-radius:4px;background:radial-gradient(70% 60% at 50% 40%,#FFFFFF 0%,#F2F5F9 70%,#E9EEF4 100%);overflow:hidden}.cb-stage canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}
+.cb-ctl{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}.cb-ctl select{font-size:.74rem;padding:5px 8px;max-width:210px}
+.cb-ax{position:absolute;inset:0;pointer-events:none}.cb-ax span{position:absolute;left:0;top:0;font:600 .58rem var(--sans);color:#6B7280;white-space:nowrap}.cb-ax span.on{color:#fff;background:#0A5FA8;padding:1px 6px;border-radius:3px;font-weight:800}
+.cb-lg{position:absolute;right:10px;bottom:8px;display:flex;align-items:center;gap:5px;font:600 .6rem var(--sans);color:#6B7280}.cb-lg i{width:14px;height:9px;border-radius:2px;display:inline-block}
+.cb-t table.num td,.cb-t table.num th{font-size:.68rem;padding:5px 6px}.tab tr.tot td{font-weight:800;border-top:1px solid var(--deep)}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem;color:var(--muted)}
+/* driver tree */
+.dt{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px}#dtTree{overflow-x:auto}.dt-side{display:flex;flex-direction:column;gap:4px}.dt-side .rng{margin-bottom:2px}
+.dt-out{margin-top:8px;border-top:3px solid var(--deep);padding-top:8px}.dt-out .k{font:800 .6rem var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.dt-out .v{font:400 2rem var(--serif);color:var(--deep);line-height:1.1}.dt-out .s{font-size:.74rem;color:#374151}
+.dt-hint{display:none;font-size:.66rem;color:var(--muted);margin:4px 0 0}@media (max-width:820px){.dt-hint{display:block}}
+/* fan */
+.fc{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px}.fc-side{display:flex;flex-direction:column;gap:6px}
+.fc-out{margin-top:6px;border-top:3px solid var(--deep);padding-top:6px}.fc-out .row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.74rem}.fc-out .row b{font:500 .84rem var(--mono);color:var(--deep);text-align:right}
+/* excel */
+.xl{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.xl-tabs{display:flex;gap:0;border-bottom:1px solid var(--line);flex-wrap:wrap}.xl-tabs button{font:700 .74rem var(--sans);border:0;background:none;padding:9px 14px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent}.xl-tabs button[aria-pressed="true"]{color:#188038;border-bottom-color:#188038}
+.xl-win{border:1px solid #C9D3DD;border-radius:6px;overflow:hidden;background:#fff}.xl-fx{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-bottom:1px solid #DDE3EA;background:#FAFBFC}.xl-nb{font:600 .7rem var(--mono);border:1px solid #DDE3EA;background:#fff;padding:2px 8px;min-width:44px;text-align:center}.xl-fx>span:nth-child(2){font:italic 700 .74rem Georgia,serif;color:#6B7280;padding-top:2px}.xl-fx code{font:500 .72rem/1.5 var(--mono);white-space:pre-wrap;color:#0B2545}
+.xl-grid{overflow-x:auto}.xl-grid table{border-collapse:collapse;font-size:.68rem;width:100%;min-width:760px;table-layout:fixed}.xl-grid th{background:#F1F4F7;color:#6B7280;font-weight:600;border:1px solid #E2E7EC;padding:3px;text-align:center}.xl-grid th.cn,.xl-grid th.rn{width:30px}
+.xl-grid td{border:1px solid #EEF1F4;padding:4px 6px;height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}.xl-grid td.n{text-align:right;font-family:var(--mono)}.xl-grid td.hd{font-weight:700;color:#0B2545;background:#F7F9FB}
+.xl-grid td.pre{background:color-mix(in srgb,var(--pc) 7%,#fff)}.xl-grid td.act{outline:2px solid #188038;outline-offset:-2px}.xl-grid td.sp{box-shadow:inset 0 0 0 1px rgba(26,115,232,.5)}
+.xl-grid td.xo{animation:xo .5s var(--d,0ms) both ease-out;font-weight:700;color:#0B2545;background:#F0F7FF}@keyframes xo{from{opacity:0;transform:translateY(-6px)}}
+.xl-ex{font-size:.8rem;line-height:1.55;color:#374151;border-left:3px solid #188038;padding:4px 0 4px 12px;max-width:900px}
+/* cfo */
+.cfo{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px}.qp{display:grid;gap:6px;align-content:start}.qp button{text-align:left;font:600 .76rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:4px;padding:10px 12px;cursor:pointer;color:var(--ink);line-height:1.35}.qp button:hover,.qp button.on{border-color:var(--pri);background:#F2F7FC;box-shadow:inset 3px 0 0 var(--pri)}
+.out.memo{min-height:240px;border-radius:4px;border-top:3px solid var(--deep);font-size:.84rem}
+@media (max-width:980px){.hero-grid,.cb,.dt,.fc,.cfo{grid-template-columns:minmax(0,1fr)}.hv{max-width:320px}.pq-body{grid-template-columns:minmax(0,1fr)}.pq-q{display:none}.pq-steps{border-left:0;border-top:1px solid #DDE3EA}.pq-steps ol{display:flex;flex-wrap:wrap;gap:4px}.vt-issues{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.cb-stage{height:380px}.module .mod-head h3{font-size:1.3rem}.chap a{padding:8px 10px}}
+@media (prefers-reduced-motion:reduce){.vc.p,.vc.a,.vc.f,.xl-grid td.xo,.vi,.pq-grid .nw{animation:none!important}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F5F7FA}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#3A4A58}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F3F6FA;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#7CC4F0}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#0B2545!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#7CC4F0} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>AOP & Budget Planning</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Power Transmission Company × Havish M Consulting · Finance</div>
+      <h1>Forty spreadsheets, eleven weeks, one annual plan. <em>Now it is one model, three weeks, and every number has a driver.</em></h1>
+      <p class="sub">The annual operating plan (AOP) for the conductors, cables and OPGW business was put together from budget files emailed in by each plant, all in different formats. HMC rebuilt the process: Power Query combines the files, automatic checks catch errors at submission, a driver tree links EBITDA to volume, metal and power, and a simulation of 1,000 scenarios shows how likely the plan is to be achieved.</p>
+      <div class="pills"><span class="pill"><span>Client</span>Power Transmission Company</span><span class="pill"><span>Function</span>Finance · FP&amp;A</span><span class="pill"><span>Theme</span>AOP &amp; Budget Planning</span></div>
+    </div>
+    <div class="hv" aria-hidden="true"><svg viewBox="0 0 420 360" id="heroViz"></svg><div class="hv-cap"><span id="hvState">Six plant files</span><b id="hvVal">₹0 cr</b><span>FY28 AOP EBITDA</span></div></div>
+  </div>
+</section>
+
+<section class="kpis"><div class="wrap"><div class="kpi-grid">
+  <div class="card kpi reveal"><div class="label">Weeks to close the annual plan</div><div class="val"><span class="count" data-to="3">0</span><small>weeks</small></div><div class="delta">▼ from 11 weeks</div></div>
+  <div class="card kpi reveal"><div class="label">Hours a cycle on reconciliation</div><div class="val"><span class="count" data-to="60">0</span><small>hours</small></div><div class="delta">▼ from about 600, mostly copying and checking</div></div>
+  <div class="card kpi reveal"><div class="label">Submission errors caught automatically</div><div class="val"><span class="count" data-to="94">0</span><small>%</small></div><div class="delta">▲ at upload, not in the CFO review</div></div>
+  <div class="card kpi reveal"><div class="label">Quarterly EBITDA forecast error</div><div class="val"><small>±</small><span class="count" data-to="4">0</span><small>%</small></div><div class="delta">▼ from ±14% with the rolling forecast</div></div>
+</div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="challenge"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Challenge</div><h2>An annual plan held together by email and goodwill</h2><p class="lead">Each version of the plan took about four weeks to assemble, and by the time it was consolidated the metal price had moved.</p></div>
+  <div class="ch-grid">
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></div><h3>Every plant, a different template</h3><p>Each plant had its own version of the template, with renamed rows, merged cells and lakhs mixed with crores. Finance spent its first week just re-keying the numbers.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5M12 16v.5"/></svg></div><h3>Errors found in the CFO review</h3><p>Volumes above plant capacity, metal tonnage that didn't tie to the sales plan, and headcount that didn't match HR. All of them surfaced in week nine.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20 9 11l4 5 3-6 4 10"/><path d="M4 4v16h16"/></svg></div><h3>Metal prices move the plan more than plants do</h3><p>Aluminium and the dollar can move EBITDA more than a plant's whole year of cost savings. Yet the plan showed a single number, with no range around it.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="4"/></svg></div><h3>Nobody could say why EBITDA changed</h3><p>Between versions, EBITDA moved by ₹40 crore and the explanation took two days to piece together. The links between volume, value-add, metal and conversion cost lived in people's heads.</p></div>
+  </div></div></section>
+
+<section id="approach" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">HMC Approach</div><h2>Standardise the inputs, then model the drivers</h2><p class="lead">Fix the plumbing first; the charts come last.</p></div>
+  <div class="tl reveal" aria-label="HMC approach steps">
+    <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">3 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">6 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">FY28 AOP cycle</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Rolling forecast</span></button>
+  </div><p class="tl-hint">Select a step to see what happened.</p>
+  <div class="card tl-panel open" id="tp0"><h3>Discover · Map the plan as it really ran</h3><p>Walked through the last AOP cycle file by file.</p><ul><li>Counted 43 files, 9 template variants and 26 different labels for the same line items.</li><li>Logged every error raised in the CFO review and the week it was found.</li><li>Listed the drivers finance actually uses to explain EBITDA.</li></ul><p class="deliv"><b>Deliverable:</b> Process map and error log.</p></div>
+  <div class="card tl-panel" id="tp1"><h3>Design · One template, one mapping table</h3><p>Plants can keep their own labels; the model maps them.</p><ul><li>A line-item mapping table: 26 raw labels to 9 standard lines.</li><li>Eight validation rules agreed with the plant controllers.</li><li>A driver tree signed off by the CFO.</li></ul><p class="deliv"><b>Deliverable:</b> Data model and validation rulebook.</p></div>
+  <div class="card tl-panel" id="tp2"><h3>Build · The AOP model</h3><p>Excel 365 with Power Query, built so finance can maintain it themselves.</p><ul><li>Power Query function that cleans any plant file, combined across a folder.</li><li>LET and LAMBDA formulas for the driver model; dynamic arrays for reports.</li><li>Scenario simulation and a GenAI commentary assistant.</li></ul><p class="deliv"><b>Deliverable:</b> AOP model and plan dashboard.</p></div>
+  <div class="card tl-panel" id="tp3"><h3>Adopt · Run the FY28 cycle on it</h3><p>Plants drop files in a folder; finance presses Refresh.</p><ul><li>Checks run at upload; plants fix their own errors.</li><li>Version 1 to final in three weeks.</li><li>Board pack built straight from the model.</li></ul><p class="deliv"><b>Deliverable:</b> AOP calendar and user guide.</p></div>
+  <div class="card tl-panel" id="tp4"><h3>Scale · From an annual plan to a rolling forecast</h3><p>The same model now runs every quarter.</p><ul><li>Quarterly latest estimate with actuals flowing in from the ledger.</li><li>Metal and exchange-rate scenarios refreshed each month.</li><li>Extend to the transmission projects business.</li></ul><p class="deliv"><b>Deliverable:</b> Rolling forecast design.</p></div>
+</div></section>
+
+<section id="solution"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Solution · and how it works</div><h2>The AOP model, exhibit by exhibit</h2><p class="lead">Plant names are masked; every number is dummy. The exhibits follow the order of the planning cycle: collect, check, model, stress-test, explain.</p></div>
+  <nav class="chap reveal" aria-label="Exhibits"><a href="#m1">1 · Power Query</a><a href="#m2">2 · Validation</a><a href="#m3">3 · The plan cube</a><a href="#m4">4 · Driver tree</a><a href="#m5">5 · EBITDA bridge</a><a href="#m6">6 · Scenarios</a><a href="#m7">7 · Formulas</a><a href="#m8">8 · CFO note</a></nav>
+<div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Run the CFO analyst on real OpenAI</h3>
+        <p class="note">Optional. Without a key, built-in planning rules write the commentary. With a key, OpenAI reads the plan, drivers, checks and scenarios on this page and writes the CFO note and plan challenges.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    
+
+
+  <div class="module reveal" id="m1"><div class="mod-head"><div><div class="badge">Exhibit 1 · Power Query</div><h3>A messy plant file becomes clean data in eight recorded steps</h3><p>This is the actual file as a plant controller sent it. Press play to watch the Power Query steps run. Every step is recorded, so next year the same steps run on every plant file with one Refresh. Changed cells flash; the M code for each step appears in the formula bar.</p></div></div>
+    <div class="pq">
+      <div class="pq-bar"><span class="pq-dots"><i></i><i></i><i></i></span><span class="pq-title">Power Query Editor · fnCleanAOP</span><span class="pq-ctl"><button type="button" class="pq-b" id="pqPrev" aria-label="Previous step">◀</button><button type="button" class="pq-b go" id="pqPlay">▶ Play</button><button type="button" class="pq-b" id="pqNext" aria-label="Next step">▶</button></span></div>
+      <div class="pq-fx"><span>fx</span><code id="pqM"></code></div>
+      <div class="pq-body"><div class="pq-q"><h6>Queries</h6><div class="on">fnCleanAOP</div><div>AOP_Files</div><div>LineMap</div><div>AOP_Consolidated</div></div><div class="pq-grid" id="pqGrid"></div><div class="pq-steps"><h6>Applied steps</h6><ol id="pqSteps"></ol></div></div>
+      <div class="pq-st" id="pqSt"></div>
+    </div>
+    <p class="src">Source: HMC AOP model, Excel 365 Power Query; dummy data for illustration.</p></div>
+
+  <div class="module reveal" id="m2"><div class="mod-head"><div><div class="badge">Exhibit 2 · Validation at submission</div><h3>Eight checks run the moment a file lands, not in week nine</h3><p>Each row is a submitted file; each column a check. Press run. Green passes, amber is fixed automatically, red goes back to the plant with the reason. Hover a cell for details.</p></div></div>
+    <div class="tile"><div class="vt-top"><button class="btn sm go" type="button" id="vRun">▶ Run checks on V2</button><span class="vt-sum" id="vSum">6 files waiting</span></div><div class="chart" id="vGrid"></div><div class="vt-issues" id="vIss"></div></div>
+    <p class="src">Source: HMC validation rulebook, agreed with plant controllers; dummy data.</p></div>
+
+  <div class="module reveal" id="m3"><div class="mod-head"><div><div class="badge">Exhibit 3 · The plan cube</div><h3>The plan is a cube: business unit × month × line item</h3><p>Every number in the plan sits in one of 360 cells. Drag to rotate. Pick a slice: one business unit, one month or one line item. The slice lifts out of the cube and opens as a table. Colour shows growth against last year's latest estimate.</p></div></div>
+    <div class="cb"><div class="cb-stage" id="cbStage"><div class="cb-ctl"><div class="seg sm" role="group" aria-label="Slice by"><button type="button" data-cb="bu" aria-pressed="true">Business unit</button><button type="button" data-cb="mo" aria-pressed="false">Month</button><button type="button" data-cb="li" aria-pressed="false">Line item</button></div><select class="inp" id="cbSel" aria-label="Slice"></select></div><div class="cb-ax" id="cbAx"></div><div class="cb-lg"><span>vs FY27 LE</span><i style="background:#D9534F"></i>−10%<i style="background:#E7ECF2"></i>0<i style="background:#0A5FA8"></i>+15%</div></div>
+      <div class="tile cb-t"><h5 class="ht" id="cbT"></h5><div class="scroll" style="max-height:none"><table class="tab num" id="cbTab"></table></div></div></div>
+    <p class="src">Source: HMC AOP model, FY28 version 3 (final); ₹ crore; dummy data.</p></div>
+
+  <div class="module reveal" id="m4"><div class="mod-head"><div><div class="badge">Exhibit 4 · Driver tree</div><h3>EBITDA is a formula, not a line someone types in</h3><p>Move a driver on the right. The change flows through the tree to EBITDA, node by node. Blue nodes are up on plan, red are down. This is the same LET/LAMBDA model behind the AOP, simplified to group level.</p></div></div>
+    <div class="dt"><div class="tile"><div class="chart" id="dtTree"></div><p class="dt-hint">Scroll sideways to see the full tree →</p></div><div class="tile dt-side"><h5 class="ht">Drivers</h5><div id="dtSl"></div><button class="btn sm" type="button" id="dtReset">Reset to plan</button><div class="dt-out" id="dtOut"></div></div></div>
+    <p class="src">Source: HMC AOP driver model; metal price = LME × USD/INR × premium; dummy data.</p></div>
+
+  <div class="module reveal" id="m5"><div class="mod-head"><div><div class="badge">Exhibit 5 · EBITDA bridge</div><h3>From last year's estimate to this year's plan, driver by driver</h3><p>The bridge is calculated by changing one driver at a time, in a fixed order, so the bars always add up. Switch versions to see how the plan moved between the first submission and the final plan.</p></div><div class="seg" role="group" aria-label="Version"><button type="button" data-br="v1" aria-pressed="false">Version 1</button><button type="button" data-br="fin" aria-pressed="true">Final</button></div></div>
+    <div class="tile"><div class="chart" id="brC"></div></div>
+    <p class="src">Source: HMC AOP model; FY27 latest estimate (LE) vs FY28 AOP; ₹ crore; dummy data.</p></div>
+
+  <div class="module reveal" id="m6"><div class="mod-head"><div><div class="badge">Exhibit 6 · Scenarios</div><h3>The plan is a range: 1,000 scenarios for metal, currency and volume</h3><p>Each dot is one possible year. The fan shows cumulative EBITDA through the year: the dark band is the middle half of the scenarios, the light band 80% of them. Raise the share of orders with metal price pass-through and watch the fan narrow.</p></div></div>
+    <div class="fc"><div class="tile"><div class="chart" id="fcC"></div></div><div class="tile fc-side"><h5 class="ht">Assumptions</h5><div id="fcSl"></div><button class="btn sm go" type="button" id="fcRun">▶ Run 1,000 scenarios</button><div class="fc-out" id="fcOut"></div></div></div>
+    <p class="src">Source: HMC scenario model; volatility from three years of LME aluminium and RBI reference rates; dummy data.</p></div>
+
+  <div class="module reveal" id="m7"><div class="mod-head"><div><div class="badge">Exhibit 7 · Advanced Excel</div><h3>Four formulas that replaced most of the old workbook</h3><p>Pick a formula. The cells it reads light up, the formula appears in the formula bar, and the result spills into the sheet. All are standard Excel 365.</p></div></div>
+    <div class="xl"><div class="xl-tabs" id="xlTabs"></div><div class="xl-win"><div class="xl-fx"><span class="xl-nb" id="xlNb">H3</span><span>fx</span><code id="xlF"></code></div><div class="xl-grid" id="xlGrid"></div></div><div class="xl-ex" id="xlEx"></div></div>
+    <p class="src">Source: HMC AOP model; Excel 365 functions; dummy data.</p></div>
+
+  <div class="module reveal" id="m8"><div class="mod-head"><div><div class="badge">Exhibit 8 · CFO note</div><h3>GenAI drafts the plan commentary and challenges the numbers</h3><p>The assistant reads the plan, the bridge, the validation results and the scenario range above, and writes what a CFO would say to the board, including which targets look stretched.</p></div></div>
+    <div class="cfo"><div class="qp" id="cfoQ"><button type="button" data-q="note" class="on">Board commentary on the FY28 AOP</button><button type="button" data-q="challenge">Which targets look unrealistic?</button><button type="button" data-q="risk">What could break the plan?</button><button type="button" data-q="plant">Message to plant heads</button></div><div><div style="display:flex;justify-content:flex-end;margin-bottom:8px"><span class="pill2 aipill off"><i></i>Rules</span></div><div class="out memo" id="cfoOut"><p>Pick a request on the left.</p></div><button class="btn sm go" type="button" id="cfoGo" hidden>Rewrite</button></div></div>
+    <p class="src">Source: HMC AOP assistant; OpenAI GPT-4o mini with built-in rules as fallback.</p></div>
+</div></section>
+
+<section id="impact" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>The FY28 planning cycle</h2></div>
+  <div class="dash">
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>The AOP calendar</h3><p class="sub">Gantt: weeks from kickoff to board approval</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-gan="before" aria-pressed="false">Before</button><button type="button" data-gan="after" aria-pressed="true">After</button></div></div><div class="chart" id="gantt"></div></div>
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Forecast vs actual EBITDA</h3><p class="sub">Band chart: quarterly forecast with its error range against actuals</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-bnd="before" aria-pressed="false">Before</button><button type="button" data-bnd="after" aria-pressed="true">After</button></div></div><div class="chart" id="band"></div></div>
+  </div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="compare"><div class="wrap">
+  <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the plan gets made now</h2></div><div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+  <div class="card reveal" style="overflow:hidden"><table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup><thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead><tbody>
+    <tr><th scope="row">Collecting inputs</th><td class="b">43 emailed files, re-keyed by hand</td><td class="a">Files in a folder; Power Query combines them on Refresh</td></tr>
+    <tr><th scope="row">Checking</th><td class="b">In the CFO review, week nine</td><td class="a">Eight checks at upload; plants fix their own errors</td></tr>
+    <tr><th scope="row">The model</th><td class="b">Linked sheets, hard-coded numbers</td><td class="a">Driver model in LET and LAMBDA, one data table</td></tr>
+    <tr><th scope="row">Explaining changes</th><td class="b">Two days to rebuild the bridge</td><td class="a">Bridge recalculates with each version</td></tr>
+    <tr><th scope="row">Risk</th><td class="b">One EBITDA number</td><td class="a">A range from 1,000 scenarios, with odds of hitting plan</td></tr>
+    <tr><th scope="row">Commentary</th><td class="b">Written from scratch at midnight</td><td class="a">GenAI draft from the model, edited by finance</td></tr>
+  </tbody></table></div></div></section>
+
+<section id="tools" style="padding-top:16px"><div class="wrap">
+  <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The planning stack</h2></div>
+  <div class="tchips reveal"><span class="chip"><i></i>Excel 365 <em>LET, LAMBDA, dynamic arrays, GROUPBY</em></span><span class="chip"><i></i>Power Query <em>folder combine, unpivot, merge</em></span><span class="chip"><i></i>Power Pivot <em>data model</em></span><span class="chip"><i></i>SharePoint <em>submission folder</em></span><span class="chip"><i></i>Monte Carlo simulation <em>scenario range</em></span><span class="chip"><i></i>Power BI <em>plan dashboard</em></span><span class="chip"><i></i>OpenAI GPT-4o mini <em>CFO commentary</em></span><span class="chip"><i></i>Claude <em>build and analysis</em></span></div></div></section>
+
+<section id="takeaways"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any finance team can borrow</h2></div>
+  <div class="tk-grid">
+    <div class="card tk reveal"><div class="n">01</div><h3>Map the labels instead of forcing the template</h3><p>Plants kept their own labels; a mapping table did the translating. Compliance went up because nobody had to change how they work.</p></div>
+    <div class="card tk reveal"><div class="n">02</div><h3>Check at the door</h3><p>An error caught at upload costs the plant five minutes. The same error found in the CFO review costs the whole team a week.</p></div>
+    <div class="card tk reveal"><div class="n">03</div><h3>Plan a range, not a point</h3><p>With a 15% move in aluminium worth about ₹80 crore of EBITDA, the board now sees the odds of hitting the plan and what would change them.</p></div>
+  </div></div></section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_stp_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_stp_key', k); else localStorage.removeItem('hmc_stp_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> The CFO analyst now uses ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_stp_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* ======================================================================
+   POWER TRANSMISSION · AOP MODEL — simulated data (plants masked, numbers dummy)
+   ====================================================================== */
+const C = { pri: '#0A5FA8', deep: '#0B2545', cy: '#2BA3D8', grn: '#1F9D74', red: '#D9534F', amb: '#E8A33D', ink: '#1F2937', mut: '#6B7280', line: '#E5E7EB', soft: '#E7ECF2' };
+const nf = v => Math.round(v).toLocaleString('en-IN');
+const cr = v => '₹' + nf(v) + ' cr';
+const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: 1 });
+const pcx = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(1) + '%';
+const R = mulberry32(20261123), G = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const MONTHS = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
+const SEAS = [.07, .075, .08, .08, .08, .085, .08, .085, .09, .085, .09, .10];
+/* Business units: volume, metal t per unit, value-add / other material / conversion (₹ lakh per unit), overheads ₹ cr, capacity */
+const BU = [
+ { id: 'ce', n: 'Conductors · Plant East', sn: 'Cond. East', u: 'MT', vol: 62000, mt: 1.0, va: .55, om: .06, cv: .17, oh: 45, cap: 70000 },
+ { id: 'cw', n: 'Conductors · Plant West', sn: 'Cond. West', u: 'MT', vol: 48000, mt: 1.0, va: .52, om: .06, cv: .18, oh: 40, cap: 56000 },
+ { id: 'pc', n: 'Power Cables', sn: 'Cables', u: 'km', vol: 7800, mt: 2.4, va: 4.6, om: 1.6, cv: 1.1, oh: 35, cap: 7400 },
+ { id: 'op', n: 'OPGW', sn: 'OPGW', u: 'km', vol: 14000, mt: .45, va: 2.3, om: 1.0, cv: .5, oh: 20, cap: 17000 },
+ { id: 'ht', n: 'HTLS & Accessories', sn: 'HTLS', u: 'MT', vol: 9000, mt: 1.0, va: 1.6, om: .25, cv: .35, oh: 15, cap: 11000 }];
+const CORP_OH = 85, CONV_SPLIT = { power: .45, man: .30, oth: .25 };
+const BASE = { vol: 1, va: 1, lme: 2450, fx: 86.5, pt: .85, power: 1, man: 1, oth: 1, oh: 1 };
+const metalPrice = d => d.lme * d.fx * 1.08 / 1e5; // ₹ lakh per tonne incl. premium and duty
+const PM0 = metalPrice(BASE);
+/* Core model: returns group and per-BU P&L in ₹ crore */
+function model(d = BASE){ const pm = metalPrice(d), out = { bu: [] };
+  BU.forEach(b => { const v = b.vol * d.vol, rm = v * b.mt * (d.pt * pm + (1 - d.pt) * PM0), rv = v * b.va * d.va; const rev = (rm + rv) / 100, metal = v * b.mt * pm * 1.015 / 100, om = v * b.om / 100;
+    const cvb = v * b.cv / 100, power = cvb * CONV_SPLIT.power * d.power, man = cvb * CONV_SPLIT.man * d.man, oth = cvb * CONV_SPLIT.oth * d.oth, oh = b.oh * d.oh, contrib = rev - metal - om, conv = power + man + oth, eb = contrib - conv - oh;
+    out.bu.push({ b, v, rev, metal, om, contrib, power, man, oth, conv, oh, eb }); });
+  const s = k => sum(out.bu.map(x => x[k])); ['v', 'rev', 'metal', 'om', 'contrib', 'power', 'man', 'oth', 'conv'].forEach(k => out[k] = s(k)); out.oh = s('oh') + CORP_OH * d.oh; out.eb = out.contrib - out.conv - out.oh; out.pm = pm; return out; }
+const PLAN = model(BASE);
+/* FY27 latest estimate drivers, and the Version 1 submission */
+const LE = { vol: .935, va: .965, lme: 2330, fx: 84.2, pt: .85, power: .93, man: .925, oth: .95, oh: .95 };
+const V1 = { vol: 1.06, va: 1.02, lme: 2450, fx: 86.5, pt: .85, power: .97, man: 1.0, oth: .98, oh: .97 };
+/* Bridge: change one driver group at a time, in order */
+function bridge(from, to){ const steps = [['Volume', ['vol']], ['Value-add price', ['va']], ['Metal & FX (net)', ['lme', 'fx', 'pt']], ['Power', ['power']], ['Manpower', ['man']], ['Other conversion', ['oth']], ['Overheads', ['oh']]]; let cur = { ...from }, prev = model(cur).eb; const out = [];
+  steps.forEach(([n, ks]) => { ks.forEach(k => cur[k] = to[k]); const e = model(cur).eb; out.push([n, e - prev]); prev = e; }); return { start: model(from).eb, steps: out, end: prev }; }
+/* Monthly phasing for the cube */
+const LINES = ['Revenue', 'Metal cost', 'Other material', 'Conversion', 'Overheads', 'EBITDA'], LK = ['rev', 'metal', 'om', 'conv', 'oh', 'eb'];
+const LEM = model(LE);
+const CUBE = (() => { const out = []; PLAN.bu.forEach((x, bi) => { const le = LEM.bu[bi]; MONTHS.forEach((m, mi) => LK.forEach((k, li) => { const sf = SEAS[mi] * (1 + G() * .02), lsf = SEAS[mi]; const val = k === 'oh' ? x[k] / 12 : x[k] * sf, lv = k === 'oh' ? le[k] / 12 : le[k] * lsf; out.push({ bi, mi, li, v: val, g: lv ? val / lv - 1 : 0 }); })); }); return out; })();
+/* Validation results for Version 2 submission: status p(ass) f(ail) a(uto-fixed) */
+const FILES = ['Cond. East', 'Cond. West', 'Cables', 'OPGW', 'HTLS', 'Corporate'];
+const CHECKS = ['Template version', 'All 12 months', 'Units (MT / km)', 'Metal ties to sales plan', 'Volume ≤ capacity', 'Price ≥ floor', 'Headcount ties to HR', 'Capex on approved list'];
+const VRES = [
+ ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p'],
+ ['a', 'p', 'a', 'p', 'p', 'p', 'p', 'p'],
+ ['p', 'p', 'p', 'p', 'f', 'p', 'p', 'a'],
+ ['p', 'p', 'p', 'f', 'p', 'p', 'p', 'p'],
+ ['p', 'a', 'p', 'p', 'p', 'f', 'p', 'p'],
+ ['p', 'p', 'p', 'p', 'p', 'p', 'f', 'p']];
+const VMSG = { '1-0': 'Old template (v6). Mapped to v7 automatically.', '1-2': 'Volumes in ’000 MT. Multiplied by 1,000.', '2-4': 'Plan 7,800 km against 7,400 km practical capacity (105%). Needs a capacity plan or lower volume.', '2-7': 'Capex line "Extruder 3 upgrade" matched to approved item CX-114 by fuzzy match.', '3-3': 'OPGW steel and aluminium tonnage is 3.2% above the sales plan bill of materials.', '4-1': 'March missing. Filled from the February run-rate, flagged for review.', '4-5': 'Value-add ₹1.38 lakh/MT on two export orders, below the ₹1.45 lakh floor.', '5-6': 'Corporate headcount 412 vs 398 in the HR plan: 14 roles not approved.' };
+/* Power Query replay: raw Plant East file */
+const PQV = MONTHS.slice(0, 6).map((m, i) => Math.round(BU[0].vol * SEAS[i] / 10) * 10);
+const PQROWS = [['Sales vol - Alum. MT', PQV], ['VA Rs/MT', PQV.map(() => 55000)], ['Power (Rs Lakh)', PQV.map(v => Math.round(v * .17 * .45))], ['Manpower Rs lakh', PQV.map(v => Math.round(v * .17 * .30))], ['Other conv (lakhs)', PQV.map(v => Math.round(v * .17 * .25))]];
+const PQMAP = { 'Sales vol - Alum. MT': ['Volume', 'MT', 1], 'VA Rs/MT': ['Value-add', '₹/MT', 1], 'Power (Rs Lakh)': ['Power', '₹ cr', .01], 'Manpower Rs lakh': ['Manpower', '₹ cr', .01], 'Other conv (lakhs)': ['Other conversion', '₹ cr', .01] };
+
+/* ======================================================================
+   HERO · files merge into one plan
+   ====================================================================== */
+function heroViz(){ const s = d3.select('#heroViz'), cx = 210, cy = 172;
+  const cube = s.append('g').attr('opacity', 0); const F = [[[210, 95], [288, 140], [210, 185], [132, 140], '#DCE9F7'], [[132, 140], [210, 185], [210, 275], [132, 230], '#0A5FA8'], [[210, 185], [288, 140], [288, 230], [210, 275], '#2BA3D8']];
+  F.forEach(f => cube.append('polygon').attr('points', f.slice(0, 4).map(p => p.join(',')).join(' ')).attr('fill', f[4]).attr('stroke', '#fff').attr('stroke-width', 1.2));
+  for (let i = 1; i < 3; i++){ const t = i / 3; cube.append('line').attr('x1', 132 + 78 * t).attr('y1', 140 + 45 * t).attr('x2', 132 + 78 * t).attr('y2', 230 + 45 * t).attr('stroke', 'rgba(255,255,255,.45)'); cube.append('line').attr('x1', 210 + 78 * t).attr('y1', 185 - 45 * t).attr('x2', 210 + 78 * t).attr('y2', 275 - 45 * t).attr('stroke', 'rgba(255,255,255,.45)');
+    cube.append('line').attr('x1', 132).attr('y1', 140 + 90 * t).attr('x2', 210).attr('y2', 185 + 90 * t).attr('stroke', 'rgba(255,255,255,.45)'); cube.append('line').attr('x1', 210).attr('y1', 185 + 90 * t).attr('x2', 288).attr('y2', 140 + 90 * t).attr('stroke', 'rgba(255,255,255,.45)');
+    cube.append('line').attr('x1', 132 + 78 * t).attr('y1', 140 + 45 * t).attr('x2', 210 + 78 * t).attr('y2', 95 + 45 * t).attr('stroke', 'rgba(10,95,168,.35)'); cube.append('line').attr('x1', 210 - 78 * t).attr('y1', 95 + 45 * t).attr('x2', 288 - 78 * t).attr('y2', 140 + 45 * t).attr('stroke', 'rgba(10,95,168,.35)'); }
+  const pos = [[52, 40], [168, 18], [290, 36], [330, 170], [270, 262], [70, 230]], names = ['Cond. East', 'Cond. West', 'Cables', 'OPGW', 'HTLS', 'Corporate'], tilt = [-8, 4, 9, -6, 7, -10];
+  const cards = s.selectAll('g.cd').data(pos).join('g').attr('class', 'cd');
+  cards.append('path').attr('d', 'M0 0H48L62 14V80H0Z').attr('fill', '#fff').attr('stroke', 'rgba(255,255,255,.6)'); cards.append('path').attr('d', 'M48 0V14H62').attr('fill', '#D3DDE8');
+  cards.append('rect').attr('x', 0).attr('y', 16).attr('width', 62).attr('height', 12).attr('fill', '#1F9D74'); cards.append('text').attr('x', 5).attr('y', 25.5).attr('font-size', 8).attr('font-weight', 800).attr('fill', '#fff').text('XLSX');
+  cards.each(function(d, i){ const g = d3.select(this); for (let r = 0; r < 5; r++) g.append('rect').attr('x', 6).attr('y', 34 + r * 8).attr('width', 20 + ((i * 7 + r * 13) % 30)).attr('height', 3).attr('rx', 1.5).attr('fill', '#C7D3E0'); g.append('text').attr('x', 31).attr('y', 96).attr('text-anchor', 'middle').attr('font-size', 9).attr('font-weight', 700).attr('fill', '#CFE0EC').text(names[i]); });
+  const place = (sel, p) => sel.attr('transform', (d, i) => p(d, i));
+  const run = () => { $('hvState').textContent = 'Six plant files'; $('hvVal').textContent = '₹0 cr'; cube.interrupt().attr('opacity', 0).attr('transform', `translate(${cx},${cy}) scale(.2) translate(${-cx},${-cy})`);
+    place(cards.interrupt().attr('opacity', 0), (d, i) => `translate(${d[0]},${d[1] + 16}) rotate(${tilt[i]})`); cards.transition().duration(500).delay((d, i) => i * 90).attr('opacity', 1).attr('transform', (d, i) => `translate(${d[0]},${d[1]}) rotate(${tilt[i]})`)
+      .transition().delay((d, i) => 900 + i * 70).duration(800).ease(d3.easeCubicIn).attr('transform', `translate(${cx - 15},${cy - 20}) rotate(0) scale(.45)`).attr('opacity', 0);
+    cube.transition().delay(2100).duration(900).ease(d3.easeBackOut).attr('opacity', 1).attr('transform', `translate(${cx},${cy}) scale(1) translate(${-cx},${-cy})`)
+      .on('start', () => { $('hvState').textContent = 'One driver-based plan'; d3.select('#hvVal').transition().duration(1200).tween('t', () => { const i = d3.interpolate(0, PLAN.eb); return t => $('hvVal').textContent = cr(i(t)); }); }); };
+  if (reduce){ cards.attr('opacity', 0); cube.attr('opacity', 1); $('hvState').textContent = 'One driver-based plan'; $('hvVal').textContent = cr(PLAN.eb); return; }
+  run(); setInterval(() => { if (document.visibilityState === 'visible' && window.scrollY < 600) run(); }, 9000); }
+
+/* ======================================================================
+   Exhibit 1 · POWER QUERY REPLAY
+   ====================================================================== */
+const PQS = (() => { const T = [], H6 = MONTHS.slice(0, 6).map(m => m + '-27'), tot = PQROWS.slice(2).reduce((a, r) => a.map((v, i) => v + r[1][i]), [0, 0, 0, 0, 0, 0]);
+  const fmt = v => typeof v === 'number' ? v.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : v;
+  const raw = [['AOP FY28 – Plant East – v2 FINAL(1)', '', '', '', '', '', '', ''], ['', '', '', '', '', '', '', ''], ['Particulars', ...H6, 'H1 Total']].concat(PQROWS.map(r => [r[0], ...r[1], sum(r[1])]), [['', '', '', '', '', '', '', ''], ['TOTAL CONV.', ...tot, sum(tot)]]);
+  T.push({ n: 'Source', m: 'Excel.Workbook(File.Contents(FilePath), null, true){[Item="AOP"]}[Data]', cols: raw[0].map((c, i) => 'Column' + (i + 1)), rows: raw, note: 'The file as sent: a title row, a blank row, merged headers, a subtotal and a half-year total.' });
+  T.push({ n: 'Removed Top Rows', m: 'Table.Skip(Source, 2)', rmR: [0, 1], cols: T[0].cols, rows: raw.slice(2), note: 'Skip the title and blank rows.' });
+  const h = raw[2], body = raw.slice(3);
+  T.push({ n: 'Promoted Headers', m: 'Table.PromoteHeaders(#"Removed Top Rows", [PromoteAllScalars = true])', rmR: [0], cols: h, nwH: true, rows: body, note: 'The third row becomes the column headers.' });
+  const b3 = body.filter(r => r[0] && !/^TOTAL/i.test(r[0])).map(r => r.slice(0, 7));
+  T.push({ n: 'Removed Blanks, Totals', m: 'Table.RemoveColumns(Table.SelectRows(#"Promoted Headers", each [Particulars] <> null and not Text.StartsWith(Text.Upper([Particulars]), "TOTAL")), {"H1 Total"})', rmR: [5, 6], rmC: [7], cols: h.slice(0, 7), rows: b3, note: 'Totals are recalculated later, never imported. Removing them prevents double counting.' });
+  const lng = []; b3.forEach(r => H6.forEach((m, i) => lng.push([r[0], m, r[i + 1]])));
+  T.push({ n: 'Unpivoted Months', m: 'Table.UnpivotOtherColumns(#"Removed Blanks, Totals", {"Particulars"}, "Month", "Value")', cols: ['Particulars', 'Month', 'Value'], nwC: [1, 2], rows: lng, note: 'Wide to long: one row per line item per month. This is the shape every model and pivot needs.' });
+  const mg = lng.map(r => [...r, ...PQMAP[r[0]]]);
+  T.push({ n: 'Merged LineMap', m: 'Table.ExpandTableColumn(Table.NestedJoin(#"Unpivoted Months", {"Particulars"}, LineMap, {"Raw label"}, "Map", JoinKind.LeftOuter), "Map", {"Line item", "Unit", "Factor"})', cols: ['Particulars', 'Month', 'Value', 'Line item', 'Unit', 'Factor'], nwC: [3, 4, 5], rows: mg, note: 'The mapping table translates each plant\'s own labels ("Alum. MT", "VA Rs/MT") into the 9 standard lines, with a unit and a conversion factor.' });
+  const st = mg.map(r => [r[3], r[1].replace('-27', ' 2027'), r[4], +(r[2] * r[5]).toFixed(2)]);
+  T.push({ n: 'Standardised Values', m: 'Table.SelectColumns(Table.AddColumn(#"Merged LineMap", "Value std", each [Value] * [Factor], type number), {"Line item", "Month", "Unit", "Value std"})', rmC: [0, 2, 5], cols: ['Line item', 'Month', 'Unit', 'Value std'], nwC: [3], rows: st, note: 'Lakhs become crores; the raw label and factor are dropped. Every plant now speaks the same units.' });
+  const kp = st.map(r => [...r, 'Plant East', 'V2']);
+  T.push({ n: 'Added Plant, Version', m: 'Table.AddColumn(Table.AddColumn(#"Standardised Values", "Plant", each PlantName), "Version", each Version)', cols: ['Line item', 'Month', 'Unit', 'Value std', 'Plant', 'Version'], nwC: [4, 5], rows: kp, note: 'Plant and version come from the file name, so files can be compared version to version.' });
+  const others = ['Plant West', 'Cables', 'OPGW', 'HTLS', 'Corporate'], cmb = kp.slice(0, 4).concat(others.flatMap((p, i) => [['Volume', 'Apr 2027', i > 1 ? 'km' : 'MT', Math.round(BU[Math.min(i + 1, 4)].vol * SEAS[0]), p, 'V2'], ['Power', 'Apr 2027', '₹ cr', +(BU[Math.min(i + 1, 4)].vol * BU[Math.min(i + 1, 4)].cv * .45 * SEAS[0] / 100).toFixed(2), p, 'V2']]));
+  T.push({ n: 'Combined All Files', m: 'Table.Combine(List.Transform(AOP_Files[Content], each fnCleanAOP(_, [Name])))', cols: T[7].cols, nwR: cmb.map((r, i) => i >= 4 ? i : -1).filter(i => i >= 0), rows: cmb, note: 'The same steps run on every file in the folder: <b>6 files · 1,872 rows · 0 type errors</b>. Next cycle: drop the new files in, press Refresh.' });
+  T.forEach(t => t.rows = t.rows.map(r => r.map(fmt))); return T; })();
+const PQ = { k: 0, busy: false, play: null };
+function pqRender(k, marks = {}){ const t = PQS[k], max = 12, rows = t.rows.slice(0, max), more = t.rows.length - rows.length;
+  const nwC = new Set(t.nwC || []), rmC = new Set(marks.rmC || []), rmR = new Set(marks.rmR || []), nwR = new Set(t.nwR || []);
+  const th = t.cols.map((c, i) => `<th class="${rmC.has(i) ? 'rm' : marks.fresh && nwC.has(i) ? 'nw' : ''}${marks.fresh && t.nwH ? ' nwh' : ''}"><span class="ty">${i === 0 || /Month|Unit|Line|Plant|Version|Particulars/.test(c) ? 'ABC' : '1.2'}</span>${esc(c)}</th>`).join('');
+  const tb = rows.map((r, ri) => `<tr class="${rmR.has(ri) ? 'rm' : marks.fresh && nwR.has(ri) ? 'nw' : ''}"><td class="rn">${ri + 1}</td>${r.map((c, ci) => `<td class="${rmC.has(ci) ? 'rm' : marks.fresh && nwC.has(ci) ? 'nw' : ''}${typeof c === 'string' && /^[\d,.]+$/.test(c) ? ' n' : ''}">${c === '' ? '<span class="nul">null</span>' : esc(String(c))}</td>`).join('')}</tr>`).join('') + (more > 0 ? `<tr class="more"><td class="rn"></td><td colspan="${t.cols.length}">… ${more} more rows</td></tr>` : '');
+  $('pqGrid').innerHTML = `<table><thead><tr><th class="rn"></th>${th}</tr></thead><tbody>${tb}</tbody></table>`; }
+function pqShow(k){ PQ.k = k; $('pqM').innerHTML = `<b>= </b>${esc(PQS[k].m)}`; $('pqSteps').innerHTML = PQS.map((s, i) => `<li class="${i === k ? 'on' : i < k ? 'dn' : ''}" data-s="${i}">${s.n}</li>`).join(''); $('pqSt').innerHTML = `<span class="pq-k">Step ${k + 1} of ${PQS.length}</span> ${PQS[k].note}`; }
+async function pqGo(k){ if (PQ.busy || k < 0 || k >= PQS.length) return; PQ.busy = true; const nx = PQS[k];
+  if (k === PQ.k + 1 && !reduce && (nx.rmR || nx.rmC)){ pqRender(PQ.k, { rmR: nx.rmR, rmC: nx.rmC }); await sleep(650); }
+  pqShow(k); pqRender(k, { fresh: k > 0 }); PQ.busy = false; }
+function pqInit(){ pqShow(0); pqRender(0); $('pqNext').onclick = () => { pqStop(); pqGo(PQ.k + 1); }; $('pqPrev').onclick = () => { pqStop(); pqGo(PQ.k - 1); };
+  $('pqSteps').addEventListener('click', e => { const li = e.target.closest('[data-s]'); if (li){ pqStop(); pqGo(+li.dataset.s); } });
+  $('pqPlay').onclick = async () => { if (PQ.play){ pqStop(); return; } PQ.play = true; $('pqPlay').textContent = '❚❚ Pause'; if (PQ.k >= PQS.length - 1){ pqShow(0); pqRender(0); await sleep(500); }
+    while (PQ.play && PQ.k < PQS.length - 1){ await pqGo(PQ.k + 1); await sleep(reduce ? 300 : 1500); } pqStop(); }; }
+function pqStop(){ PQ.play = null; $('pqPlay').textContent = '▶ Play'; }
+
+/* ======================================================================
+   Exhibit 2 · VALIDATION GRID
+   ====================================================================== */
+const VS = { p: ['Passed', '✓'], a: ['Fixed automatically', '↻'], f: ['Returned to plant', '✕'] };
+function vDraw(show){ const cells = FILES.map((f, i) => `<tr><th>${f}</th>${CHECKS.map((c, j) => { const s = VRES[i][j], m = VMSG[i + '-' + j]; return `<td><span class="vc ${show ? s : 'w'}" data-k="${i}-${j}" style="--d:${(i * 8 + j) * 55}ms" title="${esc(c + ': ' + (show ? VS[s][0] + (m ? '. ' + m : '') : 'waiting'))}">${show ? VS[s][1] : ''}</span></td>`; }).join('')}</tr>`).join('');
+  $('vGrid').innerHTML = `<div class="scroll" style="max-height:none"><table class="vt"><thead><tr><th></th>${CHECKS.map(c => `<th><span>${c}</span></th>`).join('')}</tr></thead><tbody>${cells}</tbody></table></div>`;
+  if (show){ const n = { p: 0, a: 0, f: 0 }; VRES.flat().forEach(s => n[s]++); $('vSum').innerHTML = `<b>${VRES.flat().length}</b> checks · <span class="g">${n.p} passed</span> · <span class="a">${n.a} fixed automatically</span> · <span class="r">${n.f} returned to plants</span>`;
+    $('vIss').innerHTML = Object.keys(VMSG).map(k => { const [i, j] = k.split('-').map(Number), s = VRES[i][j]; return `<div class="vi ${s}"><span class="vc ${s}">${VS[s][1]}</span><div><b>${FILES[i]} · ${CHECKS[j]}</b><br>${VMSG[k]}</div></div>`; }).join(''); }
+  else { $('vSum').textContent = '6 files waiting'; $('vIss').innerHTML = ''; } }
+function vInit(){ vDraw(false); $('vRun').onclick = () => { vDraw(false); requestAnimationFrame(() => setTimeout(() => vDraw(true), 30)); };
+  whenVisible($('vGrid'), () => setTimeout(() => vDraw(true), reduce ? 0 : 400)); }
+
+/* ======================================================================
+   Exhibit 3 · 3D PLAN CUBE (three.js)
+   ====================================================================== */
+const CB = { dim: 'bu', idx: 0, gl: null };
+const gcol = g => { const t = Math.max(-1, Math.min(1, g < 0 ? g / .10 : g / .15)); return t < 0 ? d3.interpolateRgb('#E7ECF2', '#D9534F')(-t) : d3.interpolateRgb('#E7ECF2', '#0A5FA8')(t); };
+function cbOptions(){ const o = CB.dim === 'bu' ? BU.map(b => b.n) : CB.dim === 'mo' ? MONTHS.map(m => m + (MONTHS.indexOf(m) > 8 ? ' 2028' : ' 2027')) : LINES; $('cbSel').innerHTML = o.map((n, i) => `<option value="${i}"${i === CB.idx ? ' selected' : ''}>${n}</option>`).join(''); }
+function cbTable(){ const v = (bi, mi, li) => CUBE.find(c => c.bi === bi && c.mi === mi && c.li === li).v, f = x => x.toLocaleString('en-IN', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  let rows, cols, get, title;
+  if (CB.dim === 'bu'){ title = BU[CB.idx].n + ' · FY28 AOP by month'; cols = MONTHS; rows = LINES; get = (r, c) => v(CB.idx, c, r); }
+  else if (CB.dim === 'mo'){ title = MONTHS[CB.idx] + ' · FY28 AOP by business unit'; cols = BU.map(b => b.sn); rows = LINES; get = (r, c) => v(c, CB.idx, r); }
+  else { title = LINES[CB.idx] + ' · FY28 AOP, business unit × month'; cols = MONTHS; rows = BU.map(b => b.sn); get = (r, c) => v(r, c, CB.idx); }
+  $('cbT').textContent = title + ' (₹ cr)';
+  $('cbTab').innerHTML = `<thead><tr><th></th>${cols.map(c => `<th class="r">${c}</th>`).join('')}<th class="r">FY</th></tr></thead><tbody>` + rows.map((r, ri) => { const vals = cols.map((c, ci) => get(ri, ci)); return `<tr class="${r === 'EBITDA' ? 'tot' : ''}"><td>${r}</td>${vals.map(x => `<td class="r">${f(x)}</td>`).join('')}<td class="r"><b>${f(sum(vals))}</b></td></tr>`; }).join('') + '</tbody>'; }
+function cbBuild(){ const stage = $('cbStage'), W = () => stage.clientWidth, H = () => stage.clientHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W(), H()); stage.insertBefore(renderer.domElement, stage.firstChild);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, W() / H(), .1, 200); cam.position.set(20, 15, 22); if (W() / H() < 1) cam.position.multiplyScalar(1.35);
+  const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.target.set(0, 0, 0); ctl.minDistance = 14; ctl.maxDistance = 60; ctl.autoRotate = !reduce; ctl.autoRotateSpeed = .5; ctl.update();
+  scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xC8D4E0, .95)); const dl = new THREE.DirectionalLight(0xFFFFFF, .55); dl.position.set(10, 20, 14); scene.add(dl);
+  const NX = BU.length, NY = LINES.length, NZ = 12, S = 1.05, ox = (NX - 1) * S / 2, oy = (NY - 1) * S / 2, oz = (NZ - 1) * S / 2;
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.86, .86, .86), new THREE.MeshLambertMaterial({ color: 0xFFFFFF }), CUBE.length); scene.add(mesh);
+  const P = CUBE.map(c => new THREE.Vector3(c.bi * S - ox, (NY - 1 - c.li) * S - oy, c.mi * S - oz)), cur = CUBE.map(() => 1), col = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
+  CUBE.forEach((c, i) => { col.set(gcol(c.g)); mesh.setColorAt(i, col); }); mesh.instanceColor.needsUpdate = true;
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(NX * S + .3, NY * S + .3, NZ * S + .3)), new THREE.LineBasicMaterial({ color: 0x0A5FA8, transparent: true, opacity: .25 })); scene.add(edge);
+  const sel = c => CB.dim === 'bu' ? c.bi === CB.idx : CB.dim === 'mo' ? c.mi === CB.idx : c.li === CB.idx;
+  const lift = () => CB.dim === 'bu' ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(0, 0, 0);
+  const st = { renderer, scene, cam, ctl, recolor(){ CUBE.forEach((c, i) => { col.set(sel(c) ? gcol(c.g) : '#EEF2F6'); mesh.setColorAt(i, col); }); mesh.instanceColor.needsUpdate = true; }, resize(){ renderer.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix(); } };
+  const ray = new THREE.Raycaster(), mv = new THREE.Vector2(); renderer.domElement.addEventListener('pointermove', e => { const r = renderer.domElement.getBoundingClientRect(); mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mv, cam); const h = ray.intersectObject(mesh)[0];
+    if (h && h.instanceId != null){ const c = CUBE[h.instanceId]; showTip(`<b>${BU[c.bi].sn} · ${MONTHS[c.mi]} · ${LINES[c.li]}</b><br>₹${c.v.toFixed(1)} cr · ${pcx(c.g)} vs FY27 LE`, e); } else hideTip(); });
+  renderer.domElement.addEventListener('pointerleave', hideTip); renderer.domElement.addEventListener('pointerdown', () => { ctl.autoRotate = false; });
+  const ax = $('cbAx'); const L = [].concat(BU.map((b, i) => ({ t: b.sn, p: new THREE.Vector3(i * S - ox, -oy - 1.1, oz + .9), k: 'bu', i })), LINES.map((l, i) => ({ t: l, p: new THREE.Vector3(-ox - 1.2, (NY - 1 - i) * S - oy, oz + .6), k: 'li', i })), MONTHS.map((m, i) => ({ t: m, p: new THREE.Vector3(ox + 1, -oy - .9, i * S - oz), k: 'mo', i })));
+  ax.innerHTML = L.map(l => `<span data-k="${l.k}">${l.t}</span>`).join(''); const spans = [...ax.children];
+  let vis = true; if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => vis = e.isIntersecting), { rootMargin: '80px' }).observe(stage); if ('ResizeObserver' in window) new ResizeObserver(() => st.resize()).observe(stage);
+  (function loop(){ requestAnimationFrame(loop); if (!vis) return; CUBE.forEach((c, i) => { const tgt = sel(c) ? 1 : .42; cur[i] += (tgt - cur[i]) * (reduce ? 1 : .12); const out = sel(c) ? 1 : 0; pv.copy(P[i]); if (out){ if (CB.dim === 'bu') pv.y += 0; } sv.set(cur[i], cur[i], cur[i]); m4.compose(pv, q, sv); mesh.setMatrixAt(i, m4); }); mesh.instanceMatrix.needsUpdate = true;
+    ctl.update(); renderer.render(scene, cam); const w = W(), h = H(); L.forEach((l, i) => { const v = l.p.clone().project(cam), s = spans[i]; if (v.z > 1){ s.style.display = 'none'; return; } s.style.display = ''; s.className = (l.k === CB.dim && l.i === CB.idx) ? 'on' : ''; s.style.transform = `translate(${(v.x + 1) / 2 * w}px,${(1 - v.y) / 2 * h}px) translate(-50%,-50%)`; }); })();
+  return st; }
+function cbInit(){ cbOptions(); cbTable(); segBind('cb', v => { CB.dim = v; CB.idx = 0; cbOptions(); cbTable(); if (CB.gl) CB.gl.recolor(); }); $('cbSel').addEventListener('change', e => { CB.idx = +e.target.value; cbTable(); if (CB.gl) CB.gl.recolor(); });
+  if (has3){ try { CB.gl = cbBuild(); CB.gl.recolor(); } catch (e){ console.warn(e); } } if (!CB.gl) $('cbStage').insertAdjacentHTML('beforeend', '<div class="no3d">The 3D cube needs WebGL. The slice table on the right still works.</div>'); }
+
+/* ======================================================================
+   Exhibit 4 · DRIVER TREE
+   ====================================================================== */
+const DT = { d: { ...BASE } };
+const DSL = [['vol', 'Volume', .85, 1.15, .01, v => pcx(v - 1)], ['va', 'Value-add price', .9, 1.1, .01, v => pcx(v - 1)], ['lme', 'LME aluminium', 2000, 3000, 10, v => '$' + nf(v) + '/t'], ['fx', 'USD / INR', 80, 95, .1, v => '₹' + v.toFixed(1)], ['pt', 'Metal pass-through share', .5, 1, .01, v => Math.round(v * 100) + '%'], ['power', 'Power tariff', .9, 1.2, .01, v => pcx(v - 1)], ['man', 'Manpower cost', .95, 1.15, .01, v => pcx(v - 1)], ['oh', 'Overheads', .9, 1.1, .01, v => pcx(v - 1)]];
+const DN = [
+ { id: 'eb', l: 'EBITDA', c: 0, v: m => m.eb, f: 'cr', up: 1 },
+ { id: 'contrib', l: 'Contribution', c: 1, v: m => m.contrib, f: 'cr', up: 1 }, { id: 'conv', l: 'Conversion cost', c: 1, v: m => m.conv, f: 'cr', up: -1 }, { id: 'oh', l: 'Overheads', c: 1, v: m => m.oh, f: 'cr', up: -1 },
+ { id: 'rev', l: 'Revenue', c: 2, v: m => m.rev, f: 'cr', up: 1 }, { id: 'metal', l: 'Metal cost', c: 2, v: m => m.metal, f: 'cr', up: -1 }, { id: 'om', l: 'Other material', c: 2, v: m => m.om, f: 'cr', up: -1 }, { id: 'power', l: 'Power', c: 2, v: m => m.power, f: 'cr', up: -1 }, { id: 'man', l: 'Manpower', c: 2, v: m => m.man, f: 'cr', up: -1 }, { id: 'oth', l: 'Other conversion', c: 2, v: m => m.oth, f: 'cr', up: -1 },
+ { id: 'vol', l: 'Volume', c: 3, v: (m, d) => d.vol * 100, f: 'ix', up: 1 }, { id: 'va', l: 'Value-add price', c: 3, v: (m, d) => d.va * 100, f: 'ix', up: 1 }, { id: 'pm', l: 'Metal price', c: 3, v: m => m.pm, f: 'lk', up: 0 }, { id: 'pt', l: 'Pass-through', c: 3, v: (m, d) => d.pt * 100, f: 'pct', up: 1 },
+ { id: 'lme', l: 'LME aluminium', c: 4, v: (m, d) => d.lme, f: 'usd', up: 0 }, { id: 'fx', l: 'USD / INR', c: 4, v: (m, d) => d.fx, f: 'fx', up: 0 }];
+const DE = [['eb', 'contrib'], ['eb', 'conv'], ['eb', 'oh'], ['contrib', 'rev'], ['contrib', 'metal'], ['contrib', 'om'], ['conv', 'power'], ['conv', 'man'], ['conv', 'oth'], ['rev', 'vol'], ['rev', 'va'], ['rev', 'pm'], ['rev', 'pt'], ['metal', 'vol'], ['metal', 'pm'], ['om', 'vol'], ['pm', 'lme'], ['pm', 'fx']];
+const dfmt = (f, v) => f === 'cr' ? cr(v) : f === 'ix' ? v.toFixed(0) : f === 'lk' ? '₹' + v.toFixed(2) + ' lakh/t' : f === 'pct' ? Math.round(v) + '%' : f === 'usd' ? '$' + nf(v) + '/t' : '₹' + v.toFixed(1);
+function dtDraw(){ const el = $('dtTree'), w = Math.max(760, el.clientWidth || 760), h = 420, bw = 132, bh = 46, X = c => 8 + c * (w - bw - 16) / 4;
+  const Y = {}; ['rev', 'metal', 'om', 'power', 'man', 'oth'].forEach((k, i) => Y[k] = 30 + i * 64); Y.contrib = (Y.rev + Y.om) / 2; Y.conv = (Y.power + Y.oth) / 2; Y.oh = Y.oth + 64 > h - 30 ? h - 40 : Y.oth + 56; Y.oh = 390; Y.eb = (Y.contrib + Y.conv + Y.oh) / 3;
+  ['vol', 'va', 'pm', 'pt'].forEach((k, i) => Y[k] = 14 + i * 58); Y.lme = Y.pm - 30; Y.fx = Y.pm + 30;
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h + 30}`).attr('width', w).style('min-width', w + 'px');
+  const g = s.append('g').attr('transform', 'translate(0,8)'); DT.pos = {}; DN.forEach(n => DT.pos[n.id] = [X(n.c), Y[n.id]]);
+  g.selectAll('path.de').data(DE).join('path').attr('class', 'de').attr('id', d => 'de_' + d[1] + '_' + d[0]).attr('d', ([a, b]) => { const [x1, y1] = DT.pos[a], [x2, y2] = DT.pos[b], xa = x1 + bw, ya = y1 + bh / 2, xb = x2, yb = y2 + bh / 2, mx = (xa + xb) / 2; return `M${xb},${yb} C${mx},${yb} ${mx},${ya} ${xa},${ya}`; }).attr('fill', 'none').attr('stroke', '#CBD5E1').attr('stroke-width', 1.4);
+  DT.pk = g.append('g');
+  const ng = g.selectAll('g.dn').data(DN).join('g').attr('class', 'dn').attr('id', d => 'dn_' + d.id).attr('transform', d => `translate(${DT.pos[d.id][0]},${DT.pos[d.id][1]})`);
+  ng.append('rect').attr('width', bw).attr('height', bh).attr('rx', 6).attr('fill', '#fff').attr('stroke', d => d.id === 'eb' ? '#0B2545' : '#D6DEE8').attr('stroke-width', d => d.id === 'eb' ? 1.6 : 1);
+  ng.append('rect').attr('class', 'acc').attr('width', 4).attr('height', bh).attr('rx', 2).attr('fill', '#CBD5E1');
+  ng.append('text').attr('x', 12).attr('y', 17).attr('font-size', 10).attr('font-weight', 700).attr('fill', '#6B7280').attr('letter-spacing', '.02em').text(d => d.l.toUpperCase());
+  ng.append('text').attr('class', 'val').attr('x', 12).attr('y', 36).attr('font-size', 13.5).attr('font-weight', 800).attr('fill', '#0B2545');
+  ng.append('text').attr('class', 'dl').attr('x', bw - 8).attr('y', 36).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 800);
+  dtUpd(true); }
+function dtUpd(first){ const m = model(DT.d), m0 = PLAN; DN.forEach(n => { const v = n.v(m, DT.d), v0 = n.v(m0, BASE), dlt = v - v0, ch = Math.abs(dlt) > (n.f === 'cr' ? .5 : 1e-6), good = n.up === 0 ? 0 : Math.sign(dlt) * n.up, col = !ch ? '#CBD5E1' : good > 0 ? '#0A5FA8' : good < 0 ? '#D9534F' : '#E8A33D';
+    const g = d3.select('#dn_' + n.id), delay = first || reduce ? 0 : (4 - n.c) * 160, old = DT.last ? DT.last[n.id] : v;
+    g.select('.acc').transition().delay(delay).duration(300).attr('fill', col); g.select('rect').transition().delay(delay).duration(300).attr('fill', ch ? (good > 0 ? '#F2F7FC' : good < 0 ? '#FDF3F2' : '#FFF8EC') : '#fff');
+    g.select('.val').transition().delay(delay).duration(reduce ? 0 : 500).tween('t', function(){ const it = d3.interpolate(old, v); return t => this.textContent = dfmt(n.f, it(t)); });
+    g.select('.dl').transition().delay(delay).duration(200).attr('fill', col).text(ch && n.f === 'cr' ? sg(Math.round(dlt)) : '');
+    if (ch && !first && !reduce && DT.last && Math.abs(old - v) > 1e-6) DE.filter(e => e[1] === n.id).forEach(e => { const p = document.getElementById('de_' + e[1] + '_' + e[0]); if (!p) return; const L = p.getTotalLength(), c = DT.pk.append('circle').attr('r', 4).attr('fill', col); c.transition().delay(delay + 80).duration(420).ease(d3.easeCubicInOut).attrTween('transform', () => t => { const q = p.getPointAtLength(t * L); return `translate(${q.x},${q.y})`; }).remove(); }); });
+  DT.last = Object.fromEntries(DN.map(n => [n.id, n.v(m, DT.d)]));
+  const de = m.eb - m0.eb; $('dtOut').innerHTML = `<div class="k">EBITDA</div><div class="v">${cr(m.eb)}</div><div class="s"><b style="color:${de >= 0 ? '#0A5FA8' : '#D9534F'}">${sg(Math.round(de))} cr</b> vs plan · margin ${(m.eb / m.rev * 100).toFixed(1)}%</div>`; }
+function dtInit(){ $('dtSl').innerHTML = DSL.map(s => `<div class="rng"><span>${s[1]}</span><b id="dsv_${s[0]}">${s[5](BASE[s[0]])}</b><input type="range" data-k="${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${BASE[s[0]]}" aria-label="${s[1]}"></div>`).join('');
+  let tt; $('dtSl').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; DT.d[k] = +e.target.value; $('dsv_' + k).textContent = DSL.find(s => s[0] === k)[5](DT.d[k]); clearTimeout(tt); tt = setTimeout(() => dtUpd(false), 90); });
+  $('dtReset').onclick = () => { DT.d = { ...BASE }; document.querySelectorAll('#dtSl input').forEach(i => { i.value = BASE[i.dataset.k]; $('dsv_' + i.dataset.k).textContent = DSL.find(s => s[0] === i.dataset.k)[5](BASE[i.dataset.k]); }); dtUpd(false); };
+  whenVisible($('dtTree'), dtDraw); }
+
+/* ======================================================================
+   Exhibit 5 · EBITDA BRIDGE
+   ====================================================================== */
+let BRV = 'fin';
+function brDraw(){ const B = bridge(LE, BRV === 'v1' ? V1 : BASE), el = $('brC'), w = Math.max(300, el.clientWidth || 900), h = 340, M = { l: 46, r: 12, t: 30, b: w < 600 ? 70 : 44 };
+  const items = [['FY27 LE', B.start, 'tot']].concat(B.steps.map(s => [s[0], s[1], 'st']), [[BRV === 'v1' ? 'FY28 AOP · V1' : 'FY28 AOP · Final', B.end, 'tot']]); let run = 0; const bars = items.map(it => { if (it[2] === 'tot'){ run = it[1]; return { n: it[0], a: 0, b: it[1], v: it[1], t: 'tot' }; } const a = run; run += it[1]; return { n: it[0], a, b: run, v: it[1], t: it[1] >= 0 ? 'up' : 'dn' }; });
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleBand().domain(bars.map(b => b.n)).range([M.l, w - M.r]).padding(.3), lo = Math.min(...bars.map(b => b.t === 'tot' ? b.b : Math.min(b.a, b.b))), hi = Math.max(...bars.map(b => Math.max(b.a, b.b)));
+  const y = d3.scaleLinear().domain([Math.max(0, lo - 60), hi + 30]).range([h - M.b, M.t]);
+  s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove()); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => '₹' + v));
+  const ax = s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickSize(0)); ax.select('.domain').attr('stroke', '#CBD5E1'); if (w < 600) ax.selectAll('text').attr('transform', 'rotate(-35)').attr('text-anchor', 'end').attr('dx', '-.3em').attr('dy', '.6em'); else ax.selectAll('text').call(t => t.each(function(){ const tx = d3.select(this), wd = tx.text().split(' '); if (wd.length > 2){ tx.text(''); tx.append('tspan').attr('x', 0).attr('dy', '.9em').text(wd.slice(0, 2).join(' ')); tx.append('tspan').attr('x', 0).attr('dy', '1.1em').text(wd.slice(2).join(' ')); } }));
+  const col = b => b.t === 'tot' ? '#0B2545' : b.t === 'up' ? '#0A5FA8' : '#D9534F';
+  bars.forEach((b, i) => { const y0 = b.t === 'tot' ? y(Math.max(0, lo - 60)) : y(b.a); const r = s.append('rect').attr('x', x(b.n)).attr('width', x.bandwidth()).attr('fill', col(b)).attr('rx', 2).attr('y', b.t === 'tot' ? y0 : y(b.a)).attr('height', 0);
+    r.on('mousemove', ev => showTip(`<b>${b.n}</b><br>${b.t === 'tot' ? cr(b.v) : sg(+b.v.toFixed(1)) + ' cr'}`, ev)).on('mouseleave', hideTip);
+    r.transition().delay(reduce ? 0 : i * 180).duration(reduce ? 0 : 500).ease(d3.easeCubicOut).attr('y', b.t === 'tot' ? y(b.b) : y(Math.max(b.a, b.b))).attr('height', b.t === 'tot' ? y0 - y(b.b) : Math.max(1.5, Math.abs(y(b.a) - y(b.b))));
+    if (i < bars.length - 1) s.append('line').attr('x1', x(b.n) + x.bandwidth()).attr('x2', x(bars[i + 1].n)).attr('y1', y(b.b)).attr('y2', y(b.b)).attr('stroke', '#94A3B8').attr('stroke-dasharray', '2 2').attr('opacity', 0).transition().delay(reduce ? 0 : i * 180 + 400).attr('opacity', 1);
+    s.append('text').attr('x', x(b.n) + x.bandwidth() / 2).attr('y', y(Math.max(b.a, b.b)) - 6).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', col(b)).attr('opacity', 0).text(b.t === 'tot' ? nf(b.v) : sg(Math.round(b.v))).transition().delay(reduce ? 0 : i * 180 + 300).attr('opacity', 1); });
+  s.append('text').attr('x', M.l).attr('y', 14).attr('font-size', 11).attr('font-weight', 800).attr('fill', '#0B2545').text(`EBITDA, ₹ crore · ${BRV === 'v1' ? 'Version 1 was ₹' + nf(B.end - PLAN.eb) + ' crore above the final plan: volume and value-add were cut back after the checks.' : 'Final plan: volume and value-add gains, partly eaten by metal, power and wages.'}`).call(t => { if (w < 600) t.text('EBITDA, ₹ crore'); }); }
+function brInit(){ segBind('br', v => { BRV = v; brDraw(); }); whenVisible($('brC'), brDraw); }
+
+/* ======================================================================
+   Exhibit 6 · SCENARIO FAN
+   ====================================================================== */
+const FC = { pt: .85, sl: .18, sv: .06, seed: 7 };
+const FSL = [['pt', 'Metal pass-through share', .5, 1, .01, v => Math.round(v * 100) + '%'], ['sl', 'LME volatility (a year)', .08, .3, .01, v => Math.round(v * 100) + '%'], ['sv', 'Volume uncertainty', .02, .12, .005, v => '±' + (v * 100).toFixed(1) + '%']];
+function fcSim(){ const r = mulberry32(FC.seed), g = () => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }, N = 1000, paths = [];
+  for (let k = 0; k < N; k++){ let l = 0, f = 0, cum = 0; const vf = 1 + g() * FC.sv, p = [0];
+    for (let m = 0; m < 12; m++){ l += g() * FC.sl / Math.sqrt(12); f += g() * .045 / Math.sqrt(12); const d = { ...BASE, pt: FC.pt, lme: BASE.lme * Math.exp(l), fx: BASE.fx * Math.exp(f), vol: vf * (1 + g() * .025) }; cum += model(d).eb * SEAS[m]; p.push(cum); } paths.push(p); }
+  const q = (a, p) => d3.quantile(a, p), bands = d3.range(13).map(m => { const col = paths.map(p => p[m]).sort((a, b) => a - b); return { m, p10: q(col, .1), p25: q(col, .25), p50: q(col, .5), p75: q(col, .75), p90: q(col, .9) }; });
+  return { paths, bands, fin: paths.map(p => p[12]).sort((a, b) => a - b) }; }
+function fcDraw(){ const S = fcSim(), el = $('fcC'), w = Math.max(300, el.clientWidth || 700), h = 340, sm = w < 520, M = { l: 48, r: sm ? 92 : 150, t: 20, b: 30 }, plan = PLAN.eb;
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleLinear().domain([0, 12]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, Math.max(S.fin[S.fin.length - 1], plan) * 1.08]).range([h - M.b, M.t]);
+  s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove()); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => '₹' + v));
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickValues(sm ? [0, 3, 6, 9, 12] : d3.range(0, 13)).tickFormat(i => i === 0 ? '' : MONTHS[i - 1]));
+  const ar = (a, b) => d3.area().curve(d3.curveMonotoneX).x(d => x(d.m)).y0(d => y(d[a])).y1(d => y(d[b]));
+  const b1 = s.append('path').datum(S.bands).attr('fill', 'rgba(43,163,216,.18)').attr('d', ar('p10', 'p90')), b2 = s.append('path').datum(S.bands).attr('fill', 'rgba(10,95,168,.32)').attr('d', ar('p25', 'p75'));
+  const md = s.append('path').datum(S.bands).attr('fill', 'none').attr('stroke', '#0B2545').attr('stroke-width', 2).attr('d', d3.line().curve(d3.curveMonotoneX).x(d => x(d.m)).y(d => y(d.p50)));
+  let c = 0; const pl = d3.range(13).map(m => { const v = c; c += m < 12 ? plan * SEAS[m] : 0; return [m, v]; }); s.append('path').datum(pl).attr('fill', 'none').attr('stroke', '#E8A33D').attr('stroke-width', 2).attr('stroke-dasharray', '6 4').attr('d', d3.line().x(d => x(d[0])).y(d => y(d[1])));
+  if (!reduce){ const cp = s.append('clipPath').attr('id', 'fcClip').append('rect').attr('x', M.l).attr('y', 0).attr('height', h).attr('width', 0); cp.transition().duration(1300).ease(d3.easeCubicOut).attr('width', w - M.l - M.r + 2); [b1, b2, md].forEach(p => p.attr('clip-path', 'url(#fcClip)')); }
+  s.append('text').attr('x', x(12) - 4).attr('y', y(plan) - 7).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#B7791F').text('Plan ' + cr(plan));
+  /* dot strip of final outcomes */
+  const xs = w - M.r + 14, bins = d3.bin().domain(y.domain()).thresholds(24)(S.fin), dr = sm ? 1.2 : 1.6, avail = M.r - 22, dots = [];
+  bins.forEach(b => { const bh = Math.abs(y(b.x0) - y(b.x1)); let st = dr * 2.15; const nr = Math.max(1, Math.floor(bh / st)); let cap = Math.floor(avail / st); if (b.length > cap * nr){ st = Math.sqrt(avail * bh / b.length); cap = Math.floor(avail / st); } const nr2 = Math.max(1, Math.floor(bh / st));
+    b.forEach((v, j) => dots.push({ v, x: xs + (j % cap) * st, y: y(b.x0) - st / 2 - (Math.floor(j / cap) % nr2) * st, ok: v >= plan * .95 })); });
+  s.append('line').attr('x1', xs - 6).attr('x2', xs - 6).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', '#E5E7EB');
+  s.selectAll('circle.fd').data(dots).join('circle').attr('class', 'fd').attr('cx', d => d.x).attr('r', dr).attr('fill', d => d.ok ? '#0A5FA8' : '#D9534F').attr('fill-opacity', .85).attr('cy', reduce ? (d => d.y) : -10).transition().delay((d, i) => reduce ? 0 : 600 + (i % 200) * 6).duration(reduce ? 0 : 700).ease(d3.easeBounceOut).attr('cy', d => d.y);
+  s.append('text').attr('x', xs - 2).attr('y', 12).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', '#6B7280').text(sm ? 'Outcomes' : 'Full-year outcomes');
+  const lg = s.append('g').attr('transform', `translate(${M.l + 8},${M.t + 4})`); [['rgba(10,95,168,.32)', 'Middle 50%'], ['rgba(43,163,216,.18)', 'Middle 80%']].forEach(([cc, t], i) => { lg.append('rect').attr('x', i * 96).attr('width', 12).attr('height', 9).attr('fill', cc); lg.append('text').attr('x', i * 96 + 16).attr('y', 8.5).attr('font-size', 10).attr('fill', '#374151').text(t); });
+  const p = S.fin.filter(v => v >= plan).length / S.fin.length, p95 = S.fin.filter(v => v >= plan * .95).length / S.fin.length;
+  $('fcOut').innerHTML = `<div class="row"><span>Chance of reaching plan</span><b>${Math.round(p * 100)}%</b></div><div class="row"><span>Chance of reaching 95% of plan</span><b>${Math.round(p95 * 100)}%</b></div><div class="row"><span>80% range</span><b>${cr(d3.quantile(S.fin, .1))} to ${nf(d3.quantile(S.fin, .9))}</b></div><div class="row"><span>Width of that range</span><b>${cr(d3.quantile(S.fin, .9) - d3.quantile(S.fin, .1))}</b></div>`; FC.res = { p, p95, p10: d3.quantile(S.fin, .1), p90: d3.quantile(S.fin, .9) }; }
+function fcInit(){ $('fcSl').innerHTML = FSL.map(s => `<div class="rng"><span>${s[1]}</span><b id="fsv_${s[0]}">${s[5](FC[s[0]])}</b><input type="range" data-k="${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${FC[s[0]]}" aria-label="${s[1]}"></div>`).join('');
+  let tt; $('fcSl').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; FC[k] = +e.target.value; $('fsv_' + k).textContent = FSL.find(s => s[0] === k)[5](FC[k]); clearTimeout(tt); tt = setTimeout(fcDraw, 250); });
+  $('fcRun').onclick = () => { FC.seed++; fcDraw(); }; whenVisible($('fcC'), fcDraw); }
+
+/* ======================================================================
+   Exhibit 7 · ADVANCED EXCEL
+   ====================================================================== */
+const XC = 'ABCDEFGHIJ'.split(''), XR = 14;
+const XBASE = (() => { const c = { A1: 'BU', B1: 'Volume', C1: 'VA ₹L/unit', D1: 'Conv ₹L/unit', E1: 'Revenue ₹cr', F1: 'EBITDA ₹cr', G1: 'Margin' }; PLAN.bu.forEach((x, i) => { const r = i + 2; c['A' + r] = x.b.sn; c['B' + r] = nf(x.v); c['C' + r] = x.b.va.toFixed(2); c['D' + r] = x.b.cv.toFixed(2); c['E' + r] = nf(x.rev); c['F' + r] = nf(x.eb); });
+  c.A8 = 'Plant'; c.B8 = 'Line item'; c.C8 = 'Month'; c.D8 = 'Value std'; [['Cond. East', 'Power', 'Apr', 34.2], ['Cond. West', 'Power', 'Apr', 26.0], ['Cables', 'Power', 'Apr', 27.0], ['Cond. East', 'Power', 'May', 36.6], ['OPGW', 'Power', 'Apr', 22.1], ['Cables', 'Power', 'May', 28.9]].forEach((r, i) => { c['A' + (9 + i)] = r[0]; c['B' + (9 + i)] = r[1]; c['C' + (9 + i)] = r[2]; c['D' + (9 + i)] = r[3].toFixed(1); }); return c; })();
+const MARG = PLAN.bu.map(x => x.eb / x.rev);
+const XF = [
+ { t: 'XLOOKUP + LET', cell: 'I3', f: '=LET(bu, I2,\n  v,  XLOOKUP(bu, A2:A6, B2:B6),\n  va, XLOOKUP(bu, A2:A6, C2:C6),\n  cv, XLOOKUP(bu, A2:A6, D2:D6),\n  (va - cv) * v / 100)', pre: [['I2', 0], ['A2:A6', 1], ['B2:B6', 2], ['C2:C6', 3], ['D2:D6', 0]], set: { H2: 'BU', I2: 'Cables', H3: 'VA−conv ₹cr' }, out: () => ({ I3: nf(7800 * (4.6 - 1.1) / 100) }),
+   ex: '<b>LET</b> names each piece once (v, va, cv), so the formula reads like a sentence and each lookup runs once. <b>XLOOKUP</b> replaces VLOOKUP: it looks left or right, defaults to an exact match and does not break when a column is inserted. Change I2 and the answer updates.' },
+ { t: 'LAMBDA + MAP', cell: 'G2', f: '=MAP(F2:F6, E2:E6, LAMBDA(eb, rev, eb / rev))', pre: [['F2:F6', 1], ['E2:E6', 2]], set: {}, out: () => Object.fromEntries(MARG.map((m, i) => ['G' + (i + 2), (m * 100).toFixed(1) + '%'])), spill: 'G2:G6',
+   ex: '<b>LAMBDA</b> writes a small custom function inside the formula; <b>MAP</b> runs it on each pair of cells. One formula in G2 spills down the column (the blue dashed border). Add a business unit and the spill grows on its own; there is no formula to drag down.' },
+ { t: 'FILTER + SORTBY', cell: 'I2', f: '=LET(k, FILTER(HSTACK(A2:A6, G2#), G2# > 10%),\n  SORTBY(k, TAKE(k, , -1), -1))', pre: [['A2:A6', 0], ['G2:G6', 1]], set: { I1: 'BUs above 10% margin', J1: 'Margin' }, out: () => { const o = {}; PLAN.bu.map((x, i) => [x.b.sn, MARG[i]]).filter(x => x[1] > .1).sort((a, b) => b[1] - a[1]).forEach((x, i) => { o['I' + (i + 2)] = x[0]; o['J' + (i + 2)] = (x[1] * 100).toFixed(1) + '%'; }); return o; }, spill: 'I2:J4', needG: true,
+   ex: '<b>G2#</b> refers to the whole spilled range from the MAP formula, however long it gets. <b>FILTER</b> keeps the rows above 10% margin, <b>HSTACK</b> joins two ranges side by side, <b>TAKE</b> picks the last column and <b>SORTBY</b> ranks on it. The result is a live leaderboard from one formula.' },
+ { t: 'GROUPBY', cell: 'F8', f: '=GROUPBY(A9:A14, D9:D14, SUM, 0, 1, -2)', pre: [['A9:A14', 1], ['D9:D14', 2]], set: {}, out: () => { const g = d3.rollups([0, 1, 2, 3, 4, 5].map(i => [XBASE['A' + (9 + i)], +XBASE['D' + (9 + i)]]), v => sum(v.map(x => x[1])), d => d[0]).sort((a, b) => b[1] - a[1]); const o = {}; g.forEach((x, i) => { o['F' + (8 + i)] = x[0]; o['G' + (8 + i)] = x[1].toFixed(1); }); o['F' + (8 + g.length)] = 'Total'; o['G' + (8 + g.length)] = sum(g.map(x => x[1])).toFixed(1); return o; }, spill: 'F8:G12',
+   ex: '<b>GROUPBY</b> is a pivot table in one formula: group by plant, sum the power cost, sort by the value column descending (−2) and add a total row. It reads straight from the Power Query output and refreshes with it; there is no pivot cache to refresh.' }];
+const XCOL = ['#1A73E8', '#D93025', '#8E24AA', '#188038'];
+let XI = 0;
+function xr(ref){ const [a, b] = ref.split(':'), p = s => [XC.indexOf(s[0]), +s.slice(1)]; const [c1, r1] = p(a), [c2, r2] = p(b || a); return { c1, r1, c2, r2 }; }
+function xlDraw(){ const F = XF[XI], cells = { ...XBASE, ...F.set }; if (F.needG) Object.assign(cells, XF[1].out()); const out = F.out(), ok = Object.keys(out);
+  $('xlNb').textContent = F.cell; $('xlF').textContent = F.f; $('xlTabs').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === XI))); $('xlEx').innerHTML = F.ex;
+  const pre = F.pre.map(([r, ci]) => ({ ...xr(r), ci })), sp = F.spill ? xr(F.spill) : null;
+  let h = '<table><thead><tr><th class="cn"></th>' + XC.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+  for (let r = 1; r <= XR; r++){ h += `<tr><th class="rn">${r}</th>`; XC.forEach((c, ci) => { const ref = c + r, pr = pre.find(p => ci >= p.c1 && ci <= p.c2 && r >= p.r1 && r <= p.r2), isO = ok.includes(ref), inS = sp && ci >= sp.c1 && ci <= sp.c2 && r >= sp.r1 && r <= sp.r2;
+      const st = pr ? `--pc:${XCOL[pr.ci]};` + (ci === pr.c1 ? 'border-left:2px solid var(--pc);' : '') + (ci === pr.c2 ? 'border-right:2px solid var(--pc);' : '') + (r === pr.r1 ? 'border-top:2px solid var(--pc);' : '') + (r === pr.r2 ? 'border-bottom:2px solid var(--pc);' : '') : '';
+      const v = isO ? out[ref] : cells[ref] || '', hd = r === 1 || r === 8 && ci < 4; h += `<td class="${pr ? 'pre' : ''}${isO ? ' xo' : ''}${inS ? ' sp' : ''}${ref === F.cell ? ' act' : ''}${hd && !isO ? ' hd' : ''}${/^[\d,.%]+$/.test(v) ? ' n' : ''}" style="${st}${isO ? `--d:${ok.indexOf(ref) * 110}ms` : ''}">${esc(String(v))}</td>`; }); h += '</tr>'; }
+  $('xlGrid').innerHTML = h + '</tbody></table>'; }
+function xlInit(){ $('xlTabs').innerHTML = XF.map((f, i) => `<button type="button" aria-pressed="${i === 0}">${f.t}</button>`).join(''); $('xlTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; XI = [...$('xlTabs').children].indexOf(b); xlDraw(); }); xlDraw(); }
+
+/* ======================================================================
+   Exhibit 8 · CFO NOTE
+   ====================================================================== */
+function cfoCtx(){ const B = bridge(LE, BASE), B1 = bridge(LE, V1), fr = FC.res || {}, hiL = model({ ...BASE, lme: BASE.lme * 1.15 }).eb, loL = model({ ...BASE, lme: BASE.lme * .85 }).eb;
+  return { plan: { revenueCr: Math.round(PLAN.rev), ebitdaCr: Math.round(PLAN.eb), marginPct: +(PLAN.eb / PLAN.rev * 100).toFixed(1) }, fy27LE: { ebitdaCr: Math.round(B.start) }, bridge: B.steps.map(s => ({ driver: s[0], cr: Math.round(s[1]) })), version1EbitdaCr: Math.round(B1.end),
+    byBU: PLAN.bu.map(x => ({ bu: x.b.n, revenueCr: Math.round(x.rev), ebitdaCr: Math.round(x.eb), marginPct: +(x.eb / x.rev * 100).toFixed(1), utilisationPct: Math.round(x.v / x.b.cap * 100) })), corporateOverheadsCr: CORP_OH,
+    validationIssues: Object.keys(VMSG).map(k => { const [i, j] = k.split('-').map(Number); return { file: FILES[i], check: CHECKS[j], status: VRES[i][j] === 'f' ? 'returned' : 'auto-fixed', note: VMSG[k] }; }),
+    scenarios: { chanceOfPlanPct: fr.p != null ? Math.round(fr.p * 100) : null, chanceOf95PctOfPlan: fr.p95 != null ? Math.round(fr.p95 * 100) : null, p10Cr: fr.p10 ? Math.round(fr.p10) : null, p90Cr: fr.p90 ? Math.round(fr.p90) : null, passThroughPct: Math.round(FC.pt * 100) },
+    sensitivities: { lmePlus15PctEbitdaCr: Math.round(hiL), lmeMinus15PctEbitdaCr: Math.round(loL) } }; }
+function cfoRules(q, C){ const b = Object.fromEntries(C.bridge.map(x => [x.driver, x.cr])), s = C.scenarios, pc2 = C.byBU.find(x => x.bu === 'Power Cables'), sc = s.chanceOfPlanPct != null ? `about **${s.chanceOfPlanPct}%** chance of reaching plan and **${s.chanceOf95PctOfPlan}%** of reaching 95% of it (80% range ₹${nf(s.p10Cr)}–${nf(s.p90Cr)} cr)` : 'run Exhibit 6 for the odds of reaching plan';
+  if (q === 'challenge') return `**Three targets to challenge before the board**\n- **Power Cables volume:** plan uses **${pc2.utilisationPct}%** of practical capacity. Either fund the debottlenecking capex or plan at 95%; that is about ₹${Math.round(pc2.ebitdaCr * .1)} cr of EBITDA at risk.\n- **HTLS export pricing:** two orders priced below the value-add floor; the plan assumes they reprice.\n- **Version 1 optimism:** V1 showed **₹${nf(C.version1EbitdaCr)} cr** EBITDA, ₹${nf(C.version1EbitdaCr - C.plan.ebitdaCr)} cr above final. Volume growth of 6% across all plants had no order book behind it.\n**Next step:** ask plant heads for the order cover behind each volume line by the 15th.`;
+  if (q === 'risk') return `**What could break the FY28 plan**\n- **Aluminium:** a 15% rise in LME takes EBITDA to **₹${nf(C.sensitivities.lmePlus15PctEbitdaCr)} cr** (₹${nf(C.plan.ebitdaCr - C.sensitivities.lmePlus15PctEbitdaCr)} cr below plan), because ${100 - s.passThroughPct}% of orders are fixed-price.\n- **Range:** ${sc}.\n- **Capacity:** Power Cables at ${pc2.utilisationPct}% leaves no room for breakdowns.\n- **Wages and power:** together ₹${Math.abs((b['Power'] || 0) + (b['Manpower'] || 0))} cr of headwind already in the plan.\n**Mitigation:** raise pass-through on new orders to 95% and hedge the fixed-price book; this narrows the range by roughly a third.`;
+  if (q === 'plant') return `**To plant heads: FY28 AOP, final version**\n- Thank you for the fast turnaround: version 1 to final in three weeks.\n- Group EBITDA plan **₹${nf(C.plan.ebitdaCr)} cr**, margin ${C.plan.marginPct}%.\n- Power Cables: please submit a capacity plan for the ${pc2.utilisationPct}% loading by the 15th.\n- OPGW: reconcile steel and aluminium tonnage with the sales bill of materials.\n- All plants: monthly actuals will flow into the same model; the first rolling forecast is in July.\n**Next step:** confirm your monthly phasing in the shared folder by Friday.`;
+  return `**FY28 AOP: EBITDA ₹${nf(C.plan.ebitdaCr)} cr, up ₹${nf(C.plan.ebitdaCr - C.fy27LE.ebitdaCr)} cr on FY27**\n- Revenue **₹${nf(C.plan.revenueCr)} cr**, EBITDA margin **${C.plan.marginPct}%**.\n- Growth comes from volume (**+₹${b['Volume']} cr**) and value-add pricing (**+₹${b['Value-add price']} cr**).\n- Metal and currency net **${sg(b['Metal & FX (net)'])} cr**; power, wages and other conversion **${sg((b['Power'] || 0) + (b['Manpower'] || 0) + (b['Other conversion'] || 0))} cr**; overheads ${sg(b['Overheads'])} cr.\n- OPGW and HTLS carry the highest margins (${C.byBU[3].marginPct}% and ${C.byBU[4].marginPct}%); conductors carry the volume.\n- Risk: ${sc}.\n**Ask of the board:** approve the plan, and the debottlenecking capex for Power Cables that it depends on.`; }
+function cfoInit(){ let Q = 'note'; const run = async q => { const C = cfoCtx(); await streamOrRules($('cfoOut'), $('cfoGo'), 'You are the CFO of an Indian power-transmission products company (conductors, cables, OPGW). Write from the JSON only. Board-ready, crisp: one bold headline, 4-6 bullets with numbers in ₹ crore, then one bold "Next step" or "Ask" line. No names. Plain text with ** for bold and - for bullets.', 'Task: ' + $('cfoQ').querySelector(`[data-q="${q}"]`).textContent + '\n\nData:\n' + JSON.stringify(C), cfoRules(q, C)); $('cfoGo').hidden = false; };
+  $('cfoQ').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; Q = b.dataset.q; $('cfoQ').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); run(Q); }); $('cfoGo').onclick = () => run(Q);
+  whenVisible($('cfoOut'), () => run(Q)); }
+
+/* ======================================================================
+   IMPACT · Gantt and forecast band
+   ====================================================================== */
+const GAN = { before: [['Kickoff and template', 0, 1.5], ['Plant submissions', 1.5, 5], ['Re-keying and consolidation', 5, 7], ['Error fixing and resubmission', 7, 9], ['CFO review', 9, 10], ['Board pack', 10, 11]], after: [['Kickoff and template', 0, .4], ['Plant submissions', .4, 1.4], ['Re-keying and consolidation', 1.4, 1.5], ['Error fixing and resubmission', 1.5, 2], ['CFO review', 2, 2.6], ['Board pack', 2.6, 3]] };
+function drawGantt(k){ const el = $('gantt'), w = Math.max(300, Math.min(el.clientWidth || 520, 620)), rh = 38, sm = w < 440, M = { l: sm ? 120 : 172, r: 14, t: 26, b: 28 }, D = GAN[k], h = M.t + M.b + D.length * rh; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const x = d3.scaleLinear().domain([0, 11]).range([M.l, w - M.r]); s.append('g').attr('class', 'grid').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(11).tickSize(-(h - M.t - M.b)).tickFormat('')).call(g => g.select('.domain').remove()); s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(11).tickFormat(v => 'W' + v));
+  D.forEach((d, i) => { const y = M.t + i * rh; s.append('text').attr('x', M.l - 8).attr('y', y + rh / 2 + 4).attr('text-anchor', 'end').attr('font-size', sm ? 9.5 : 11).attr('fill', '#1F2937').text(d[0]);
+    s.append('rect').attr('x', x(d[1])).attr('y', y + 9).attr('height', rh - 18).attr('rx', 4).attr('fill', i === 2 || i === 3 ? (k === 'before' ? '#D9534F' : '#94A3B8') : '#0A5FA8').attr('width', 0).transition().delay(reduce ? 0 : i * 140).duration(reduce ? 0 : 600).attr('width', Math.max(3, x(d[2]) - x(d[1])));
+    s.append('text').attr('x', x(d[2]) + 5).attr('y', y + rh / 2 + 4).attr('font-size', 10).attr('font-family', 'var(--mono)').attr('fill', '#6B7280').attr('opacity', 0).text(((d[2] - d[1]) * 7).toFixed(0) + ' d').transition().delay(reduce ? 0 : i * 140 + 500).attr('opacity', 1); });
+  const end = D[D.length - 1][2]; s.append('line').attr('x1', x(end)).attr('x2', x(end)).attr('y1', M.t - 8).attr('y2', h - M.b).attr('stroke', '#0B2545').attr('stroke-width', 1.5); s.append('text').attr('x', Math.min(x(end) + 4, w - M.r - 80)).attr('y', 14).attr('font-size', 12).attr('font-weight', 800).attr('fill', '#0B2545').text(`Board approval: week ${end}`); }
+const BND = { act: [82, 88, 95, 104, 86, 92, 98, 103], before: [.15, -.12, .17, -.1, .16, -.16, .12, -.14], after: [.04, -.03, .05, -.04, .03, -.05, .04, -.04], q: ['Q1 FY26', 'Q2', 'Q3', 'Q4', 'Q1 FY27', 'Q2', 'Q3', 'Q4'] };
+function drawBand(k){ const el = $('band'), w = Math.max(300, Math.min(el.clientWidth || 520, 620)), h = 290, M = { l: 44, r: 14, t: 26, b: 30 }; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), e = BND[k], bw = k === 'before' ? .14 : .04;
+  const D = BND.act.map((a, i) => ({ i, a, f: a * (1 + e[i]) })), x = d3.scalePoint().domain(d3.range(8)).range([M.l + 10, w - M.r - 10]), y = d3.scaleLinear().domain([60, 125]).range([h - M.b, M.t]);
+  s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove()); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => '₹' + v));
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickFormat(i => BND.q[i]));
+  const band = s.append('path').datum(D).attr('fill', k === 'before' ? 'rgba(217,83,79,.15)' : 'rgba(10,95,168,.18)').attr('d', d3.area().curve(d3.curveMonotoneX).x(d => x(d.i)).y0(d => y(d.f)).y1(d => y(d.f)));
+  band.transition().duration(reduce ? 0 : 800).attr('d', d3.area().curve(d3.curveMonotoneX).x(d => x(d.i)).y0(d => y(d.f * (1 - bw))).y1(d => y(d.f * (1 + bw))));
+  s.append('path').datum(D).attr('fill', 'none').attr('stroke', k === 'before' ? '#D9534F' : '#0A5FA8').attr('stroke-width', 1.8).attr('stroke-dasharray', '5 4').attr('d', d3.line().curve(d3.curveMonotoneX).x(d => x(d.i)).y(d => y(d.f)));
+  s.append('path').datum(D).attr('fill', 'none').attr('stroke', '#0B2545').attr('stroke-width', 2.2).attr('d', d3.line().curve(d3.curveMonotoneX).x(d => x(d.i)).y(d => y(d.a)));
+  s.selectAll('circle').data(D).join('circle').attr('cx', d => x(d.i)).attr('cy', d => y(d.a)).attr('r', 3.5).attr('fill', '#0B2545');
+  const mape = mean(e.map(Math.abs)); s.append('text').attr('x', w - M.r).attr('y', 14).attr('text-anchor', 'end').attr('font-size', 12).attr('font-weight', 800).attr('fill', '#111827').text(`Average forecast error ${Math.round(mape * 100)}%`);
+  const lg = s.append('g').attr('transform', `translate(${M.l + 6},${M.t - 14})`); lg.append('line').attr('x2', 16).attr('y1', 4).attr('y2', 4).attr('stroke', '#0B2545').attr('stroke-width', 2.2); lg.append('text').attr('x', 20).attr('y', 8).attr('font-size', 10).attr('fill', '#374151').text('Actual'); lg.append('line').attr('x1', 66).attr('x2', 82).attr('y1', 4).attr('y2', 4).attr('stroke', k === 'before' ? '#D9534F' : '#0A5FA8').attr('stroke-dasharray', '4 3').attr('stroke-width', 1.8); lg.append('text').attr('x', 86).attr('y', 8).attr('font-size', 10).attr('fill', '#374151').text('Forecast ± range'); }
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+function boot(){ heroViz(); pqInit(); vInit(); cbInit(); dtInit(); brInit(); fcInit(); xlInit(); cfoInit();
+  let gk = 'after', bk = 'after'; whenVisible($('gantt'), () => drawGantt(gk)); whenVisible($('band'), () => drawBand(bk)); segBind('gan', v => { gk = v; drawGantt(v); }); segBind('bnd', v => { bk = v; drawBand(v); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if ($('dtTree').innerHTML) dtDraw(); if ($('brC').innerHTML) brDraw(); if ($('fcC').innerHTML) fcDraw(); if ($('gantt').innerHTML) drawGantt(gk); if ($('band').innerHTML) drawBand(bk); }, 300); });
+  setMode(); }
+if (hasD3) boot(); else document.querySelector('#solution .wrap').insertAdjacentHTML('beforeend', '<p class="note">The interactive exhibits need D3, which could not load.</p>');
+
+})();
+
+</script>
+</body>
+</html>

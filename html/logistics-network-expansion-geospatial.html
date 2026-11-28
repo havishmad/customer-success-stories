@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logistics &amp; Courier · Franchise Network Planner | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting helped a national courier map parcel demand across Delhi NCR, pick the next franchise outlets with Python, show franchisees their payback and flag struggling outlets months early.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#6A3FD8; --deep:#1B1446; --acc:#0E8C86; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(106,63,216,.15); --acc-15:rgba(14,140,134,.18);
+  --bg:#F5F4FA; --text:#1B1446; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(27,20,70,.06),0 8px 24px rgba(27,20,70,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FFD166}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FFD166}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FFD166;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FFD166;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#3B2A85 0%,#1B1446 50%,#0C0826 100%)}
+.hero .eyebrow,.hero .pill span{color:#FFD166}
+.hero h1 em{color:#FFD166;font-style:italic}
+.badge{color:#FFD166}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#1B1446 0%,#6A3FD8 38%,#FFD166 50%,#6A3FD8 62%,#1B1446 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#EFE9FD;color:#6A3FD8}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FFD166;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#6A3FD8,#0E8C86,#3B82C4,#23915F,#6A3FD8) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F1EEFB}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F1EEFB;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F8F7FC}
+
+/* ---------- Courier franchise network page ---------- */
+.logos img.cl.dt{height:30px}
+#mapLbl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.zl{position:absolute;left:0;top:0;font:700 .6rem var(--sans);letter-spacing:.05em;text-transform:uppercase;color:#fff;background:rgba(27,20,70,.6);padding:3px 7px;border-radius:6px;white-space:nowrap}
+.hud3 .h-tl b{font:700 .8rem var(--sans)!important;letter-spacing:.02em}
+.hud3 .h-tl .note{font-size:.66rem;line-height:1.35}
+.lk{display:flex;gap:9px;flex-wrap:wrap;margin-top:4px;font-size:.64rem;align-items:center}
+.lk span{display:flex;gap:5px;align-items:center} .lk i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.biv{display:grid;grid-template-columns:repeat(3,14px);gap:2px} .biv i{width:14px;height:14px;border-radius:2px;display:block}
+.bivl{display:flex;flex-direction:column;font-size:.58rem;opacity:.85;gap:12px}
+.tab tr.sel td{background:#F1EEFB}
+.rk{display:inline-block;min-width:20px;height:20px;border-radius:50%;background:#FFC24B;color:#1B1446;font:800 .64rem/20px var(--sans);text-align:center}
+.drv{font-size:.68rem}
+.tog{display:flex;gap:7px;align-items:center;font-size:.74rem;color:var(--deep);padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}
+.tog input{accent-color:var(--pri)}
+.map3{position:relative;height:620px;border-radius:16px;overflow:hidden;background:#EDEBF5;border:1px solid var(--line)}
+.map3 canvas{width:100%;height:100%;display:block;touch-action:none}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--deep);font-size:.85rem;background:#EEF2F5}
+.hud3{position:absolute;inset:0;pointer-events:none;font-family:var(--sans);color:#fff}
+.hud3 .h-tl{position:absolute;left:12px;top:12px;background:rgba(27,20,70,.8);border-radius:12px;padding:9px 12px;backdrop-filter:blur(4px);max-width:300px;display:flex;flex-direction:column;gap:3px}
+.hud3 .h-tl b{font:400 1.9rem var(--serif);display:block;line-height:1.05}
+.hud3 .h-tl span{font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;opacity:.88;display:block}
+.hud3 .h-tr{position:absolute;right:12px;top:12px;display:grid;grid-template-columns:repeat(2,auto);gap:4px}
+.hud3 .h-tr div{background:rgba(27,20,70,.78);border-radius:9px;padding:5px 9px;text-align:right;backdrop-filter:blur(4px)}
+.hud3 .h-tr div b{display:block;font:400 1.05rem var(--serif)} .hud3 .h-tr div span{font-size:.55rem;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.hud3 .h-tr .r b{color:#FF9AA5} .hud3 .h-tr .g b{color:#8BE3B4}
+.hud3 .h-bl{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:62%}
+.hud3 .h-bl span{font:700 .62rem var(--sans);background:rgba(27,20,70,.78);border-radius:99px;padding:4px 9px;display:flex;gap:5px;align-items:center}
+.hud3 .h-bl span i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.hud3 .h-br{position:absolute;right:12px;bottom:12px;background:rgba(27,20,70,.78);border-radius:10px;padding:7px 11px;font-size:.7rem;max-width:44%;line-height:1.4}
+.hud3 .h-br.warn{background:rgba(160,20,40,.88)}
+.ctl3{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.ctl3 .clk{flex:1;min-width:160px;display:flex;gap:8px;align-items:center;font-size:.72rem;color:var(--muted)}
+.ctl3 input[type=range]{flex:1;accent-color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+details.py summary{cursor:pointer;font-weight:700;font-size:.78rem;color:var(--deep)}
+pre.code{background:#1B1446;color:#E6EDF7;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;max-height:340px;margin:8px 0 0;white-space:pre}
+pre.code .k{color:#FFC24B} pre.code .c{color:#8AA0C2} pre.code .s{color:#9BE7BF}
+pre.con{background:#120c30;color:#BFF5D4;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);min-height:140px;max-height:360px;overflow:auto;margin:0;white-space:pre-wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:600 .7rem var(--sans);border:1px dashed var(--line);border-radius:99px;padding:5px 10px;background:#fff;color:var(--deep);cursor:pointer;text-align:left}
+.chips button:hover{border-style:solid;border-color:var(--pri)}
+.meter{height:8px;border-radius:99px;background:#E7ECF2;overflow:hidden} .meter i{display:block;height:100%;border-radius:99px;transition:width .5s}
+.bl-lab{font:700 10px var(--sans)}
+@media (max-width:980px){.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.map3{height:460px}.hud3 .h-tl b{font-size:1.4rem}.hud3 .h-tr div:nth-child(n+5){display:none}.hud3 .h-br{display:none}.hud3 .h-bl{max-width:94%}.hud3 .h-bl span:nth-child(n+4){display:none}.cmpk{grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:minmax(0,1fr)}.logos img.cl.dt{height:23px}.hud3 .h-tr{display:none}.hud3 .h-tl{max-width:80%}#mRes{min-width:0!important;font-size:.7rem}#mRes td,#mRes th{padding:5px 4px}.ev{grid-template-columns:minmax(0,1fr)}.ev canvas{width:100%;height:auto;aspect-ratio:4/3}.bkr{grid-template-columns:70px minmax(0,1fr)}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F5F4FA}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F1EEFB;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FFD166}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#1B1446!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FFD166} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Franchise Network Planning</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Logistics &amp; Courier × Havish M Consulting · Delhi NCR franchise network</div>
+    <h1>Open where the parcels are. <em>Keep the outlets you have.</em></h1>
+    <p class="sub">The courier books most of its counter parcels through franchise outlets. In Delhi NCR the network grew one applicant at a time over fifteen years: three outlets on one market street, none in the new sectors where the parcels are. Outlets that were slipping went unnoticed until the shutter came down. HMC built a network planner with the courier's franchise team that maps demand for every 2 km hex of NCR. It picks the next outlets with Python, checks each one won't eat into a neighbour, shows a franchisee their numbers before they sign, and flags struggling outlets months before they close.</p>
+    <div class="pills">
+      <span class="pill"><span>Sector</span>Logistics &amp; Courier</span>
+      <span class="pill"><span>Function</span>Network Expansion &amp; Franchise Health</span>
+      <span class="pill"><span>Theme</span>Geospatial ML, Python &amp; GenAI</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">NCR demand within 2 km of an outlet</div><div class="val"><span class="count" data-to="67">0</span><small>%</small></div><div class="delta">▲ from 49% today</div></div>
+      <div class="card kpi reveal"><div class="label">Parcels booked with the network in NCR</div><div class="val">+<span class="count" data-to="22">0</span><small>%</small></div><div class="delta">▲ +3,000 a day from 25 new outlets, net</div></div>
+      <div class="card kpi reveal"><div class="label">New sites that pay back within 2 years</div><div class="val"><span class="count" data-to="23">0</span><small>of 25</small></div><div class="delta">▲ every site with its own P&amp;L</div></div>
+      <div class="card kpi reveal"><div class="label">Outlets expected to close</div><div class="val"><span class="count" data-to="31">0</span><small>% fewer</small></div><div class="delta">▼ flagged months before closing</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>A network built by walk-ins, not by demand</h2>
+      <p class="lead">Old markets had outlets on every corner. The new sectors where people now live and shop online had almost none, and nobody could say which outlets were quietly failing.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div><h3>Outlets where we were</h3><p>Three outlets on a Karol Bagh street, none in Noida Extension or the new Gurugram sectors. Only half of NCR's parcel demand was within 2 km of a network counter.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></div><h3>New outlets ate old ones</h3><p>Sites were approved wherever an applicant had a shop. About one new outlet in four mostly took parcels from a network neighbour instead of winning new ones.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M21 7v6"/></svg></div><h3>Franchisees signed blind</h3><p>Applicants got a brochure, not their numbers. Some opened where volume could never cover rent and staff, then quit within a year.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V10l8-6 8 6v10"/><path d="M9 20v-6h6v6"/><path d="M4 4l16 16"/></svg></div><h3>Closures came as a surprise</h3><p>Volumes slid, complaints rose and cash deposits slowed for months. Area managers found out when the shutter stayed down, because the signals sat in five different systems.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>Map the demand, then grow and protect the network</h2>
+      <p class="lead">One hex grid of NCR, one demand model and one view of every outlet: used to choose sites, pitch franchisees and catch outlets in trouble.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">7 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">NCR region</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All metros</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · Network audit</h3><p>Every NCR outlet mapped with five years of bookings by pincode.</p><ul><li>Where parcels come from against where outlets are.</li><li>Outlets that closed in the last three years, and what happened before.</li><li>How franchise sites get approved today.</li></ul><p class="deliv"><b>Deliverable:</b> Network map and closure post-mortem.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · One grid, one outlet view</h3><p>NCR cut into 2 km hexes, each with population, income, online orders, businesses and rival counters.</p><ul><li>Capture model: how far people walk to book a parcel.</li><li>Health signals from bookings, complaints, pickups, COD and the franchise app.</li><li>Site rules agreed with the franchise team.</li></ul><p class="deliv"><b>Deliverable:</b> Data model and site rules.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Network planner</h3><p>Demand and health models in Python, a site picker, and GenAI for briefs and pitches.</p><ul><li>Picks sites for the most new parcels, net of cannibalisation.</li><li>A P&amp;L and payback for every proposed site.</li><li>Weekly risk score and review pack for each outlet.</li></ul><p class="deliv"><b>Deliverable:</b> Planner, site briefs and health dashboard.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · NCR franchise team</h3><p>Every new application is scored before a visit. Area managers start each week with the riskiest outlets.</p><ul><li>Site committee uses the model's brief.</li><li>Applicants see their own P&amp;L.</li><li>Monday risk list with a visit plan.</li></ul><p class="deliv"><b>Deliverable:</b> Pilot results.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · All metros</h3><p>Same grid and models for Mumbai, Bengaluru and Kolkata, retrained quarterly.</p><ul><li>Lockers and partner counters as cheaper formats.</li><li>Closure risk linked to franchise support plans.</li><li>Expansion targets set by demand, not applications.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution</div>
+      <h2>Open the network planner</h2>
+      <p class="lead">A synthetic Delhi NCR: 1,001 hexes, about 56,000 parcels a day booked at counters, and 140 network outlets. The demand model, site picker, economics and health model all run on this page, and the site picker also runs as real Python in your browser.</p>
+    </div>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the planner</h3>
+        <p class="note">Optional. Maps, site picking and scoring run without a key. Add your OpenAI key to write site briefs, pitch a franchisee in Hindi or English, and prepare an area manager's review pack.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <!-- 01 3D MAP -->
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · NCR demand in 3D</div><h3>See where the parcels are, and where the network isn't</h3><p>Each column is a 2 km hex of Delhi NCR. Switch layers to see demand, the courier's share, the white space where demand is high and the nearest outlet is far, rival counters, and the health of every outlet. Hover a hex for its numbers, or take the tour of the biggest gaps.</p></div></div>
+      <div class="ctl3" style="margin:0 0 10px">
+        <div class="seg" role="group" aria-label="Layer" style="flex-wrap:wrap"><button type="button" data-ly="demand" aria-pressed="true">Demand</button><button type="button" data-ly="share" aria-pressed="false">Network share</button><button type="button" data-ly="gap" aria-pressed="false">White space</button><button type="button" data-ly="comp" aria-pressed="false">Rivals</button><button type="button" data-ly="health" aria-pressed="false">Outlet health</button></div>
+      </div>
+      <div class="map3" id="map3">
+        <canvas id="mapCv" aria-label="3D hex map of Delhi NCR parcel demand and network outlets"></canvas>
+        <div id="mapLbl"></div>
+        <div class="hud3">
+          <div class="h-tl" id="mLeg"></div>
+          <div class="h-tr" id="mHud"></div>
+          <div class="h-br" id="mMsg">Drag to orbit · scroll to zoom · hover a hex</div>
+        </div>
+      </div>
+      <div class="ctl3">
+        <button class="btn sm go" id="tourB" type="button">▶ Tour the gaps</button>
+        <div class="seg sm" role="group" aria-label="Camera"><button type="button" data-mc="tilt" aria-pressed="true">Tilted</button><button type="button" data-mc="top" aria-pressed="false">Top</button></div>
+        <label class="tog"><input type="checkbox" id="showNew" checked> Show proposed outlets</label>
+      </div>
+      <div class="cmpk" id="aKpi" style="margin-top:12px"></div>
+    </div>
+
+    <!-- 02 SITE PICKER -->
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · Pick the next outlets</div><h3>Most new parcels, least cannibalisation</h3><p>The picker checks every hex in NCR. For each, it works out how many parcels a new outlet would win that the network doesn't already book, nets off what it would take from network neighbours, then adds the best site and repeats. Set how many outlets and how far apart.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card split sm2" style="overflow:hidden">
+        <div class="side">
+          <div class="rng"><span>New outlets</span><b id="nNewV">25</b><input type="range" id="nNew" min="5" max="40" step="1" value="25" aria-label="Number of new outlets"></div>
+          <div class="rng"><span>Minimum distance from any outlet</span><b id="dMinV">2.2 km</b><input type="range" id="dMin" min="1" max="3.5" step="0.1" value="2.2" aria-label="Minimum distance"></div>
+          <button class="btn sm go" id="pickGo" type="button">▶ Pick the sites</button>
+          <div class="stack" id="pKpi"></div>
+        </div>
+        <div>
+          <div class="chart" id="pmap"></div>
+          <div class="ckey"><span><i style="background:#DB0031;border-radius:50%"></i>network outlet today</span><span><i style="background:#FFC24B;border-radius:50%"></i>Proposed site</span><span><i style="background:#3B1E8C"></i>Demand not yet covered</span></div>
+        </div>
+      </div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5>Proposed sites</h5><p class="sub">Click a site to see its economics and brief</p><div class="scroll" style="max-height:330px"><table class="tab" id="pTab"><thead><tr><th>#</th><th>Site</th><th>Area</th><th class="r">Parcels / day</th><th class="r">Net new</th><th class="r">Cannibal&shy;isation</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">Run the picker in Python</h5><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button></div><p class="sub">Loads Python (Pyodide) in your browser, rebuilds the capture model, picks the sites with the same code and checks them against this list</p><pre class="con" id="pyOut">Python output appears here. The first run downloads Python (about 10 MB) and takes 10–20 seconds.</pre>
+          <details class="py" style="margin-top:8px"><summary>See the Python site picker</summary><pre class="code" id="pyCode"></pre></details></div>
+      </div>
+    </div>
+
+    <!-- 03 ECONOMICS -->
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · Franchisee economics</div><h3>Show the franchisee their numbers before they sign</h3><p>For the selected site: expected parcels from the demand model, the franchisee's commission, rent for that area, staff and set-up cost. Adjust anything and the payback updates. Then write the pitch.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="card split sm2" style="overflow:hidden">
+        <div class="side">
+          <h5 id="eTitle" style="margin:0;font-size:.95rem;color:var(--deep)">Site</h5>
+          <div class="rng"><span>Parcels booked a day</span><b id="ePdV"></b><input type="range" id="ePd" min="30" max="300" step="1" aria-label="Parcels a day"></div>
+          <div class="rng"><span>Average booking</span><b id="eAvgV"></b><input type="range" id="eAvg" min="70" max="160" step="1" value="105" aria-label="Average booking value"></div>
+          <div class="rng"><span>Franchisee commission</span><b id="eCommV"></b><input type="range" id="eComm" min="22" max="36" step="1" value="30" aria-label="Commission percent"></div>
+          <div class="rng"><span>Rent (250 sq ft)</span><b id="eRentV"></b><input type="range" id="eRent" min="40" max="200" step="5" aria-label="Rent per square foot"></div>
+          <div class="rng"><span>Counter staff</span><b id="eStaffV"></b><input type="range" id="eStaff" min="1" max="4" step="1" aria-label="Staff"></div>
+          <div class="rng"><span>Set-up cost</span><b id="eCapV"></b><input type="range" id="eCap" min="250000" max="800000" step="10000" value="450000" aria-label="Set-up cost"></div>
+        </div>
+        <div>
+          <div class="cmpk" id="eKpi"></div>
+          <div class="chart" id="jc" style="margin-top:10px"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm ai" id="pitchGo" type="button">✦ Write the franchisee pitch</button><button class="btn sm ai" id="briefGo" type="button">✦ Site brief for the committee</button></div>
+          <div class="out" id="pitchOut" style="margin-top:10px" aria-live="polite"><p class="note">The pitch or brief appears here.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04 HEALTH -->
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · Franchise health</div><h3>Catch the outlets that are slipping, months early</h3><p>Every Monday each outlet is scored from nine signals: volume trend, complaints, pickups on time, days to deposit COD cash, the owner's app use, staff changes, a new rival nearby, overlap with other network outlets, and volume against potential. The model was trained on outlets that closed and outlets that didn't.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="cmpk" id="hKpi" style="margin-bottom:12px"></div>
+      <div class="card split d1" style="overflow:hidden">
+        <div>
+          <h4 class="lbl">Outlets by 6-month closure risk</h4>
+          <div class="scroll" style="max-height:440px"><table class="tab" id="hTab"><thead><tr><th>Outlet</th><th>Area</th><th class="r">Parcels / day</th><th class="r">8-wk trend</th><th class="r">Risk</th><th>Main driver</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="side">
+          <div class="tile"><h5 id="hName">Outlet</h5><p class="sub" id="hSub"></p><div class="chart" id="hSpark"></div></div>
+          <div class="tile"><h5>Why the model flags it</h5><p class="sub">Push towards closure (red) or away (green), against the NCR average</p><div class="chart" id="hDrv"></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ai" id="rvGo" type="button">✦ Area manager's review pack</button></div>
+          <div class="out" id="rvOut" aria-live="polite"><p class="note">The review pack appears here: what's going wrong, what to say, and three actions.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>Closer to customers, fewer outlets lost</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Who each outlet serves</h3><p class="sub">Voronoi map: each cell is the area closest to one outlet · darker = more parcel demand per outlet</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-vo="before" aria-pressed="false">Before</button><button type="button" data-vo="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="vo"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>How risky the network is</h3><p class="sub">Raincloud plot: 6-month closure risk for all 140 outlets · density, box and every outlet as a dot</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-rc="before" aria-pressed="false">Before</button><button type="button" data-rc="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="rc"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the franchise team works now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Where new outlets go</th><td class="b">Wherever an applicant has a shop</td><td class="a">Where demand is uncovered, ranked by the model</td></tr>
+          <tr><th scope="row">Cannibalisation</th><td class="b">Found after opening</td><td class="a">Measured for every site before approval</td></tr>
+          <tr><th scope="row">Coverage</th><td class="b">About half of demand within 2 km</td><td class="a">About two thirds</td></tr>
+          <tr><th scope="row">Franchisee pitch</th><td class="b">A brochure</td><td class="a">Their own P&amp;L and payback for that site</td></tr>
+          <tr><th scope="row">Outlet health</th><td class="b">Seen when the shutter closes</td><td class="a">Risk score every Monday</td></tr>
+          <tr><th scope="row">Area manager visits</th><td class="b">In rotation</td><td class="a">Riskiest outlets first, with a review pack</td></tr>
+          <tr><th scope="row">Outlet data</th><td class="b">Bookings, complaints, pickups, COD and app use in separate systems</td><td class="a">One view of every outlet</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The network stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Python · GeoPandas &amp; H3 <em>2 km hex grid of NCR</em></span>
+      <span class="chip"><i></i>scikit-learn <em>demand and closure-risk models</em></span>
+      <span class="chip"><i></i>Python site picker <em>coverage with a cannibalisation penalty</em></span>
+      <span class="chip"><i></i>Pyodide <em>Python running in the browser</em></span>
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>site briefs, pitches, review packs</em></span>
+      <span class="chip"><i></i>three.js &amp; D3.js <em>3D map and charts</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any franchise network can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Grow where demand is, not where applicants are</h3><p>A demand map turns site choice from "who applied" into "where are the parcels we don't book yet".</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Count what a new outlet takes from its neighbours</h3><p>An outlet that only moves parcels from one network counter to another adds cost, not volume. Measure that before approving it.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>A closing outlet sends signals early</h3><p>Volume, complaints, cash deposits and app use slip months before a shutter closes. Put them in one score and visit in time.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_courier_fr_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_courier_fr_key', k); else localStorage.removeItem('hmc_courier_fr_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Site briefs, pitches and review packs now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_courier_fr_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* =====================================================================
+   ENGINE · Delhi NCR franchise network (synthetic)
+   hex grid → demand → capture model → site picker → economics → health
+   ===================================================================== */
+const HR = 1.15, SQ3 = Math.sqrt(3);            // hex radius in km (about 2 km across)
+const AREAS = [
+  { n: 'Central Delhi', x: 0, y: 0, r: 7, pop: 1, aff: .78, ec: .9, biz: .9, dt: 1.25, old: 1, loc: ['Karol Bagh', 'Paharganj', 'Daryaganj', 'Connaught Place', 'Chandni Chowk'] },
+  { n: 'South Delhi', x: 2, y: -11, r: 8, pop: .9, aff: 1, ec: 1, biz: .55, dt: 1.1, old: 1, loc: ['Lajpat Nagar', 'Saket', 'Malviya Nagar', 'Kalkaji', 'Greater Kailash'] },
+  { n: 'West Delhi', x: -11, y: 1, r: 8, pop: 1, aff: .62, ec: .85, biz: .5, dt: 1.05, old: 1, loc: ['Rajouri Garden', 'Janakpuri', 'Tilak Nagar', 'Punjabi Bagh', 'Uttam Nagar'] },
+  { n: 'Dwarka', x: -19, y: -7, r: 6, pop: .85, aff: .76, ec: .95, biz: .3, dt: .55, old: 0, loc: ['Dwarka Sec 6', 'Dwarka Sec 12', 'Dwarka Sec 23', 'Dwarka Mor', 'Palam'] },
+  { n: 'Rohini', x: -11, y: 13, r: 7, pop: .95, aff: .62, ec: .85, biz: .4, dt: .95, old: 1, loc: ['Rohini Sec 3', 'Rohini Sec 11', 'Pitampura', 'Shalimar Bagh', 'Rohini Sec 24'] },
+  { n: 'North Delhi', x: -2, y: 15, r: 7, pop: .9, aff: .5, ec: .75, biz: .65, dt: 1, old: 1, loc: ['Model Town', 'Kamla Nagar', 'Azadpur', 'Burari', 'Mukherjee Nagar'] },
+  { n: 'Narela', x: -7, y: 28, r: 6, pop: .45, aff: .35, ec: .55, biz: .9, dt: .6, old: 1, loc: ['Narela', 'Bawana', 'Alipur'] },
+  { n: 'East Delhi', x: 10, y: 4, r: 6, pop: 1.1, aff: .55, ec: .8, biz: .45, dt: 1, old: 1, loc: ['Laxmi Nagar', 'Preet Vihar', 'Mayur Vihar', 'Shahdara', 'Patparganj'] },
+  { n: 'Okhla', x: 7, y: -10, r: 4, pop: .35, aff: .6, ec: .7, biz: 1.3, dt: 1, old: 1, loc: ['Okhla Ph 1', 'Okhla Ph 2', 'Jasola', 'Sarita Vihar'] },
+  { n: 'Gurugram', x: -17, y: -20, r: 8, pop: .8, aff: 1.1, ec: 1.1, biz: .9, dt: .85, old: 0, loc: ['DLF Ph 3', 'Sohna Road', 'Sushant Lok', 'Udyog Vihar', 'Golf Course Road'] },
+  { n: 'New Gurugram', x: -26, y: -26, r: 7, pop: .65, aff: 1, ec: 1.1, biz: .4, dt: .18, old: 0, loc: ['Sector 82', 'Sector 84', 'Sector 92', 'Dwarka Expressway', 'Sector 102', 'Sector 106', 'Sector 113'] },
+  { n: 'Manesar', x: -33, y: -31, r: 5, pop: .3, aff: .5, ec: .6, biz: 1.3, dt: .35, old: 0, loc: ['IMT Manesar', 'Manesar Sec 8', 'Pataudi Road'] },
+  { n: 'Noida', x: 15, y: -8, r: 8, pop: .9, aff: .9, ec: 1, biz: .8, dt: .85, old: 0, loc: ['Sector 18', 'Sector 62', 'Sector 50', 'Sector 75', 'Sector 137'] },
+  { n: 'Noida Extension', x: 25, y: -12, r: 6, pop: .9, aff: .75, ec: 1.05, biz: .2, dt: .14, old: 0, loc: ['Gaur City', 'Techzone 4', 'Ek Murti', 'Sector 16B', 'Bisrakh'] },
+  { n: 'Greater Noida', x: 29, y: -27, r: 8, pop: .5, aff: .7, ec: .9, biz: .7, dt: .3, old: 0, loc: ['Pari Chowk', 'Alpha 1', 'Knowledge Park', 'Sector Chi', 'Sector 150'] },
+  { n: 'Ghaziabad', x: 21, y: 8, r: 8, pop: .9, aff: .55, ec: .8, biz: .6, dt: .7, old: 0, loc: ['Indirapuram', 'Vaishali', 'Raj Nagar Extension', 'Kaushambi', 'Crossings Republik'] },
+  { n: 'Faridabad', x: 5, y: -27, r: 8, pop: .8, aff: .55, ec: .75, biz: .75, dt: .6, old: 1, loc: ['NIT Faridabad', 'Sector 15', 'Ballabgarh', 'Greater Faridabad', 'Sector 37'] }];
+const YAMUNA = [[-5, 42], [-1, 30], [3, 18], [6, 8], [7, 0], [9, -8], [13, -16], [17, -26], [19, -40]];
+const LAM = 1.5, CUT = 7, QNEW = .85, BOOK = 105;         // decay km, cut-off km, new outlet quality, avg ₹ per booking
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const att = d => d > CUT ? 0 : Math.exp(-d / LAM);
+function segDist(px, py, ax, ay, bx, by){ const dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
+const riverD = (x, y) => Math.min(...YAMUNA.slice(1).map((p, i) => segDist(x, y, YAMUNA[i][0], YAMUNA[i][1], p[0], p[1])));
+const gaussR = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const fmtIN = v => Math.round(v).toLocaleString('en-IN');
+
+/* ---------- hexes ---------- */
+function genHexes(seed){ const R = mulberry32(seed), H = [], anchors = [];
+  AREAS.forEach((a, ai) => a.loc.forEach((n, k) => { const ang = k / a.loc.length * Math.PI * 2 + ai, rr = k === 0 ? 0 : a.r * (.35 + .25 * ((k * 7) % 3)); anchors.push({ n, a: ai, x: a.x + Math.cos(ang) * rr, y: a.y + Math.sin(ang) * rr }); }));
+  for (let r = -26; r <= 26; r++) for (let q = -28; q <= 28; q++){ const x = HR * SQ3 * (q + r / 2), y = HR * 1.5 * r; if (x < -40 || x > 40 || y < -40 || y > 40) continue;
+    let ws = 0, best = -1, bw = 0; const w = AREAS.map((a, i) => { const v = Math.exp(-Math.pow(Math.hypot(x - a.x, y - a.y) / a.r, 2)); ws += v; if (v > bw){ bw = v; best = i; } return v; });
+    if (ws < .2) continue; const rd = riverD(x, y), riv = rd < .9;
+    const wavg = k => sum(AREAS.map((a, i) => a[k] * w[i])) / ws;
+    const pop = Math.min(1.4, sum(AREAS.map((a, i) => a.pop * w[i]))) * 42 * (1 + gaussR(R) * .22) * (riv ? .15 : rd < 1.8 ? .6 : 1), aff = clamp(wavg('aff') + gaussR(R) * .07, .2, 1.3), ec = wavg('ec'), biz = Math.max(0, sum(AREAS.map((a, i) => a.biz * w[i])) * (1 + gaussR(R) * .3));
+    const dem = Math.max(0, pop * aff * ec * 2.9 + biz * 38) * (riv ? .2 : 1), an = anchors.reduce((m, p) => { const d = Math.hypot(p.x - x, p.y - y); return d < m.d ? { d, p } : m; }, { d: 1e9 }).p;
+    H.push({ i: H.length, q, r, x, y, a: best, la: an.a, pop: Math.max(0, pop), aff, ec, biz, dem, riv, loc: an.n, comp: 0, dt: wavg('dt'), old: wavg('old') }); }
+  const tot = sum(H.map(h => h.dem)), k = 56000 / tot; H.forEach(h => { h.dem *= k; h.comp = Math.max(0, Math.round(h.dem / 150 * (.6 + R() * .9) + (R() < .1 ? 1 : 0))); });
+  H.forEach(h => h.nb = []); H.forEach(h => H.forEach(g => { const d = Math.hypot(h.x - g.x, h.y - g.y); if (d <= CUT) h.nb.push([g.i, d]); }));
+  return H; }
+
+/* ---------- existing outlets ---------- */
+function genOutlets(H, seed){ const R = mulberry32(seed), O = [], wts = H.map(h => h.riv ? 0 : Math.pow(h.dem, 1.15) * Math.pow(h.dt, 1.6)), tw = sum(wts), cnt = {}, ncnt = {};
+  while (O.length < 140){ let u = R() * tw, h = H[0]; for (let i = 0; i < H.length; i++){ u -= wts[i]; if (u <= 0){ h = H[i]; break; } } if ((cnt[h.i] || 0) >= 3) continue; cnt[h.i] = (cnt[h.i] || 0) + 1;
+    ncnt[h.loc] = (ncnt[h.loc] || 0) + 1; const n = ncnt[h.loc], yr = h.old > .5 ? 2007 + Math.floor(R() * 10) : 2014 + Math.floor(R() * 10);
+    O.push({ id: O.length, h: h.i, area: AREAS[h.la].n, x: h.x + (R() - .5) * 1.1, y: h.y + (R() - .5) * 1.1, name: `${h.loc}${n > 1 ? ' ' + ['', '', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][Math.min(8, n)] : ''}`, yr, q: .62 + R() * .38 }); }
+  return O; }
+
+/* ---------- capture model ---------- */
+function capture(H, O){ const S = H.map(h => .62 / (1 + .12 * h.comp)), P = H.map(() => 1), A = H.map(() => 0), near = H.map(() => 99);
+  O.forEach(o => H[o.h].nb.forEach(([j]) => { const d = Math.hypot(H[j].x - o.x, H[j].y - o.y), a = att(d) * o.q; P[j] *= 1 - a; A[j] += a; if (d < near[j]) near[j] = d; }));
+  const cap = H.map((h, j) => h.dem * S[j] * (1 - P[j])), vol = O.map(o => sum(H[o.h].nb.map(([j]) => { const d = Math.hypot(H[j].x - o.x, H[j].y - o.y), a = att(d) * o.q; return A[j] ? cap[j] * a / A[j] : 0; })));
+  const D = sum(H.map(h => h.dem)), cov2 = sum(H.filter((h, j) => near[j] <= 2).map(h => h.dem)) / D;
+  return { S, P, A, near, cap, vol, total: sum(cap), cov2, D }; }
+
+/* ---------- greedy site picker (same logic as the Python version) ---------- */
+function pickSites(H, O, k, dmin){ const C = capture(H, O), P = C.P.slice(), A = C.A.slice(), S = C.S, pts = O.map(o => ({ x: o.x, y: o.y })), picks = [];
+  for (let it = 0; it < k; it++){ let best = null;
+    for (const c of H){ if (c.riv || c.dem < 40) continue; let ok = true; for (const p of pts){ if ((p.x - c.x) ** 2 + (p.y - c.y) ** 2 < dmin * dmin){ ok = false; break; } } if (!ok) continue;
+      let g = 0; for (const [j, d] of c.nb){ g += H[j].dem * S[j] * P[j] * att(d) * QNEW; }
+      if (!best || g > best.g) best = { c, g }; }
+    if (!best) break; const c = best.c; let vol = 0;
+    for (const [j, d] of c.nb){ const a = att(d) * QNEW, cap1 = H[j].dem * S[j] * (1 - P[j] * (1 - a)); vol += cap1 * a / (A[j] + a); P[j] *= 1 - a; A[j] += a; }
+    pts.push({ x: c.x, y: c.y }); const nm0 = c.loc, dup = picks.filter(p => p.base === nm0).length + O.filter(o => H[o.h].loc === nm0).length; picks.push({ rank: it + 1, h: c.i, x: c.x, y: c.y, base: nm0, name: dup ? `${nm0} ${['', 'II', 'III', 'IV', 'V', 'VI'][Math.min(5, dup)]}`.trim() : nm0, area: AREAS[c.la].n, gain: best.g, vol, cann: Math.max(0, 1 - best.g / vol), dem: c.dem, comp: c.comp, aff: c.aff }); }
+  return picks; }
+
+/* ---------- franchisee economics ---------- */
+const RENT = { 'Central Delhi': 135, 'South Delhi': 150, 'West Delhi': 105, 'Dwarka': 85, 'Rohini': 90, 'North Delhi': 95, 'Narela': 55, 'East Delhi': 85, 'Okhla': 95, 'Gurugram': 140, 'New Gurugram': 80, 'Manesar': 60, 'Noida': 100, 'Noida Extension': 70, 'Greater Noida': 60, 'Ghaziabad': 75, 'Faridabad': 70 };
+function econ(o){ const pd = o.pd, rev = pd * 26 * o.avg, comm = rev * o.comm, rent = o.rent * o.sqft, staff = o.staff * 16000, util = 7000, pack = rev * .015, opex = rent + staff + util + pack, profit = comm - opex, capex = o.capex;
+  let cum = -capex, pay = null; const curve = [{ m: 0, c: cum }]; for (let m = 1; m <= 24; m++){ const ramp = Math.min(1, .35 + .13 * (m - 1)), p = comm * ramp - opex; cum += p; curve.push({ m, c: cum, p }); if (pay === null && cum >= 0) pay = m; }
+  return { rev, comm, rent, staff, util, pack, opex, profit, capex, pay, curve, be: Math.ceil(opex / (26 * o.avg * o.comm)) }; }
+
+/* ---------- franchise health ---------- */
+const HF = ['Volume trend, 8 weeks', 'Complaints per 1,000', 'Pickups on time', 'Days to deposit COD cash', 'Owner app logins a week', 'Counter staff changes', 'New rival within 1 km', 'Overlap with other network outlets', 'Volume against potential'];
+function healthX(R, base){ return [gaussR(R) * 9 - 1 + (base.tr || 0), Math.exp(gaussR(R) * .5 + 1) , clamp(93 + gaussR(R) * 3.5, 78, 99.5), Math.max(.3, Math.exp(gaussR(R) * .55 + .6)), Math.max(0, Math.round(9 + gaussR(R) * 4)), Math.max(0, Math.round(Math.abs(gaussR(R)) * .9)), R() < .18 ? 1 : 0, base.ov, base.ut]; }
+const TRUE_W = [-.075, .22, -.11, .42, -.1, .45, .7, 2.2, -1.6], TRUE_B = -1.15;
+function healthLogit(x, w, b){ return b + sum(x.map((v, i) => v * w[i])); }
+function trainHealth(seed, ovs, uts){ const R = mulberry32(seed), X = [], Y = [];
+  for (let n = 0; n < 900; n++){ const x = healthX(R, { ov: ovs[n % ovs.length] * (1 + gaussR(R) * .2), ut: uts[n % uts.length] * (1 + gaussR(R) * .2) }); const z = healthLogit(x.map((v, i) => i === 2 ? v - 93 : i === 3 ? v - 2 : i === 4 ? v - 9 : v), TRUE_W, TRUE_B - 3.1); X.push(x); Y.push(R() < 1 / (1 + Math.exp(-z)) ? 1 : 0); }
+  const mu = HF.map((_, i) => mean(X.map(x => x[i]))), sd = HF.map((_, i) => Math.sqrt(mean(X.map(x => (x[i] - mu[i]) ** 2))) || 1), Z = X.map(x => x.map((v, i) => (v - mu[i]) / sd[i]));
+  let w = HF.map(() => 0), b = 0; for (let it = 0; it < 600; it++){ const gw = HF.map(() => 0); let gb = 0; Z.forEach((z, n) => { const p = 1 / (1 + Math.exp(-(b + sum(z.map((v, i) => v * w[i]))))), e = p - Y[n]; z.forEach((v, i) => gw[i] += e * v); gb += e; }); w = w.map((v, i) => v - .5 * (gw[i] / Z.length + .002 * v)); b -= .5 * gb / Z.length; }
+  const pr = Z.map(z => 1 / (1 + Math.exp(-(b + sum(z.map((v, i) => v * w[i])))))); const pos = pr.filter((p, n) => Y[n]), neg = pr.filter((p, n) => !Y[n]); let c = 0; pos.forEach(p => neg.forEach(q => { c += p > q ? 1 : p === q ? .5 : 0; }));
+  return { w, b, mu, sd, auc: c / (pos.length * neg.length), rate: mean(Y) }; }
+function scoreOutlet(M, x){ const z = x.map((v, i) => (v - M.mu[i]) / M.sd[i]), contrib = z.map((v, i) => v * M.w[i]); return { p: 1 / (1 + Math.exp(-(M.b + sum(contrib)))), contrib }; }
+function improve(x){ const y = x.slice(); y[1] = y[1] * .75; y[2] = Math.min(99, y[2] + 2); y[3] = Math.min(y[3], 2.4); y[4] = y[4] + 2; y[0] = y[0] + 1.5; return y; }
+
+function buildNet(){ const H = genHexes(7), O = genOutlets(H, 19), C = capture(H, O);
+  const ov = O.map(o => { const nb = H[o.h].nb.filter(([j, d]) => d < 3); return nb.length ? mean(nb.map(([j]) => clamp((C.A[j] - att(Math.hypot(H[j].x - o.x, H[j].y - o.y)) * o.q) / Math.max(.05, C.A[j]), 0, 1))) : 0; });
+  const pot = O.map(o => sum(H[o.h].nb.filter(([j, d]) => d < 2.2).map(([j]) => H[j].dem * C.S[j])) * .55), ut = O.map((o, i) => clamp(C.vol[i] / Math.max(20, pot[i]), .1, 1.4));
+  const M = trainHealth(41, ov, ut), R = mulberry32(53);
+  O.forEach((o, i) => { o.vol = C.vol[i]; o.ov = ov[i]; o.ut = ut[i]; o.x9 = healthX(R, { ov: ov[i], ut: ut[i], tr: o.q < .72 ? -6 : 0 }); const s = scoreOutlet(M, o.x9); o.risk = s.p; o.contrib = s.contrib; o.risk2 = o.risk > .2 ? scoreOutlet(M, improve(o.x9)).p : o.risk;
+    const wk = []; let v = o.vol * (1 - o.x9[0] / 100 * 1.5); for (let k = 0; k < 26; k++){ v *= 1 + o.x9[0] / 100 / 8 * (k > 12 ? 1.4 : .5) + gaussR(R) * .025; wk.push(Math.max(5, v)); } o.wk = wk; });
+  return { H, O, C, M }; }
+
+/* =====================================================================
+   3D MAP · hex columns over Delhi NCR, outlet pins, proposed sites
+   1 scene unit = 1 km · x east, z south
+   ===================================================================== */
+const M3 = { ok: false, layer: 'demand', showNew: true };
+const BIV = [['#E4E1EE', '#CFC3EC', '#B09AE6'], ['#C9E3E0', '#9FA9DC', '#7559CF'], ['#A4D6D0', '#5B7FC0', '#2A1866']];   // [near→far][low→high demand]
+function build3M(){ const el = $('map3'); if (!has3){ el.insertAdjacentHTML('beforeend', '<div class="no3d">The 3D map needs WebGL and an internet connection to load three.js. The site list, economics and health scores below still work.</div>'); return; }
+  const cv = $('mapCv'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xEDEBF5); scene.fog = new THREE.Fog(0xEDEBF5, 140, 260);
+  const camera = new THREE.PerspectiveCamera(38, 2, .5, 800), controls = new THREE.OrbitControls(camera, cv); controls.enableDamping = true; controls.dampingFactor = .08; controls.maxPolarAngle = Math.PI * .46; controls.minDistance = 12; controls.maxDistance = 190; controls.target.set(-2, 0, 4);
+  const hemi = new THREE.HemisphereLight(0xF2EEFF, 0x8C86A0, .8), sun = new THREE.DirectionalLight(0xFFF6E8, .7); sun.position.set(-40, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 10, far: 250 }); sun.shadow.bias = -.0006; scene.add(hemi, sun);
+  const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8 }, o || {}));
+  const base = new THREE.Mesh(new THREE.CircleGeometry(70, 64), std(0xDDD9EA)); base.rotation.x = -Math.PI / 2; base.position.y = -.02; base.receiveShadow = true; scene.add(base);
+  /* Yamuna as a flat ribbon */
+  { const pts = YAMUNA.map(([x, y]) => new THREE.Vector3(x, .03, -y)), P = [], I = []; pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = new THREE.Vector3().subVectors(b, a).normalize(), n = new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(.55); P.push(p.x + n.x, .04, p.z + n.z, p.x - n.x, .04, p.z - n.z); if (i){ const k = i * 2; I.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x6BB6E0, roughness: .3, side: THREE.DoubleSide }))); }
+  /* hex columns */
+  const geo = new THREE.CylinderGeometry(HR * .95, HR * .95, 1, 6); geo.translate(0, .5, 0);
+  const hex = new THREE.InstancedMesh(geo, std(0xffffff, { roughness: .65 }), NET.H.length); hex.castShadow = hex.receiveShadow = true; scene.add(hex);
+  /* pins */
+  const stem = new THREE.CylinderGeometry(.07, .07, 1, 6); stem.translate(0, .5, 0);
+  const mkPins = (n, col, h, r) => { const s = new THREE.InstancedMesh(stem, std(0x3A3550), n), hd = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 14, 10), std(col, { emissive: col, emissiveIntensity: .25 }), n); s.castShadow = hd.castShadow = true; scene.add(s, hd); return { s, hd, h }; };
+  const pinO = mkPins(NET.O.length, 0xDB0031, 3.2, .42), pinN = mkPins(40, 0xFFC24B, 5.2, .62);
+  const rings = new THREE.Group(); scene.add(rings);
+  const ro = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }; ro(); addEventListener('resize', ro);
+  Object.assign(M3, { ok: true, renderer, scene, camera, controls, hex, pinO, pinN, rings, cur: NET.H.map(() => .05), tgt: NET.H.map(() => .05), col: NET.H.map(() => new THREE.Color('#ccc')), m4: new THREE.Matrix4(), q: new THREE.Quaternion(), ray: new THREE.Raycaster(), mouse: new THREE.Vector2(), tour: null });
+  /* labels */
+  M3.labels = AREAS.map(a => { const d = document.createElement('div'); d.className = 'zl'; d.textContent = a.n; $('mapLbl').appendChild(d); return { d, v: new THREE.Vector3(a.x, 7.5, -a.y), minor: !['Central Delhi', 'Gurugram', 'Noida', 'Noida Extension', 'Ghaziabad', 'Faridabad', 'New Gurugram', 'Rohini'].includes(a.n) }; });
+  cv.addEventListener('pointermove', ev => { const r = cv.getBoundingClientRect(); M3.mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1); M3.ray.setFromCamera(M3.mouse, camera); const hit = M3.ray.intersectObject(hex)[0]; if (hit && hit.instanceId != null) showTip(hexTip(hit.instanceId), ev); else hideTip(); });
+  cv.addEventListener('pointerleave', hideTip);
+  camView('tilt'); setLayer('demand');
+  let vis = false, last = performance.now(); if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis){ last = performance.now(); requestAnimationFrame(loop); } }, { threshold: .05 }).observe(cv); else { vis = true; requestAnimationFrame(loop); }
+  function loop(now){ if (!vis) return; const dt = Math.min(.1, (now - last) / 1000); last = now; tick3M(dt, now / 1000); controls.update(); renderer.render(scene, camera); labels3M(); requestAnimationFrame(loop); }
+}
+function curCap(){ return M3.showNew && PICKS.length ? CAP2 : NET.C; }
+function hexTip(i){ const h = NET.H[i], C = curCap(), sh = h.dem ? C.cap[i] / h.dem : 0;
+  return `<div class="t">${esc(h.loc)} · ${esc(AREAS[h.la].n)}</div>Demand <b>${fmtIN(h.dem)}</b> parcels a day · the network books ${fmtIN(C.cap[i])} (${Math.round(sh * 100)}%)<br>Nearest outlet ${C.near[i] > 30 ? '—' : C.near[i].toFixed(1) + ' km'} · rival counters ${h.comp}`; }
+function layerVals(){ const H = NET.H, C = curCap(), mx = Math.max(...H.map(h => h.dem)), L = M3.layer, out = [];
+  H.forEach((h, i) => { let ht = .05, col = '#ccc'; const v = h.dem / mx;
+    if (L === 'demand'){ ht = .1 + v * 9; col = '#' + new THREE.Color('#EFE9FD').lerp(new THREE.Color('#3B1E8C'), Math.sqrt(v)).getHexString(); }
+    else if (L === 'share'){ const s = h.dem ? C.cap[i] / h.dem : 0; ht = .1 + v * 9; col = '#' + new THREE.Color('#E9E7EF').lerp(new THREE.Color('#0E8C86'), Math.min(1, s / .45)).getHexString(); }
+    else if (L === 'gap'){ const gap = h.dem * C.S[i] * C.P[i], di = C.near[i] < 1.5 ? 0 : C.near[i] < 3 ? 1 : 2, dm = v < .25 ? 0 : v < .55 ? 1 : 2; ht = .1 + gap / mx * 26; col = BIV[di][dm]; }
+    else if (L === 'comp'){ ht = .1 + h.comp * 1.6; col = '#' + new THREE.Color('#FFF1D6').lerp(new THREE.Color('#C77700'), Math.min(1, h.comp / 4)).getHexString(); }
+    else { ht = .1 + v * 3; col = '#D9D5E6'; }
+    if (h.riv){ ht = .05; col = '#9CCDEA'; } out.push([ht, col]); }); return out; }
+function setLayer(L){ M3.layer = L; if (!M3.ok) return; layerVals().forEach(([h, c], i) => { M3.tgt[i] = h; M3.col[i].set(c); M3.hex.setColorAt(i, M3.col[i]); }); M3.hex.instanceColor.needsUpdate = true; pins3M(); legend3M(); stats3M(); }
+function pins3M(){ if (!M3.ok) return; const { pinO, pinN, m4, q } = M3, col = new THREE.Color(), sc = new THREE.Vector3();
+  NET.O.forEach((o, i) => { m4.compose(new THREE.Vector3(o.x, 0, -o.y), q, sc.set(1, pinO.h, 1)); pinO.s.setMatrixAt(i, m4); m4.compose(new THREE.Vector3(o.x, pinO.h, -o.y), q, sc.set(1, 1, 1)); pinO.hd.setMatrixAt(i, m4);
+    col.set(M3.layer === 'health' ? (o.risk > .3 ? '#DB0031' : o.risk > .15 ? '#F5A524' : '#1BA672') : '#DB0031'); pinO.hd.setColorAt(i, col); });
+  [pinO.s, pinO.hd].forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+  const show = M3.showNew ? PICKS : []; pinN.s.count = pinN.hd.count = show.length; M3.rings.clear();
+  show.forEach((p, i) => { m4.compose(new THREE.Vector3(p.x, 0, -p.y), q, sc.set(1.4, pinN.h, 1.4)); pinN.s.setMatrixAt(i, m4); m4.compose(new THREE.Vector3(p.x, pinN.h, -p.y), q, sc.set(1, 1, 1)); pinN.hd.setMatrixAt(i, m4);
+    const rg = new THREE.Mesh(new THREE.RingGeometry(.9, 1.15, 32), new THREE.MeshBasicMaterial({ color: 0xFFC24B, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false })); rg.rotation.x = -Math.PI / 2; rg.position.set(p.x, .15, -p.y); rg.userData.ph = i * .37; M3.rings.add(rg); });
+  [pinN.s, pinN.hd].forEach(m => m.instanceMatrix.needsUpdate = true); }
+function legend3M(){ const L = M3.layer, el = $('mLeg'); if (!el) return; const t = { demand: ['Parcels booked a day, all couriers', 'Column height and colour = demand'], share: ['Network share of demand', 'Height = demand · colour = share the network books'], gap: ['White space', 'Height = parcels the network could add · colour = demand × distance to an outlet'], comp: ['Rival counters', 'Height and colour = rival outlets per hex'], health: ['Outlet health', 'Pins coloured by 6-month closure risk'] }[L];
+  let key = '';
+  if (L === 'gap') key = `<div class="biv">${[2, 1, 0].map(di => [0, 1, 2].map(dm => `<i style="background:${BIV[di][dm]}"></i>`).join('')).join('')}</div><div class="bivl"><span>far ↑</span><span>demand →</span></div>`;
+  else if (L === 'health') key = '<span><i style="background:#1BA672"></i>Healthy</span><span><i style="background:#F5A524"></i>Watch</span><span><i style="background:#DB0031"></i>At risk</span>';
+  else key = '<span><i style="background:#DB0031;border-radius:50%"></i>network outlet</span>' + (M3.showNew && PICKS.length ? '<span><i style="background:#FFC24B;border-radius:50%"></i>Proposed</span>' : '');
+  el.innerHTML = `<b>${t[0]}</b><span class="note" style="color:#E7E4F5">${t[1]}</span><div class="lk">${key}</div>`; }
+function stats3M(){ const C = curCap(), n = NET.O.length + (M3.showNew ? PICKS.length : 0); const w = M3.showNew && PICKS.length; $('mHud').innerHTML = `<div><b>${fmtIN(C.D)}</b><span>Parcels a day, NCR</span></div><div><b>${Math.round(C.total / C.D * 100)}%</b><span>Booked with the network${w ? ' · plan' : ''}</span></div><div><b>${Math.round(C.cov2 * 100)}%</b><span>Within 2 km${w ? ' · plan' : ''}</span></div><div><b>${n}</b><span>${w ? `Outlets incl. ${PICKS.length} new` : 'Outlets today'}</span></div>`; }
+function tick3M(dt, t){ let ch = false; const { hex, m4, q } = M3, sc = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
+  NET.H.forEach((h, i) => { const c = M3.cur[i], g = M3.tgt[i]; if (Math.abs(c - g) > .005){ M3.cur[i] = reduce ? g : c + (g - c) * Math.min(1, dt * 6); ch = true; } if (ch || !M3.init){ m4.compose(p.set(h.x, 0, -h.y), q, sc.set(1, M3.cur[i], 1)); hex.setMatrixAt(i, m4); } });
+  if (ch || !M3.init){ hex.instanceMatrix.needsUpdate = true; M3.init = true; }
+  M3.rings.children.forEach(r => { const k = ((t + r.userData.ph) % 1.6) / 1.6; r.scale.setScalar(1 + k * 1.6); r.material.opacity = .85 * (1 - k); });
+  if (M3.tour){ const T = M3.tour; T.t += dt; const f = Math.min(1, T.t / 1.6), e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2; M3.camera.position.lerpVectors(T.p0, T.p1, e); M3.controls.target.lerpVectors(T.t0, T.t1, e); if (f >= 1) M3.tour = null; } }
+function labels3M(){ const w = M3.renderer.domElement.clientWidth, h = M3.renderer.domElement.clientHeight; const small = w < 520; M3.labels.forEach(L => { const p = L.v.clone().project(M3.camera), on = !(small && L.minor) && p.z < 1 && Math.abs(p.x) < 1.02 && Math.abs(p.y) < 1.02; L.d.style.display = on ? '' : 'none'; if (on) L.d.style.transform = `translate(${(p.x * .5 + .5) * w}px,${(-p.y * .5 + .5) * h}px) translate(-50%,-50%)`; }); }
+function camView(m){ if (!M3.ok) return; document.querySelectorAll('[data-mc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mc === m)); const a = M3.camera.aspect || 2, k = a < 1 ? 1.32 : a < 1.5 ? 1.2 : 1;
+  const P = m === 'top' ? new THREE.Vector3(-1, 118 * k, 6) : new THREE.Vector3(-14 * k, 62 * k, 84 * k), T = new THREE.Vector3(-1, 0, 3); flyTo(P, T); }
+function flyTo(p1, t1){ if (!M3.ok) return; if (reduce){ M3.camera.position.copy(p1); M3.controls.target.copy(t1); return; } M3.tour = { t: 0, p0: M3.camera.position.clone(), p1, t0: M3.controls.target.clone(), t1 }; }
+function flyToXY(x, y, zoom){ const z = zoom || 30, a = M3.camera.aspect || 2, k = a < 1 ? 1.5 : 1; flyTo(new THREE.Vector3(x - z * .25 * k, z * .9 * k, -y + z * .95 * k), new THREE.Vector3(x, 0, -y)); }
+
+/* =====================================================================
+   PAGE · modules, charts, GenAI, Python, hero
+   ===================================================================== */
+const NET = buildNet();
+let PICKS = [], CAP2 = null, SEL = null, HO = null;
+const GROW = ['New Gurugram', 'Noida Extension', 'Greater Noida', 'Dwarka'];
+const rs = v => '₹' + fmtIN(v), lakh = v => Math.abs(v) < 1e5 ? '₹' + fmtIN(Math.round(v / 100) * 100) : '₹' + (v / 1e5).toFixed(1) + ' lakh', catch3 = p => sum(NET.H[p.h].nb.filter(([j, d]) => d <= 3).map(([j]) => NET.H[j].dem)), pct = v => Math.round(v * 100) + '%';
+const asOutlets = P => P.map(p => ({ x: p.x, y: p.y, h: p.h, q: QNEW }));
+
+/* ---------- 01 · map KPIs and tour ---------- */
+function areaGaps(C){ const g = {}; NET.H.forEach((h, i) => { const a = AREAS[h.la].n; g[a] = (g[a] || 0) + h.dem * C.S[i] * C.P[i]; }); return Object.entries(g).sort((a, b) => b[1] - a[1]); }
+function aKpi(){ const C = NET.C, gaps = areaGaps(C); $('aKpi').innerHTML = [['Parcels a day, NCR', fmtIN(C.D), 'booked at counters, all couriers'], ['Network books', fmtIN(C.total), pct(C.total / C.D) + ' of demand'], ['Within 2 km of an outlet', pct(C.cov2), 'of demand'], ['Network outlets', NET.O.length, `${NET.O.filter(o => GROW.includes(o.area)).length} in the growth areas`], ['Rival counters', fmtIN(sum(NET.H.map(h => h.comp))), 'in the same hexes'], ['Biggest gap', gaps[0][0], fmtIN(gaps[0][1]) + ' parcels a day to win']]
+  .map((x, i) => `<div class="ms"><div class="k">${x[0]}</div><div class="v ${i === 5 ? 'neg' : ''}" style="${i === 5 ? 'font-size:1.05rem' : ''}">${x[1]}</div><div class="s">${x[2]}</div></div>`).join(''); }
+function tour(){ if (!M3.ok) return; const C = NET.C, stops = areaGaps(C).slice(0, 4).map(([a]) => { const hs = NET.H.filter(h => AREAS[h.la].n === a), w = hs.map((h) => h.dem * C.S[h.i] * C.P[h.i]), W = sum(w); return { a, x: sum(hs.map((h, k) => h.x * w[k])) / W, y: sum(hs.map((h, k) => h.y * w[k])) / W, g: W, n: NET.O.filter(o => o.area === a).length }; });
+  document.querySelectorAll('[data-ly]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ly === 'gap')); M3.showNew = false; $('showNew').checked = false; setLayer('gap');
+  let k = 0; const go = () => { if (k >= stops.length){ camView('tilt'); $('mMsg').textContent = 'Those are today\'s gaps. Tick “Show proposed outlets” to see the plan fill them.'; return; } const s = stops[k++]; flyToXY(s.x, s.y, 26); $('mMsg').innerHTML = `<b>${s.a}</b>: about ${fmtIN(s.g)} parcels a day the network could add · ${s.n} outlet${s.n === 1 ? '' : 's'} today`; setTimeout(go, reduce ? 1200 : 2800); }; go(); }
+
+/* ---------- 02 · site picker ---------- */
+function runPick(animate){ const k = +$('nNew').value, dm = +$('dMin').value; PICKS = pickSites(NET.H, NET.O, k, dm); CAP2 = capture(NET.H, NET.O.concat(asOutlets(PICKS)));
+  PICKS.forEach(p => { p.e = econ(econIn(p)); }); SEL = PICKS[0] || null; pKpi(); pTab(); drawPmap(animate); if (M3.ok) setLayer(M3.layer); if (SEL) setSite(SEL, false); drawVO(curVO); }
+function econIn(p){ return { pd: Math.round(p.vol), avg: 105, comm: .3, rent: RENT[p.area] || 90, sqft: 250, staff: p.vol > 150 ? 3 : 2, capex: 450000 }; }
+function pKpi(){ const C = NET.C, C2 = CAP2, net = C2.total - C.total, vol = sum(PICKS.map(p => p.vol)), pays = PICKS.map(p => p.e.pay || 99).sort((a, b) => a - b);
+  $('pKpi').innerHTML = [['Net new parcels a day', '+' + fmtIN(net), `${PICKS.length} outlets · ${pct(net / C.total)} more than today`], ['Within 2 km of an outlet', `${pct(C.cov2)} → ${pct(C2.cov2)}`, 'of NCR demand'], ['Cannibalisation', pct(1 - net / vol), 'of new outlets\' parcels come from network neighbours'], ['New bookings a month', lakh(net * 26 * BOOK), `at ₹${BOOK} a parcel`], ['In growth areas', `${PICKS.filter(p => GROW.includes(p.area)).length} of ${PICKS.length}`, 'New Gurugram, Noida Ext., Gr. Noida, Dwarka'], ['Pay back in 2 years', `${pays.filter(m => m <= 24).length} of ${PICKS.length}`, `median ${pays[Math.floor(pays.length / 2)] > 24 ? 'over 24' : pays[Math.floor(pays.length / 2)]} months`]]
+    .map((x, i) => `<div class="ms"><div class="k">${x[0]}</div><div class="v ${i === 0 ? 'pos' : ''}">${x[1]}</div><div class="s">${x[2]}</div></div>`).join(''); }
+function pTab(){ $('pTab').querySelector('tbody').innerHTML = PICKS.map((p, i) => `<tr data-i="${i}" class="${p === SEL ? 'sel' : ''}"><td><span class="rk">${p.rank}</span></td><td><b>${esc(p.name)}</b></td><td>${esc(p.area)}</td><td class="r">${Math.round(p.vol)}</td><td class="r">+${Math.round(p.gain)}</td><td class="r"><span class="tag ${p.cann > .25 ? 'a' : 'g'}">${pct(p.cann)}</span></td></tr>`).join('');
+  $('pTab').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => setSite(PICKS[+tr.dataset.i], true)); }
+const hexPts = (x, y, r) => range(6).map(k => { const a = Math.PI / 180 * (60 * k - 30); return [x + r * Math.cos(a), y + r * Math.sin(a)]; });
+function mapScale(W, H){ const x = d3.scaleLinear().domain([-41, 41]).range([6, W - 6]), y = d3.scaleLinear().domain([-41, 41]).range([H - 6, 6]); return { x, y }; }
+function drawPmap(animate){ const el = $('pmap'); if (!hasD3) return; const W = 560, H = 520, { x, y } = mapScale(W, H), C = NET.C, mx = Math.max(...NET.H.map((h, i) => h.dem * C.S[i] * C.P[i]));
+  const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`), col = d3.scaleSequential(t => d3.interpolateRgb('#F1EEFB', '#3B1E8C')(Math.sqrt(t))).domain([0, mx]);
+  svg.append('g').selectAll('path').data(NET.H).join('path').attr('d', h => 'M' + hexPts(h.x, h.y, HR * .97).map(([a, b]) => [x(a), y(b)].join(',')).join('L') + 'Z').attr('fill', h => h.riv ? '#A9D3EE' : col(h.dem * C.S[h.i] * C.P[h.i])).attr('stroke', '#fff').attr('stroke-width', .4)
+    .on('mousemove', (ev, h) => showTip(`<div class="t">${esc(h.loc)} · ${esc(AREAS[h.la].n)}</div>Demand ${fmtIN(h.dem)} a day · the network books ${fmtIN(C.cap[h.i])}<br>Nearest outlet <b>${C.near[h.i].toFixed(1)} km</b>`, ev)).on('mouseleave', hideTip);
+  svg.append('path').attr('d', d3.line().x(d => x(d[0])).y(d => y(d[1])).curve(d3.curveCatmullRom)(YAMUNA)).attr('fill', 'none').attr('stroke', '#6BB6E0').attr('stroke-width', 3).attr('opacity', .8);
+  svg.append('g').selectAll('circle').data(NET.O).join('circle').attr('cx', o => x(o.x)).attr('cy', o => y(o.y)).attr('r', 2.6).attr('fill', '#DB0031').attr('stroke', '#fff').attr('stroke-width', .7);
+  const sc = x(2) - x(0), g = svg.append('g').selectAll('g').data(PICKS).join('g').attr('transform', p => `translate(${x(p.x)},${y(p.y)})`).style('cursor', 'pointer').on('click', (ev, p) => setSite(p, true)).on('mousemove', (ev, p) => showTip(`<div class="t">#${p.rank} ${esc(p.name)}</div>${Math.round(p.vol)} parcels a day · <b>+${Math.round(p.gain)}</b> net new · ${pct(p.cann)} from neighbours`, ev)).on('mouseleave', hideTip);
+  g.append('circle').attr('r', sc).attr('fill', 'rgba(255,194,75,.12)').attr('stroke', '#E0A100').attr('stroke-dasharray', '3 2');
+  g.append('circle').attr('r', 7.5).attr('fill', '#FFC24B').attr('stroke', '#1B1446').attr('stroke-width', 1.2);
+  g.append('text').attr('text-anchor', 'middle').attr('dy', 3.2).attr('font-size', 8).attr('font-weight', 800).attr('fill', '#1B1446').text(p => p.rank);
+  if (animate && !reduce) g.attr('opacity', 0).transition().delay((p, i) => i * 110).duration(300).attr('opacity', 1);
+  svg.append('g').selectAll('text').data(AREAS.filter(a => ['Gurugram', 'New Gurugram', 'Noida', 'Noida Extension', 'Ghaziabad', 'Faridabad', 'Dwarka', 'Rohini', 'Greater Noida', 'Central Delhi'].includes(a.n))).join('text').attr('x', a => x(a.x)).attr('y', a => y(a.y + a.r * .75)).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', '#1B1446').attr('paint-order', 'stroke').attr('stroke', 'rgba(255,255,255,.85)').attr('stroke-width', 3).text(a => a.n); }
+
+/* ---------- 03 · economics ---------- */
+function setSite(p, fly){ SEL = p; pTab(); const e = econIn(p); $('eTitle').textContent = `#${p.rank} ${p.name} · ${p.area}`; $('ePd').value = e.pd; $('eAvg').value = 105; $('eComm').value = 30; $('eRent').value = e.rent; $('eStaff').value = e.staff; $('eCap').value = 450000; econUI();
+  $('pitchOut').innerHTML = '<p class="note">The pitch or brief appears here.</p>'; if (fly && M3.ok){ flyToXY(p.x, p.y, 22); $('mMsg').innerHTML = `<b>#${p.rank} ${esc(p.name)}</b>: ${Math.round(p.vol)} parcels a day expected`; } }
+function econNow(){ return { pd: +$('ePd').value, avg: +$('eAvg').value, comm: +$('eComm').value / 100, rent: +$('eRent').value, sqft: 250, staff: +$('eStaff').value, capex: +$('eCap').value }; }
+function econUI(){ const I = econNow(), E = econ(I); $('ePdV').textContent = I.pd; $('eAvgV').textContent = '₹' + I.avg; $('eCommV').textContent = Math.round(I.comm * 100) + '%'; $('eRentV').textContent = `₹${I.rent}/sq ft · ${rs(I.rent * 250)}`; $('eStaffV').textContent = I.staff; $('eCapV').textContent = lakh(I.capex);
+  $('eKpi').innerHTML = [['Bookings a month', lakh(E.rev), `${I.pd} parcels × 26 days`], ['Franchisee earns', lakh(E.comm), `${Math.round(I.comm * 100)}% commission`], ['Running costs', lakh(E.opex), `rent ${rs(E.rent)} · staff ${rs(E.staff)}`], ['Profit a month', (E.profit < 0 ? '−' : '') + lakh(Math.abs(E.profit)), 'once at full volume'], ['Break-even', E.be + ' a day', 'parcels to cover costs'], ['Payback', E.pay ? E.pay + ' months' : 'over 24 months', 'including the ramp-up']]
+    .map((x, i) => `<div class="ms"><div class="k">${x[0]}</div><div class="v ${i === 3 ? (E.profit > 0 ? 'pos' : 'neg') : i === 5 && !E.pay ? 'neg' : ''}">${x[1]}</div><div class="s">${x[2]}</div></div>`).join(''); drawJ(E); }
+function drawJ(E){ const el = $('jc'); if (!hasD3) return; const W = 760, H = 250, m = { l: 52, r: 12, t: 12, b: 26 }, c = E.curve, x = d3.scaleLinear().domain([0, 24]).range([m.l, W - m.r]), lo = Math.min(0, d3.min(c, d => d.c)), hi = Math.max(1, d3.max(c, d => d.c)), y = d3.scaleLinear().domain([lo * 1.1, hi * 1.1]).range([H - m.b, m.t]).nice();
+  const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`), id = 'jcl' + Math.random().toString(36).slice(2, 7);
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(8).tickFormat(v => v ? 'M' + v : ''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => (v < 0 ? '−' : '') + '₹' + Math.abs(v / 1e5).toFixed(1) + 'L'));
+  const defs = svg.append('defs'); defs.append('clipPath').attr('id', id + 'a').append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', y(0)); defs.append('clipPath').attr('id', id + 'b').append('rect').attr('x', 0).attr('y', y(0)).attr('width', W).attr('height', H);
+  const area = d3.area().x(d => x(d.m)).y0(y(0)).y1(d => y(d.c)).curve(d3.curveMonotoneX);
+  svg.append('path').attr('d', area(c)).attr('fill', 'rgba(14,140,134,.22)').attr('clip-path', `url(#${id}a)`); svg.append('path').attr('d', area(c)).attr('fill', 'rgba(219,0,49,.16)').attr('clip-path', `url(#${id}b)`);
+  svg.append('path').attr('d', d3.line().x(d => x(d.m)).y(d => y(d.c)).curve(d3.curveMonotoneX)(c)).attr('fill', 'none').attr('stroke', 'var(--deep)').attr('stroke-width', 2.2);
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--deep)').attr('stroke-dasharray', '3 3');
+  if (E.pay){ svg.append('circle').attr('cx', x(E.pay)).attr('cy', y(c[E.pay].c)).attr('r', 5).attr('fill', 'var(--acc)'); svg.append('text').attr('x', x(E.pay)).attr('y', y(c[E.pay].c) - 10).attr('text-anchor', E.pay > 18 ? 'end' : 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--acc)').text(`Paid back in month ${E.pay}`); }
+  svg.append('text').attr('x', m.l + 4).attr('y', y(lo * 1.05) + 14 > H - m.b ? H - m.b - 6 : y(lo * 1.05) + 14).attr('font-size', 10.5).attr('fill', 'var(--muted)').text(`Cumulative cash for the franchisee · set-up ${lakh(E.capex)}`); }
+function pitchRules(){ const p = SEL, I = econNow(), E = econ(I), cd = catch3(p), near = NET.C.near[p.h];
+  return `**${p.name}, ${p.area}: कूरियर फ्रैंचाइज़ी का मौका**\n\n- **मांग:** 3 किमी के दायरे में हर दिन लगभग ${fmtIN(cd)} पार्सल बुक होते हैं। सबसे पास का नेटवर्क काउंटर ${near.toFixed(1)} किमी दूर है।\n  Demand: about ${fmtIN(cd)} parcels a day are booked within 3 km; the nearest network counter is ${near.toFixed(1)} km away.\n- **आपकी कमाई:** ${I.pd} पार्सल रोज़ पर हर महीने लगभग ${lakh(E.comm)} कमीशन; किराया, स्टाफ़ और बाकी खर्च के बाद ${lakh(E.profit)}।\n  Your earnings: about ${lakh(E.comm)} a month in commission at ${I.pd} parcels a day; ${lakh(E.profit)} after rent, staff and running costs.\n- **निवेश और वापसी:** ${lakh(E.capex)} की लागत, लगभग ${E.pay || '24+'} महीने में वापस। ब्रेक-ईवन ${E.be} पार्सल रोज़ पर।\n  Investment: ${lakh(E.capex)}, paid back in about ${E.pay || '24+'} months. Break-even at ${E.be} parcels a day.\n- **कूरियर कंपनी का साथ:** पहले 3 महीने पिकअप वैन, SME ग्राहकों की लिस्ट, और काउंटर स्टाफ़ की ट्रेनिंग।\n  Courier support: pickup van for the first 3 months, a list of local SME customers, and counter staff training.`; }
+function briefRules(){ const p = SEL, E = econ(econNow()), h = NET.H[p.h], near = NET.C.near[p.h], risks = [];
+  if (p.cann > .2) risks.push(`${pct(p.cann)} of its parcels would come from nearby network outlets; agree catchments first`); if (h.comp >= 2) risks.push(`${h.comp} rival counters in the hex; open with longer hours`); if (!E.pay || E.pay > 18) risks.push('payback is slow; consider a smaller counter or a locker first');
+  return `**Site brief · #${p.rank} ${p.name}, ${p.area}**\n\n- **Why here:** ${fmtIN(catch3(p))} parcels a day booked within 3 km, all couriers; nearest network outlet ${near.toFixed(1)} km away.\n- **Expected volume:** ${Math.round(p.vol)} parcels a day, of which **${Math.round(p.gain)} are new to the network** (cannibalisation ${pct(p.cann)}).\n- **Franchisee P&L:** ${lakh(E.profit)} a month profit at full volume, payback ${E.pay ? E.pay + ' months' : 'over 24 months'}.\n- **Risks:** ${risks.length ? risks.join('; ') : 'none material'}.\n- **Recommendation:** ${!E.pay || E.pay > 24 ? 'hold; try a partner counter or locker' : p.cann > .25 ? 'approve once catchment is agreed with the neighbour' : 'approve and advertise for applicants in this sector'}.`; }
+function writePitch(kind){ const p = SEL; if (!p) return; const I = econNow(), E = econ(I), h = NET.H[p.h], data = { site: p.name, area: p.area, demand_within_3km_per_day: Math.round(catch3(p)), nearest_outlet_km: +NET.C.near[p.h].toFixed(1), rival_counters: h.comp, expected_parcels_per_day: I.pd, net_new_to_network: Math.round(p.gain), cannibalisation_pct: Math.round(p.cann * 100), monthly_commission_inr: Math.round(E.comm), monthly_costs_inr: Math.round(E.opex), monthly_profit_inr: Math.round(E.profit), setup_inr: I.capex, payback_months: E.pay, breakeven_parcels_per_day: E.be };
+  if (kind === 'pitch') streamOrRules($('pitchOut'), $('pitchGo'), 'You write short franchise pitches for a national courier to prospective franchisees in Delhi NCR. Write in simple Hindi (Devanagari) with a one-line English version under each point. Four bullets: demand here, what you earn, investment and payback, what the courier provides. Use only the numbers given, in Indian format. Warm but not pushy. Under 170 words.', JSON.stringify(data), pitchRules());
+  else streamOrRules($('pitchOut'), $('briefGo'), 'You write one-page site briefs for the courier\'s franchise site committee. Plain English, five bullets: why here, expected volume and how much is new to the network, franchisee P&L and payback, risks, recommendation (approve / approve with conditions / hold). Use only the numbers given. Under 150 words.', JSON.stringify(data), briefRules()); }
+
+/* ---------- 04 · health ---------- */
+const HS = ['Volume trend', 'Complaints', 'Pickups on time', 'COD deposits', 'Owner app use', 'Staff changes', 'New rival nearby', 'Overlap with own network', 'Volume vs potential'];
+const fmtX = (i, v) => [`${v > 0 ? '+' : ''}${v.toFixed(0)}%`, `${v.toFixed(1)} per 1,000`, `${v.toFixed(0)}%`, `${v.toFixed(1)} days`, `${Math.round(v)} logins a week`, `${v} in 6 months`, v ? 'yes' : 'no', pct(v), pct(v)][i];
+const ACT = ['Re-activate lapsed SME accounts in the catchment and run a two-week pickup offer.', 'Go through the last 20 complaints with the owner; retrain counter staff on booking and packing.', 'Fix the pickup slot with the hub and add a 4 pm pickup run.', 'Move COD cash to daily UPI deposits and check for cash held back.', 'Show the owner the app\'s daily dashboard; book a weekly 10-minute call.', 'Help hire and train a counter assistant; share the training videos.', 'Match the rival\'s hours and offer repeat SMEs a loyalty rate.', 'Agree catchments with the neighbouring network outlet and split SME accounts.', 'Door-to-door SME drive in the busiest lanes of the catchment.'];
+const riskTag = r => r > .3 ? ['At risk', 'r'] : r > .15 ? ['Watch', 'a'] : ['Healthy', 'g'];
+function hKpi(){ const O = NET.O, M = NET.M; $('hKpi').innerHTML = [['Outlets scored', O.length, 'every Monday'], ['At risk', O.filter(o => o.risk > .3).length, 'over 30% closure risk'], ['Watch', O.filter(o => o.risk > .15 && o.risk <= .3).length, '15–30% risk'], ['Expected closures', sum(O.map(o => o.risk)).toFixed(0), 'next 6 months, if nothing changes'], ['Bookings at risk', lakh(sum(O.map(o => o.risk * o.vol * 26 * BOOK))), 'a month'], ['Model accuracy', 'AUC ' + M.auc.toFixed(2), 'on past closures']]
+  .map((x, i) => `<div class="ms"><div class="k">${x[0]}</div><div class="v ${i === 1 ? 'neg' : ''}">${x[1]}</div><div class="s">${x[2]}</div></div>`).join(''); }
+function hTab(){ const L = NET.O.slice().sort((a, b) => b.risk - a.risk); $('hTab').querySelector('tbody').innerHTML = L.map(o => { const t = riskTag(o.risk), top = o.contrib.indexOf(Math.max(...o.contrib)); return `<tr data-i="${o.id}" class="${o === HO ? 'sel' : ''}"><td><b>${esc(o.name)}</b></td><td>${esc(o.area)}</td><td class="r">${Math.round(o.vol)}</td><td class="r" style="color:${o.x9[0] < -5 ? 'var(--bad)' : 'inherit'}">${o.x9[0] > 0 ? '+' : ''}${o.x9[0].toFixed(0)}%</td><td class="r"><span class="tag ${t[1]}">${pct(o.risk)}</span></td><td style="font-size:.7rem">${HS[top]}</td></tr>`; }).join('');
+  $('hTab').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => { HO = NET.O[+tr.dataset.i]; hTab(); hCard(); }); }
+function hCard(){ const o = HO, t = riskTag(o.risk), near = Math.min(...NET.O.filter(q => q !== o).map(q => Math.hypot(q.x - o.x, q.y - o.y)));
+  $('hName').innerHTML = `${esc(o.name)} <span class="tag ${t[1]}">${t[0]} · ${pct(o.risk)}</span>`; $('hSub').textContent = `${o.area} · open since ${o.yr} · ${Math.round(o.vol)} parcels a day · nearest network outlet ${near.toFixed(1)} km`;
+  drawSpark(o); drawDrv(o); $('rvOut').innerHTML = '<p class="note">The review pack appears here: what\'s going wrong, what to say, and three actions.</p>'; }
+function drawSpark(o){ const el = $('hSpark'); if (!hasD3) return; const W = 420, H = 110, m = { l: 30, r: 8, t: 8, b: 18 }, d = o.wk, x = d3.scaleLinear().domain([0, 25]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, d3.max(d) * 1.15]).range([H - m.b, m.t]);
+  const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([0, 13, 25]).tickFormat(v => v === 25 ? 'Now' : '−' + (25 - v) + ' wk'));
+  svg.append('path').attr('d', d3.area().x((v, i) => x(i)).y0(H - m.b).y1(v => y(v)).curve(d3.curveMonotoneX)(d)).attr('fill', o.risk > .3 ? 'rgba(219,0,49,.12)' : 'rgba(14,140,134,.14)');
+  svg.append('path').attr('d', d3.line().x((v, i) => x(i)).y(v => y(v)).curve(d3.curveMonotoneX)(d)).attr('fill', 'none').attr('stroke', o.risk > .3 ? 'var(--bad)' : 'var(--acc)').attr('stroke-width', 2);
+  svg.append('text').attr('x', W - m.r).attr('y', m.t + 8).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--muted)').text('Parcels booked a day, weekly average'); }
+function drawDrv(o){ const el = $('hDrv'); if (!hasD3) return; const rows = HS.map((n, i) => ({ n, v: o.contrib[i], val: fmtX(i, o.x9[i]) })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)), W = 420, rh = 19, ml = 168, H = rows.length * rh + 6, mx = Math.max(.8, d3.max(rows, r => Math.abs(r.v))), x = d3.scaleLinear().domain([-mx, mx]).range([ml, W - 8]);
+  const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', H).attr('stroke', 'var(--line)');
+  const g = svg.selectAll('g').data(rows).join('g').attr('transform', (d, i) => `translate(0,${i * rh})`);
+  g.append('text').attr('x', ml - 6).attr('y', 13).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', 'var(--deep)').text(d => `${d.n} · ${d.val}`);
+  g.append('rect').attr('x', d => Math.min(x(0), x(d.v))).attr('y', 4).attr('height', 11).attr('rx', 2).attr('width', d => Math.abs(x(d.v) - x(0))).attr('fill', d => d.v > 0 ? 'var(--bad)' : 'var(--good)').attr('opacity', .85); }
+function reviewRules(){ const o = HO, top = o.contrib.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).filter(x => x[0] > 0).slice(0, 3);
+  return `**Review pack · ${o.name} (${o.area})** · closure risk ${pct(o.risk)}\n\n**What's going wrong**\n${top.map(([v, i]) => `- ${HS[i]}: ${fmtX(i, o.x9[i])}`).join('\n')}\n\n**What to say to the owner**\n- "Your volume and service numbers have slipped over the last two months. We want to fix this together before it costs you more."\n\n**Three actions for the next 30 days**\n${top.map(([v, i], k) => `${k + 1}. ${ACT[i]}`).join('\n')}\n\n- If done, the model's risk for this outlet falls to about ${pct(o.risk2)}.`; }
+function writeReview(){ const o = HO, top = o.contrib.map((v, i) => ({ signal: HS[i], value: fmtX(i, o.x9[i]), push: +v.toFixed(2) })).sort((a, b) => b.push - a.push);
+  streamOrRules($('rvOut'), $('rvGo'), 'You prepare review packs for courier area managers before they visit a franchise outlet in Delhi NCR. Three short sections: what\'s going wrong (top signals with their values), what to say to the owner (two supportive sentences, not threatening), and three concrete actions for 30 days. Plain English, under 160 words. Use only the data given.', JSON.stringify({ outlet: o.name, area: o.area, open_since: o.yr, parcels_per_day: Math.round(o.vol), closure_risk_pct: Math.round(o.risk * 100), risk_if_fixed_pct: Math.round(o.risk2 * 100), signals: top }), reviewRules()); }
+
+/* ---------- Python picker via Pyodide ---------- */
+const PY_SRC = `# Site picker: add the outlet that wins the most new parcels, net of what it takes
+# from network neighbours, then repeat. Same capture model as the planner.
+import math
+
+LAM, CUT, QNEW = 1.5, 7.0, 0.85            # walk-distance decay (km), cut-off, new outlet strength
+
+def att(d):
+    return 0.0 if d > CUT else math.exp(-d / LAM)
+
+def neighbours(H):
+    nb = []
+    for h in H:
+        row = []
+        for g in H:
+            d = math.hypot(h["x"] - g["x"], h["y"] - g["y"])
+            if d <= CUT: row.append((g["i"], d))
+        nb.append(row)
+    return nb
+
+def capture(H, O, nb):
+    S = [0.62 / (1 + 0.12 * h["comp"]) for h in H]       # the most the network can win against rivals
+    P = [1.0] * len(H)                                      # chance no outlet attracts the parcel
+    A = [0.0] * len(H)                                      # total pull of network outlets
+    for o in O:
+        for j, _ in nb[o["h"]]:
+            a = att(math.hypot(H[j]["x"] - o["x"], H[j]["y"] - o["y"])) * o["q"]
+            P[j] *= 1 - a
+            A[j] += a
+    return S, P, A
+
+def pick(H, O, k, dmin):
+    nb = neighbours(H)
+    S, P, A = capture(H, O, nb)
+    pts = [(o["x"], o["y"]) for o in O]
+    picks = []
+    for it in range(k):
+        best = None
+        for c in H:
+            if c["riv"] or c["dem"] < 40: continue
+            if any((px - c["x"]) ** 2 + (py - c["y"]) ** 2 < dmin * dmin for px, py in pts): continue
+            g = 0.0
+            for j, d in nb[c["i"]]:
+                g += H[j]["dem"] * S[j] * P[j] * att(d) * QNEW     # parcels nobody in the network books yet
+            if best is None or g > best[1]:
+                best = (c, g)
+        if best is None: break
+        c, g = best
+        vol = 0.0
+        for j, d in nb[c["i"]]:
+            a = att(d) * QNEW
+            cap1 = H[j]["dem"] * S[j] * (1 - P[j] * (1 - a))
+            vol += cap1 * a / (A[j] + a)
+            P[j] *= 1 - a
+            A[j] += a
+        pts.append((c["x"], c["y"]))
+        picks.append(dict(h=c["i"], name=c["loc"], gain=g, vol=vol, cann=max(0.0, 1 - g / vol)))
+    return picks
+`;
+let PYO = null;
+const pyHtml = s => esc(s).replace(/(#[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|break|continue|True|False|None|is|with|from|as|elif)\b/g, '<span class="k">$1</span>');
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }; out.textContent = '';
+  try { if (!PYO){ log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+      const t0 = performance.now(); PYO = await loadPyodide(); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); }
+    const k = +$('nNew').value, dm = +$('dMin').value; log(`Picking ${k} sites, at least ${dm} km apart, over ${NET.H.length} hexes and ${NET.O.length} outlets…`);
+    PYO.globals.set('DATA', JSON.stringify({ k, dm, H: NET.H.map(h => ({ i: h.i, x: h.x, y: h.y, dem: h.dem, comp: h.comp, riv: h.riv, loc: h.loc })), O: NET.O.map(o => ({ x: o.x, y: o.y, h: o.h, q: o.q })), js: PICKS.map(p => p.h) })); PYO.setStdout({ batched: s => log(s) });
+    await PYO.runPythonAsync(PY_SRC + `
+import json, time
+d = json.loads(DATA)
+t0 = time.time()
+P = pick(d["H"], d["O"], d["k"], d["dm"])
+print(f"Done in {time.time() - t0:.2f} s")
+for n, p in enumerate(P[:10], 1):
+    print(f"{n:>3}. {p['name']:<20} {p['vol']:>5.0f}/day  +{p['gain']:>4.0f} new  {p['cann']:>4.0%} cannibalised")
+if len(P) > 10: print(f"     … and {len(P) - 10} more")
+print(f"Net new parcels a day: +{sum(p['gain'] for p in P):,.0f}")
+print("Same sites as the planner, in the same order." if [p["h"] for p in P] == d["js"] else "Python picked different sites from the planner.")
+`); } catch (e){ log('Could not run Python here: ' + e.message + '\nThe JavaScript picker above uses the same logic.'); }
+  btn.disabled = false; }
+
+/* ---------- impact: Voronoi catchments + raincloud ---------- */
+let curVO = 'after';
+function drawVO(mode){ curVO = mode; const el = $('vo'); if (!hasD3 || !d3.Delaunay) return; const W = 560, H = 520, { x, y } = mapScale(W, H), O = mode === 'after' && PICKS.length ? NET.O.map(o => ({ ...o, nw: false })).concat(PICKS.map(p => ({ x: p.x, y: p.y, name: p.name, area: p.area, nw: true }))) : NET.O.map(o => ({ ...o, nw: false }));
+  const pts = O.map(o => [x(o.x), y(o.y)]), del = d3.Delaunay.from(pts), vor = del.voronoi([0, 0, W, H]), dem = O.map(() => 0), far = O.map(() => 0);
+  NET.H.forEach(h => { const k = del.find(x(h.x), y(h.y)); dem[k] += h.dem; far[k] = Math.max(far[k], Math.hypot(h.x - O[k].x, h.y - O[k].y)); });
+  const col = d3.scaleSequential(t => d3.interpolateRgb('#F3F0FC', '#2E1A73')(t)).domain([0, 1500]).clamp(true);
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); const cp = svg.append('defs').append('clipPath').attr('id', 'ncrClip'); cp.selectAll('path').data(NET.H).join('path').attr('d', h => 'M' + hexPts(h.x, h.y, HR * 1.02).map(([a, b]) => [x(a), y(b)].join(',')).join('L') + 'Z'); svg.append('g').attr('class', 'cells').attr('clip-path', 'url(#ncrClip)'); svg.append('path').attr('class', 'riv'); svg.append('g').attr('class', 'dots'); svg.append('g').attr('class', 'note'); }
+  svg.select('.riv').attr('d', d3.line().x(d => x(d[0])).y(d => y(d[1])).curve(d3.curveCatmullRom)(YAMUNA)).attr('fill', 'none').attr('stroke', '#6BB6E0').attr('stroke-width', 2.5).attr('opacity', .7);
+  svg.select('.cells').selectAll('path').data(O, (o, i) => (o.nw ? 'n' : 'o') + (o.id ?? o.name) + i).join(en => en.append('path').attr('opacity', 0)).attr('d', (o, i) => vor.renderCell(i)).attr('stroke', '#fff').attr('stroke-width', .8)
+    .on('mousemove', (ev, o) => { const i = O.indexOf(o); showTip(`<div class="t">${esc(o.name)}${o.nw ? ' (proposed)' : ''}</div>${fmtIN(dem[i])} parcels a day of demand closest to this outlet<br>Farthest hex <b>${far[i].toFixed(1)} km</b> away`, ev); }).on('mouseleave', hideTip)
+    .transition().duration(reduce ? 0 : 600).attr('opacity', 1).attr('fill', (o, i) => col(dem[i]));
+  svg.select('.dots').selectAll('circle').data(O, (o, i) => (o.nw ? 'n' : 'o') + (o.id ?? o.name) + i).join('circle').attr('cx', o => x(o.x)).attr('cy', o => y(o.y)).attr('r', o => o.nw ? 4 : 2.4).attr('fill', o => o.nw ? '#FFC24B' : '#DB0031').attr('stroke', o => o.nw ? '#1B1446' : '#fff').attr('stroke-width', o => o.nw ? 1 : .6);
+  const big = dem.filter(v => v > 800).length, avg = mean(dem);
+  svg.select('.note').selectAll('text').data([`${O.length} outlets · ${fmtIN(avg)} parcels a day each on average · ${big} catchments over 800`]).join('text').attr('x', 10).attr('y', H - 10).attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--deep)').attr('paint-order', 'stroke').attr('stroke', '#fff').attr('stroke-width', 3).text(d => d); }
+function kde(vals, xs, bw){ return xs.map(x => mean(vals.map(v => Math.exp(-.5 * ((x - v) / bw) ** 2))) / (bw * Math.sqrt(2 * Math.PI))); }
+function drawRC(mode){ const el = $('rc'); if (!hasD3) return; const W = 560, H = 330, m = { l: 20, r: 20, t: 20, b: 40 }, key = mode === 'after' ? 'risk2' : 'risk', other = mode === 'after' ? 'risk' : 'risk2', v = NET.O.map(o => o[key] * 100), vo = NET.O.map(o => o[other] * 100), x = d3.scaleLinear().domain([0, 60]).range([m.l, W - m.r]), xs = d3.range(0, 60.5, .5), base = 150;
+  const d1 = kde(v, xs, 2.6), d0 = kde(vo, xs, 2.6), yk = d3.scaleLinear().domain([0, Math.max(d3.max(d1), d3.max(d0))]).range([0, 120]);
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); ['ax', 'ghost', 'cloud', 'box', 'rain', 'lab'].forEach(c => svg.append('g').attr('class', c)); svg.append('text').attr('x', (W) / 2).attr('y', H - 4).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('fill', 'var(--muted)').text('Closure risk in the next 6 months (%)'); }
+  svg.select('.ax').attr('class', 'ax axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(t => t + '%'));
+  const T = svg.transition().duration(reduce ? 0 : 750), ar = d3.area().x((d, i) => x(xs[i])).y0(base).y1(d => base - yk(d)).curve(d3.curveBasis);
+  svg.select('.ghost').selectAll('path').data([d0]).join('path').attr('fill', 'none').attr('stroke', '#B7B0CC').attr('stroke-dasharray', '4 3').transition(T).attr('d', ar);
+  svg.select('.cloud').selectAll('path').data([d1]).join('path').attr('fill', mode === 'after' ? 'rgba(14,140,134,.35)' : 'rgba(219,0,49,.28)').attr('stroke', mode === 'after' ? 'var(--acc)' : 'var(--bad)').transition(T).attr('d', ar);
+  const s = v.slice().sort(d3.ascending), q1 = d3.quantile(s, .25), md = d3.quantile(s, .5), q3 = d3.quantile(s, .75), lo = s[0], hi = d3.quantile(s, .98);
+  const bx = svg.select('.box'); bx.selectAll('line.w').data([[lo, q1], [q3, hi]]).join('line').attr('class', 'w').attr('y1', base + 14).attr('y2', base + 14).attr('stroke', 'var(--deep)').transition(T).attr('x1', d => x(d[0])).attr('x2', d => x(d[1]));
+  bx.selectAll('rect').data([0]).join('rect').attr('y', base + 7).attr('height', 14).attr('fill', '#fff').attr('stroke', 'var(--deep)').transition(T).attr('x', x(q1)).attr('width', Math.max(1, x(q3) - x(q1)));
+  bx.selectAll('line.md').data([md]).join('line').attr('class', 'md').attr('y1', base + 7).attr('y2', base + 21).attr('stroke', 'var(--deep)').attr('stroke-width', 2.5).transition(T).attr('x1', x(md)).attr('x2', x(md));
+  const R = mulberry32(5);
+  svg.select('.rain').selectAll('circle').data(NET.O, o => o.id).join(en => en.append('circle').attr('r', 2.6).attr('cy', () => base + 32 + R() * 70).attr('cx', o => x(o[other] * 100)))
+    .on('mousemove', (ev, o) => showTip(`<div class="t">${esc(o.name)}</div>Risk before ${pct(o.risk)} · after <b>${pct(o.risk2)}</b>`, ev)).on('mouseleave', hideTip)
+    .transition(T).attr('cx', o => x(o[key] * 100)).attr('fill', o => o[key] > .3 ? 'var(--bad)' : o[key] > .15 ? '#F5A524' : 'var(--acc)').attr('opacity', .75);
+  svg.select('.lab').selectAll('text').data([`Median ${md.toFixed(1)}% · ${v.filter(t => t > 30).length} outlet${v.filter(t => t > 30).length === 1 ? '' : 's'} over 30% · about ${sum(v.map(t => t / 100)).toFixed(0)} closures expected`]).join('text').attr('x', W - m.r).attr('y', 16).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--deep)').text(d => d); }
+
+/* ---------- hero: hex field with outlets ---------- */
+function hero(){ const cv = $('heroCv'); if (!cv) return; const g = cv.getContext('2d'); let W = 0, H = 0, dpr = 1;
+  const size = () => { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = Math.round(r.width * dpr); H = cv.height = Math.round(r.height * dpr); }; size(); addEventListener('resize', size);
+  const R = mulberry32(3), cells = []; for (let r = -7; r <= 7; r++) for (let q = -9; q <= 9; q++){ const x = SQ3 * (q + r / 2), y = 1.5 * r; if (Math.hypot(x, y * 1.15) > 12.5) continue; const d = Math.exp(-Math.pow(Math.hypot(x - 2, y + 1) / 7, 2)) + .6 * Math.exp(-Math.pow(Math.hypot(x + 7, y - 4) / 4, 2)) + .7 * Math.exp(-Math.pow(Math.hypot(x - 8, y - 5) / 3.5, 2)); cells.push({ x, y, d, ph: R() * 6, pin: R() < .1 && d > .45, nw: false }); }
+  const cand = cells.filter(c => !c.pin && c.d > .55).sort((a, b) => b.d - a.d).slice(0, 7);
+  const C30 = Math.cos(Math.PI / 6); let t0 = performance.now(), vis = true; if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(draw); }).observe(cv);
+  function draw(now){ if (!vis) return; const t = reduce ? 6 : (now - t0) / 1000, sc = Math.min(W / 30, H / 22), ox = W * .56, oy = H * .5, iso = (x, y, z) => [ox + (x - y) * C30 * sc, oy + (x + y) * .5 * sc - z * sc];
+    g.clearRect(0, 0, W, H); const cyc = (t % 12) / 12, shown = Math.floor(cyc * 1.4 * cand.length);
+    cells.slice().sort((a, b) => (a.x + a.y) - (b.x + b.y)).forEach(c => { const hgt = .25 + c.d * 5.5 * (.85 + .15 * Math.sin(t * 1.2 + c.ph)), pts = range(6).map(k => { const a = Math.PI / 3 * k + Math.PI / 6; return [c.x + .92 * Math.cos(a), c.y + .92 * Math.sin(a)]; });
+      const top = pts.map(([x, y]) => iso(x, y, hgt)), bot = pts.map(([x, y]) => iso(x, y, 0)), lum = Math.round(40 + c.d * 45), base = `hsla(258,${55 + c.d * 20}%,${lum}%,`;
+      [[0, 1], [1, 2], [5, 0]].forEach(([i, j], k) => { g.beginPath(); g.moveTo(...bot[i]); g.lineTo(...bot[j]); g.lineTo(...top[j]); g.lineTo(...top[i]); g.closePath(); g.fillStyle = base + (k === 1 ? '.55)' : '.42)'); g.fill(); });
+      g.beginPath(); top.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fillStyle = base + '.8)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = dpr; g.stroke();
+      const ci = cand.indexOf(c), isNew = ci >= 0 && ci < shown;
+      if (c.pin || isNew){ const [px, py] = iso(c.x, c.y, hgt), ph = (isNew ? 2.6 : 1.8) * sc; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.4 * dpr; g.beginPath(); g.moveTo(px, py); g.lineTo(px, py - ph); g.stroke(); g.fillStyle = isNew ? '#FFD166' : '#FF3B5C'; g.beginPath(); g.arc(px, py - ph, (isNew ? .42 : .3) * sc, 0, 7); g.fill();
+        if (isNew){ const k = ((t * .8 + ci * .3) % 1); g.strokeStyle = `rgba(255,209,102,${.8 * (1 - k)})`; g.lineWidth = 1.5 * dpr; g.beginPath(); g.ellipse(px, py, (.6 + k * 1.8) * sc, (.3 + k * .9) * sc, 0, 0, 7); g.stroke(); } } });
+    if (!reduce) requestAnimationFrame(draw); }
+  requestAnimationFrame(draw); }
+
+/* ---------- boot ---------- */
+(function boot(){
+  hero(); aKpi(); hKpi(); HO = NET.O.slice().sort((a, b) => b.risk - a.risk)[0]; hTab(); hCard();
+  $('nNew').oninput = e => $('nNewV').textContent = e.target.value; $('dMin').oninput = e => $('dMinV').textContent = (+e.target.value).toFixed(1) + ' km';
+  $('pickGo').onclick = () => runPick(true);
+  ['ePd', 'eAvg', 'eComm', 'eRent', 'eStaff', 'eCap'].forEach(id => $(id).oninput = econUI);
+  $('pitchGo').onclick = () => writePitch('pitch'); $('briefGo').onclick = () => writePitch('brief'); $('rvGo').onclick = writeReview; $('pyGo').onclick = runPy; $('pyCode').innerHTML = pyHtml(PY_SRC);
+  segBind('ly', v => setLayer(v)); segBind('mc', v => camView(v)); segBind('vo', drawVO); segBind('rc', drawRC);
+  $('showNew').onchange = e => { M3.showNew = e.target.checked; setLayer(M3.layer); }; $('tourB').onclick = tour;
+  runPick(false); drawRC('after');
+  setTimeout(() => { build3M(); if (M3.ok) setLayer('demand'); }, 40);
+  window.__dfr = { NET, M3, get PICKS(){ return PICKS; } };
+})();
+
+})();
+
+</script>
+</body>
+</html>

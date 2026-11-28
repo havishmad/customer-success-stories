@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-brand Retail · Loyalty K-means Segmentation | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting segmented loyalty members with K-means in Python: features, the algorithm step by step, choosing k, 2D and 3D clusters, and a campaign per persona.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#1C4E9D; --deep:#0E1A3A; --acc:#D4A72C; --bad:#D64545; --good:#1F9D74; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#1F9D74; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(28,78,157,.15); --acc-15:rgba(212,167,44,.18);
+  --bg:#F5F7FA; --text:#0E1A3A; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(14,26,58,.06),0 8px 24px rgba(14,26,58,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#183C7A 0%,#0E1A3A 45%,#070E22 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#F2C94C}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#F2C94C}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#F2C94C;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#3A4A58}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#3A4A58}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#F2C94C;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#183C7A 0%,#0E1A3A 50%,#070E22 100%)}
+.hero .eyebrow,.hero .pill span{color:#F2C94C}
+.hero h1 em{color:#F2C94C;font-style:italic}
+.badge{color:#F2C94C}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#0E1A3A 0%,#1C4E9D 38%,#F2C94C 50%,#1C4E9D 62%,#0E1A3A 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E8EEF8;color:#1C4E9D}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#F2C94C;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#1C4E9D,#D4A72C,#3B82C4,#1F9D74,#1C4E9D) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F3F6FB}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F3F6FB;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F8FAFD}
+
+/* ---------- Multi-brand retail · loyalty K-means segmentation ---------- */
+
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:center}
+h5{margin:0 0 6px;font-size:.95rem;color:var(--deep)}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.68rem;color:var(--muted);margin-top:6px}.lgd span{display:flex;align-items:center;gap:5px}.lgd i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.chips2{display:flex;flex-wrap:wrap;gap:5px}.chips2 button{font:700 .72rem var(--mono);border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--ink)}.chips2 button[aria-pressed="true"]{background:var(--pri);border-color:var(--pri);color:#fff}
+/* hero */
+.hk{position:relative;max-width:420px;justify-self:center;width:100%;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);padding:10px}.hk svg{display:block;width:100%;height:auto}
+.hk-cap{text-align:center;font:600 .7rem var(--mono);color:#D9E4F5;letter-spacing:.04em;margin-top:4px}
+/* data */
+.tab td.zc{font-family:var(--mono);transition:background .4s}
+.dist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.dd h6{margin:0 0 4px;font:700 .7rem var(--sans);color:var(--deep)}.dd h6 em{font-style:normal;font:700 .56rem var(--sans);background:#E8EEF8;color:var(--pri);border-radius:99px;padding:1px 6px;margin-left:4px;text-transform:uppercase}
+/* simulation */
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px}.sim-side{display:flex;flex-direction:column;gap:10px}
+.sim-b{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sim-b .go{grid-column:1/-1}
+.sim-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sim-st div{background:#F4F6FA;border-radius:8px;padding:6px 8px}.sim-st span{display:block;font:800 .56rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.sim-st b{font:500 .95rem var(--mono);color:var(--deep)}
+.sim-log{font:500 .66rem/1.5 var(--mono);color:#334155;background:#F8FAFC;border:1px solid var(--line);border-radius:8px;padding:8px;height:150px;overflow:auto}.sim-log div{padding:2px 0;border-bottom:1px dashed #E5E7EB;animation:sli .35s ease-out}.sim-log b{color:var(--pri)}@keyframes sli{from{opacity:0;transform:translateY(-4px)}}
+.ksel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;font-size:.78rem}.ksel>span{font-weight:700;color:var(--deep)}.ksel .note{flex:1 1 360px}
+/* 3D */
+.k3{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:12px}
+.k3-stage{position:relative;height:540px;border-radius:12px;border:1px solid var(--line);background:radial-gradient(70% 60% at 50% 40%,#FFFFFF 0%,#F3F6FB 70%,#E8EEF6 100%);overflow:hidden}.k3-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.k3-ctl{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:2;align-items:center}.k3-ctl label{display:flex;align-items:center;gap:4px;font:800 .66rem var(--sans);color:var(--deep)}.k3-ctl select{font-size:.72rem;padding:4px 6px;max-width:170px}
+.k3-lbl{position:absolute;inset:0;pointer-events:none}.k3-lbl span{position:absolute;left:0;top:0;font:800 .62rem var(--sans);white-space:nowrap;background:#fff;border:1.5px solid var(--c);color:#0E1A3A;border-radius:99px;padding:2px 8px;box-shadow:0 2px 8px rgba(14,26,58,.12)}.k3-lbl span.ax{border:0;background:none;box-shadow:none;color:#64748B;font-weight:700}
+.k3-lg{display:flex;flex-direction:column;gap:6px}.k3-lg button{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;cursor:pointer;font:700 .74rem var(--sans);color:var(--ink)}.k3-lg button i{width:12px;height:12px;border-radius:50%}.k3-lg button small{font:500 .66rem var(--mono);color:var(--muted)}.k3-lg button.on{border-color:var(--deep);box-shadow:inset 3px 0 0 var(--deep)}.k3-lg button.all{display:block;text-align:center;color:var(--muted)}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem;color:var(--muted)}
+/* python */
+pre.code{background:#13203A;color:#E8ECF2;border-radius:10px;padding:12px 14px;font:400 .68rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#F2C94C}pre.code .c{color:#8FA3BF}
+pre.con{background:#0B1628;color:#BFE3FF;border-radius:10px;padding:12px 14px;font:400 .68rem/1.5 var(--mono);overflow:auto;margin:0;white-space:pre}
+/* personas */
+.pcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pc{background:#fff;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:12px 14px;animation:pci .6s both ease-out}.pc:nth-child(2){animation-delay:.08s}.pc:nth-child(3){animation-delay:.16s}.pc:nth-child(4){animation-delay:.24s}.pc:nth-child(5){animation-delay:.32s}.pc:nth-child(6){animation-delay:.4s}@keyframes pci{from{opacity:0;transform:translateY(10px)}}
+.pc-h b{display:block;font:400 1.15rem var(--serif);color:var(--deep)}.pc-h span{font-size:.7rem;color:var(--muted);font-weight:700}
+.pc-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.pc-k span{display:block;font:800 .54rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.pc-k b{font:500 .8rem var(--mono);color:var(--deep)}
+.pc-t{display:flex;flex-wrap:wrap;gap:4px}.pc-t span{font:700 .62rem var(--sans);border-radius:99px;padding:2px 8px}.pc-t .up{background:#E8EEF8;color:#1C4E9D}.pc-t .dn{background:#FDEDE8;color:#B3401F}
+.pc p{font-size:.74rem;color:#374151;margin:8px 0 0;line-height:1.5}
+@media (max-width:980px){.hero-grid,.sim,.k3{grid-template-columns:minmax(0,1fr)}.g3{grid-template-columns:minmax(0,1fr)}.pcards{grid-template-columns:repeat(2,minmax(0,1fr))}.dist{grid-template-columns:repeat(2,minmax(0,1fr))}.k3-lg{flex-direction:row;flex-wrap:wrap}.k3-lg button{flex:1 1 150px}.hk{max-width:320px}}
+@media (max-width:640px){.pcards{grid-template-columns:minmax(0,1fr)}.k3-stage{height:430px}.k3-ctl select{max-width:96px}}
+@media (prefers-reduced-motion:reduce){.pc,.sim-log div{animation:none}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F5F7FA}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#3A4A58}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F3F6FB;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#F2C94C}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#0E1A3A!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#F2C94C} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>K-means Segmentation</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Multi-brand Retail × Havish M Consulting · Loyalty Marketing</div>
+      <h1>RFM told us who spends. <em>K-means told us who they are.</em></h1>
+      <p class="sub">RFM ranks loyalty members on three numbers: how recently they bought, how often and how much. It cannot tell a premium loyalist from a parent stocking up for four children, because both look like "Champions". HMC grouped members on eight behaviours with K-means clustering in Python. The result was six personas, each with its own offer, channel and message.</p>
+      <div class="pills"><span class="pill"><span>Sector</span>Multi-brand Retail · Loyalty Programme</span><span class="pill"><span>Function</span>Loyalty Marketing</span><span class="pill"><span>Theme</span>K-means Segmentation</span></div>
+    </div>
+    <div class="hk" aria-hidden="true"><svg viewBox="0 0 400 340" id="heroK"></svg><div class="hk-cap" id="hkCap">Iteration 0 · random centres</div></div>
+  </div>
+</section>
+
+<section class="kpis"><div class="wrap"><div class="kpi-grid">
+  <div class="card kpi reveal"><div class="label">Behaviours used to group members</div><div class="val"><span class="count" data-to="8">0</span><small>behaviours</small></div><div class="delta">▲ from 3 in RFM</div></div>
+  <div class="card kpi reveal"><div class="label">Campaign response rate</div><div class="val"><span class="count" data-to="6.9" data-dp="1">0</span><small>%</small></div><div class="delta">▲ from 3.1% with one offer for all</div></div>
+  <div class="card kpi reveal"><div class="label">Discount budget saved a quarter</div><div class="val"><span class="count" data-to="29">0</span><small>%</small></div><div class="delta">▼ no blanket vouchers to full-price buyers</div></div>
+  <div class="card kpi reveal"><div class="label">Sales from 10% of members</div><div class="val"><span class="count" data-to="35">0</span><small>%</small></div><div class="delta">▲ premium loyalists, now looked after</div></div>
+</div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="challenge"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Challenge</div><h2>The same "Champion" label for very different shoppers</h2><p class="lead">RFM was a good start, but every campaign built on it went to mixed groups.</p></div>
+  <div class="ch-grid">
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20c0-3 2-5 5-5s5 2 5 5M11 20c0-3 2-5 5-5s5 2 5 5"/></svg></div><h3>Champions who have nothing in common</h3><p>Half the RFM Champions were families buying for their children across several brands, and over a third were premium shoppers who rarely use a voucher. Both got the same 15% offer.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M20 12H4M14 6l6 6-6 6"/></svg></div><h3>Discounts given to people who would pay full price</h3><p>Blanket vouchers went to members who would have bought anyway. Deal hunters learned to wait for the next one.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg></div><h3>Online shoppers missing from the picture</h3><p>RFM has no idea of channel. App-first members got SMS; store regulars got push notifications.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><h3>Brands planned alone</h3><p>The fashion, home and kids brands ran their own CRM. Nobody saw that the same family shops five of the group's brands.</p></div>
+  </div></div></section>
+
+<section id="approach" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">HMC Approach</div><h2>Let the data form the groups, then give them names</h2><p class="lead">K-means draws the groups; marketing decides what to call them and what to do.</p></div>
+  <div class="tl reveal" aria-label="HMC approach steps">
+    <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">4 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One quarter</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Every month</span></button>
+  </div><p class="tl-hint">Select a step to see what happened.</p>
+  <div class="card tl-panel open" id="tp0"><h3>Discover · What does RFM miss?</h3><p>Started from the RFM segments already in use.</p><ul><li>Profiled each RFM segment on brand, channel, promotion and kids share.</li><li>Found Champions split into very different shoppers.</li><li>Listed what each brand's CRM team needs to know to target better.</li></ul><p class="deliv"><b>Deliverable:</b> Gap analysis of RFM.</p></div>
+  <div class="card tl-panel" id="tp1"><h3>Design · Eight behaviours</h3><p>Chose features marketing can act on.</p><ul><li>Spend, purchases, recency, basket, promotion share, online share, brands shopped, kids share.</li><li>Log transform for skewed money and count features; z-scores so each counts equally.</li><li>Rules for choosing k: elbow, silhouette and whether marketing can use the groups.</li></ul><p class="deliv"><b>Deliverable:</b> Feature specification.</p></div>
+  <div class="card tl-panel" id="tp2"><h3>Build · Python pipeline</h3><p>pandas, NumPy and scikit-learn, run monthly.</p><ul><li>Feature build from loyalty receipts.</li><li>K-means with k-means++ starts; best of 10 runs.</li><li>Profiles, 2D and 3D views, persona naming with marketing.</li></ul><p class="deliv"><b>Deliverable:</b> Segmentation notebook and member file for CRM.</p></div>
+  <div class="card tl-panel" id="tp3"><h3>Adopt · A campaign per persona</h3><p>Every brand's CRM calendar now starts from personas.</p><ul><li>Different offers, channels and timing per persona.</li><li>Control groups in every campaign.</li><li>A GenAI assistant drafts each persona's brief.</li></ul><p class="deliv"><b>Deliverable:</b> Persona playbook.</p></div>
+  <div class="card tl-panel" id="tp4"><h3>Scale · Re-cluster every month</h3><p>Members move between personas.</p><ul><li>Monthly refresh, with stable persona names.</li><li>Alerts when a member drifts from Premium towards Drifting away.</li><li>Feed personas into ad audiences and store clienteling.</li></ul><p class="deliv"><b>Deliverable:</b> Monthly refresh job.</p></div>
+</div></section>
+
+<section id="solution"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Solution · and how it works</div><h2>K-means segmentation, from receipts to personas</h2><p class="lead">8,000 simulated loyalty members with dummy numbers. Every chart below is computed live in your browser from those members, and the Python in chapter 6 runs on the same data.</p></div>
+  <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · Why K-means</a><a href="#m2">2 · The data</a><a href="#m3">3 · K-means in 2D</a><a href="#m4">4 · How many clusters?</a><a href="#m5">5 · Clusters in 3D</a><a href="#m6">6 · Python</a><a href="#m7">7 · The personas</a><a href="#m8">8 · Act on it</a></nav>
+<div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Run the campaign writer on real OpenAI</h3>
+        <p class="note">Optional. Without a key, built-in marketing rules write the persona campaigns. With a key, OpenAI reads each cluster profile on this page and writes the campaign brief, offer and message.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    
+
+
+  <div class="module reveal" id="m1"><div class="mod-head"><div><div class="badge">01 · Why K-means</div><h3>The same members, coloured by RFM and by K-means</h3><p>Each dot is a member, placed by annual spend and the share they buy on promotion. Switch the colouring. RFM "Champions" (dark blue) cover both the bottom right, where premium shoppers spend most and rarely use promotions, and the middle, where families buy for their children across several brands. K-means separates them because it looks at eight behaviours, not three.</p></div><div class="seg" role="group" aria-label="Colour by"><button type="button" data-why="rfm" aria-pressed="true">RFM segments</button><button type="button" data-why="km" aria-pressed="false">K-means clusters</button></div></div>
+    <div class="g2"><div class="tile"><div class="chart" id="whyC"></div><div class="lgd" id="whyL"></div></div><div class="tile"><h5>Who is inside RFM "Champions"?</h5><p class="sub">Members of the Champions segment, by K-means persona</p><div class="chart" id="whyB"></div><p class="note" id="whyN"></p></div></div></div>
+
+  <div class="module reveal" id="m2"><div class="mod-head"><div><div class="badge">02 · The data</div><h3>Eight behaviours per member, scaled so each counts the same</h3><p>K-means measures distance. If spend is in dirhams and online share is between 0 and 1, spend decides everything. So money and counts are log-transformed (to tame the long tail of big spenders), then every feature becomes a z-score: how many standard deviations from the average member. Switch the view to see why.</p></div><div class="seg" role="group" aria-label="Scale"><button type="button" data-scl="raw" aria-pressed="false">Raw values</button><button type="button" data-scl="z" aria-pressed="true">Log + z-score</button></div></div>
+    <div class="tile"><h5>Member table <span class="sub" style="display:inline">· first 8 of 8,000</span></h5><div class="scroll" style="max-height:none"><table class="tab num" id="dTab"></table></div></div>
+    <div class="dist" id="dDist" style="margin-top:12px"></div></div>
+
+  <div class="module reveal" id="m3"><div class="mod-head"><div><div class="badge">03 · K-means in 2D</div><h3>Watch K-means find the groups: assign, move, repeat</h3><p>600 members on two behaviours: spend and promotion share (both scaled). K-means drops k centres (k-means++ spreads them out). Then it repeats two steps: <b>assign</b> every member to its nearest centre, and <b>move</b> each centre to the average of its members. It stops when no centre moves. The shaded regions show which centre is nearest to every point on the map.</p></div></div>
+    <div class="sim"><div class="tile"><div class="chart" id="simC"></div></div><div class="tile sim-side">
+      <div class="rng"><span>Number of clusters, k</span><b id="kV">4</b><input type="range" id="kS" min="2" max="8" step="1" value="4" aria-label="Number of clusters"></div>
+      <div class="sim-b"><button class="btn sm" type="button" id="sInit">1 · Place centres</button><button class="btn sm" type="button" id="sAsg">2 · Assign</button><button class="btn sm" type="button" id="sUpd">3 · Move centres</button><button class="btn sm go" type="button" id="sRun">▶ Run to the end</button></div>
+      <div class="sim-st"><div><span>Iteration</span><b id="sIt">0</b></div><div><span>Inertia</span><b id="sIn">–</b></div><div><span>Centres moved</span><b id="sMv">–</b></div></div>
+      <div class="sim-log" id="sLog"></div>
+      <p class="note">Inertia is the total squared distance from each member to its centre. Every assign or move step can only lower it, which is why K-means always stops.</p></div></div></div>
+
+  <div class="module reveal" id="m4"><div class="mod-head"><div><div class="badge">04 · How many clusters?</div><h3>Two tests for k: the elbow and the silhouette</h3><p>Run on 1,000 members for k = 2 to 9. <b>Inertia</b> always falls as k grows, so look for the elbow where extra clusters stop helping much. <b>Silhouette</b> (−1 to 1) asks whether each member is closer to its own cluster than to the next one. Higher is better. The knife plot shows every member's silhouette for the chosen k.</p></div></div>
+    <div class="g3"><div class="tile"><h5>Elbow</h5><div class="chart" id="elC"></div></div><div class="tile"><h5>Average silhouette</h5><div class="chart" id="slC"></div></div><div class="tile"><h5>Knife plot <span class="sub" style="display:inline" id="knT"></span></h5><div class="chart" id="knC"></div></div></div>
+    <div class="ksel"><span>Show k =</span><div class="chips2" id="kChips"></div><p class="note" id="kN" style="margin:0"></p></div></div>
+
+  <div class="module reveal" id="m5"><div class="mod-head"><div><div class="badge">05 · Clusters in 3D</div><h3>All 8,000 members in three dimensions</h3><p>Pick any three behaviours for the axes, or the first three principal components, which summarise all eight behaviours. Colours are the six K-means clusters; the large spheres are the cluster centres. Drag to rotate, scroll to zoom, and click a persona in the legend to isolate it.</p></div></div>
+    <div class="k3"><div class="k3-stage" id="k3Stage"><div class="k3-ctl"><label>X<select class="inp" id="axX"></select></label><label>Y<select class="inp" id="axY"></select></label><label>Z<select class="inp" id="axZ"></select></label><button class="btn sm" type="button" id="axPCA">Use principal components</button></div><div class="k3-lbl" id="k3Lbl"></div></div>
+      <div class="k3-lg" id="k3Lg"></div></div></div>
+
+  <div class="module reveal" id="m6"><div class="mod-head"><div><div class="badge">06 · Python</div><h3>K-means from scratch in NumPy, checked against scikit-learn</h3><p>The code below is the clustering on this page, written out so every step can be read. Press run and it executes in your browser with Pyodide on the same 8,000 members. It prepares the features, picks k with the elbow, clusters, profiles each cluster and checks agreement with the page. Then scikit-learn's KMeans runs on the same data to confirm it.</p></div></div>
+    <div class="g2"><div class="tile"><h5>kmeans.py</h5><p class="sub">NumPy only · scikit-learn is used for the check</p><pre class="code" id="pyCode" style="max-height:620px"></pre></div>
+      <div class="tile"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h5 style="margin:0">Output</h5><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button><button class="btn sm" id="skGo" type="button">+ Check with scikit-learn</button></div></div><p class="sub">8,000 members × 8 behaviours</p><pre class="con" id="pyOut" style="min-height:560px">Python output appears here. The first run downloads Python and NumPy (about 15 MB) and takes 10–20 seconds; scikit-learn adds about 20 MB more.</pre></div></div></div>
+
+  <div class="module reveal" id="m7"><div class="mod-head"><div><div class="badge">07 · The personas</div><h3>Six clusters, six personas, and what makes each one different</h3><p>Each cluster's profile is shown as z-scores: how far its average member sits above (blue) or below (red) the average loyalty member on each behaviour. Marketing named the clusters from these profiles. Below, the 2D map places every member using the first two principal components.</p></div></div>
+    <div class="pcards" id="pCards"></div>
+    <div class="g2" style="margin-top:12px"><div class="tile"><h5>Cluster profiles <span class="sub" style="display:inline">· z-score of each behaviour</span></h5><div class="chart" id="hmC"></div></div><div class="tile"><h5>2D cluster map <span class="sub" style="display:inline">· principal components 1 and 2</span></h5><div class="chart" id="pcC"></div></div></div>
+    <div class="g2" style="margin-top:12px"><div class="tile"><h5>Members against sales</h5><p class="sub">Share of members (left) and of sales (right) for each persona</p><div class="chart" id="msC"></div></div><div class="tile"><h5>Brand mix by persona</h5><p class="sub">Share of each persona's spend by group brand</p><div class="chart" id="bmC"></div></div></div></div>
+
+  <div class="module reveal" id="m8"><div class="mod-head"><div><div class="badge">08 · Act on it</div><h3>A different offer, channel and message for each persona</h3><p>Premium loyalists get early access and a stylist, not a discount. Deal hunters get the sale alert, not an extra voucher. Pick a persona to have GenAI write its campaign brief from the cluster profile.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+    <div class="tile"><div class="scroll" style="max-height:none"><table class="tab" id="actT"></table></div></div>
+    <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><select class="inp" id="cP" aria-label="Persona"></select><button class="btn sm go" id="cGo" type="button">✦ Write the campaign</button></div><div class="out" id="cOut" style="margin-top:10px" aria-live="polite"><p>Pick a persona and write its campaign.</p></div></div></div>
+</div></section>
+
+<section id="impact" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>One quarter of persona campaigns</h2></div>
+  <div class="dash">
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Response rate by persona</h3><p class="sub">Radar: share of members who bought within 14 days of a campaign</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-rad="before" aria-pressed="false">Before</button><button type="button" data-rad="after" aria-pressed="true">After</button></div></div><div class="chart" id="radar"></div></div>
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Discount cost against extra sales</h3><p class="sub">Diverging bars: AED '000 a quarter by persona, against a control group</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-div="before" aria-pressed="false">Before</button><button type="button" data-div="after" aria-pressed="true">After</button></div></div><div class="chart" id="divC"></div></div>
+  </div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="compare"><div class="wrap">
+  <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the retailer targets members now</h2></div><div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+  <div class="card reveal" style="overflow:hidden"><table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup><thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead><tbody>
+    <tr><th scope="row">Segments built from</th><td class="b">3 numbers: recency, frequency, spend</td><td class="a">8 behaviours, including channel, promotion and kids</td></tr>
+    <tr><th scope="row">How groups are drawn</th><td class="b">Fixed score cut-offs</td><td class="a">K-means finds natural groups; marketing names them</td></tr>
+    <tr><th scope="row">Offer</th><td class="b">15% voucher to Champions</td><td class="a">Early access, bundles, sale alerts or win-back, by persona</td></tr>
+    <tr><th scope="row">Channel</th><td class="b">SMS to everyone</td><td class="a">App, WhatsApp, email or store call, by persona</td></tr>
+    <tr><th scope="row">Brands</th><td class="b">Each brand plans alone</td><td class="a">Cross-brand persona calendar</td></tr>
+    <tr><th scope="row">Refresh</th><td class="b">Once a year</td><td class="a">Monthly, with drift alerts</td></tr>
+  </tbody></table></div></div></section>
+
+<section id="tools" style="padding-top:16px"><div class="wrap">
+  <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The segmentation stack</h2></div>
+  <div class="tchips reveal"><span class="chip"><i></i>Python <em>pandas, NumPy</em></span><span class="chip"><i></i>scikit-learn <em>KMeans, silhouette</em></span><span class="chip"><i></i>PCA <em>2D and 3D maps</em></span><span class="chip"><i></i>Pyodide <em>Python in the browser</em></span><span class="chip"><i></i>three.js <em>3D clusters</em></span><span class="chip"><i></i>D3.js <em>charts</em></span><span class="chip"><i></i>Loyalty CRM <em>member file</em></span><span class="chip"><i></i>OpenAI GPT-4o mini <em>campaign briefs</em></span><span class="chip"><i></i>Claude <em>build and analysis</em></span></div></div></section>
+
+<section id="takeaways"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any loyalty team can borrow</h2></div>
+  <div class="tk-grid">
+    <div class="card tk reveal"><div class="n">01</div><h3>Scale before you cluster</h3><p>Without log transforms and z-scores, K-means simply sorts members by spend. Preparing the features is most of the work.</p></div>
+    <div class="card tk reveal"><div class="n">02</div><h3>Pick k with numbers, then with marketing</h3><p>The elbow and silhouette narrowed it to 5 or 6. Six won because marketing could give each group its own campaign.</p></div>
+    <div class="card tk reveal"><div class="n">03</div><h3>The best offer is often not a discount</h3><p>Premium loyalists respond to recognition and early access. Taking vouchers away from them saved budget and response still went up.</p></div>
+  </div></div></section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_lkm_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_lkm_key', k); else localStorage.removeItem('hmc_lkm_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Campaign briefs now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_lkm_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* ======================================================================
+   MULTI-BRAND RETAIL · LOYALTY K-MEANS SEGMENTATION — simulated members (dummy)
+   ====================================================================== */
+const nf = v => Math.round(v).toLocaleString('en-IN');
+const aed = v => 'AED ' + Math.round(v).toLocaleString('en-US');
+const R = mulberry32(2026112311), G = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const FEAT = [['spend', 'Annual spend', 'AED'], ['visits', 'Purchases a year', ''], ['recency', 'Days since last purchase', 'days'], ['basket', 'Average basket', 'AED'], ['disc', 'Share bought on promotion', '%'], ['online', 'Share bought online', '%'], ['brands', 'Group brands shopped', ''], ['kids', 'Share spent on kids', '%']];
+const FK = FEAT.map(f => f[0]), SKEW = new Set(['spend', 'visits', 'recency', 'basket']);
+const BRANDS = ['Family fashion', 'Value fashion', 'Home', 'Kids', 'Youth fashion', 'Beauty', 'Footwear'];
+/* Personas behind the simulation: share, means, brand mix */
+const PERS = [
+ { id: 'fam', n: 'Family stock-up', c: '#1C4E9D', sh: .22, spend: 6200, visits: 14, rec: 18, disc: .26, online: .14, brands: 4.2, kids: .46, bm: [.34, .12, .1, .28, .06, .04, .06], d: 'Parents buying for the whole family, often, across many brands; kids are almost half the basket.' },
+ { id: 'deal', n: 'Deal hunters', c: '#E4572E', sh: .2, spend: 2500, visits: 9, rec: 32, disc: .64, online: .22, brands: 3, kids: .18, bm: [.3, .32, .06, .08, .14, .04, .06], d: 'Shop the sale, then disappear until the next one. Two-thirds of spend is on promotion.' },
+ { id: 'prem', n: 'Premium loyalists', c: '#D4A72C', sh: .09, spend: 14500, visits: 22, rec: 10, disc: .08, online: .26, brands: 5, kids: .14, bm: [.16, .06, .22, .06, .12, .26, .12], d: 'Highest spend, rarely wait for a discount, shop five brands. One member in ten, a third of sales.' },
+ { id: 'onl', n: 'Online-first young', c: '#12A4A0', sh: .14, spend: 3100, visits: 10, rec: 22, disc: .3, online: .76, brands: 2, kids: .05, bm: [.12, .14, .04, .02, .4, .2, .08], d: 'Under-30s who browse and buy on the app; fashion-led, two brands, mostly youth fashion.' },
+ { id: 'home', n: 'Occasional big-ticket', c: '#7C5CC4', sh: .17, spend: 2300, visits: 3, rec: 105, disc: .18, online: .1, brands: 1.4, kids: .05, bm: [.08, .04, .7, .04, .02, .1, .02], d: 'A few large home-furnishing purchases a year (sofa, curtains, bedding) and little else.' },
+ { id: 'dorm', n: 'Drifting away', c: '#94A3B8', sh: .18, spend: 520, visits: 2, rec: 250, disc: .4, online: .2, brands: 1.1, kids: .1, bm: [.28, .3, .1, .1, .12, .04, .06], d: 'One or two small purchases, the last one eight months ago. Most will not come back on their own.' }];
+const N = 8000;
+const beta = (m, k) => clamp(m + G() * Math.sqrt(m * (1 - m) / (k + 1)), .01, .98);
+const MEM = (() => { const out = []; PERS.forEach((p, pi) => { const n = Math.round(N * p.sh); for (let i = 0; i < n; i++){ const visits = Math.max(1, Math.round(p.visits * Math.exp(G() * .38))), spend = Math.max(60, p.spend * Math.exp(G() * .42)), rec = clamp(Math.round(p.rec * Math.exp(G() * .55)), 1, 365);
+    out.push({ p: pi, spend, visits, recency: rec, basket: spend / visits, disc: beta(p.disc, 14), online: beta(p.online, 10), brands: clamp(Math.round(p.brands + G() * .9), 1, 7), kids: beta(p.kids, 12) }); } });
+  while (out.length > N) out.pop(); for (let i = out.length - 1; i > 0; i--){ const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; })();
+/* Prepare: log the skewed features, then z-score */
+const PREP = (() => { const raw = MEM.map(m => FK.map(k => SKEW.has(k) ? Math.log1p(m[k]) : m[k])); const mu = FK.map((k, j) => mean(raw.map(r => r[j]))), sd = FK.map((k, j) => Math.sqrt(mean(raw.map(r => (r[j] - mu[j]) ** 2)))); return { Z: raw.map(r => r.map((v, j) => (v - mu[j]) / sd[j])), mu, sd }; })();
+const Z = PREP.Z;
+/* K-means (k-means++ init, Lloyd iterations) */
+function d2(a, b){ let s = 0; for (let i = 0; i < a.length; i++){ const d = a[i] - b[i]; s += d * d; } return s; }
+function kmeans(X, k, seed = 1, iters = 100){ const r = mulberry32(seed), n = X.length, dim = X[0].length; const C = [X[Math.floor(r() * n)].slice()];
+  const md = X.map(x => d2(x, C[0])); while (C.length < k){ const tot = sum(md); let t = r() * tot, i = 0; while (t > md[i] && i < n - 1){ t -= md[i]; i++; } C.push(X[i].slice()); X.forEach((x, j) => md[j] = Math.min(md[j], d2(x, C[C.length - 1]))); }
+  const lab = new Int32Array(n); let it = 0, inertia = 0;
+  for (it = 1; it <= iters; it++){ inertia = 0; for (let i = 0; i < n; i++){ let b = 0, bd = Infinity; for (let j = 0; j < k; j++){ const dd = d2(X[i], C[j]); if (dd < bd){ bd = dd; b = j; } } lab[i] = b; inertia += bd; }
+    const S = Array.from({ length: k }, () => new Float64Array(dim)), cnt = new Int32Array(k); for (let i = 0; i < n; i++){ cnt[lab[i]]++; for (let q = 0; q < dim; q++) S[lab[i]][q] += X[i][q]; }
+    let moved = 0; for (let j = 0; j < k; j++){ if (!cnt[j]) continue; for (let q = 0; q < dim; q++){ const v = S[j][q] / cnt[j]; moved = Math.max(moved, Math.abs(v - C[j][q])); C[j][q] = v; } } if (moved < 1e-6) break; }
+  return { lab, C, inertia, it }; }
+function bestOf(X, k, n = 4, seed0 = 11){ let best = null; for (let s = 0; s < n; s++){ const r = kmeans(X, k, seed0 + s * 7); if (!best || r.inertia < best.inertia) best = r; } return best; }
+function silhouette(X, lab, k){ const n = X.length, out = new Float64Array(n); const D = i => X.map(x => Math.sqrt(d2(x, X[i])));
+  for (let i = 0; i < n; i++){ const di = D(i), s = new Float64Array(k), c = new Int32Array(k); for (let j = 0; j < n; j++){ if (j === i) continue; s[lab[j]] += di[j]; c[lab[j]]++; } const a = c[lab[i]] ? s[lab[i]] / c[lab[i]] : 0; let b = Infinity; for (let q = 0; q < k; q++) if (q !== lab[i] && c[q]) b = Math.min(b, s[q] / c[q]); out[i] = (b - a) / Math.max(a, b); } return out; }
+/* Final model: k = 6 on all members; clusters named by nearest persona profile */
+const KM = bestOf(Z, 6, 5);
+const PZ = PERS.map((p, pi) => { const ix = MEM.map((m, i) => m.p === pi ? i : -1).filter(i => i >= 0); return FK.map((k, j) => mean(ix.map(i => Z[i][j]))); });
+const CMAP = (() => { const pairs = []; KM.C.forEach((c, ci) => PZ.forEach((p, pi) => pairs.push([d2(c, p), ci, pi]))); pairs.sort((a, b) => a[0] - b[0]); const m = {}, used = new Set(); pairs.forEach(([d, ci, pi]) => { if (m[ci] == null && !used.has(pi)){ m[ci] = pi; used.add(pi); } }); return m; })();
+const CL = Array.from(KM.lab, l => CMAP[l]); // persona index per member, from K-means
+const PROF = PERS.map((p, pi) => { const ix = CL.map((c, i) => c === pi ? i : -1).filter(i => i >= 0), M = ix.map(i => MEM[i]); const o = { n: ix.length, ix }; FK.forEach(k => o[k] = mean(M.map(m => m[k]))); o.z = FK.map((k, j) => mean(ix.map(i => Z[i][j]))); o.sales = sum(M.map(m => m.spend)); return o; });
+const TOTAL = sum(MEM.map(m => m.spend));
+const ACC = MEM.filter((m, i) => m.p === CL[i]).length / N;
+/* PCA (power iteration on the covariance of Z) */
+const PCA = (() => { const d = FK.length, cov = Array.from({ length: d }, (_, a) => Array.from({ length: d }, (_, b) => mean(Z.map(z => z[a] * z[b])))), vecs = [], vals = []; const M = cov.map(r => r.slice());
+  for (let c = 0; c < 3; c++){ let v = Array.from({ length: d }, (_, i) => 1 / Math.sqrt(d) + i * .01); for (let it = 0; it < 200; it++){ const w = M.map(r => sum(r.map((x, i) => x * v[i]))), nrm = Math.sqrt(sum(w.map(x => x * x))); v = w.map(x => x / nrm); }
+    const lam = sum(M.map((r, i) => v[i] * sum(r.map((x, j) => x * v[j])))); vecs.push(v); vals.push(lam); for (let i = 0; i < d; i++) for (let j = 0; j < d; j++) M[i][j] -= lam * v[i] * v[j]; }
+  return { vecs, vals, ex: vals.map(l => l / d), P: Z.map(z => vecs.map(v => sum(v.map((x, i) => x * z[i])))) }; })();
+/* Elbow and silhouette on a 1,500-member sample (computed when the exhibit opens) */
+const SMP = (() => { const r = mulberry32(5), ix = d3.range(N).map(i => [r(), i]).sort((a, b) => a[0] - b[0]).slice(0, 1000).map(x => x[1]); return ix; })();
+function kSelect(){ const X = SMP.map(i => Z[i]); return d3.range(2, 10).map(k => { const r = bestOf(X, k, 3, 3); const s = silhouette(X, r.lab, k); return { k, inertia: r.inertia, sil: mean(Array.from(s)) }; }); }
+/* RFM labels for the "why K-means" comparison */
+const RFMSEG = (() => { const q = (arr, better) => { const ix = d3.range(arr.length).sort((a, b) => better === 'low' ? arr[b] - arr[a] : arr[a] - arr[b]), sc = new Int8Array(arr.length); ix.forEach((i, r) => sc[i] = Math.floor(r * 5 / arr.length) + 1); return sc; };
+  const r = q(MEM.map(m => m.recency), 'low'), f = q(MEM.map(m => m.visits)), m = q(MEM.map(m => m.spend)); return MEM.map((_, i) => { const fm = (f[i] + m[i]) / 2; return r[i] >= 4 && fm >= 4 ? 0 : r[i] >= 3 && fm >= 3 ? 1 : r[i] >= 4 ? 2 : r[i] >= 2 ? 3 : 4; }); })();
+const RFMN = [['Champions', '#1C4E9D'], ['Loyal', '#4C7CC9'], ['Promising', '#12A4A0'], ['At risk', '#E4A33D'], ['Lost', '#C8CED8']];
+
+/* ======================================================================
+   HERO · a tiny K-means that runs on its own
+   ====================================================================== */
+const KC = ['#1C4E9D', '#E4572E', '#D4A72C', '#12A4A0', '#7C5CC4', '#2E9E5B', '#C2417A', '#94A3B8'];
+function heroK(){ const s = d3.select('#heroK'), r = mulberry32(9), g = () => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const blobs = [[110, 110], [290, 95], [200, 245], [320, 250]], P = []; blobs.forEach(b => { for (let i = 0; i < 38; i++) P.push([b[0] + g() * 30, b[1] + g() * 26]); });
+  s.append('g').attr('opacity', .16).selectAll('path').data(d3.range(0, 401, 40)).join('path').attr('d', x => `M${x} 0V340M0 ${x}H400`).attr('stroke', '#9FB6D8');
+  const vg = s.append('g'), dots = s.append('g').selectAll('circle').data(P).join('circle').attr('cx', d => d[0]).attr('cy', d => d[1]).attr('r', 3.6).attr('fill', '#C9D3E3'), cg = s.append('g');
+  let C = [], lab = P.map(() => -1), it = 0;
+  const draw = (dur) => { const vor = d3.Delaunay.from(C).voronoi([0, 0, 400, 340]); vg.selectAll('path').data(C).join('path').attr('fill', (d, i) => KC[i]).attr('fill-opacity', .08).attr('stroke', 'rgba(255,255,255,.12)').transition().duration(dur).attr('d', (d, i) => vor.renderCell(i));
+    dots.transition().duration(dur).attr('fill', (d, i) => lab[i] < 0 ? '#C9D3E3' : KC[lab[i]]);
+    cg.selectAll('g.cc').data(C).join(en => { const q = en.append('g').attr('class', 'cc'); q.append('circle').attr('r', 11).attr('fill', 'none').attr('stroke', '#fff').attr('stroke-width', 2); q.append('circle').attr('r', 6).attr('fill', (d, i) => KC[i]).attr('stroke', '#fff').attr('stroke-width', 2); return q; }).transition().duration(dur).attr('transform', d => `translate(${d[0]},${d[1]})`); };
+  const cap = t => $('hkCap').textContent = t;
+  const cycle = async () => { C = d3.range(4).map(() => [40 + r() * 320, 40 + r() * 260]); lab = P.map(() => -1); it = 0; cg.selectAll('*').remove(); vg.selectAll('*').remove(); cap('Iteration 0 · random centres'); draw(600); await sleep(1200);
+    for (let k = 0; k < 6; k++){ lab = P.map(p => d3.minIndex(C, c => (c[0] - p[0]) ** 2 + (c[1] - p[1]) ** 2)); it++; cap(`Iteration ${it} · assign to nearest centre`); draw(500); await sleep(900);
+      const N2 = C.map((c, j) => { const m = P.filter((p, i) => lab[i] === j); return m.length ? [d3.mean(m, p => p[0]), d3.mean(m, p => p[1])] : c; }); const mv = d3.max(C, (c, j) => Math.hypot(c[0] - N2[j][0], c[1] - N2[j][1])); C = N2; cap(`Iteration ${it} · move centres to the mean`); draw(700); await sleep(1000); if (mv < .5) break; }
+    cap(`Converged after ${it} iterations · 4 clusters`); };
+  if (reduce){ C = blobs.map(b => b.slice()); lab = P.map(p => d3.minIndex(C, c => (c[0] - p[0]) ** 2 + (c[1] - p[1]) ** 2)); draw(0); cap('Converged · 4 clusters'); return; }
+  (async () => { for (;;){ await cycle(); await sleep(3500); while (window.scrollY > 700 || document.visibilityState !== 'visible') await sleep(1000); } })(); }
+
+/* ======================================================================
+   01 · WHY K-MEANS
+   ====================================================================== */
+const WS = (() => { const r = mulberry32(3); return d3.range(N).filter(() => r() < .17); })();
+let WHY = 'rfm';
+function whyDraw(){ const el = $('whyC'), w = Math.max(300, el.clientWidth || 560), h = 330, M = { l: 50, r: 12, t: 12, b: 34 }; let s = d3.select(el).select('svg');
+  const x = d3.scaleLog().domain([150, 40000]).range([M.l, w - M.r]).clamp(true), y = d3.scaleLinear().domain([0, .95]).range([h - M.b, M.t]), col = i => WHY === 'rfm' ? RFMN[RFMSEG[i]][1] : PERS[CL[i]].c;
+  if (s.empty() || +s.attr('data-w') !== w){ s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%').attr('data-w', w);
+    s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove());
+    s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickValues([200, 500, 1000, 2000, 5000, 10000, 20000]).tickFormat(v => v >= 1000 ? v / 1000 + 'k' : v)); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+    s.append('text').attr('x', w - M.r).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', '#6B7280').text('Annual spend, AED (log scale) →'); s.append('text').attr('x', M.l + 4).attr('y', M.t + 10).attr('font-size', 10).attr('fill', '#6B7280').text('↑ share bought on promotion');
+    s.append('g').attr('class', 'pts').selectAll('circle').data(WS).join('circle').attr('cx', i => x(MEM[i].spend)).attr('cy', i => y(MEM[i].disc)).attr('r', 2.6).attr('fill-opacity', .7).attr('fill', col); }
+  s.selectAll('.pts circle').transition().duration(reduce ? 0 : 700).delay((d, i) => reduce ? 0 : (i % 60) * 8).attr('fill', col);
+  $('whyL').innerHTML = (WHY === 'rfm' ? RFMN.map(r => `<span><i style="background:${r[1]}"></i>${r[0]}</span>`) : PERS.map(p => `<span><i style="background:${p.c}"></i>${p.n}</span>`)).join(''); }
+function whyBars(){ const el = $('whyB'), w = Math.max(300, el.clientWidth || 480), ch = d3.range(N).filter(i => RFMSEG[i] === 0), D = PERS.map((p, pi) => ({ p, n: ch.filter(i => CL[i] === pi).length })).filter(d => d.n).sort((a, b) => b.n - a.n), rh = 34, M = { l: 150, r: 60, t: 6, b: 6 }, h = M.t + M.b + D.length * rh;
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scaleLinear().domain([0, d3.max(D, d => d.n)]).range([M.l, w - M.r]);
+  D.forEach((d, i) => { const y = M.t + i * rh; s.append('text').attr('x', M.l - 8).attr('y', y + rh / 2 + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', '#1F2937').text(d.p.n); s.append('rect').attr('x', M.l).attr('y', y + 7).attr('height', rh - 14).attr('rx', 3).attr('fill', d.p.c).attr('width', 0).transition().duration(reduce ? 0 : 700).delay(reduce ? 0 : i * 90).attr('width', x(d.n) - M.l);
+    s.append('text').attr('x', x(d.n) + 6).attr('y', y + rh / 2 + 4).attr('font-size', 11).attr('font-weight', 700).attr('font-family', 'var(--mono)').attr('fill', '#374151').text(Math.round(d.n / ch.length * 100) + '%'); });
+  $('whyN').innerHTML = `RFM puts <b>${nf(ch.length)}</b> members in Champions. K-means shows ${Math.round(D[0].n / ch.length * 100)}% of them are <b>${D[0].p.n}</b> (kids-heavy, several brands, some promotion) and ${Math.round((D.find(d => d.p.id === 'prem') || { n: 0 }).n / ch.length * 100)}% are <b>Premium loyalists</b> (full price). One voucher cannot suit both.`; }
+function whyInit(){ segBind('why', v => { WHY = v; whyDraw(); }); whenVisible($('whyC'), () => { whyDraw(); whyBars(); }); }
+
+/* ======================================================================
+   02 · THE DATA
+   ====================================================================== */
+let SCL = 'z';
+const fv = (k, v) => k === 'spend' || k === 'basket' ? nf(v) : k === 'disc' || k === 'online' || k === 'kids' ? Math.round(v * 100) + '%' : k === 'recency' ? nf(v) : String(Math.round(v));
+function dTable(){ const zc = v => { const t = Math.max(-1, Math.min(1, v / 2)); return t > 0 ? `rgba(28,78,157,${t * .35})` : `rgba(228,87,46,${-t * .35})`; };
+  $('dTab').innerHTML = '<thead><tr><th>Member</th>' + FEAT.map(f => `<th class="r">${f[1]}</th>`).join('') + '</tr></thead><tbody>' + d3.range(8).map(i => `<tr><td style="font-family:var(--mono)">MB-${String(100231 + i * 37)}</td>${FK.map((k, j) => SCL === 'z' ? `<td class="r zc" style="background:${zc(Z[i][j])}">${(Z[i][j] > 0 ? '+' : '') + Z[i][j].toFixed(2)}</td>` : `<td class="r">${fv(k, MEM[i][k])}</td>`).join('')}</tr>`).join('') + '</tbody>'; }
+function dDist(){ const el = $('dDist'); el.innerHTML = FEAT.map((f, j) => `<div class="tile dd"><h6>${f[1]}${SKEW.has(f[0]) && SCL === 'z' ? ' <em>log</em>' : ''}</h6><div id="dd${j}"></div></div>`).join('');
+  FEAT.forEach((f, j) => { const box = $('dd' + j), w = Math.max(140, box.clientWidth || 200), h = 90, vals = SCL === 'z' ? Z.map(z => z[j]) : MEM.map(m => m[f[0]]);
+    const x = SCL === 'z' ? d3.scaleLinear().domain([-3.5, 3.5]) : d3.scaleLinear().domain([0, d3.quantile([...vals].sort((a, b) => a - b), .99)]); x.range([4, w - 4]).clamp(true); const bins = d3.bin().domain(x.domain()).thresholds(28)(vals.map(v => Math.min(v, x.domain()[1]))), y = d3.scaleLinear().domain([0, d3.max(bins, b => b.length)]).range([h - 16, 4]);
+    const s = d3.select(box).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'); s.selectAll('rect').data(bins).join('rect').attr('x', b => x(b.x0)).attr('width', b => Math.max(1, x(b.x1) - x(b.x0) - 1)).attr('y', h - 16).attr('height', 0).attr('fill', SCL === 'z' ? '#1C4E9D' : '#94A3B8').transition().duration(reduce ? 0 : 600).delay((b, i) => reduce ? 0 : i * 12).attr('y', b => y(b.length)).attr('height', b => h - 16 - y(b.length));
+    s.append('text').attr('x', 4).attr('y', h - 3).attr('font-size', 9).attr('fill', '#6B7280').text(SCL === 'z' ? '−3σ' : '0'); s.append('text').attr('x', w - 4).attr('y', h - 3).attr('text-anchor', 'end').attr('font-size', 9).attr('fill', '#6B7280').text(SCL === 'z' ? '+3σ' : fv(f[0], x.domain()[1])); }); }
+function dataInit(){ dTable(); segBind('scl', v => { SCL = v; dTable(); dDist(); }); whenVisible($('dDist'), dDist); }
+
+/* ======================================================================
+   03 · K-MEANS STEP BY STEP (2D)
+   ====================================================================== */
+const SM = (() => { const r = mulberry32(17); const ix = d3.range(N).filter(() => r() < .075).slice(0, 600); return ix.map(i => [Z[i][0], Z[i][4]]); })();
+const SIM = { k: 4, C: [], lab: null, it: 0, trail: [], busy: false, r: mulberry32(21) };
+let SX, SY;
+function simDraw(dur = 500){ const el = $('simC'), w = Math.max(300, el.clientWidth || 640), h = Math.min(440, Math.max(320, w * .62)), M = { l: 40, r: 10, t: 10, b: 32 }; let s = d3.select(el).select('svg');
+  SX = d3.scaleLinear().domain([-3.2, 2.6]).range([M.l, w - M.r]); SY = d3.scaleLinear().domain([-2.3, 3.6]).range([h - M.b, M.t]);
+  if (s.empty() || +s.attr('data-w') !== w){ s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%').attr('data-w', w); s.append('g').attr('class', 'vor');
+    s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(SX).ticks(6)); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(SY).ticks(5));
+    s.append('text').attr('x', w - M.r).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', '#6B7280').text('Spend (log, z-score) →'); s.append('text').attr('x', M.l + 4).attr('y', M.t + 10).attr('font-size', 10).attr('fill', '#6B7280').text('↑ promotion share (z-score)');
+    s.append('g').attr('class', 'pts').selectAll('circle').data(SM).join('circle').attr('cx', d => SX(d[0])).attr('cy', d => SY(d[1])).attr('r', 3.2).attr('fill', '#C9D3E3').attr('fill-opacity', .85); s.append('g').attr('class', 'trl'); s.append('g').attr('class', 'cen'); s.append('g').attr('class', 'lnk'); }
+  const ext = [SX.range()[0], SY.range()[1], SX.range()[1], SY.range()[0]];
+  if (SIM.C.length){ const vor = d3.Delaunay.from(SIM.C.map(c => [SX(c[0]), SY(c[1])])).voronoi(ext); s.select('.vor').selectAll('path').data(SIM.C).join('path').attr('fill', (d, i) => KC[i]).attr('fill-opacity', SIM.lab ? .09 : .04).attr('stroke', '#fff').attr('stroke-width', 1.5).transition().duration(dur).attr('d', (d, i) => vor.renderCell(i)); } else s.select('.vor').selectAll('path').remove();
+  s.select('.pts').selectAll('circle').transition().duration(dur).delay((d, i) => reduce ? 0 : (i % 40) * 6).attr('fill', (d, i) => SIM.lab ? KC[SIM.lab[i]] : '#C9D3E3');
+  s.select('.trl').selectAll('path').data(SIM.trail).join('path').attr('fill', 'none').attr('stroke', (d, i) => KC[i]).attr('stroke-width', 2).attr('stroke-dasharray', '3 3').attr('d', t => d3.line()(t.map(c => [SX(c[0]), SY(c[1])])));
+  const cs = s.select('.cen').selectAll('g.c').data(SIM.C).join(en => { const g = en.append('g').attr('class', 'c').attr('transform', d => `translate(${SX(d[0])},${SY(d[1])}) scale(0)`); g.append('circle').attr('r', 13).attr('fill', '#fff').attr('stroke', '#0E1A3A').attr('stroke-width', 2); g.append('circle').attr('r', 8).attr('fill', (d, i) => KC[i]); g.append('path').attr('d', 'M-4 0H4M0 -4V4').attr('stroke', '#fff').attr('stroke-width', 2); return g; });
+  cs.select('circle:nth-child(2)').attr('fill', (d, i) => KC[i]); cs.transition().duration(dur).ease(d3.easeCubicInOut).attr('transform', d => `translate(${SX(d[0])},${SY(d[1])}) scale(1)`); }
+const slog = t => { $('sLog').insertAdjacentHTML('afterbegin', `<div>${t}</div>`); };
+function simStats(mv){ $('sIt').textContent = SIM.it; $('sIn').textContent = SIM.lab ? nf(sum(SM.map((p, i) => d2(p, SIM.C[SIM.lab[i]])))) : '–'; $('sMv').textContent = mv == null ? '–' : mv.toFixed(3); }
+async function simInit(){ if (SIM.busy) return; SIM.busy = true; SIM.C = []; SIM.lab = null; SIM.it = 0; SIM.trail = []; $('sLog').innerHTML = ''; simDraw(0); simStats();
+  const r = SIM.r, md = SM.map(() => Infinity); let c = SM[Math.floor(r() * SM.length)].slice(); for (let j = 0; j < SIM.k; j++){ if (j){ const tot = sum(md); let t = r() * tot, i = 0; while (t > md[i] && i < SM.length - 1){ t -= md[i]; i++; } c = SM[i].slice(); }
+    SIM.C.push(c); SIM.trail.push([c.slice()]); SM.forEach((p, i) => md[i] = Math.min(md[i], d2(p, c))); slog(j ? `k-means++ picks centre ${j + 1}: far from the others is more likely` : 'k-means++ picks centre 1 at random'); simDraw(400); await sleep(reduce ? 0 : 420); }
+  SIM.busy = false; }
+function simAssign(){ if (!SIM.C.length) return; SIM.lab = SM.map(p => d3.minIndex(SIM.C, c => d2(p, c))); SIM.it++; const cnt = SIM.C.map((c, j) => SIM.lab.filter(l => l === j).length); slog(`Assign: each member joins its nearest centre (${cnt.join(' · ')})`); simDraw(500); simStats(); }
+function simMove(){ if (!SIM.lab) return 0; let mv = 0; SIM.C = SIM.C.map((c, j) => { const m = SM.filter((p, i) => SIM.lab[i] === j); if (!m.length) return c; const n = [d3.mean(m, p => p[0]), d3.mean(m, p => p[1])]; mv = Math.max(mv, Math.hypot(n[0] - c[0], n[1] - c[1])); SIM.trail[j].push(n.slice()); return n; }); slog(`Move: each centre goes to the mean of its members (largest move ${mv.toFixed(3)})`); simDraw(650); simStats(mv); return mv; }
+async function simRun(){ if (SIM.busy) return; if (!SIM.C.length) await simInit(); SIM.busy = true; $('sRun').disabled = true;
+  for (let i = 0; i < 40; i++){ simAssign(); await sleep(reduce ? 0 : 650); const mv = simMove(); await sleep(reduce ? 0 : 750); if (mv < 1e-3){ slog(`<b>Converged after ${SIM.it} iterations</b>: no centre moved`); break; } } SIM.busy = false; $('sRun').disabled = false; }
+function simInitUI(){ $('kS').addEventListener('input', e => { SIM.k = +e.target.value; $('kV').textContent = SIM.k; SIM.C = []; SIM.lab = null; SIM.trail = []; SIM.it = 0; $('sLog').innerHTML = ''; simDraw(300); simStats(); });
+  $('sInit').onclick = simInit; $('sAsg').onclick = () => { if (!SIM.busy) simAssign(); }; $('sUpd').onclick = () => { if (!SIM.busy) simMove(); }; $('sRun').onclick = simRun; whenVisible($('simC'), () => { simDraw(0); if (!reduce) setTimeout(simRun, 600); }); }
+
+/* ======================================================================
+   04 · HOW MANY CLUSTERS
+   ====================================================================== */
+let KS = 6, KR = null;
+async function kCompute(){ if (KR) return KR; const X = SMP.map(i => Z[i]), out = []; for (const k of d3.range(2, 10)){ const r = bestOf(X, k, 3, 3); const s = silhouette(X, r.lab, k); out.push({ k, inertia: r.inertia, sil: mean(Array.from(s)), s, lab: r.lab }); $('kN').textContent = `Computing k = ${k}…`; await sleep(0); } KR = out; return out; }
+function kDraw(){ if (!KR) return; const D = KR, best = D.reduce((a, b) => b.sil > a.sil ? b : a);
+  const mk = (id, key, fmt, col) => { const el = $(id), w = Math.max(240, el.clientWidth || 340), h = 230, M = { l: 44, r: 10, t: 14, b: 30 }; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), x = d3.scalePoint().domain(D.map(d => d.k)).range([M.l, w - M.r]).padding(.3), y = d3.scaleLinear().domain(key === 'sil' ? [0, d3.max(D, d => d.sil) * 1.15] : [0, d3.max(D, d => d.inertia) * 1.05]).range([h - M.b, M.t]);
+    s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove()); s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickFormat(k => 'k=' + k)); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(fmt));
+    if (key === 'sil') s.selectAll('rect').data(D).join('rect').attr('x', d => x(d.k) - 11).attr('width', 22).attr('rx', 3).attr('fill', d => d.k === KS ? '#1C4E9D' : d.k === best.k ? '#D4A72C' : '#CBD5E1').attr('y', h - M.b).attr('height', 0).transition().duration(reduce ? 0 : 600).delay((d, i) => reduce ? 0 : i * 60).attr('y', d => y(d.sil)).attr('height', d => h - M.b - y(d.sil));
+    else { const p = s.append('path').datum(D).attr('fill', 'none').attr('stroke', '#1C4E9D').attr('stroke-width', 2.2).attr('d', d3.line().x(d => x(d.k)).y(d => y(d.inertia))); if (!reduce){ const L = p.node().getTotalLength(); p.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(900).attr('stroke-dashoffset', 0); }
+      s.selectAll('circle').data(D).join('circle').attr('cx', d => x(d.k)).attr('cy', d => y(d.inertia)).attr('r', d => d.k === KS ? 6 : 3.5).attr('fill', d => d.k === KS ? '#1C4E9D' : '#fff').attr('stroke', '#1C4E9D').attr('stroke-width', 2); const e = D.find(d => d.k === 6); s.append('text').attr('x', x(6) + 8).attr('y', y(e.inertia) - 10).attr('font-size', 10).attr('font-weight', 800).attr('fill', '#1C4E9D').text('elbow'); }
+    if (key === 'sil') D.forEach(d => s.append('text').attr('x', x(d.k)).attr('y', y(d.sil) - 5).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-family', 'var(--mono)').attr('fill', '#374151').text(d.sil.toFixed(2))); };
+  mk('elC', 'inertia', v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v, '#1C4E9D'); mk('slC', 'sil', d3.format('.2f'));
+  const K = D.find(d => d.k === KS), el = $('knC'), w = Math.max(240, el.clientWidth || 340), h = 230, M = { l: 26, r: 10, t: 8, b: 26 }; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const groups = d3.range(KS).map(c => Array.from(K.s).filter((v, i) => K.lab[i] === c).sort((a, b) => b - a)).sort((a, b) => b.length - a.length), tot = sum(groups.map(g => g.length)) + KS * 12, y = d3.scaleLinear().domain([0, tot]).range([M.t, h - M.b]), x = d3.scaleLinear().domain([-.3, .8]).range([M.l, w - M.r]);
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(5)); s.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', '#94A3B8');
+  let off = 0; groups.forEach((g, c) => { s.append('path').datum(g).attr('fill', KC[c]).attr('fill-opacity', .85).attr('d', d3.area().x0(x(0)).x1(v => x(v)).y((v, i) => y(off + i))); s.append('text').attr('x', M.l - 6).attr('y', y(off + g.length / 2) + 4).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#374151').text(c + 1); off += g.length + 12; });
+  s.append('line').attr('x1', x(K.sil)).attr('x2', x(K.sil)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', '#E4572E').attr('stroke-dasharray', '4 3').attr('stroke-width', 1.5); s.append('text').attr('x', x(K.sil) + 4).attr('y', M.t + 10).attr('font-size', 9.5).attr('font-weight', 800).attr('fill', '#E4572E').text('average ' + K.sil.toFixed(2));
+  $('knT').textContent = `· k = ${KS}`; $('kChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === KS)));
+  const s5 = D.find(d => d.k === 5).sil, s6 = D.find(d => d.k === 6).sil;
+  $('kN').innerHTML = `Silhouette is highest at <b>k = ${best.k}</b> (${best.sil.toFixed(3)}); k = 5 and k = 6 score ${s5.toFixed(3)} and ${s6.toFixed(3)}, and the elbow bends at 6. <b>k = 6</b> was chosen because it splits the online-first shoppers out of the deal hunters, a group marketing can target. Thin or negative slivers in the knife plot are members sitting between two clusters.`; }
+function kInit(){ $('kChips').innerHTML = d3.range(2, 10).map(k => `<button type="button" data-k="${k}" aria-pressed="${k === KS}">${k}</button>`).join(''); $('kChips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b){ KS = +b.dataset.k; kDraw(); } });
+  whenVisible($('elC'), async () => { $('kN').textContent = 'Running K-means for k = 2 to 9…'; await sleep(50); await kCompute(); kDraw(); }); }
+
+/* ======================================================================
+   05 · CLUSTERS IN 3D (three.js)
+   ====================================================================== */
+const AX = FEAT.map((f, j) => ({ n: f[1], v: i => Z[i][j] })).concat([0, 1, 2].map(c => ({ n: `PC${c + 1} (${Math.round(PCA.ex[c] * 100)}% of variance)`, v: i => PCA.P[i][c] })));
+const K3 = { ax: [2, 1, 0], hide: null, gl: null };
+function k3Build(){ const stage = $('k3Stage'), W = () => stage.clientWidth, H = () => stage.clientHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W(), H()); stage.insertBefore(renderer.domElement, stage.firstChild);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, W() / H(), .1, 400); cam.position.set(24, 17, 26); if (W() / H() < 1) cam.position.multiplyScalar(1.5);
+  const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.enableDamping = true; ctl.minDistance = 10; ctl.maxDistance = 90; ctl.autoRotate = !reduce; ctl.autoRotateSpeed = .7; ctl.update(); renderer.domElement.addEventListener('pointerdown', () => ctl.autoRotate = false);
+  scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xCBD5E1, 1)); const dl = new THREE.DirectionalLight(0xFFFFFF, .5); dl.position.set(10, 20, 10); scene.add(dl);
+  const grid = new THREE.GridHelper(24, 12, 0xC7D2E0, 0xE2E8F0); grid.position.y = -12; scene.add(grid);
+  const axm = new THREE.LineBasicMaterial({ color: 0x0E1A3A, transparent: true, opacity: .5 }); [[[-12, -12, -12], [12, -12, -12]], [[-12, -12, -12], [-12, 12, -12]], [[-12, -12, -12], [-12, -12, 12]]].forEach(p => scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p.map(q => new THREE.Vector3(...q))), axm)));
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'); cx.beginPath(); cx.arc(32, 32, 28, 0, Math.PI * 2); cx.fillStyle = '#fff'; cx.fill(); const tex = new THREE.CanvasTexture(cv);
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: .42, vertexColors: true, map: tex, alphaTest: .5, transparent: true, opacity: .9 })));
+  const cen = PERS.map(p => { const m = new THREE.Mesh(new THREE.SphereGeometry(.95, 32, 20), new THREE.MeshStandardMaterial({ color: p.c, emissive: p.c, emissiveIntensity: .25, roughness: .35 })); const ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, .07, 10, 40), new THREE.MeshBasicMaterial({ color: p.c })); m.add(ring); scene.add(m); return m; });
+  const lbl = $('k3Lbl'); lbl.innerHTML = PERS.map(p => `<span style="--c:${p.c}">${p.n}</span>`).join('') + ['x', 'y', 'z'].map(a => `<span class="ax" data-a="${a}"></span>`).join(''); const ls = [...lbl.children];
+  const S = 4.2, cl = v => Math.max(-12, Math.min(12, v * S)); let from = null, to = null, t0 = 0;
+  const target = () => { const A = K3.ax.map(a => AX[a]), t = new Float32Array(N * 3); for (let i = 0; i < N; i++){ t[i * 3] = cl(A[0].v(i)); t[i * 3 + 1] = cl(A[1].v(i)); t[i * 3 + 2] = cl(A[2].v(i)); } return t; };
+  const recolor = () => { const c = new THREE.Color(), gr = new THREE.Color('#E2E8F0'); for (let i = 0; i < N; i++){ (K3.hide != null && CL[i] !== K3.hide ? gr : c.set(PERS[CL[i]].c)).toArray(col, i * 3); } geo.attributes.color.needsUpdate = true; cen.forEach((m, j) => m.visible = K3.hide == null || K3.hide === j); };
+  const st = { setAxes(){ from = pos.slice(); to = target(); t0 = performance.now(); ls.slice(PERS.length).forEach((s, a) => s.textContent = AX[K3.ax[a]].n.replace(/ \(.*/, '')); }, recolor, resize(){ renderer.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix(); } };
+  to = target(); pos.set(reduce ? to : to.map(v => v * .02)); from = pos.slice(); t0 = performance.now(); recolor(); st.setAxes(); from = pos.slice();
+  const AXP = [new THREE.Vector3(13.5, -12, -12), new THREE.Vector3(-12, 13.2, -12), new THREE.Vector3(-12, -12, 13.5)], v3 = new THREE.Vector3();
+  let vis = true; if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => vis = e.isIntersecting), { rootMargin: '80px' }).observe(stage); if ('ResizeObserver' in window) new ResizeObserver(() => st.resize()).observe(stage);
+  (function loop(now){ requestAnimationFrame(loop); if (!vis) return; const t = reduce ? 1 : Math.min(1, (now - t0) / 1100), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    if (from && t <= 1){ for (let i = 0; i < pos.length; i++) pos[i] = from[i] + (to[i] - from[i]) * e; geo.attributes.position.needsUpdate = true; }
+    PERS.forEach((p, j) => { const ix = PROF[j].ix; let a = 0, b = 0, c = 0; for (let q = 0; q < ix.length; q += 3){ a += pos[ix[q] * 3]; b += pos[ix[q] * 3 + 1]; c += pos[ix[q] * 3 + 2]; } const n = Math.ceil(ix.length / 3); cen[j].position.set(a / n, b / n, c / n); cen[j].children[0].lookAt(cam.position); });
+    ctl.update(); renderer.render(scene, cam); const w = W(), h = H();
+    ls.forEach((s, i) => { const p = i < PERS.length ? v3.copy(cen[i].position).add(new THREE.Vector3(0, 1.8, 0)) : v3.copy(AXP[i - PERS.length]); const q = p.clone().project(cam); if (q.z > 1 || (i < PERS.length && !cen[i].visible)){ s.style.display = 'none'; return; } s.style.display = ''; s.style.transform = `translate(${(q.x + 1) / 2 * w}px,${(1 - q.y) / 2 * h}px) translate(-50%,-50%)`; }); })(performance.now());
+  return st; }
+function k3Init(){ ['axX', 'axY', 'axZ'].forEach((id, a) => { $(id).innerHTML = AX.map((x, i) => `<option value="${i}"${i === K3.ax[a] ? ' selected' : ''}>${x.n}</option>`).join(''); $(id).addEventListener('change', e => { K3.ax[a] = +e.target.value; if (K3.gl) K3.gl.setAxes(); }); });
+  $('axPCA').onclick = () => { K3.ax = [8, 9, 10]; ['axX', 'axY', 'axZ'].forEach((id, a) => $(id).value = K3.ax[a]); if (K3.gl) K3.gl.setAxes(); };
+  $('k3Lg').innerHTML = PERS.map((p, j) => `<button type="button" data-p="${j}"><i style="background:${p.c}"></i>${p.n}<small>${nf(PROF[j].n)}</small></button>`).join('') + '<button type="button" data-p="-1" class="all">Show all</button>';
+  $('k3Lg').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; const p = +b.dataset.p; K3.hide = p < 0 || K3.hide === p ? null : p; $('k3Lg').querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.p === K3.hide)); if (K3.gl) K3.gl.recolor(); });
+  whenVisible($('k3Stage'), () => { if (K3.gl || !has3) return; try { K3.gl = k3Build(); } catch (e){ console.warn(e); } if (!K3.gl) $('k3Stage').insertAdjacentHTML('beforeend', '<div class="no3d">The 3D view needs WebGL. The 2D cluster map in chapter 7 shows the same clusters.</div>'); }); }
+
+/* ======================================================================
+   06 · PYTHON (Pyodide)
+   ====================================================================== */
+const PY_SRC = `# K-means customer segmentation for loyalty members, written out step by step.
+# Input: one row per member, eight behaviours from the last 12 months.
+import numpy as np
+
+FEATURES = ["spend", "visits", "recency", "basket",
+            "discount_share", "online_share", "brands", "kids_share"]
+SKEWED = {"spend", "visits", "recency", "basket"}       # long right tails
+
+def prepare(X):
+    X = X.astype(float).copy()
+    for j, f in enumerate(FEATURES):
+        if f in SKEWED:
+            X[:, j] = np.log1p(X[:, j])                 # one huge spender must not dominate
+    mu, sd = X.mean(axis=0), X.std(axis=0)
+    return (X - mu) / sd                                # z-scores: every behaviour counts equally
+
+def kmeans_pp(Z, k, rng):                               # k-means++: spread out the starting centres
+    C = [Z[rng.integers(len(Z))]]
+    for _ in range(1, k):
+        d2 = (((Z[:, None, :] - np.array(C)[None]) ** 2).sum(-1)).min(1)
+        C.append(Z[rng.choice(len(Z), p=d2 / d2.sum())])   # far points are more likely picks
+    return np.array(C)
+
+def kmeans(Z, k, seed=0, iters=100):
+    rng = np.random.default_rng(seed)
+    C = kmeans_pp(Z, k, rng)
+    for it in range(1, iters + 1):
+        d2 = ((Z[:, None, :] - C[None]) ** 2).sum(-1)   # squared distance, member x centre
+        lab = d2.argmin(1)                              # 1. assign each member to the nearest centre
+        new = np.array([Z[lab == j].mean(0) if (lab == j).any() else C[j]
+                        for j in range(k)])             # 2. move each centre to its members' mean
+        if np.allclose(new, C):                         # 3. stop when no centre moves
+            break
+        C = new
+    inertia = d2[np.arange(len(Z)), lab].sum()          # total squared distance to own centre
+    return lab, C, inertia, it
+
+def best_of(Z, k, n_init=5):                            # a single run can get stuck,
+    runs = [kmeans(Z, k, seed=s) for s in range(n_init)]    # so keep the best of several
+    return min(runs, key=lambda r: r[2])
+
+def silhouette(Z, lab, n=1500, seed=0):                 # how well each member fits its cluster
+    idx = np.random.default_rng(seed).choice(len(Z), min(n, len(Z)), replace=False)
+    Zs, ls = Z[idx], lab[idx]
+    D = np.sqrt(((Zs[:, None, :] - Zs[None]) ** 2).sum(-1))
+    s = []
+    for i in range(len(Zs)):
+        a = D[i, ls == ls[i]].sum() / max(1, (ls == ls[i]).sum() - 1)   # mean distance, own cluster
+        b = min(D[i, ls == j].mean() for j in set(ls) if j != ls[i])    # nearest other cluster
+        s.append((b - a) / max(a, b))
+    return float(np.mean(s))
+`;
+let PYO = null, SK = false;
+const pyHtml = s => esc(s).replace(/(#[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|break|True|False|None|is|from|as|elif|min|range|set)\b/g, '<span class="k">$1</span>');
+async function pyLoad(log){ if (PYO) return; log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+  const t0 = performance.now(); PYO = await loadPyodide(); await PYO.loadPackage('numpy'); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} and NumPy ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); PYO.setStdout({ batched: s => log(s) }); }
+const pyData = () => JSON.stringify({ X: MEM.map(m => FK.map(k => +m[k].toFixed(4))), page: CL, names: PERS.map(p => p.n) });
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }; out.textContent = '';
+  try { await pyLoad(log); PYO.globals.set('DATA', pyData()); await PYO.runPythonAsync(PY_SRC + `
+import json, time
+d = json.loads(DATA); X = np.array(d["X"]); page = np.array(d["page"]); t0 = time.time()
+Z = prepare(X)
+print(f"{len(X):,} members x {X.shape[1]} behaviours; money and counts logged, all scaled to z-scores")
+print("")
+print("Choosing k                inertia   silhouette")
+for k in range(2, 10):
+    lab, C, inertia, it = best_of(Z, k, n_init=2)
+    print(f"  k = {k}              {inertia:10,.0f}       {silhouette(Z, lab, n=800):.3f}")
+lab, C, inertia, it = best_of(Z, 6, n_init=5)
+print(f"\\nk = 6: converged in {it} iterations, inertia {inertia:,.0f}")
+name = {}
+for j in range(6):
+    vals, cnt = np.unique(page[lab == j], return_counts=True)
+    name[j] = d["names"][vals[cnt.argmax()]]
+agree = sum(np.unique(page[lab == j], return_counts=True)[1].max() for j in range(6)) / len(X)
+spend = X[:, 0]
+print("")
+print(f"{'Persona':<23}{'members':>8}{'sales':>7}{'spend':>8}{'buys':>6}{'days':>6}{'promo':>7}{'online':>7}{'kids':>6}")
+for j in sorted(range(6), key=lambda j: -spend[lab == j].sum()):
+    m = lab == j; r = X[m].mean(0)
+    print(f"{name[j]:<23}{m.sum():>8,}{spend[m].sum() / spend.sum():>7.0%}{r[0]:>8,.0f}{r[1]:>6.1f}{r[2]:>6.0f}{r[4]:>7.0%}{r[5]:>7.0%}{r[7]:>6.0%}")
+print(f"\\nSame cluster as on this page: {agree:.1%} of members (labels matched by majority)")
+print(f"Done in {time.time() - t0:.1f} s")
+`); } catch (e){ log('Could not run Python here: ' + String(e.message).split('\n').slice(-3).join(' ') + '\nThe JavaScript on this page runs the same K-means.'); } btn.disabled = false; }
+const SK_SRC = `from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+
+Xl = X.copy(); Xl[:, :4] = np.log1p(Xl[:, :4])        # same log transform
+Zs = StandardScaler().fit_transform(Xl)                # same z-scores
+km = KMeans(n_clusters=6, n_init=10, random_state=0).fit(Zs)`;
+async function runSk(){ const out = $('pyOut'), btn = $('skGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; };
+  try { await pyLoad(log); if (!SK){ log('Loading scikit-learn…'); const t0 = performance.now(); await PYO.loadPackage('scikit-learn'); SK = true; log(`scikit-learn ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); } PYO.globals.set('DATA', pyData());
+    log('\nThe scikit-learn version:\n' + SK_SRC + '\n'); await PYO.runPythonAsync(`import json, numpy as np\nd = json.loads(DATA); X = np.array(d["X"]); page = np.array(d["page"])\n${SK_SRC}\nprint(f"Adjusted Rand index vs this page: {adjusted_rand_score(km.labels_, page):.3f}  (1 = identical clusters)")\nprint(f"Silhouette (2,000 sample): {silhouette_score(Zs, km.labels_, sample_size=2000, random_state=0):.3f}")\nprint(f"Inertia: {km.inertia_:,.0f} after {km.n_iter_} iterations")`); }
+  catch (e){ log(/sklearn|scikit|scipy|integrity|fetch/i.test(e.message) ? 'scikit-learn could not be downloaded here. It needs internet access to cdn.jsdelivr.net; the NumPy version above does not need it.' : 'Could not run scikit-learn here: ' + String(e.message).split('\n').slice(-2).join(' ')); } btn.disabled = false; }
+function pyInit(){ $('pyCode').innerHTML = pyHtml(PY_SRC); $('pyGo').onclick = runPy; $('skGo').onclick = runSk; }
+
+/* ======================================================================
+   07 · PERSONAS
+   ====================================================================== */
+function pCards(){ const ord = PERS.map((p, j) => j).sort((a, b) => PROF[b].sales - PROF[a].sales);
+  $('pCards').innerHTML = ord.map(j => { const p = PERS[j], P = PROF[j], z = P.z.map((v, q) => [v, FEAT[q][1]]).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 3);
+    return `<div class="pc" style="--c:${p.c}"><div class="pc-h"><b>${p.n}</b><span>${Math.round(P.n / N * 100)}% of members · ${Math.round(P.sales / TOTAL * 100)}% of sales</span></div><div class="pc-k"><div><span>Spend</span><b>${aed(P.spend)}</b></div><div><span>Purchases</span><b>${P.visits.toFixed(1)}</b></div><div><span>Last bought</span><b>${Math.round(P.recency)} d</b></div></div>
+      <div class="pc-t">${z.map(([v, n]) => `<span class="${v > 0 ? 'up' : 'dn'}">${v > 0 ? '▲' : '▼'} ${n}</span>`).join('')}</div><p>${p.d}</p></div>`; }).join(''); }
+function hmDraw(){ const el = $('hmC'), w = Math.max(320, el.clientWidth || 560), sm = w < 480, M = { l: sm ? 112 : 150, r: 8, t: sm ? 92 : 78, b: 8 }, cw = (w - M.l - M.r) / FK.length, ch = 34, h = M.t + M.b + PERS.length * ch; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const c = v => { const t = Math.max(-1, Math.min(1, v / 1.5)); return t > 0 ? d3.interpolateRgb('#F4F6FA', '#1C4E9D')(t) : d3.interpolateRgb('#F4F6FA', '#E4572E')(-t); };
+  ['Spend', 'Purchases', 'Days since', 'Basket', 'Promo share', 'Online share', 'Brands', 'Kids share'].forEach((t, q) => s.append('text').attr('transform', `translate(${M.l + q * cw + cw / 2 - 4},${M.t - 8}) rotate(-38)`).attr('font-size', 10).attr('fill', '#374151').text(t));
+  PERS.forEach((p, j) => { const y = M.t + j * ch; s.append('rect').attr('x', 0).attr('y', y + 8).attr('width', 6).attr('height', ch - 16).attr('rx', 2).attr('fill', p.c); s.append('text').attr('x', 12).attr('y', y + ch / 2 + 4).attr('font-size', sm ? 10 : 11).attr('font-weight', 700).attr('fill', '#1F2937').text(p.n);
+    PROF[j].z.forEach((v, q) => { s.append('rect').attr('x', M.l + q * cw + 1).attr('y', y + 1).attr('width', cw - 2).attr('height', ch - 2).attr('rx', 3).attr('fill', '#F4F6FA').transition().delay(reduce ? 0 : (j * 8 + q) * 22).duration(reduce ? 0 : 400).attr('fill', c(v));
+      s.append('text').attr('x', M.l + q * cw + cw / 2).attr('y', y + ch / 2 + 4).attr('text-anchor', 'middle').attr('font-size', sm ? 8.5 : 10).attr('font-family', 'var(--mono)').attr('fill', Math.abs(v) > .9 ? '#fff' : '#1F2937').attr('opacity', 0).text((v > 0 ? '+' : '') + v.toFixed(1)).transition().delay(reduce ? 0 : (j * 8 + q) * 22 + 200).attr('opacity', 1); }); }); }
+function pcDraw(){ const el = $('pcC'), w = Math.max(300, el.clientWidth || 560), h = 340, M = { l: 32, r: 10, t: 10, b: 28 }; el.innerHTML = ''; const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const x = d3.scaleLinear().domain(d3.extent(PCA.P, p => p[0])).nice().range([M.l, w - M.r]), y = d3.scaleLinear().domain(d3.extent(PCA.P, p => p[1])).nice().range([h - M.b, M.t]);
+  const cv = document.createElement('canvas'); cv.width = w * dpr; cv.height = h * dpr; cv.style.width = '100%'; cv.style.display = 'block'; el.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const ord = d3.range(N).sort((a, b) => ((a * 7919) % N) - ((b * 7919) % N)); let k = 0; const step = () => { const end = Math.min(N, k + (reduce ? N : 400)); for (; k < end; k++){ const i = ord[k]; g.fillStyle = PERS[CL[i]].c; g.globalAlpha = .55; g.beginPath(); g.arc(x(PCA.P[i][0]), y(PCA.P[i][1]), 1.8, 0, Math.PI * 2); g.fill(); } if (k < N) requestAnimationFrame(step); else labels(); }; step();
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%').style('position', 'absolute').style('left', 0).style('top', 0); el.style.position = 'relative';
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(6)); svg.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5));
+  svg.append('text').attr('x', w - M.r).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', '#6B7280').text(`PC1 · ${Math.round(PCA.ex[0] * 100)}% of variance →`); svg.append('text').attr('x', M.l + 4).attr('y', M.t + 10).attr('font-size', 10).attr('fill', '#6B7280').text(`↑ PC2 · ${Math.round(PCA.ex[1] * 100)}%`);
+  const labels = () => PERS.forEach((p, j) => { const ix = PROF[j].ix, cx = x(mean(ix.map(i => PCA.P[i][0]))), cy = y(mean(ix.map(i => PCA.P[i][1]))); const t = svg.append('g').attr('transform', `translate(${cx},${cy})`).style('opacity', 0); t.append('rect').attr('x', -p.n.length * 3.1 - 7).attr('y', -10).attr('width', p.n.length * 6.2 + 14).attr('height', 20).attr('rx', 10).attr('fill', '#fff').attr('stroke', p.c).attr('stroke-width', 1.5); t.append('text').attr('text-anchor', 'middle').attr('y', 4).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#0E1A3A').text(p.n); t.transition().duration(400).style('opacity', 1); }); }
+function msDraw(){ const el = $('msC'), w = Math.max(300, el.clientWidth || 520), h = 300, M = { l: 10, r: 10, t: 22, b: 10 }, bw = Math.min(90, w * .2), x1 = M.l + (w < 480 ? 20 : 60), x2 = w - M.r - bw - (w < 480 ? 20 : 60); const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const ord = PERS.map((p, j) => j).sort((a, b) => PROF[b].sales / PROF[b].n - PROF[a].sales / PROF[a].n), y = d3.scaleLinear().domain([0, 1]).range([M.t, h - M.b]); let a = 0, b = 0;
+  s.append('text').attr('x', x1 + bw / 2).attr('y', 14).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', '#0E1A3A').text('Members'); s.append('text').attr('x', x2 + bw / 2).attr('y', 14).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', '#0E1A3A').text('Sales');
+  ord.forEach((j, q) => { const p = PERS[j], m = PROF[j].n / N, sl = PROF[j].sales / TOTAL, a0 = a, b0 = b; a += m; b += sl;
+    const band = s.append('path').attr('fill', p.c).attr('fill-opacity', .18).attr('d', `M${x1 + bw},${y(a0)} C${(x1 + x2 + bw) / 2},${y(a0)} ${(x1 + x2 + bw) / 2},${y(b0)} ${x2},${y(b0)} L${x2},${y(b)} C${(x1 + x2 + bw) / 2},${y(b)} ${(x1 + x2 + bw) / 2},${y(a)} ${x1 + bw},${y(a)}Z`).attr('opacity', 0); band.transition().delay(reduce ? 0 : 500 + q * 80).duration(500).attr('opacity', 1);
+    s.append('rect').attr('x', x1).attr('width', bw).attr('y', y(a0)).attr('height', 0).attr('fill', p.c).transition().delay(reduce ? 0 : q * 80).duration(reduce ? 0 : 400).attr('height', Math.max(0, y(a) - y(a0) - 1.5));
+    s.append('rect').attr('x', x2).attr('width', bw).attr('y', y(b0)).attr('height', 0).attr('fill', p.c).transition().delay(reduce ? 0 : 300 + q * 80).duration(reduce ? 0 : 400).attr('height', Math.max(0, y(b) - y(b0) - 1.5));
+    if (y(a) - y(a0) > 13) s.append('text').attr('x', x1 + bw / 2).attr('y', (y(a0) + y(a)) / 2 + 4).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', '#fff').text(Math.round(m * 100) + '%');
+    if (y(b) - y(b0) > 13) s.append('text').attr('x', x2 + bw / 2).attr('y', (y(b0) + y(b)) / 2 + 4).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', '#fff').text(Math.round(sl * 100) + '%');
+    if (w >= 420) s.append('text').attr('x', (x1 + bw + x2) / 2).attr('y', y((a0 + a + b0 + b) / 4) + 4).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 700).attr('fill', '#1F2937').text(p.n); }); }
+function bmDraw(){ const el = $('bmC'), w = Math.max(320, el.clientWidth || 520), sm = w < 480, M = { l: sm ? 112 : 150, r: 8, t: 70, b: 8 }, cw = (w - M.l - M.r) / BRANDS.length, ch = 44, h = M.t + M.b + PERS.length * ch; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  BRANDS.forEach((b, q) => s.append('text').attr('transform', `translate(${M.l + q * cw + cw / 2},${M.t - 8}) rotate(-38)`).attr('font-size', 10).attr('fill', '#374151').text(b));
+  PERS.forEach((p, j) => { const y = M.t + j * ch; s.append('text').attr('x', 0).attr('y', y + ch / 2 + 4).attr('font-size', sm ? 10 : 11).attr('font-weight', 700).attr('fill', '#1F2937').text(p.n);
+    p.bm.forEach((v, q) => { const r = Math.min(Math.min(cw, ch) / 2 - 1, 3 + Math.sqrt(v) * 26); s.append('circle').attr('cx', M.l + q * cw + cw / 2).attr('cy', y + ch / 2).attr('r', 0).attr('fill', p.c).attr('fill-opacity', .85).transition().delay(reduce ? 0 : (j * 7 + q) * 25).duration(reduce ? 0 : 450).attr('r', r);
+      if (r >= 13) s.append('text').attr('x', M.l + q * cw + cw / 2).attr('y', y + ch / 2 + 3.5).attr('text-anchor', 'middle').attr('font-size', 9).attr('font-weight', 800).attr('fill', '#fff').text(Math.round(v * 100) + '%'); }); }); }
+function persInit(){ pCards(); whenVisible($('hmC'), hmDraw); whenVisible($('pcC'), pcDraw); whenVisible($('msC'), msDraw); whenVisible($('bmC'), bmDraw); }
+
+/* ======================================================================
+   08 · ACT ON IT
+   ====================================================================== */
+const PLAY = { fam: ['Family bundles and back-to-school', 'Bundle offers across the family-fashion and kids brands; no blanket discount', 'WhatsApp + app', 'Before school terms and Eid', 'Basket size'], deal: ['Sale alerts, not extra vouchers', 'First access to the sale; points multiplier instead of extra %', 'App push + SMS', 'Sale launches only', 'Full-price share'],
+  prem: ['Recognition and early access', 'Previews, personal stylist, free alterations; no discount', 'Email + store clienteling call', 'New-season drops', 'Retention, spend'], onl: ['App-first fashion drops', 'Free express delivery, try-on returns, youth-fashion drops', 'App push + Instagram', 'Weekly drops, evenings', 'App conversion'],
+  home: ['Room-by-room inspiration', 'Room makeover guides, delivery and fitting included', 'Email + WhatsApp', 'Moving season, festive', 'Second purchase within 6 months'], dorm: ['One honest win-back', 'Single strong offer with an expiry, then stop', 'SMS + email', 'Once, then suppress', 'Reactivation rate'] };
+function actTable(){ $('actT').innerHTML = '<thead><tr><th>Persona</th><th class="r">Members</th><th>The idea</th><th>Offer</th><th>Channel</th><th>When</th><th>Measure</th></tr></thead><tbody>' + PERS.map((p, j) => { const a = PLAY[p.id]; return `<tr><td><span class="dot" style="background:${p.c}"></span><b>${p.n}</b></td><td class="r">${Math.round(PROF[j].n / N * 100)}%</td><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td><td>${a[3]}</td><td>${a[4]}</td></tr>`; }).join('') + '</tbody>'; }
+function cRules(j){ const p = PERS[j], P = PROF[j], a = PLAY[p.id], top = BRANDS.map((b, q) => [b, p.bm[q]]).sort((x, y) => y[1] - x[1]).slice(0, 2);
+  return `**${p.n}: ${a[0].toLowerCase()}**\n- **Who:** ${nf(P.n)} members (${Math.round(P.n / N * 100)}%), ${Math.round(P.sales / TOTAL * 100)}% of sales. Spend ${aed(P.spend)} a year over ${P.visits.toFixed(1)} purchases; last bought ${Math.round(P.recency)} days ago.\n- **What stands out:** ${Math.round(P.disc * 100)}% bought on promotion, ${Math.round(P.online * 100)}% online, ${Math.round(P.kids * 100)}% on kids; mostly ${top[0][0]} and ${top[1][0]}.\n- **Offer:** ${a[1]}.\n- **Channel and timing:** ${a[2]}; ${a[3].toLowerCase()}.\n- **Message:** ${p.id === 'prem' ? '"You\'re among the first to see the new season, before it reaches stores."' : p.id === 'deal' ? '"The sale starts tomorrow. loyalty members get in today."' : p.id === 'fam' ? '"Everything the kids need for the new term, in one trip, with double points."' : p.id === 'onl' ? '"New drop just landed: free express delivery tonight."' : p.id === 'home' ? '"Ready for a new look? Here\'s your living room, three ways."' : '"We miss you: 100 bonus points if you shop by Sunday."'}\n**Measure:** ${a[4].toLowerCase()} against a 10% control group.`; }
+function actInit(){ actTable(); $('cP').innerHTML = PERS.map((p, j) => `<option value="${j}">${p.n}</option>`).join('');
+  $('cGo').onclick = () => { const j = +$('cP').value, P = PROF[j], p = PERS[j]; const data = { persona: p.n, members: P.n, shareOfMembers: +(P.n / N).toFixed(3), shareOfSales: +(P.sales / TOTAL).toFixed(3), avgSpendAED: Math.round(P.spend), purchases: +P.visits.toFixed(1), daysSinceLast: Math.round(P.recency), promoShare: +P.disc.toFixed(2), onlineShare: +P.online.toFixed(2), kidsShare: +P.kids.toFixed(2), brandMix: Object.fromEntries(BRANDS.map((b, q) => [b, p.bm[q]])), zScores: Object.fromEntries(FEAT.map((f, q) => [f[1], +P.z[q].toFixed(2)])), playbook: PLAY[p.id] };
+    streamOrRules($('cOut'), $('cGo'), 'You are the CRM lead for a Gulf retail group loyalty programme. Write a short campaign brief for one customer persona from the JSON only: bold headline, then bullets for Who, What stands out, Offer, Channel and timing, Message (one line in quotes), and a bold Measure line. Avoid generic discounts for members who buy at full price. No names of real people.', JSON.stringify(data), cRules(j)); }; }
+
+/* ======================================================================
+   IMPACT · radar and diverging bars
+   ====================================================================== */
+const RAD = { before: [4.2, 5.0, 2.6, 2.4, 2.0, 1.4], after: [8.2, 7.4, 9.6, 8.8, 5.2, 3.4] };
+function drawRadar(k){ const el = $('radar'), w = Math.max(300, Math.min(el.clientWidth || 520, 560)), h = 330, cx = w / 2, cy = h / 2 + 6, sm = w < 440, r0 = Math.min(w, h) / 2 - (sm ? 64 : 58), D = RAD[k], n = PERS.length, a = i => -Math.PI / 2 + i * 2 * Math.PI / n, r = d3.scaleLinear().domain([0, 10]).range([0, r0]);
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  [2, 4, 6, 8, 10].forEach(v => { s.append('polygon').attr('points', d3.range(n).map(i => [cx + Math.cos(a(i)) * r(v), cy + Math.sin(a(i)) * r(v)].join(',')).join(' ')).attr('fill', 'none').attr('stroke', '#E5E7EB'); s.append('text').attr('x', cx + 3).attr('y', cy - r(v) + 3).attr('font-size', 8.5).attr('fill', '#9CA3AF').text(v + '%'); });
+  PERS.forEach((p, i) => { s.append('line').attr('x1', cx).attr('y1', cy).attr('x2', cx + Math.cos(a(i)) * r0).attr('y2', cy + Math.sin(a(i)) * r0).attr('stroke', '#E5E7EB'); const lx = cx + Math.cos(a(i)) * (r0 + 14), ly = cy + Math.sin(a(i)) * (r0 + 14); s.append('text').attr('x', lx).attr('y', ly + 4).attr('text-anchor', Math.abs(Math.cos(a(i))) < .2 ? 'middle' : Math.cos(a(i)) > 0 ? 'start' : 'end').attr('font-size', sm ? 9 : 10).attr('font-weight', 700).attr('fill', p.c).text(sm ? p.n.split(' ')[0] : p.n); });
+  const pt = (vals, f) => d3.range(n).map(i => [cx + Math.cos(a(i)) * r(vals[i] * f), cy + Math.sin(a(i)) * r(vals[i] * f)].join(',')).join(' ');
+  if (k === 'after') s.append('polygon').attr('points', pt(RAD.before, 1)).attr('fill', 'none').attr('stroke', '#94A3B8').attr('stroke-dasharray', '4 3');
+  s.append('polygon').attr('points', pt(D, 0)).attr('fill', k === 'after' ? 'rgba(28,78,157,.22)' : 'rgba(148,163,184,.25)').attr('stroke', k === 'after' ? '#1C4E9D' : '#64748B').attr('stroke-width', 2).transition().duration(reduce ? 0 : 900).ease(d3.easeBackOut).attr('points', pt(D, 1));
+  const avg = sum(D.map((v, i) => v * PROF[i].n)) / N; s.append('text').attr('x', 8).attr('y', 16).attr('font-size', 12).attr('font-weight', 800).attr('fill', '#111827').text(`Average response ${avg.toFixed(1)}%`); }
+const DIV = { before: { cost: [420, 380, 310, 120, 90, 60], inc: [610, 300, 180, 140, 110, 40] }, after: { cost: [320, 280, 60, 120, 130, 70], inc: [820, 360, 420, 260, 190, 110] } };
+function drawDiv(k){ const el = $('divC'), w = Math.max(300, Math.min(el.clientWidth || 520, 600)), D = DIV[k], rh = 42, sm = w < 440, M = { l: sm ? 4 : 10, r: sm ? 4 : 10, t: 34, b: 26 }, h = M.t + M.b + PERS.length * rh; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const mid = w / 2, x = d3.scaleLinear().domain([0, 900]).range([0, w / 2 - (sm ? 70 : 96)]);
+  s.append('text').attr('x', mid - 8).attr('y', 14).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 800).attr('fill', '#E4572E').text('← Discount cost'); s.append('text').attr('x', mid + 8).attr('y', 14).attr('font-size', 11).attr('font-weight', 800).attr('fill', '#1C4E9D').text('Extra sales →');
+  PERS.forEach((p, i) => { const y = M.t + i * rh; s.append('text').attr('x', mid).attr('y', y + 8).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', '#374151').text(p.n);
+    s.append('rect').attr('x', mid).attr('y', y + 13).attr('height', rh - 18).attr('width', 0).attr('fill', '#E4572E').attr('rx', 2).transition().duration(reduce ? 0 : 600).delay(reduce ? 0 : i * 70).attr('x', mid - x(D.cost[i])).attr('width', x(D.cost[i]));
+    s.append('rect').attr('x', mid).attr('y', y + 13).attr('height', rh - 18).attr('width', 0).attr('fill', '#1C4E9D').attr('rx', 2).transition().duration(reduce ? 0 : 600).delay(reduce ? 0 : i * 70).attr('width', x(D.inc[i]));
+    s.append('text').attr('x', mid - x(D.cost[i]) - 4).attr('y', y + rh / 2 + 8).attr('text-anchor', 'end').attr('font-size', 9.5).attr('font-family', 'var(--mono)').attr('fill', '#9B3520').text(D.cost[i]); s.append('text').attr('x', mid + x(D.inc[i]) + 4).attr('y', y + rh / 2 + 8).attr('font-size', 9.5).attr('font-family', 'var(--mono)').attr('fill', '#1C4E9D').text(D.inc[i]); });
+  s.append('line').attr('x1', mid).attr('x2', mid).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', '#0E1A3A');
+  const c = sum(D.cost), inc = sum(D.inc); s.append('text').attr('x', mid).attr('y', h - 6).attr('text-anchor', 'middle').attr('font-size', 11.5).attr('font-weight', 800).attr('fill', '#111827').text(`AED ${nf(c)}k spent for AED ${nf(inc)}k extra sales · ${(inc / c).toFixed(1)}× return`); }
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+function boot(){ heroK(); whyInit(); dataInit(); simInitUI(); kInit(); k3Init(); pyInit(); persInit(); actInit();
+  let rk = 'after', dk = 'after'; whenVisible($('radar'), () => drawRadar(rk)); whenVisible($('divC'), () => drawDiv(dk)); segBind('rad', v => { rk = v; drawRadar(v); }); segBind('div', v => { dk = v; drawDiv(v); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if ($('whyC').innerHTML){ whyDraw(); whyBars(); } if ($('dDist').innerHTML) dDist(); if ($('simC').innerHTML) simDraw(0); if (KR) kDraw(); if ($('hmC').innerHTML){ hmDraw(); pcDraw(); msDraw(); bmDraw(); } if (K3.gl) K3.gl.resize(); if ($('radar').innerHTML) drawRadar(rk); if ($('divC').innerHTML) drawDiv(dk); }, 300); });
+  setMode(); }
+if (hasD3) boot(); else document.querySelector('#solution .wrap').insertAdjacentHTML('beforeend', '<p class="note">The interactive chapters need D3, which could not load.</p>');
+
+})();
+
+</script>
+</body>
+</html>

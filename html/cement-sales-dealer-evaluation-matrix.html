@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cement Manufacturer · Dealer Evaluation Matrix | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting built Cement Manufacturer a dealer evaluation matrix: credit, order book, stock, primary-secondary-tertiary sales, GST history, contractor scans and rewards, and dealer ROI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#1B3A57; --deep:#13314A; --acc:#3E8A8A; --bad:#D14343; --good:#2E7D72; --amb:#E0893C; --blu:#2F6B8F;
+  --ok:#2E7D72; --late:#E0893C; --prog:#2F6B8F; --none:#A9B4C2;
+  --pri-15:rgba(27,58,87,.15); --acc-15:rgba(62,138,138,.18);
+  --bg:#F5F6F8; --text:#13314A; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(19,49,74,.06),0 8px 24px rgba(19,49,74,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#13314A 0%,#13314A 45%,#0E2638 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#3E8A8A}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#3E8A8A}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#3E8A8A;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#13314A}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#13314A}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#3E8A8A;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#6B4A2A 0%,#0E2638 50%,#120C08 100%)}
+.hero .eyebrow,.hero .pill span{color:#3E8A8A}
+.hero h1 em{color:#3E8A8A;font-style:italic}
+.badge{color:#3E8A8A}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#13314A 0%,#1B3A57 38%,#3E8A8A 50%,#1B3A57 62%,#13314A 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#EAF3F3;color:#1B3A57}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#3E8A8A;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#1B3A57,#3E8A8A,#2F6B8F,#2E7D72,#1B3A57) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F4F6F8}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F4F6F8;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F9FAFB}
+
+/* ---------- Cement Manufacturer · dealer evaluation matrix ---------- */
+.logos img.cl.lm{height:38px}@media (max-width:640px){.logos img.cl.lm{height:28px}}
+.wm{display:flex;flex-direction:column;line-height:1;font:800 1.18rem var(--sans);letter-spacing:.12em;color:#1F2433}.wm small{font:700 .5rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-top:4px}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cmpk.c3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+.kmrow{display:flex;gap:8px;align-items:center;font-size:.76rem;color:var(--muted)}.kmrow b{color:var(--deep);font-size:1rem}.kmrow input{flex:1;accent-color:var(--pri)}
+.use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.use div{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}.use b{display:block;font-size:.8rem;color:var(--deep)}.use span{font-size:.7rem;color:var(--muted)}
+.key{margin-top:12px;border-left:4px solid var(--acc);background:#FDF3E6;border-radius:0 10px 10px 0;padding:10px 12px;font-size:.78rem;line-height:1.5}.key b{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}
+.steps8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pst{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;position:relative}.pst .n{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font:800 .8rem var(--sans);margin-bottom:6px}.pst h6{margin:0 0 4px;font:700 .86rem var(--sans);color:var(--deep)}.pst p{margin:0;font-size:.72rem;line-height:1.45}.pst .why{margin-top:6px;color:var(--muted);font-style:italic}
+.surf{position:relative;height:420px;border-radius:12px;overflow:hidden;background:#F7F8FA}.surf canvas{width:100%;height:100%;display:block;touch-action:none}#sLbl{position:absolute;inset:0;pointer-events:none}#sLbl span{position:absolute;left:0;top:0;font:700 .62rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px}#sLbl span.e{background:#E0893C;color:#1F2433}#sLbl span.b{background:var(--pri);color:#fff}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem}
+.tab tr.ts td{color:var(--muted);background:#F7F8FA}.tab tr.best td{background:#E5F3F2}.tab tr.cur td{background:#FDF3E6}.tab small{color:var(--muted);font-size:.64rem}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.wb{font-size:.74rem}.wbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.wbh b{font-size:.86rem;color:var(--deep)}.tagx{font:700 .6rem var(--sans);background:#FDF1D3;color:#8A6200;border-radius:99px;padding:2px 8px}
+.wbr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}.wbr span{color:var(--muted);font-size:.7rem}.wbr code{font:500 .7rem var(--mono);color:var(--ink);white-space:normal}.wbr code b{color:var(--deep);font-size:.78rem}.wbr.lv span{color:var(--deep);font-weight:700}.wbr.tr span{color:#7C4DB4;font-weight:700}.wbr.se span{color:var(--pri);font-weight:700}
+.dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-bottom:6px}.dials label{font-size:.7rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}.dials b{color:var(--deep);font-family:var(--mono)}.dials input{accent-color:var(--pri)}
+.eqg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .68rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pri)}.eqc math{font-size:1.18rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc.sm math{font-size:1.02rem}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}.eqc.leg p{color:var(--ink)}
+.mchips{display:flex;flex-wrap:wrap;gap:5px}.mc{font:700 .64rem var(--sans);border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:99px;padding:4px 9px;cursor:pointer}.mc.on{background:var(--c);color:#fff}
+.wtu td{white-space:normal;font-size:.74rem;vertical-align:top}
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+pre.code{background:#1F2433;color:#E8ECF2;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#F0B27A}pre.code .c{color:#9AA7B8}
+pre.con{background:#13314A;color:#BFF1EA;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);overflow:auto;margin:0;white-space:pre-wrap}
+select.inp{min-width:220px}
+.qz{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}.qz p{margin:0 0 6px;font-size:.78rem}.qz button{display:block;width:100%;text-align:left;margin:4px 0;font:500 .74rem var(--sans);border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#F8F9FB;cursor:pointer;color:var(--ink)}.qz button.ok{background:#DCF3EC;border-color:#2F9E7E;font-weight:700}.qz button.no{background:#FDE5DD;border-color:var(--acc)}.qx{font-size:.72rem;color:var(--muted);margin-top:4px}.qs{font:700 .8rem var(--sans);color:var(--deep);margin-top:4px}
+@media (max-width:980px){.steps8{grid-template-columns:repeat(2,minmax(0,1fr))}.eqg{grid-template-columns:minmax(0,1fr)}.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.steps8{grid-template-columns:minmax(0,1fr)}.use{grid-template-columns:minmax(0,1fr)}.cmpk,.cmpk.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.dials{grid-template-columns:minmax(0,1fr)}.wbr{grid-template-columns:minmax(0,1fr)}.surf{height:340px}.chart.wide{overflow-x:auto}.chart.wide svg{min-width:640px}select.inp{min-width:0;width:100%}.wm{font-size:.92rem}.eqc math{font-size:.95rem}}
+.rfm3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rfm3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.rfm3 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--pri);color:#fff;font:800 1rem var(--sans)}.rfm3 h6{margin:6px 0 2px;font:700 .84rem var(--sans);color:var(--deep)}.rfm3 p{margin:0;font-size:.72rem;line-height:1.45;color:var(--muted)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.simc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.simst{display:flex;gap:4px;flex-wrap:wrap;flex:1}.simst button{font:700 .66rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;cursor:pointer;color:var(--muted)}.simst button.done{color:var(--deep);border-color:#CBD0EE}.simst button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.simbox{border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}.simbox canvas{display:block;width:100%;height:520px}.simcap{padding:12px 14px;border-top:1px solid var(--line);font-size:.8rem;line-height:1.5;background:#F8F8FD}.codes{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:.7rem}.codes i{font-style:normal;font-weight:700}
+.cinfo{position:absolute;left:10px;bottom:10px;background:rgba(14,38,56,.88);color:#fff;border-radius:10px;padding:8px 11px;font-size:.7rem;max-width:80%;display:none}
+#cLbl{position:absolute;inset:0;pointer-events:none}#cLbl span{position:absolute;left:0;top:0;font:700 .64rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px}
+.ms2{display:flex;align-items:center;gap:6px;min-width:150px}.ms2 i{display:block;height:7px;border-radius:99px}.ms2 em{font-style:normal;font-size:.66rem;color:var(--muted)}
+.tab tr.sel td{background:#E6EEF1}.tab tr.tot td{border-top:2px solid var(--deep)}.neg{color:#B4532A}.pos{color:#0F7B6C}
+@media (max-width:980px){.g3{grid-template-columns:minmax(0,1fr)}.rfm3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.simbox canvas{height:460px}}
+
+.eqg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .84rem var(--sans);color:var(--deep)}.eqc math{font-size:1.12rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}
+.big4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.big4 div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.big4 span{display:block;font:700 .64rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.big4 b{display:block;font:800 1.5rem var(--sans);color:var(--deep);margin:4px 0 2px;word-break:break-all;line-height:1.1}.big4 em{font-style:normal;font-size:.7rem;color:var(--muted);display:block;line-height:1.35}.big4 div.hot{border-color:var(--acc);background:#FDF3E6}.big4 div.hot b{color:var(--acc)}
+.nrow{display:flex;gap:12px;align-items:center;margin-bottom:12px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}.nrow input{flex:1;min-width:180px;accent-color:var(--pri)}.nrow b{font:800 1.4rem var(--sans);color:var(--pri);min-width:34px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:3px}.ich{display:inline-block;font:600 .64rem var(--sans);padding:2px 7px;border-radius:99px;color:#fff;white-space:nowrap}
+.q3{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.q3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.q3 h6{margin:0 0 3px;font:700 .84rem var(--sans);color:var(--deep)}.q3 p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}
+.calc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:.8rem}.calc select.inp{min-width:170px}
+.ct{width:100%;border-collapse:collapse;font-size:.76rem;margin-top:8px}.ct th,.ct td{border:1px solid var(--line);padding:6px 8px;text-align:right}.ct th{background:#F5F6FA;font-weight:700;color:var(--deep)}.ct td.hl{background:#E6EEF1;font-weight:800;color:var(--pri)}
+.mres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.mres div{border-radius:10px;padding:9px 11px;background:#F5F6FA}.mres span{display:block;font:700 .62rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.mres b{display:block;font:800 1.2rem var(--sans);color:var(--deep)}.mres em{font-style:normal;font-size:.68rem;color:var(--muted);line-height:1.35;display:block}
+.aprow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:.76rem;color:var(--muted)}.aprow input{accent-color:var(--pri);width:160px}.aprow b{color:var(--deep)}
+.apv{border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px;min-height:300px}
+.flt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:.74rem;color:var(--muted)}.flt input[type=range]{accent-color:var(--pri);width:130px}.flt b{color:var(--deep)}.flt select.inp{min-width:150px}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.act{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;border-top:4px solid var(--pri)}.act .t{font:700 .62rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}.act h6{margin:4px 0 6px;font:700 .88rem var(--sans);color:var(--deep);line-height:1.3}.act p{margin:0;font-size:.72rem;line-height:1.45;color:var(--ink)}.act .m{margin-top:8px;font-size:.68rem;color:var(--muted)}
+#nLbl{position:absolute;inset:0;pointer-events:none}#nLbl span{position:absolute;left:0;top:0;font:700 .6rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.82);padding:1px 5px;border-radius:4px}#nLbl span.dim{opacity:.3}
+.nleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.68rem;color:var(--muted);margin-top:6px}.nleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.tab tr.sel td{background:#E6EEF1}
+@media (max-width:980px){.eqg{grid-template-columns:minmax(0,1fr)}.big4{grid-template-columns:repeat(2,minmax(0,1fr))}.acts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.mres{grid-template-columns:minmax(0,1fr)}.acts{grid-template-columns:minmax(0,1fr)}.big4 b{font-size:1.15rem}.calc select.inp{min-width:0;width:100%}.eqc math{font-size:.95rem}}
+
+/* ===== Power Transmission engagement ===== */
+.logos img.cl.st{height:30px}
+.flow5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.flow5>div{position:relative;margin-right:16px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--pri);border-radius:10px;padding:11px 12px}.flow5>div:not(:last-child)::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--pri);font-weight:800}.flow5 b{display:block;font:800 .8rem var(--sans);color:var(--deep)}.flow5 span{display:block;font-size:.7rem;color:var(--muted);margin-top:4px;line-height:1.45}
+.fbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}.fbar label{display:block;font:700 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.fbar select{width:100%;margin-top:3px;font-size:.76rem;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}.fbar select.on{border-color:var(--pri);background:#E6EEF1;font-weight:700}.fbar .fx{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:.74rem;color:var(--muted)}
+.kt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}.kt div{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#fff}.kt span{display:block;font:700 .62rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.kt b{display:block;font:800 1.4rem var(--sans);color:var(--deep);margin:3px 0 1px}.kt em{font-style:normal;font-size:.7rem;color:var(--muted)}.kt .up{color:#2E7D72;font-weight:700}.kt .dn{color:#B4532A;font-weight:700}
+.bdot{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.hier{display:flex;flex-direction:column;align-items:center;gap:5px}.hier div{border-radius:8px;color:#fff;padding:9px 12px;text-align:center}.hier b{display:block;font:800 .82rem var(--sans)}.hier span{font-size:.68rem;opacity:.92}.hier strong{font:800 1.05rem var(--sans);margin-left:6px}
+table.hm{border-collapse:separate;border-spacing:2px;font-size:.7rem;width:100%}table.hm th{font:700 .62rem var(--sans);color:var(--muted);padding:4px 3px;text-align:center;position:sticky;top:0;background:#fff;z-index:1;vertical-align:bottom}table.hm th.rl{text-align:left}table.hm td{text-align:center;padding:6px 3px;border-radius:4px;font-weight:700;min-width:38px}table.hm td.rl{text-align:left;font-weight:600;background:none;white-space:nowrap;padding-right:10px}table.hm td.n{color:var(--muted);font-weight:500;background:none}table.hm tr.ov td.rl{font-weight:800}table.hm td.gm{outline:2px solid var(--deep);outline-offset:-2px}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.7rem;color:var(--muted);margin-top:8px}
+.sp3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.sp3 div{display:flex;flex-direction:column;gap:3px;border-left:4px solid;padding-left:6px}.sp3 select{font-size:.72rem;padding:4px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
+.sw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.sw h6{margin:0 0 6px;font:800 .72rem var(--sans);letter-spacing:.08em;text-transform:uppercase}.sw ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.sw li{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:.74rem;background:#fff}.sw li b{display:block;color:var(--deep)}.sw li small{color:var(--muted)}
+.tp{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:9px 12px;margin-bottom:8px;background:#fff}.tp b{display:block;font-size:.82rem;color:var(--deep)}.tp span{display:block;font-size:.72rem;color:var(--muted);margin-top:2px}.tp em{display:block;font-style:normal;font-size:.76rem;color:var(--ink);margin-top:5px}
+.qctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:.76rem;color:var(--muted)}.qctl select.inp{min-width:200px}
+@media (max-width:980px){.flow5{grid-template-columns:minmax(0,1fr)}.flow5>div{margin:0 0 14px}.flow5>div:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-16px;transform:translateX(-50%) rotate(90deg)}.fbar{grid-template-columns:repeat(3,minmax(0,1fr))}.kt{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.fbar{grid-template-columns:repeat(2,minmax(0,1fr))}.kt{grid-template-columns:repeat(2,minmax(0,1fr))}.sp3{grid-template-columns:minmax(0,1fr)}.sw{grid-template-columns:minmax(0,1fr)}.qctl select.inp{min-width:0;width:100%}.kt b{font-size:1.15rem}}
+
+/* ===== Cement Manufacturer dealer matrix · McKinsey-style ===== */
+.hero{background:#13314A}.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#1B3A57,#3E8A8A)}
+.hero h1 em{color:#3E8A8A;font-style:normal}
+.logos img.cl.jk{height:36px}
+.tile h5.ht{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--deep);font-weight:700;line-height:1.35}
+.chainv{position:relative}
+.lens{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.lens div{border:1px solid var(--line);border-top:3px solid var(--pri);border-radius:8px;background:#fff;padding:10px 11px;cursor:pointer}.lens div.on{background:#EAF3F3;border-color:var(--pri)}.lens b{display:block;font:800 .8rem var(--sans);color:var(--deep)}.lens span{display:block;font-size:.68rem;color:var(--muted);line-height:1.4;margin-top:3px}.lens em{display:block;font-style:normal;font-size:.62rem;color:var(--pri);margin-top:6px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ndet{border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px 14px;margin-top:10px}.ndet h6{margin:0 0 6px;font:800 .9rem var(--sans);color:var(--deep)}.ndet .kv{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;font-size:.78rem}.ndet .kv b{color:var(--muted);font-weight:600}
+.seg2{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg2 button{border:0;background:#fff;padding:6px 10px;font:600 .72rem var(--sans);color:var(--muted);cursor:pointer}.seg2 button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.sc td.pc{text-align:center;font-weight:700;font-size:.72rem;border-radius:3px}
+.flags{display:flex;flex-wrap:wrap;gap:4px}.flags span{font:700 .62rem var(--sans);padding:2px 7px;border-radius:99px;background:#FCECEA;color:#9A4524}.flags span.ok{background:#E8F3EC;color:#2E7D72}
+.sl{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;font-size:.74rem;color:var(--muted);margin-bottom:5px}.sl input{accent-color:var(--pri)}.sl b{color:var(--deep);text-align:right}
+.segs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.segs div{border:1px solid var(--line);border-left:4px solid;border-radius:8px;padding:9px 11px;background:#fff}.segs b{display:block;font:800 .8rem var(--sans);color:var(--deep)}.segs strong{font:800 1.2rem var(--sans);color:var(--deep)}.segs span{display:block;font-size:.68rem;color:var(--muted);line-height:1.4;margin-top:3px}
+@media (max-width:980px){.lens{grid-template-columns:repeat(4,minmax(0,1fr))}.segs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.lens{grid-template-columns:repeat(2,minmax(0,1fr))}.segs{grid-template-columns:minmax(0,1fr)}.ndet .kv{grid-template-columns:100px 1fr}.sl{grid-template-columns:110px 1fr 36px}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F5F6F8}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#13314A}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F4F6F8;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#3E8A8A}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#0E2638!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#3E8A8A} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Dealer Evaluation Matrix</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Cement Manufacturer × Havish M Consulting · Sales &amp; Channel</div>
+    <h1>One matrix for every dealer, <em>from credit limit to contractor scan.</em></h1>
+    <p class="sub">Cement Manufacturer's dealers were judged on how much they bought. Whether that cement sold through, whether the dealer paid on time, filed GST honestly, or got contractors scanning bags sat in six different systems. HMC joined them into one dealer evaluation matrix across grey cement, white cement and wall putty, and tile adhesives: six pillars, one score, a return-on-investment view for every dealer, and a clear action for each segment.</p>
+    <div class="pills">
+      <span class="pill"><span>Client</span>Cement Manufacturer</span>
+      <span class="pill"><span>Function</span>Sales, Channel &amp; Credit</span>
+      <span class="pill"><span>Theme</span>Dealer Evaluation Matrix &amp; Dealer ROI</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Contractor scanning rate</div><div class="val"><span class="count" data-to="46">0</span><small>%</small></div><div class="delta">▲ from 33% of bags sold</div></div>
+      <div class="card kpi reveal"><div class="label">Scans from verified mobiles</div><div class="val"><span class="count" data-to="80">0</span><small>%</small></div><div class="delta">▲ from 64%; suspicious scans 3.0% → 1.2%</div></div>
+      <div class="card kpi reveal"><div class="label">Outstanding that is overdue</div><div class="val"><span class="count" data-to="12">0</span><small>%</small></div><div class="delta">▼ from 20%; 90+ days ₹3.1 cr → ₹1.4 cr</div></div>
+      <div class="card kpi reveal"><div class="label">Dealers scored every month</div><div class="val"><span class="count" data-to="260">0</span></div><div class="delta">▲ 6 pillars, 22 metrics, 3 businesses</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>Dealers ranked by what they bought, not what they were worth</h2>
+      <p class="lead">Primary sales were visible every morning. Everything that showed whether a dealer was actually good for the business arrived late, in another system, or not at all.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 7h18v10H3z"/><path d="M3 11h18"/></svg></div><h3>Primary sales hid the truth</h3><p>A dealer could look like a star on invoices while stock piled up in the godown and payment slipped past 90 days.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7"/><rect x="14" y="4" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div><h3>Six systems, no join</h3><p>SAP for invoices and credit, the distributor system for secondary sales, the loyalty app for scans, the GST portal for filings. Each team saw one piece.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div><h3>Rewards without proof</h3><p>Contractor rewards grew every quarter. Nobody could say how many scans came from verified mobiles, or which dealers' scans looked staged.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8h7a3 3 0 010 6H8"/></svg></div><h3>No view of dealer return</h3><p>Schemes, credit and rewards were spent dealer by dealer, but nobody compared what each dealer cost with what it earned.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>Join the chain, score the dealer, act on the segment</h2>
+      <p class="lead">One dealer code joins every system. Six pillars turn 22 metrics into one score; return on investment decides where the next rupee goes.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">5 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">6 months</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All regions</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · Map the chain and its data</h3><p>Workshops with sales, credit control, the loyalty team and finance.</p><ul><li>Walked the chain from depot to site for all three businesses.</li><li>Listed every system that holds a piece of the dealer story and its update cycle.</li><li>Found dealer codes spelt five different ways across systems.</li></ul><p class="deliv"><b>Deliverable:</b> Chain map and data inventory.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · Pillars, weights and segments</h3><p>Agreed with the sales head and the CFO.</p><ul><li>Six pillars and 22 metrics, each with a formula, source and refresh cycle.</li><li>Weights set by the leadership team; the matrix lets them change.</li><li>Dealer ROI defined: contribution after scheme, credit cost and rewards, per rupee invested.</li></ul><p class="deliv"><b>Deliverable:</b> Metric dictionary and scoring rules.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · One dealer table, monthly</h3><p>One master dealer code joining six sources.</p><ul><li>Primary and credit from SAP, secondary from the distributor system, tertiary and scans from the loyalty app.</li><li>GSTR-1 and GSTR-3B filing status and declared turnover from the GST portal.</li><li>Dashboards for the network, each lens, the matrix and each dealer.</li></ul><p class="deliv"><b>Deliverable:</b> Dealer evaluation matrix.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · Monthly dealer reviews</h3><p>Live from June 2026; sales officers review their dealers every month.</p><ul><li>Each segment has a fixed playbook: limits, schemes, stock, scan drives.</li><li>Scan drives with mobile verification at contractor meets.</li><li>Credit limits reset by score, not by request.</li></ul><p class="deliv"><b>Deliverable:</b> Segment playbooks and monthly review pack.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · Every region, every business</h3><p>From the pilot regions to all four.</p><ul><li>Scores feed scheme eligibility and credit-limit approvals.</li><li>Retailer layer added to the matrix next.</li><li>Quarterly re-weighting with the leadership team.</li></ul><p class="deliv"><b>Deliverable:</b> National roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution · and how each piece works</div>
+      <h2>The dealer evaluation matrix, end to end</h2>
+      <p class="lead">260 dummy dealers in four regions, twelve months of data, three businesses. Dealer codes, GSTINs and names are masked. The matrix went live in June 2026, so most views compare the six months before (Dec–May) with the six after (Jun–Nov).</p>
+    </div>
+    <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · The chain</a><a href="#m2">2 · Data &amp; metrics</a><a href="#m3">3 · Network</a><a href="#m4">4 · Sell-through &amp; stock</a><a href="#m5">5 · Credit &amp; orders</a><a href="#m6">6 · GST</a><a href="#m7">7 · Scans &amp; rewards</a><a href="#m8">8 · The matrix</a><a href="#m9">9 · Dealer view</a></nav>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the dealer review</h3>
+        <p class="note">Optional. Every chart and score works without a key, using built-in rules. Add your OpenAI key to have GenAI write the monthly dealer review for the sales officer.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · The chain</div><h3>From the plant to the contractor's phone</h3><p>Cement moves through four hands before it reaches a wall. Each hand-off leaves a record in a different system. Click any step or lens to see what is measured there, where the data comes from and how often.</p></div></div>
+      <div class="tile"><h5 class="ht">Four hand-offs, six data sources, one dealer code</h5><div class="chart chainv" id="chain"></div><div class="ndet" id="ndet"></div></div>
+      <div class="tile" style="margin-top:12px"><h5 class="ht">Seven lenses on every dealer</h5><p class="sub">Each lens is a chapter below; six of them become the pillars of the matrix, and the seventh, return on investment, is the matrix's other axis</p><div class="lens" id="lens"></div></div>
+    </div>
+
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · Data &amp; metrics</div><h3>One dealer table, rebuilt every month</h3><p>Each row is a dealer-month, joined on the master dealer code. Below, the first rows of the dealer master and the full metric dictionary: formula, source, refresh and which pillar it feeds.</p></div></div>
+      <div class="tile"><h5 class="ht">Dealer master (masked, dummy)</h5><p class="sub">First 40 of 260 dealers · latest month</p><div class="scroll" style="max-height:420px"><table class="tab" id="dm"></table></div><div style="margin-top:8px"><button class="btn sm" id="dmCsv" type="button">⬇ Download dealer-month table (CSV, dummy)</button></div></div>
+      <div class="tile" style="margin-top:12px"><h5 class="ht">Metric dictionary</h5><div style="overflow-x:auto"><table class="tab" id="md"></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · Network</div><h3>The whole network on one page</h3><p>Filter by business, region, state or tier. Every tile and chart below recalculates; the dashed line marks the month the matrix went live.</p></div></div>
+      <div class="fbar" id="fbar" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+      <div class="kt" id="kt" style="grid-template-columns:repeat(6,minmax(0,1fr))"></div>
+      <div class="tile"><h5 class="ht" id="trH"></h5><p class="sub">Monthly volume, MT · primary (Cement Manufacturer to dealer), secondary (dealer to retailer), tertiary (retailer to site) · bars = bags scanned by contractors</p><div class="chart" id="trend"></div></div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5 class="ht" id="rgH"></h5><p class="sub">Last six months · each metric shaded from weakest to strongest region</p><div style="overflow-x:auto"><table class="tab" id="rgT"></table></div></div>
+        <div class="tile"><h5 class="ht" id="dvH"></h5><p class="sub">Share of volume and of contribution by business, last six months</p><div class="chart" id="dvC"></div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · Sell-through &amp; stock</div><h3>Is the cement selling, or just sitting?</h3><p>Primary sales count only when they flow through. The funnel shows where volume stops; the stock view shows which dealers are holding too much, and the watch list names dealers whose buying runs ahead of their selling.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5 class="ht" id="fnH"></h5><p class="sub">Last six months · MT and bags · drop at each step</p><div class="chart" id="fun"></div></div>
+        <div class="tile"><h5 class="ht" id="sdH"></h5><p class="sub">Dealers by days of stock on hand (stock ÷ daily secondary sales) · latest month</p><div class="chart" id="sdC"></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><h5 class="ht">Loading watch list</h5><p class="sub">Twelve-month secondary below 95% of primary and more than 45 days of stock now · the classic sign of pushed stock</p><div style="overflow-x:auto"><table class="tab" id="ldT"></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m5">
+      <div class="mod-head"><div><div class="badge">05 · Credit &amp; orders</div><h3>Who uses the credit, and who repays it</h3><p>Limit utilisation on its own says little; utilisation together with overdue share separates growing dealers from stretched ones. Order-book fill rate shows whether Cement Manufacturer is keeping its side of the deal.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5 class="ht" id="crH"></h5><p class="sub">Each dot a dealer · x = limit used · y = share of outstanding past due · size = outstanding</p><div class="chart" id="crC"></div></div>
+        <div class="tile"><h5 class="ht" id="agH"></h5><p class="sub">Overdue by age bucket and region, latest month, ₹ lakh</p><div class="chart" id="agC"></div></div>
+      </div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5 class="ht" id="obH"></h5><p class="sub">Order-book fill rate by region, before and after go-live</p><div class="chart" id="obC"></div></div>
+        <div class="tile"><h5 class="ht">Credit red flags</h5><p class="sub">Any 90+ day overdue, a bounced cheque, or limit used above 100%</p><div class="scroll" style="max-height:330px"><table class="tab" id="cfT"></table></div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m6">
+      <div class="mod-head"><div><div class="badge">06 · GST</div><h3>What the GST returns say about the dealer</h3><p>GSTR-1 shows the dealer's declared turnover; comparing it with purchases from Cement Manufacturer gives the manufacturer's share of the dealer's business. Filing history shows discipline. Both come from the GST portal with the dealer's consent.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5 class="ht" id="swH"></h5><p class="sub">Dealers by Cement Manufacturer's share of declared turnover, last twelve months</p><div class="chart" id="swC"></div></div>
+        <div class="tile"><h5 class="ht" id="gfH"></h5><p class="sub">Filing calendar for the 30 largest dealers · filled = on time, hollow = late</p><div class="chart" id="gfC"></div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m7">
+      <div class="mod-head"><div><div class="badge">07 · Scans &amp; rewards</div><h3>Proof that the bag reached a site</h3><p>Every bag carries a code. When a contractor scans it in the loyalty app, Cement Manufacturer learns the bag was used, and the contractor earns a reward. Scanning rate shows coverage; mobile compliance shows whether the scans can be trusted; reward per bag shows the cost.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5 class="ht" id="snH"></h5><p class="sub">Bags scanned ÷ bags sold through, by business, monthly</p><div class="chart" id="snC"></div></div>
+        <div class="tile"><h5 class="ht" id="mbH"></h5><p class="sub">Share of scans from OTP-verified mobiles, by region, before and after</p><div class="chart" id="mbC"></div></div>
+      </div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5 class="ht" id="rwH"></h5><p class="sub">Each dot a dealer · x = scanning rate · y = reward paid per scanned bag · red = suspicious scans above 5%</p><div class="chart" id="rwC"></div></div>
+        <div class="tile"><h5 class="ht">Scan integrity watch list</h5><p class="sub">Duplicate codes, many scans from one device, or scans far from the dealer's town</p><div class="scroll" style="max-height:340px"><table class="tab" id="suT"></table></div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m8">
+      <div class="mod-head"><div><div class="badge">08 · The matrix</div><h3>Health × return: four segments, four playbooks</h3><p>The six pillars give each dealer a health score out of 100. Return on investment is contribution after scheme, credit cost and rewards, per rupee Cement Manufacturer has tied up in the dealer. Change the weights or the dividing lines and watch dealers move.</p></div></div>
+      <div class="g2">
+        <div class="tile"><h5 class="ht">Pillar weights</h5><p class="sub">Set by the leadership team · normalised to 100</p><div id="wts"></div><div class="sl" style="margin-top:10px"><span>Health line</span><input type="range" id="tH" min="35" max="75" value="55" aria-label="Health threshold"><b id="tHV">55</b></div><div class="sl"><span>ROI line</span><input type="range" id="tR" min="30" max="100" value="62" aria-label="ROI threshold"><b id="tRV">0.62</b></div></div>
+        <div class="tile"><h5 class="ht" id="mxH"></h5><p class="sub">Each bubble a dealer · size = volume · click for the dealer view</p><div class="chart" id="mxC"></div></div>
+      </div>
+      <div class="segs" id="segs"></div>
+      <div class="tile" style="margin-top:12px"><div class="qctl" style="justify-content:space-between"><div><h5 class="ht" style="margin:0">Dealer scorecard</h5><p class="sub" style="margin:2px 0 0">Pillar scores 0–100 · sorted by health · click a row</p></div><select class="inp" id="scS" aria-label="Segment"><option value="">All segments</option><option value="champ">Champion</option><option value="fix">Fix the risk</option><option value="dev">Develop</option><option value="exit">Restructure</option></select></div><div class="scroll" style="max-height:460px"><table class="tab sc" id="scT"></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m9">
+      <div class="mod-head"><div><div class="badge">09 · Dealer view</div><h3>One dealer, every lens</h3><p>What the sales officer opens before the monthly visit: the pillar profile against the region, where the dealer's return goes, twelve months of flow and scans, the flags, and what to do next.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="qctl"><span>Dealer</span><select class="inp" id="dS" aria-label="Dealer"></select><span class="note" id="dMeta"></span></div>
+      <div class="kt" id="dK" style="grid-template-columns:repeat(6,minmax(0,1fr))"></div>
+      <div class="g2">
+        <div class="tile"><h5 class="ht">Pillar profile vs region median</h5><div class="chart" id="dSp"></div></div>
+        <div class="tile"><h5 class="ht" id="wfH"></h5><p class="sub">Last six months · ₹ lakh</p><div class="chart" id="wfC"></div></div>
+      </div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5 class="ht">Twelve months of flow and scans</h5><p class="sub">MT · line = primary, bars = secondary · dots = scanning rate (right axis)</p><div class="chart" id="d12"></div></div>
+        <div class="tile"><h5 class="ht">Flags and next actions</h5><div id="dF"></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div><h5 class="ht" style="margin:0">Monthly dealer review</h5><p class="sub" style="margin:2px 0 0">For the sales officer, written from the dealer view</p></div><button class="btn sm ai" id="dGo" type="button">✦ Write the review</button></div><div class="out" id="dOut" style="margin-top:10px" aria-live="polite"><p class="note">The review appears here.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>Six months after the matrix went live</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Four health signals, four regions</h3><p class="sub">Sparkline grid: one line per region and metric, six months</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-sg="before" aria-pressed="false">Before · Dec–May</button><button type="button" data-sg="after" aria-pressed="true">After · Jun–Nov</button></div></div>
+        <div class="chart" id="sg"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Overdue by age, month by month</h3><p class="sub">Stacked area: overdue receivables by age bucket, ₹ crore</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-sa="before" aria-pressed="false">Before · Dec–May</button><button type="button" data-sa="after" aria-pressed="true">After · Jun–Nov</button></div></div>
+        <div class="chart" id="sa"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How Cement Manufacturer judges a dealer now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">What makes a good dealer</th><td class="b">Primary volume</td><td class="a">Health score across six pillars, plus return on investment</td></tr>
+          <tr><th scope="row">Data</th><td class="b">Six systems, separate teams</td><td class="a">One dealer-month table on one dealer code</td></tr>
+          <tr><th scope="row">Sell-through</th><td class="b">Not tracked</td><td class="a">Primary → secondary → tertiary → scans, every month</td></tr>
+          <tr><th scope="row">Credit limits</th><td class="b">Raised on request</td><td class="a">Set by segment and credit pillar</td></tr>
+          <tr><th scope="row">GST</th><td class="b">Checked at onboarding only</td><td class="a">Filing discipline and share of wallet monthly</td></tr>
+          <tr><th scope="row">Contractor rewards</th><td class="b">Paid on every scan</td><td class="a">Paid on verified mobiles; suspicious scans held</td></tr>
+          <tr><th scope="row">Sales officer visit</th><td class="b">Order collection</td><td class="a">Dealer view, segment playbook, written review</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The dealer analytics stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>SAP SD &amp; FI <em>primary sales, credit, overdue</em></span>
+      <span class="chip"><i></i>Distributor management system <em>secondary sales, stock</em></span>
+      <span class="chip"><i></i>Contractor loyalty app <em>scans, mobiles, rewards</em></span>
+      <span class="chip"><i></i>GST portal (consent-based) <em>filing status, declared turnover</em></span>
+      <span class="chip"><i></i>Power BI &amp; Excel <em>matrix and dealer reviews</em></span>
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>monthly dealer review drafts</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any building-materials company can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Follow the bag, not the invoice</h3><p>Primary, secondary, tertiary and scans in one view shows whether a dealer sells or stores. The scan is the only proof the bag reached a site.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Score health and return separately</h3><p>A healthy dealer can earn little, and a profitable one can be a credit risk. Two axes give four different actions instead of one ranking.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>Pay rewards on proof</h3><p>Verified mobiles and integrity checks raised scanning while cutting suspicious scans by more than half.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_jkd_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_jkd_key', k); else localStorage.removeItem('hmc_jkd_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Dealer reviews now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_jkd_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* =====================================================================
+   ENGINE · Cement Manufacturer dealer network (dummy) · 260 dealers, 12 months
+   primary → secondary → tertiary → contractor scans · credit · orders · stock · GST · rewards · ROI
+   ===================================================================== */
+const fmtN = v => Math.round(v).toLocaleString('en-IN'), pct = (v, d = 0) => (v * 100).toFixed(d) + '%', fL = v => '₹' + (v / 1e5).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + ' L', fCr = v => '₹' + (v / 1e7).toFixed(2) + ' cr', fRs = v => Math.abs(v) >= 1e7 ? fCr(v) : fL(v);
+const gauss = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const MONTHS = ['Dec 25', 'Jan 26', 'Feb 26', 'Mar 26', 'Apr 26', 'May 26', 'Jun 26', 'Jul 26', 'Aug 26', 'Sep 26', 'Oct 26', 'Nov 26'], NM = 12, GO = 6; // matrix went live in June 2026
+const DIV = { grey: { n: 'Grey cement', u: 'MT', price: 6200, cm: 820, rew: 0, scan: .18, bagKg: 50 }, white: { n: 'White cement & wall putty', u: 'MT', price: 21000, cm: 3900, rew: 620, scan: .46, bagKg: 40 }, adh: { n: 'Tile adhesives & grouts', u: 'MT', price: 16500, cm: 3400, rew: 700, scan: .41, bagKg: 20 } };
+const DK = Object.keys(DIV);
+const REG = { North: [['Rajasthan', ['Jaipur', 'Jodhpur', 'Udaipur', 'Kota']], ['Haryana', ['Gurugram', 'Hisar', 'Karnal']], ['Punjab', ['Ludhiana', 'Jalandhar']], ['Delhi NCR', ['Delhi', 'Noida']]], Central: [['Madhya Pradesh', ['Indore', 'Bhopal', 'Gwalior']], ['Uttar Pradesh', ['Lucknow', 'Kanpur', 'Agra']]], West: [['Gujarat', ['Ahmedabad', 'Surat', 'Rajkot']], ['Maharashtra', ['Pune', 'Nagpur']]], South: [['Karnataka', ['Bengaluru', 'Hubballi', 'Mysuru']]] };
+const REGW = { North: .4, Central: .25, West: .2, South: .15 };
+function makeDealers(seed){ const R = mulberry32(seed), D = []; const N = 260;
+  for (let i = 0; i < N; i++){ let u = R(), rg = 'North'; for (const [k, w] of Object.entries(REGW)){ u -= w; if (u <= 0){ rg = k; break; } } const st = REG[rg][Math.floor(R() * REG[rg].length)], town = st[1][Math.floor(R() * st[1].length)];
+    const size = Math.exp(Math.log(140) + gauss(R) * .7), tier = size > 280 ? 'Platinum' : size > 150 ? 'Gold' : 'Silver', mixT = R(), mix = mixT < .45 ? { grey: .82, white: .12, adh: .06 } : mixT < .75 ? { grey: .55, white: .27, adh: .18 } : mixT < .9 ? { grey: .2, white: .45, adh: .35 } : { grey: 0, white: .5, adh: .5 };
+    const rf = .7 + R() * .6, q = gauss(R), credQ = gauss(R) * .8 + q * .4, scanQ = gauss(R) * .8 + q * .3, gstQ = gauss(R) * .9 + q * .3, push = R() < .14, ghost = R() < .05;
+    const d = { id: 'DLR-' + String(10400 + i * 13), town, state: st[0], reg: rg, terr: town + (R() < .5 ? ' Urban' : ' Rural'), so: 'SO-' + String(101 + Math.floor(R() * 34)), tier, yrs: Math.max(1, Math.round(3 + R() * 18)), mix, q, credQ, scanQ, gstQ, push, ghost, rf, m: [] };
+    const g = .09 + q * .07 + gauss(R) * .04; d.g = g; const avgP = DK.reduce((s2, k) => s2 + mix[k] * DIV[k].price, 0);
+    for (let t = 0; t < NM; t++){ const post = t >= GO, seas = 1 + .05 * Math.sin((t + 2) / 12 * 2 * Math.PI) + (t === 3 ? .06 : 0), trend = 1 + g * t / 12, prim = size * seas * trend * (1 + gauss(R) * .08);
+      const sec = prim * (push ? (post ? 1.02 + R() * .06 : .82 + R() * .06) : .94 + R() * .07), ter = sec * (.9 + R() * .08);
+      const byDiv = Object.fromEntries(DK.map(k => [k, prim * mix[k]]));
+      const scanR = Object.fromEntries(DK.map(k => [k, Math.max(.02, Math.min(.92, DIV[k].scan + scanQ * .09 + (post ? .1 + (t - GO) * .012 : 0) + gauss(R) * .03))]));
+      const mob = Math.max(.25, Math.min(.98, .62 + scanQ * .08 + (post ? .12 + (t - GO) * .015 : 0) + gauss(R) * .03)), sus = Math.max(0, (ghost ? .14 : .025) - (post ? .012 + (t - GO) * .003 : 0) + gauss(R) * .008);
+      const bagsT = DK.reduce((s, k) => s + byDiv[k] * mix[k] * 0 + ter * mix[k] * 1000 / DIV[k].bagKg, 0), scans = DK.reduce((s, k) => s + ter * mix[k] * 1000 / DIV[k].bagKg * scanR[k], 0), rew = DK.reduce((s, k) => s + ter * mix[k] * scanR[k] * DIV[k].rew, 0) * rf * (1 + sus);
+      const val = DK.reduce((s, k) => s + byDiv[k] * DIV[k].price, 0), limit = Math.max(5e5, Math.round(size * avgP * 1.5 / 1e5) * 1e5), out = val * (1.05 - credQ * .22 + (push ? .35 : 0) - (post ? .12 : 0) + gauss(R) * .06), od = Math.max(0, out * (.18 - credQ * .09 + (push ? .12 : 0) - (post ? .05 + (t - GO) * .008 : 0) + gauss(R) * .03));
+      d.m.push({ prim, sec, ter, byDiv, scanR, bagsT, scans, mob, sus, rew, val, limit, out: Math.max(val * .3, out), od, od60: od * (.45 + R() * .2), od90: od * (.18 + R() * .15 - (post ? .05 : 0)), ob: prim * (.35 + R() * .3), fill: Math.min(.99, .86 + q * .04 + (post ? .03 : 0) + gauss(R) * .02), orders: Math.max(1, Math.round(4 + q + R() * 4)), bounce: R() < (credQ < -1 ? .2 : .03) ? 1 : 0, gstOn: R() < Math.min(.99, .86 + gstQ * .07) ? 1 : 0 }); }
+    const sInit = .4 + ((i * 37) % 100) / 100 * .85 + (push ? .7 : 0); let stock = d.m[0].prim * sInit; d.m.forEach(x => { stock = Math.max(x.prim * .25, stock + x.prim - x.sec); x.stock = stock; x.sdays = stock / (x.sec / 30); });
+    const annual = sum(d.m.map(x => x.val)); d.decl = annual / Math.max(.25, Math.min(.98, .68 + gstQ * .12 + gauss(R) * .06)); d.gstin = '0' + (1 + i % 9) + 'XXXXX' + String(1000 + i).slice(-4) + 'X1Z' + (i % 10);
+    D.push(d); }
+  return D; }
+const DL = makeDealers(2611);
+/* ---------- metrics per dealer over a window of months ---------- */
+const avg = a => a.length ? sum(a) / a.length : 0;
+function metr(d, a = 6, b = NM){ const M = d.m.slice(a, b), P = d.m.slice(Math.max(0, a - 6), a), prim = sum(M.map(x => x.prim)), sec = sum(M.map(x => x.sec)), ter = sum(M.map(x => x.ter)), bags = sum(M.map(x => x.bagsT)), scans = sum(M.map(x => x.scans)), val = sum(M.map(x => x.val)), last = M[M.length - 1];
+  const contrib = sum(M.map(x => DK.reduce((s, k) => s + x.byDiv[k] * DIV[k].cm, 0))), scheme = val * .028, credit = avg(M.map(x => x.out)) * .1 * M.length / 12, rew = sum(M.map(x => x.rew)), net = contrib - scheme - credit - rew, inv = avg(M.map(x => x.out)) + scheme + rew;
+  const primP = P.length ? sum(P.map(x => x.prim)) : null;
+  return { prim, sec, ter, val, st: sec / prim, tt: ter / sec, scanR: scans / bags, scans, bags, mob: avg(M.map(x => x.mob)), sus: avg(M.map(x => x.sus)), rew, rewBag: rew / Math.max(1, scans), util: last.out / last.limit, odShare: avg(M.map(x => x.od / x.out)), od90: last.od90, od: last.od, out: last.out, limit: last.limit, dso: avg(M.map(x => x.out)) / (val / (30 * M.length)), bounce: sum(d.m.map(x => x.bounce)), ob: last.ob, fill: avg(M.map(x => x.fill)), sdays: last.sdays, stock: last.stock, gstOn: sum(d.m.map(x => x.gstOn)) / NM, sow: sum(d.m.map(x => x.val)) / d.decl, contrib, scheme, credit, net, inv, roi: net / inv, growth: d.g + (a >= GO ? .02 : 0) }; }
+/* ---------- the evaluation matrix: six pillars, scored 0–100 ---------- */
+const PIL = [['grow', 'Growth & volume', 20, 'Volume, growth vs last half-year, order frequency'], ['cred', 'Credit health', 20, 'Limit utilisation, overdue share, 90+ days, DSO, cheque bounces'], ['stock', 'Stock & order health', 15, 'Days of stock, order-book fill rate'], ['flow', 'Sell-through', 15, 'Secondary ÷ primary and tertiary ÷ secondary'], ['gst', 'GST & compliance', 10, 'On-time filing, Our share of declared turnover'], ['scan', 'Scans & contractors', 20, 'Scanning rate, mobile compliance, suspicious scans']];
+const W = Object.fromEntries(PIL.map(p => [p[0], p[2]]));
+const cl = (v, a, b) => Math.max(0, Math.min(100, (v - a) / (b - a) * 100));
+function pillars(x){ return { grow: .5 * cl(x.growth, -.15, .25) + .5 * cl(Math.log(x.prim), Math.log(300), Math.log(3000)), cred: .35 * cl(1.1 - x.util, 0, .7) + .35 * cl(.3 - x.odShare, 0, .3) + .3 * cl(75 - x.dso, 0, 50) - x.bounce * 15, stock: .6 * cl(65 - x.sdays, 0, 50) + .4 * cl(x.fill, .8, .98), flow: .6 * cl(x.st, .8, 1) + .4 * cl(x.tt, .85, .98), gst: .5 * cl(x.gstOn, .7, 1) + .5 * cl(x.sow, .3, .9), scan: .5 * cl(x.scanR, .1, .6) + .3 * cl(x.mob, .5, .95) + .2 * cl(.1 - x.sus, 0, .1) }; }
+const health = p => { let s = 0, w = 0; PIL.forEach(([k]) => { s += Math.max(0, p[k]) * W[k]; w += W[k]; }); return s / w; };
+const SEG = { champ: ['Champion', '#1B3A57', 'Grow: priority supply, higher limit, joint contractor meets'], fix: ['Fix the risk', '#E0893C', 'High return but unhealthy: tighten credit, clear stock, verify scans'], dev: ['Develop', '#3E8A8A', 'Healthy but low return: shift mix to white cement and adhesives, activate contractors'], exit: ['Restructure', '#B4532A', 'Low return and unhealthy: reduce limit, review scheme, consider territory reassignment'] };
+
+/* =====================================================================
+   01–04 · chain, data, network, sell-through & stock
+   ===================================================================== */
+const CC = { ink: '#1B2733', mut: '#6B7785', grid: '#E3E9EC', navy: '#13314A', blue: '#1B3A57', cyan: '#3E8A8A', amber: '#E0893C', red: '#B4532A', green: '#2E7D72', pale: '#BFDCDA' };
+const DCOL = { grey: '#13314A', white: '#1B3A57', adh: '#3E8A8A' };
+const MA = DL.map(d => ({ d, a: metr(d, GO, NM), b: metr(d, 0, GO) }));
+const svgOf = (el, W, H) => d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+const hdr = (svg, t, x, y, a = 'start') => svg.append('text').attr('x', x).attr('y', y).attr('text-anchor', a).attr('font-size', 8.5).attr('font-weight', 700).attr('letter-spacing', '.06em').attr('fill', CC.mut).text(t);
+/* ---------- 01 · chain ---------- */
+const NODES = [['plant', 'Cement Manufacturer plant & depot', 'Makes and dispatches grey cement, white cement, wall putty and tile adhesives', 'Primary sale (invoice), order book, dispatch', 'SAP SD', 'Primary MT, open orders, fill rate', 'Daily'],
+  ['dealer', 'Dealer', 'Buys on credit from Cement Manufacturer, stocks, sells to retailers and large sites', 'Credit limit, outstanding and overdue, stock on hand, GST returns', 'SAP FI · distributor system · GST portal', 'Limit used, overdue share, DSO, days of stock, GST filing, share of wallet, dealer ROI', 'Monthly'],
+  ['retail', 'Retailer / sub-dealer', 'Buys from the dealer, sells over the counter to contractors and homeowners', 'Secondary sale', 'Distributor management system', 'Secondary ÷ primary (sell-through)', 'Weekly'],
+  ['contractor', 'Contractor / applicator', 'Masons, painters and tile fixers who choose and apply the product', 'Tertiary sale and the bag scan in the loyalty app', 'Contractor loyalty app', 'Scanning rate, verified-mobile share, reward per bag, suspicious scans', 'Daily'],
+  ['site', 'Site', 'The home, building or project where the bag is used', 'Geo-tag of the scan: proof of consumption', 'Loyalty app (location)', 'Tertiary ÷ secondary, scans near the dealer\'s town', 'Daily']];
+const SRC = [['SAP SD', 'Invoices, order book', 0], ['SAP FI', 'Credit, overdue, cheques', 1], ['Distributor system', 'Secondary sales, stock', 1], ['GST portal', 'GSTR-1, GSTR-3B', 1], ['Loyalty app', 'Scans, mobiles, rewards', 3], ['Dealer master', 'One code joins all', 1]];
+let NSEL = 'dealer';
+function drawChain(){ if (!hasD3) return; const W = 960, H = 300, nw = 158, nh = 70, gx = (W - nw * 5) / 4, nx = i => i * (nw + gx), ny = 40, svg = svgOf($('chain'), W, H);
+  svg.append('defs').append('marker').attr('id', 'ca').attr('viewBox', '0 0 10 10').attr('refX', 9).attr('refY', 5).attr('markerWidth', 7).attr('markerHeight', 7).attr('orient', 'auto').append('path').attr('d', 'M0,0L10,5L0,10z').attr('fill', CC.navy);
+  const flows = ['Primary sale', 'Secondary sale', 'Tertiary sale', 'Scan & use'];
+  flows.forEach((f, i) => { const x1 = nx(i) + nw, x2 = nx(i + 1); svg.append('line').attr('x1', x1 + 3).attr('x2', x2 - 3).attr('y1', ny + nh / 2).attr('y2', ny + nh / 2).attr('stroke', CC.navy).attr('stroke-width', 1.4).attr('marker-end', 'url(#ca)'); svg.append('text').attr('x', (x1 + x2) / 2).attr('y', ny - 9).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', CC.blue).text(f); });
+  NODES.forEach((n, i) => { const g = svg.append('g').style('cursor', 'pointer').on('click', () => { NSEL = n[0]; drawChain(); drawNode(); });
+    g.append('rect').attr('x', nx(i)).attr('y', ny).attr('width', nw).attr('height', nh).attr('rx', 6).attr('fill', n[0] === NSEL ? CC.navy : '#fff').attr('stroke', CC.navy).attr('stroke-width', 1.3);
+    g.append('text').attr('x', nx(i) + 10).attr('y', ny + 20).attr('font-size', 9).attr('font-weight', 700).attr('letter-spacing', '.06em').attr('fill', n[0] === NSEL ? CC.cyan : CC.mut).text('STEP ' + (i + 1));
+    n[1].split(' / ').forEach((t, k, a) => g.append('text').attr('x', nx(i) + 10).attr('y', ny + 38 + k * 14).attr('font-size', 12).attr('font-weight', 700).attr('fill', n[0] === NSEL ? '#fff' : CC.ink).text(t + (k < a.length - 1 ? ' /' : ''))); });
+  const sy = 200, sw = 140, sg = (W - sw * 6) / 5; svg.append('text').attr('x', 0).attr('y', sy - 34).attr('font-size', 9).attr('font-weight', 700).attr('letter-spacing', '.06em').attr('fill', CC.mut).text('DATA SOURCES · JOINED ON THE MASTER DEALER CODE');
+  SRC.forEach((s, i) => { const x = i * (sw + sg), tx = nx(s[2]) + nw / 2; svg.append('path').attr('d', `M${x + sw / 2},${sy} C${x + sw / 2},${sy - 40} ${tx},${ny + nh + 40} ${tx},${ny + nh}`).attr('fill', 'none').attr('stroke', i === 5 ? CC.blue : CC.grid).attr('stroke-width', i === 5 ? 1.6 : 1.2).attr('stroke-dasharray', i === 5 ? '4 3' : null);
+    svg.append('rect').attr('x', x).attr('y', sy).attr('width', sw).attr('height', 50).attr('rx', 4).attr('fill', i === 5 ? '#EAF3F3' : '#F4F6F8').attr('stroke', i === 5 ? CC.blue : CC.grid); svg.append('text').attr('x', x + 9).attr('y', sy + 20).attr('font-size', 11).attr('font-weight', 700).attr('fill', CC.ink).text(s[0]); svg.append('text').attr('x', x + 9).attr('y', sy + 36).attr('font-size', 9.5).attr('fill', CC.mut).text(s[1]); }); }
+function drawNode(){ const n = NODES.find(x => x[0] === NSEL); $('ndet').innerHTML = `<h6>${n[1]}</h6><div class="kv"><b>Who</b><span>${esc(n[2])}</span><b>What is recorded</b><span>${esc(n[3])}</span><b>Source system</b><span>${esc(n[4])}</span><b>Measured as</b><span>${esc(n[5])}</span><b>Refresh</b><span>${n[6]}</span></div>`; }
+const LENS = [['Credit', 'Limit, outstanding, overdue by age, DSO, cheque bounces', 'SAP FI', 'm5'], ['Order book', 'Open orders, fill rate, order frequency', 'SAP SD', 'm5'], ['Stock', 'Stock on hand, days of stock, loading', 'Distributor system', 'm4'], ['Sales flow', 'Primary, secondary, tertiary, sell-through', 'SAP + distributor system', 'm4'], ['GST', 'Filing discipline, declared turnover, share of wallet', 'GST portal', 'm6'], ['Scans & rewards', 'Scanning rate, verified mobiles, reward per bag, integrity', 'Loyalty app', 'm7'], ['Dealer ROI', 'Contribution after scheme, credit cost and rewards ÷ investment', 'All of the above', 'm8']];
+function drawLens(){ $('lens').innerHTML = LENS.map(l => `<div data-m="${l[3]}"><b>${l[0]}</b><span>${l[1]}</span><em>${l[2]}</em></div>`).join(''); $('lens').querySelectorAll('div').forEach(x => x.onclick = () => $(x.dataset.m).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' })); }
+/* ---------- 02 · data ---------- */
+const mixTxt = d => DK.filter(k => d.mix[k] > 0).map(k => `${DIV[k].n.split(' ')[0]} ${Math.round(d.mix[k] * 100)}%`).join(' · ');
+function drawData(){ $('dm').innerHTML = `<thead><tr><th>Dealer code</th><th>Town</th><th>State</th><th>Region</th><th>Tier</th><th>Sales officer</th><th>GSTIN</th><th>Business mix</th><th class="r">Credit limit</th><th class="r">Outstanding</th><th class="r">Primary MT (Nov)</th><th class="r">Stock MT</th><th class="r">Scans (Nov)</th></tr></thead><tbody>${DL.slice(0, 40).map(d => { const x = d.m[NM - 1]; return `<tr><td>${d.id}</td><td>${d.town}</td><td><small>${d.state}</small></td><td>${d.reg}</td><td>${d.tier}</td><td>${d.so}</td><td><small>${d.gstin}</small></td><td><small>${mixTxt(d)}</small></td><td class="r">${fL(x.limit)}</td><td class="r">${fL(x.out)}</td><td class="r">${fmtN(x.prim)}</td><td class="r">${fmtN(x.stock)}</td><td class="r">${fmtN(x.scans)}</td></tr>`; }).join('')}</tbody>`;
+  const M = [['Growth & volume', 'Primary volume', 'Σ invoiced MT', 'SAP SD', 'Daily'], ['Growth & volume', 'Growth', 'Primary vs same months last year', 'SAP SD', 'Monthly'], ['Growth & volume', 'Order frequency', 'Orders per month', 'SAP SD', 'Monthly'], ['Credit health', 'Limit used', 'Outstanding ÷ credit limit', 'SAP FI', 'Daily'], ['Credit health', 'Overdue share', 'Overdue ÷ outstanding', 'SAP FI', 'Daily'], ['Credit health', 'Overdue 90+ days', '₹ past 90 days', 'SAP FI', 'Daily'], ['Credit health', 'DSO', 'Average outstanding ÷ daily sales value', 'SAP FI', 'Monthly'], ['Credit health', 'Cheque bounces', 'Count in 12 months (−15 points each)', 'SAP FI', 'Monthly'], ['Stock & order health', 'Days of stock', 'Stock on hand ÷ daily secondary sales', 'Distributor system', 'Weekly'], ['Stock & order health', 'Order-book fill rate', 'MT dispatched ÷ MT ordered', 'SAP SD', 'Weekly'], ['Sell-through', 'Secondary ÷ primary', 'Dealer sales to retailers ÷ purchases from the manufacturer', 'SAP + distributor system', 'Monthly'], ['Sell-through', 'Tertiary ÷ secondary', 'Retailer sales to users ÷ dealer sales to retailers', 'Distributor system + app', 'Monthly'], ['GST & compliance', 'On-time filing', 'Months GSTR-1 and 3B filed on time ÷ 12', 'GST portal', 'Monthly'], ['GST & compliance', 'Share of wallet', 'Purchases from the manufacturer ÷ declared turnover (GSTR-1)', 'GST portal + SAP', 'Quarterly'], ['Scans & contractors', 'Scanning rate', 'Bags scanned ÷ bags sold through', 'Loyalty app', 'Daily'], ['Scans & contractors', 'Mobile compliance', 'Scans from OTP-verified mobiles ÷ all scans', 'Loyalty app', 'Daily'], ['Scans & contractors', 'Suspicious scans', 'Duplicate code, >40 scans per device a day, or >50 km from dealer town', 'Loyalty app', 'Daily'], ['Scans & contractors', 'Reward per bag', 'Rewards paid ÷ bags scanned', 'Loyalty app', 'Monthly'], ['Dealer ROI', 'Contribution', 'Σ MT × contribution per MT by business', 'SAP CO', 'Monthly'], ['Dealer ROI', 'Cost to serve', 'Scheme spend + credit cost (10% a year on outstanding) + rewards', 'SAP + app', 'Monthly'], ['Dealer ROI', 'ROI', '(Contribution − cost to serve) ÷ (average outstanding + scheme + rewards)', 'Computed', 'Monthly'], ['Matrix', 'Health score', 'Weighted average of six pillar scores, 0–100', 'Computed', 'Monthly']];
+  $('md').innerHTML = `<thead><tr><th>Pillar</th><th>Metric</th><th>Formula</th><th>Source</th><th>Refresh</th></tr></thead><tbody>${M.map((r, i) => `<tr><td>${i && M[i - 1][0] === r[0] ? '' : `<b>${r[0]}</b>`}</td><td>${r[1]}</td><td><small>${r[2]}</small></td><td><small>${r[3]}</small></td><td><small>${r[4]}</small></td></tr>`).join('')}</tbody>`; }
+function csv(){ const q = s => '"' + String(s).replace(/"/g, '""') + '"', H = ['dealer_code', 'month', 'region', 'state', 'town', 'tier', 'sales_officer', 'primary_mt', 'secondary_mt', 'tertiary_mt', 'stock_mt', 'credit_limit', 'outstanding', 'overdue', 'overdue_90', 'order_book_mt', 'fill_rate', 'bags_sold', 'bags_scanned', 'verified_mobile_share', 'suspicious_share', 'rewards_paid', 'gst_on_time'];
+  const rows = [H.join(',')]; DL.forEach(d => d.m.forEach((x, t) => rows.push([d.id, MONTHS[t], d.reg, d.state, d.town, d.tier, d.so, x.prim.toFixed(1), x.sec.toFixed(1), x.ter.toFixed(1), x.stock.toFixed(1), Math.round(x.limit), Math.round(x.out), Math.round(x.od), Math.round(x.od90), x.ob.toFixed(1), x.fill.toFixed(3), Math.round(x.bagsT), Math.round(x.scans), x.mob.toFixed(3), x.sus.toFixed(3), Math.round(x.rew), x.gstOn].map(q).join(','))));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'cement-dealer-month-dummy.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast('3,120 dealer-months downloaded'); }
+/* ---------- 03 · network ---------- */
+const F = { div: '', reg: '', state: '', tier: '' };
+const pickD = () => DL.filter(d => (!F.reg || d.reg === F.reg) && (!F.state || d.state === F.state) && (!F.tier || d.tier === F.tier) && (!F.div || d.mix[F.div] > 0));
+function mAgg(D, t, div = F.div){ const o = { prim: 0, sec: 0, ter: 0, bags: 0, scans: 0, rew: 0, mobW: 0, susW: 0, out: 0, od: 0, od60: 0, od90: 0, val: 0, contrib: 0, stock: 0, fillW: 0, ob: 0 };
+  D.forEach(d => { const x = d.m[t], ks = div ? [div] : DK; ks.forEach(k => { const sh = d.mix[k]; if (!sh) return; const bags = x.ter * sh * 1000 / DIV[k].bagKg, sc = bags * x.scanR[k]; o.prim += x.prim * sh; o.sec += x.sec * sh; o.ter += x.ter * sh; o.bags += bags; o.scans += sc; o.rew += x.ter * sh * x.scanR[k] * DIV[k].rew * (1 + x.sus); o.mobW += sc * x.mob; o.susW += sc * x.sus; o.val += x.prim * sh * DIV[k].price; o.contrib += x.prim * sh * DIV[k].cm; o.stock += x.stock * sh; });
+    o.out += x.out; o.od += x.od; o.od60 += x.od60; o.od90 += x.od90; o.fillW += x.fill * x.prim; o.ob += x.ob; }); return o; }
+const win = (D, a, b) => { const S = range(b - a).map(i => mAgg(D, a + i)), s = k => sum(S.map(x => x[k])), L = S[S.length - 1]; return { prim: s('prim'), sec: s('sec'), ter: s('ter'), scanR: s('scans') / s('bags'), mob: s('mobW') / s('scans'), sus: s('susW') / s('scans'), rew: s('rew'), rewBag: s('rew') / s('scans'), od: L.od / L.out, od90: L.od90, sdays: L.stock / (L.sec / 30), fill: s('fillW') / sum(D.map(d => sum(d.m.slice(a, b).map(x => x.prim)))), contrib: s('contrib'), val: s('val'), scans: s('scans'), bags: s('bags') }; };
+function drawFbar(){ const opt = (k, n, vals) => `<label>${n}<select data-k="${k}" aria-label="${n}"><option value="">All</option>${vals.map(v => `<option value="${v[0]}">${esc(v[1])}</option>`).join('')}</select></label>`;
+  $('fbar').innerHTML = opt('div', 'Business', DK.map(k => [k, DIV[k].n])) + opt('reg', 'Region', Object.keys(REG).map(r => [r, r])) + opt('state', 'State', [...new Set(DL.map(d => d.state))].sort().map(s => [s, s])) + opt('tier', 'Dealer tier', ['Platinum', 'Gold', 'Silver'].map(t => [t, t])) + '<div class="fx"><span id="fDesc">All dealers, all businesses</span><button class="btn sm" id="fClr" type="button">Clear filters</button></div>';
+  $('fbar').querySelectorAll('select').forEach(s => s.onchange = () => { F[s.dataset.k] = s.value; s.classList.toggle('on', !!s.value); drawNet(); });
+  $('fClr').onclick = () => { Object.keys(F).forEach(k => F[k] = ''); $('fbar').querySelectorAll('select').forEach(s => { s.value = ''; s.classList.remove('on'); }); drawNet(); }; }
+function drawNet(){ const D = pickD(), A = win(D, GO, NM), B = win(D, 0, GO), act = Object.entries(F).filter(([k, v]) => v);
+  $('fDesc').textContent = act.length ? act.map(([k, v]) => k === 'div' ? DIV[v].n : v).join(' · ') + ` · ${D.length} dealers` : 'All dealers, all businesses';
+  const tile = (n, v, e, good) => `<div><span>${n}</span><b>${v}</b><em class="${good == null ? '' : good ? 'up' : 'dn'}">${e}</em></div>`, dp = (a, b) => `${a >= b ? '▲' : '▼'} from ${b}`;
+  $('kt').innerHTML = tile('Active dealers', D.length, `${D.filter(d => d.tier === 'Platinum').length} Platinum`) + tile('Primary MT', fmtN(A.prim), `${A.prim >= B.prim ? '▲' : '▼'} ${pct(Math.abs(A.prim / B.prim - 1), 1)} vs Dec–May`, A.prim >= B.prim) + tile('Sell-through', pct(A.sec / A.prim), dp(A.sec / A.prim, B.sec / B.prim).replace(/[\d.]+$/, pct(B.sec / B.prim)), A.sec / A.prim >= B.sec / B.prim) + tile('Scanning rate', pct(A.scanR), `▲ from ${pct(B.scanR)}`, A.scanR >= B.scanR) + tile('Verified mobiles', pct(A.mob), `▲ from ${pct(B.mob)}`, A.mob >= B.mob) + tile('Overdue share', pct(A.od), `▼ from ${pct(B.od)}`, A.od <= B.od);
+  drawTrend(D); drawRegT(); drawDiv(D); drawFunnel(D); drawSdays(D); }
+function drawTrend(D){ if (!hasD3) return; const S = range(NM).map(t => mAgg(D, t)), W = 960, H = 300, m = { l: 54, r: 60, t: 28, b: 28 }, x = d3.scaleBand().domain(MONTHS).range([m.l, W - m.r]).padding(.35), y = d3.scaleLinear().domain([0, d3.max(S, s => s.prim) * 1.15]).range([H - m.b, m.t]).nice(), y2 = d3.scaleLinear().domain([0, d3.max(S, s => s.scans) * 1.6]).range([H - m.b, m.t]);
+  const A = win(D, GO, NM), B = win(D, 0, GO); $('trH').textContent = `Since the matrix went live, the scanning rate rose from ${pct(B.scanR)} to ${pct(A.scanR)} while sell-through held at ${pct(A.sec / A.prim)}`;
+  const svg = svgOf($('trend'), W, H); y.ticks(5).forEach(t => { svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', CC.grid); svg.append('text').attr('x', m.l - 8).attr('y', y(t) + 3.5).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', CC.mut).text(fmtN(t)); });
+  y2.ticks(4).forEach(t => svg.append('text').attr('x', W - m.r + 8).attr('y', y2(t) + 3.5).attr('font-size', 9.5).attr('fill', CC.cyan).text(t >= 1e5 ? (t / 1e5).toFixed(1) + ' L' : fmtN(t)));
+  svg.selectAll('rect').data(S).join('rect').attr('x', (s, i) => x(MONTHS[i])).attr('width', x.bandwidth()).attr('y', s => y2(s.scans)).attr('height', s => H - m.b - y2(s.scans)).attr('fill', CC.cyan).attr('opacity', .28);
+  MONTHS.forEach(mo => svg.append('text').attr('x', x(mo) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(mo));
+  const gx = x(MONTHS[GO]) - x.step() * x.padding() / 2 - 2; svg.append('line').attr('x1', gx).attr('x2', gx).attr('y1', m.t - 10).attr('y2', H - m.b).attr('stroke', CC.navy).attr('stroke-dasharray', '4 3'); svg.append('text').attr('x', gx + 5).attr('y', m.t - 2).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', CC.navy).text('Matrix live');
+  [['prim', CC.navy, 'Primary'], ['sec', CC.blue, 'Secondary'], ['ter', '#7FB3B0', 'Tertiary']].forEach(([k, c, n]) => { const ln = d3.line().x((s, i) => x(MONTHS[i]) + x.bandwidth() / 2).y(s => y(s[k])); svg.append('path').attr('d', ln(S)).attr('fill', 'none').attr('stroke', c).attr('stroke-width', k === 'prim' ? 2.4 : 1.8); svg.append('text').attr('x', W - m.r - 4).attr('y', y(S[NM - 1][k]) + (k === 'prim' ? -6 : k === 'ter' ? 12 : 3)).attr('text-anchor', 'end').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', c).text(n); });
+  svg.append('text').attr('x', m.l).attr('y', 12).attr('font-size', 9.5).attr('fill', CC.mut).text('MT'); svg.append('text').attr('x', W - m.r + 8).attr('y', 12).attr('font-size', 9.5).attr('fill', CC.cyan).text('Bags scanned'); }
+function drawRegT(){ const rows = Object.keys(REG).map(r => { const D = DL.filter(d => d.reg === r && (!F.div || d.mix[F.div] > 0) && (!F.tier || d.tier === F.tier)), A = win(D, GO, NM); return { r, n: D.length, prim: A.prim, st: A.sec / A.prim, scan: A.scanR, mob: A.mob, od: A.od, sd: A.sdays }; }), cols = [['prim', 'Primary MT', 1, v => fmtN(v)], ['st', 'Sell-through', 1, v => pct(v)], ['scan', 'Scan rate', 1, v => pct(v)], ['mob', 'Verified mobiles', 1, v => pct(v)], ['od', 'Overdue share', -1, v => pct(v)], ['sd', 'Days of stock', -1, v => v.toFixed(0)]];
+  const best = rows.slice().sort((a, b) => b.scan - a.scan)[0], worst = rows.slice().sort((a, b) => b.od - a.od)[0]; $('rgH').textContent = `${best.r} leads on scanning (${pct(best.scan)}); ${worst.r} carries the highest overdue share (${pct(worst.od)})`;
+  $('rgT').innerHTML = `<thead><tr><th>Region</th><th class="r">Dealers</th>${cols.map(c => `<th class="r">${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td><b>${r.r}</b></td><td class="r">${r.n}</td>${cols.map(([k, n, dir, f]) => { const vs = rows.map(o => o[k]), mn = Math.min(...vs), mx = Math.max(...vs), z = mx > mn ? (r[k] - mn) / (mx - mn) : .5, g = dir > 0 ? z : 1 - z; return `<td class="r" style="background:rgba(27,58,87,${(g * .32).toFixed(2)});font-weight:${g > .8 ? 700 : 400}">${f(r[k])}</td>`; }).join('')}</tr>`).join('')}</tbody>`; }
+function drawDiv(D){ if (!hasD3) return; const S = range(NM - GO).map(i => mAgg(D, GO + i, '')), v = Object.fromEntries(DK.map(k => [k, { mt: 0, c: 0 }])); D.forEach(d => d.m.slice(GO).forEach(x => DK.forEach(k => { v[k].mt += x.prim * d.mix[k]; v[k].c += x.prim * d.mix[k] * DIV[k].cm; })));
+  const tm = sum(DK.map(k => v[k].mt)), tc = sum(DK.map(k => v[k].c)), rows = [['Volume', k => v[k].mt / tm], ['Contribution', k => v[k].c / tc]], W = 480, H = 210, m = { l: 92, r: 10, t: 40, b: 20 }, x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]), y = d3.scaleBand().domain(rows.map(r => r[0])).range([m.t, H - m.b]).padding(.35);
+  const wa = (v.white.mt + v.adh.mt) / tm, wc = (v.white.c + v.adh.c) / tc; $('dvH').textContent = `White cement, putty and adhesives are ${pct(wa)} of volume but ${pct(wc)} of contribution`;
+  const svg = svgOf($('dvC'), W, H); DK.forEach((k, i) => { svg.append('rect').attr('x', m.l + i * 128).attr('y', 6).attr('width', 10).attr('height', 10).attr('fill', DCOL[k]); svg.append('text').attr('x', m.l + 14 + i * 128).attr('y', 15).attr('font-size', 9.5).attr('fill', CC.mut).text(DIV[k].n.replace(' & wall putty', ' & putty').replace(' & grouts', '')); });
+  rows.forEach(([n, f]) => { let a = 0; svg.append('text').attr('x', m.l - 8).attr('y', y(n) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 700).attr('fill', CC.ink).text(n); DK.forEach(k => { const p = f(k); svg.append('rect').attr('x', x(a)).attr('width', Math.max(0, x(a + p) - x(a) - 1)).attr('y', y(n)).attr('height', y.bandwidth()).attr('fill', DCOL[k]); if (p > .07) svg.append('text').attr('x', x(a + p / 2)).attr('y', y(n) + y.bandwidth() / 2 + 4).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 700).attr('fill', '#fff').text(pct(p)); a += p; }); }); }
+/* ---------- 04 · sell-through & stock ---------- */
+function drawFunnel(D){ if (!hasD3) return; const A = win(D, GO, NM), scMT = sum(range(NM - GO).map(i => { let s = 0; D.forEach(d => { const x = d.m[GO + i]; DK.forEach(k => { if (!F.div || F.div === k) s += x.ter * d.mix[k] * x.scanR[k]; }); }); return s; }));
+  const st = [['Primary', A.prim, 'Cement Manufacturer → dealer'], ['Secondary', A.sec, 'dealer → retailer'], ['Tertiary', A.ter, 'retailer → site'], ['Scanned', scMT, 'contractor scan in app']], W = 480, H = 260, m = { l: 96, r: 70, t: 14, b: 10 }, x = d3.scaleLinear().domain([0, st[0][1]]).range([0, W - m.l - m.r]), y = d3.scaleBand().domain(st.map(s => s[0])).range([m.t, H - m.b]).padding(.28);
+  $('fnH').textContent = `${pct(A.sec / A.prim)} of primary sells through to retailers; only ${pct(scMT / A.prim)} is proven at site by a scan`;
+  const svg = svgOf($('fun'), W, H), cx = m.l + (W - m.l - m.r) / 2; st.forEach((s, i) => { const w = x(s[1]); svg.append('rect').attr('x', cx - w / 2).attr('y', y(s[0])).attr('width', w).attr('height', y.bandwidth()).attr('fill', i === 3 ? CC.cyan : [CC.navy, CC.blue, '#7FB3B0'][i]);
+    svg.append('text').attr('x', m.l - 8).attr('y', y(s[0]) + y.bandwidth() / 2).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 700).attr('fill', CC.ink).text(s[0]); svg.append('text').attr('x', m.l - 8).attr('y', y(s[0]) + y.bandwidth() / 2 + 13).attr('text-anchor', 'end').attr('font-size', 8.5).attr('fill', CC.mut).text(s[2]);
+    svg.append('text').attr('x', cx).attr('y', y(s[0]) + y.bandwidth() / 2 + 4).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 700).attr('fill', '#fff').text(fmtN(s[1]) + ' MT');
+    if (i) svg.append('text').attr('x', W - m.r + 6).attr('y', y(s[0]) + y.bandwidth() / 2 + 4).attr('font-size', 10).attr('font-weight', 700).attr('fill', CC.red).text('−' + pct(1 - s[1] / st[i - 1][1])); }); }
+function drawSdays(D){ if (!hasD3) return; const bins = [[0, 15], [15, 30], [30, 45], [45, 60], [60, 90], [90, 999]], v = D.map(d => d.m[NM - 1].sdays), c = bins.map(([a, b]) => v.filter(x => x >= a && x < b).length), over = v.filter(x => x > 45).length, W = 480, H = 260, m = { l: 36, r: 10, t: 22, b: 34 }, x = d3.scaleBand().domain(bins.map((b, i) => i)).range([m.l, W - m.r]).padding(.18), y = d3.scaleLinear().domain([0, d3.max(c) * 1.15]).range([H - m.b, m.t]);
+  $('sdH').textContent = `${over} dealers hold more than 45 days of stock, ${pct(over / D.length)} of the network`;
+  const svg = svgOf($('sdC'), W, H); y.ticks(4).forEach(t => { svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', CC.grid); svg.append('text').attr('x', m.l - 6).attr('y', y(t) + 3.5).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', CC.mut).text(t); });
+  c.forEach((n, i) => { svg.append('rect').attr('x', x(i)).attr('width', x.bandwidth()).attr('y', y(n)).attr('height', H - m.b - y(n)).attr('fill', i >= 3 ? CC.red : CC.navy).attr('opacity', i >= 3 ? .85 : 1); svg.append('text').attr('x', x(i) + x.bandwidth() / 2).attr('y', y(n) - 5).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', CC.ink).text(n); svg.append('text').attr('x', x(i) + x.bandwidth() / 2).attr('y', H - 18).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(bins[i][1] > 900 ? '90+' : `${bins[i][0]}–${bins[i][1]}`); });
+  svg.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', H - 3).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text('Days of stock on hand');
+  const L = MA.filter(o => pickD().includes(o.d) && metr(o.d, 0, NM).st < .95 && o.a.sdays > 45).sort((p, q) => q.a.sdays - p.a.sdays);
+  $('ldT').innerHTML = L.length ? `<thead><tr><th>Dealer</th><th>Town</th><th>Sales officer</th><th class="r">Primary MT (6 mo)</th><th class="r">Sell-through (12 mo)</th><th class="r">Days of stock</th><th class="r">Overdue share</th><th>Likely cause</th></tr></thead><tbody>${L.slice(0, 15).map(o => `<tr><td><b>${o.d.id}</b></td><td>${o.d.town}</td><td>${o.d.so}</td><td class="r">${fmtN(o.a.prim)}</td><td class="r" style="color:${CC.red};font-weight:700">${pct(metr(o.d, 0, NM).st)}</td><td class="r" style="color:${CC.red};font-weight:700">${o.a.sdays.toFixed(0)}</td><td class="r">${pct(o.a.odShare)}</td><td><small>${o.a.odShare > .2 ? 'Stock pushed on credit to meet target' : 'Slow market or wrong product mix'}</small></td></tr>`).join('')}</tbody>` : '<tbody><tr><td class="note">No dealers on the watch list for this selection.</td></tr></tbody>'; }
+
+/* =====================================================================
+   05–09 · credit, GST, scans, matrix, dealer view · impact · boot
+   ===================================================================== */
+const pillarsOf = o => pillars(o.a);
+function grid(svg, y, x0, x1, fmt, n = 4){ y.ticks(n).forEach(t => { svg.append('line').attr('x1', x0).attr('x2', x1).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', CC.grid); svg.append('text').attr('x', x0 - 6).attr('y', y(t) + 3.5).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', CC.mut).text(fmt(t)); }); }
+/* ---------- 05 · credit ---------- */
+function drawCredit(){ if (!hasD3) return; const P = MA, W = 480, H = 330, m = { l: 44, r: 14, t: 16, b: 36 }, x = d3.scaleLinear().domain([0, 1.3]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, .5]).range([H - m.b, m.t]), r = d3.scaleSqrt().domain([0, d3.max(P, o => o.a.out)]).range([1.5, 11]);
+  const str = P.filter(o => o.a.util > .9 && o.a.odShare > .2).length; $('crH').textContent = `${str} dealers use more than 90% of their limit and are more than 20% overdue: the stretched corner`;
+  const svg = svgOf($('crC'), W, H); svg.append('rect').attr('x', x(.9)).attr('y', y(.5)).attr('width', x(1.3) - x(.9)).attr('height', y(.2) - y(.5)).attr('fill', CC.red).attr('opacity', .06); grid(svg, y, m.l, W - m.r, d3.format('.0%'));
+  [[.9, 'v'], [.2, 'h']].forEach(([v, o]) => o === 'v' ? svg.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', CC.mut).attr('stroke-dasharray', '4 3') : svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', CC.mut).attr('stroke-dasharray', '4 3'));
+  [['STRETCHED', x(1.28), y(.48), 'end', CC.red], ['SLOW PAYER', x(.02), y(.48), 'start', CC.mut], ['GROWING ON CREDIT', x(1.28), y(.02), 'end', CC.mut], ['HEALTHY', x(.02), y(.02), 'start', CC.green]].forEach(([t, xx, yy, a, c]) => svg.append('text').attr('x', xx).attr('y', yy).attr('text-anchor', a).attr('font-size', 9.5).attr('font-weight', 800).attr('letter-spacing', '.06em').attr('fill', c).text(t));
+  svg.append('g').selectAll('circle').data(P).join('circle').attr('cx', o => x(Math.min(1.29, o.a.util))).attr('cy', o => y(Math.min(.49, o.a.odShare))).attr('r', o => r(o.a.out)).attr('fill', o => o.a.util > .9 && o.a.odShare > .2 ? CC.red : CC.blue).attr('fill-opacity', .55).attr('stroke', '#fff').attr('stroke-width', .6).style('cursor', 'pointer').on('mousemove', (e, o) => showTip(`<b>${o.d.id}</b> · ${o.d.town}<br>limit used ${pct(o.a.util)} · overdue ${pct(o.a.odShare)}<br>outstanding ${fL(o.a.out)} · DSO ${o.a.dso.toFixed(0)} days`, e)).on('mouseleave', hideTip).on('click', (e, o) => openDealer(o.d.id));
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(g => [0, .25, .5, .75, 1, 1.25].forEach(t => g.append('text').attr('x', x(t)).attr('y', 16).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(pct(t))));
+  svg.append('text').attr('x', W - m.r).attr('y', H - 3).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', CC.mut).text('Credit limit used →');
+  /* ageing */ const rg = Object.keys(REG), B = rg.map(r => { const D = DL.filter(d => d.reg === r), x2 = k => sum(D.map(d => d.m[NM - 1][k])); const od = x2('od'), o6 = x2('od60'), o9 = x2('od90'); return { r, a: od - o6, b: o6 - o9, c: o9, t: od }; }), W2 = 480, H2 = 240, m2 = { l: 70, r: 50, t: 30, b: 20 }, xs = d3.scaleLinear().domain([0, d3.max(B, o => o.t) * 1.05]).range([m2.l, W2 - m2.r]), ys = d3.scaleBand().domain(rg).range([m2.t, H2 - m2.b]).padding(.3), AG = [['a', 'Up to 60 days', CC.pale], ['b', '61–90 days', CC.amber], ['c', 'Over 90 days', CC.red]];
+  const tot = sum(B.map(o => o.t)), t90 = sum(B.map(o => o.c)); $('agH').textContent = `${fRs(t90)} of ${fRs(tot)} overdue is past 90 days; ${B.slice().sort((p, q) => q.c - p.c)[0].r} holds the most`;
+  const s2 = svgOf($('agC'), W2, H2); AG.forEach(([k, n, c], i) => { s2.append('rect').attr('x', m2.l + i * 110).attr('y', 6).attr('width', 10).attr('height', 10).attr('fill', c); s2.append('text').attr('x', m2.l + 14 + i * 110).attr('y', 15).attr('font-size', 9.5).attr('fill', CC.mut).text(n); });
+  B.forEach(o => { let a = 0; s2.append('text').attr('x', m2.l - 8).attr('y', ys(o.r) + ys.bandwidth() / 2 + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 700).attr('fill', CC.ink).text(o.r); AG.forEach(([k, n, c]) => { s2.append('rect').attr('x', xs(a)).attr('width', Math.max(0, xs(a + o[k]) - xs(a) - 1)).attr('y', ys(o.r)).attr('height', ys.bandwidth()).attr('fill', c).on('mousemove', e => showTip(`<b>${o.r}</b><br>${n}: ${fL(o[k])}`, e)).on('mouseleave', hideTip); a += o[k]; }); s2.append('text').attr('x', xs(o.t) + 5).attr('y', ys(o.r) + ys.bandwidth() / 2 + 4).attr('font-size', 10).attr('font-weight', 700).attr('fill', CC.ink).text(fL(o.t)); });
+  /* fill rate dumbbell */ const FR = rg.map(r => { const D = DL.filter(d => d.reg === r), f = (a, b) => sum(D.flatMap(d => d.m.slice(a, b).map(x => x.fill * x.prim))) / sum(D.flatMap(d => d.m.slice(a, b).map(x => x.prim))); return { r, b: f(0, GO), a: f(GO, NM) }; }), W3 = 480, H3 = 220, m3 = { l: 70, r: 40, t: 30, b: 26 }, x3 = d3.scaleLinear().domain([.8, .95]).range([m3.l, W3 - m3.r]), y3 = d3.scaleBand().domain(rg).range([m3.t, H3 - m3.b]).padding(.4);
+  $('obH').textContent = `Order fill rate rose in every region, from ${pct(mean(FR.map(o => o.b)))} to ${pct(mean(FR.map(o => o.a)))} on average`;
+  const s3 = svgOf($('obC'), W3, H3); [.8, .85, .9, .95].forEach(t => { s3.append('line').attr('x1', x3(t)).attr('x2', x3(t)).attr('y1', m3.t - 6).attr('y2', H3 - m3.b).attr('stroke', CC.grid); s3.append('text').attr('x', x3(t)).attr('y', H3 - 8).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(pct(t)); });
+  [['Dec–May', '#fff'], ['Jun–Nov', CC.navy]].forEach(([t, c], i) => { s3.append('circle').attr('cx', m3.l + 6 + i * 80).attr('cy', 11).attr('r', 5).attr('fill', c).attr('stroke', CC.navy); s3.append('text').attr('x', m3.l + 15 + i * 80).attr('y', 15).attr('font-size', 9.5).attr('fill', CC.mut).text(t); });
+  FR.forEach(o => { const cy = y3(o.r) + y3.bandwidth() / 2; s3.append('text').attr('x', m3.l - 8).attr('y', cy + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 700).attr('fill', CC.ink).text(o.r); s3.append('line').attr('x1', x3(o.b)).attr('x2', x3(o.a)).attr('y1', cy).attr('y2', cy).attr('stroke', CC.navy).attr('stroke-width', 2); s3.append('circle').attr('cx', x3(o.b)).attr('cy', cy).attr('r', 5).attr('fill', '#fff').attr('stroke', CC.navy).attr('stroke-width', 1.5); s3.append('circle').attr('cx', x3(o.a)).attr('cy', cy).attr('r', 6).attr('fill', CC.navy); s3.append('text').attr('x', x3(o.a) + 9).attr('y', cy + 4).attr('font-size', 10).attr('font-weight', 700).attr('fill', CC.ink).text(pct(o.a)); });
+  const RF = MA.filter(o => o.a.od90 > 1e5 || o.a.bounce || o.a.util > 1).sort((p, q) => q.a.od90 - p.a.od90);
+  $('cfT').innerHTML = `<thead><tr><th>Dealer</th><th>Region</th><th class="r">Limit used</th><th class="r">90+ days</th><th class="r">Bounces</th><th class="r">DSO</th></tr></thead><tbody>${RF.slice(0, 30).map(o => `<tr style="cursor:pointer" data-id="${o.d.id}"><td><b>${o.d.id}</b> <small>${o.d.town}</small></td><td>${o.d.reg}</td><td class="r" style="${o.a.util > 1 ? `color:${CC.red};font-weight:700` : ''}">${pct(o.a.util)}</td><td class="r">${o.a.od90 > 1e5 ? fL(o.a.od90) : '–'}</td><td class="r">${o.a.bounce || '–'}</td><td class="r">${o.a.dso.toFixed(0)}</td></tr>`).join('')}</tbody>`; $('cfT').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => openDealer(tr.dataset.id)); }
+/* ---------- 06 · GST ---------- */
+function drawGST(){ if (!hasD3) return; const v = MA.map(o => o.a.sow), bins = [[0, .3], [.3, .5], [.5, .7], [.7, .9], [.9, 9]], c = bins.map(([a, b]) => v.filter(x => x >= a && x < b).length), med = d3.median(v), lt = v.filter(x => x < .5).length, W = 480, H = 260, m = { l: 36, r: 10, t: 22, b: 34 }, x = d3.scaleBand().domain(range(5)).range([m.l, W - m.r]).padding(.2), y = d3.scaleLinear().domain([0, d3.max(c) * 1.15]).range([H - m.b, m.t]);
+  $('swH').textContent = `Cement Manufacturer is ${pct(med)} of the median dealer's declared turnover; ${lt} dealers buy less than half from the manufacturer`;
+  const svg = svgOf($('swC'), W, H); grid(svg, y, m.l, W - m.r, d => d); c.forEach((n, i) => { svg.append('rect').attr('x', x(i)).attr('width', x.bandwidth()).attr('y', y(n)).attr('height', H - m.b - y(n)).attr('fill', i < 2 ? CC.amber : CC.blue); svg.append('text').attr('x', x(i) + x.bandwidth() / 2).attr('y', y(n) - 5).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', CC.ink).text(n); svg.append('text').attr('x', x(i) + x.bandwidth() / 2).attr('y', H - 18).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(i === 4 ? '90%+' : `${bins[i][0] * 100}–${bins[i][1] * 100}%`); });
+  svg.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', H - 3).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text('Cement Manufacturer purchases ÷ turnover declared in GSTR-1 · amber = room to win share');
+  const top = MA.slice().sort((p, q) => q.a.prim - p.a.prim).slice(0, 30), late = top.reduce((s, o) => s + o.d.m.filter(z => !z.gstOn).length, 0), W2 = 480, H2 = 470, m2 = { l: 134, r: 30, t: 30, b: 6 }, x2 = d3.scaleBand().domain(MONTHS).range([m2.l, W2 - m2.r]), y2 = d3.scaleBand().domain(top.map(o => o.d.id)).range([m2.t, H2 - m2.b]);
+  $('gfH').textContent = `The 30 largest dealers filed late ${late} times in 12 months; ${top.filter(o => o.d.m.filter(z => !z.gstOn).length >= 3).length} were late three times or more`;
+  const s2 = svgOf($('gfC'), W2, H2); MONTHS.forEach(mo => s2.append('text').attr('x', x2(mo) + x2.bandwidth() / 2).attr('y', m2.t - 10).attr('text-anchor', 'middle').attr('font-size', 8.5).attr('fill', CC.mut).text(mo.split(' ')[0]));
+  top.forEach(o => { const cy = y2(o.d.id) + y2.bandwidth() / 2, nl = o.d.m.filter(z => !z.gstOn).length; s2.append('text').attr('x', m2.l - 8).attr('y', cy + 3.5).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', nl >= 3 ? CC.red : CC.ink).attr('font-weight', nl >= 3 ? 700 : 400).text(`${o.d.id} · ${o.d.town}`); o.d.m.forEach((z, t) => s2.append('circle').attr('cx', x2(MONTHS[t]) + x2.bandwidth() / 2).attr('cy', cy).attr('r', 4.4).attr('fill', z.gstOn ? CC.navy : '#fff').attr('stroke', z.gstOn ? CC.navy : CC.red).attr('stroke-width', 1.5)); s2.append('text').attr('x', W2 - m2.r + 6).attr('y', cy + 3.5).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', nl ? CC.red : CC.mut).text(nl || ''); }); }
+/* ---------- 07 · scans ---------- */
+function drawScans(){ if (!hasD3) return; const S = DK.map(k => range(NM).map(t => { let b = 0, s = 0; DL.forEach(d => { const x = d.m[t]; if (!d.mix[k]) return; const bg = x.ter * d.mix[k] * 1000 / DIV[k].bagKg; b += bg; s += bg * x.scanR[k]; }); return s / b; })), W = 480, H = 270, m = { l: 40, r: 110, t: 22, b: 26 }, x = d3.scalePoint().domain(MONTHS).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, .7]).range([H - m.b, m.t]);
+  $('snH').textContent = `Scanning rose in all three businesses after go-live; white cement and putty lead at ${pct(S[1][NM - 1])}`;
+  const svg = svgOf($('snC'), W, H); grid(svg, y, m.l, W - m.r, d3.format('.0%')); MONTHS.forEach((mo, i) => { if (i % 2 === 0) svg.append('text').attr('x', x(mo)).attr('y', H - 8).attr('text-anchor', 'middle').attr('font-size', 9).attr('fill', CC.mut).text(mo); });
+  svg.append('line').attr('x1', (x(MONTHS[GO - 1]) + x(MONTHS[GO])) / 2).attr('x2', (x(MONTHS[GO - 1]) + x(MONTHS[GO])) / 2).attr('y1', m.t - 8).attr('y2', H - m.b).attr('stroke', CC.navy).attr('stroke-dasharray', '4 3');
+  DK.forEach((k, i) => { svg.append('path').attr('d', d3.line().x((v, t) => x(MONTHS[t])).y(v => y(v))(S[i])).attr('fill', 'none').attr('stroke', DCOL[k]).attr('stroke-width', 2.2); svg.append('text').attr('x', W - m.r + 6).attr('y', y(S[i][NM - 1]) + 4).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', DCOL[k]).text(`${DIV[k].n.split(' ')[0]} ${pct(S[i][NM - 1])}`); });
+  const rg = Object.keys(REG), MB = rg.map(r => { const D = DL.filter(d => d.reg === r); return { r, b: win(D, 0, GO).mob, a: win(D, GO, NM).mob }; }), W2 = 480, H2 = 220, m2 = { l: 70, r: 40, t: 30, b: 26 }, x2 = d3.scaleLinear().domain([.5, .9]).range([m2.l, W2 - m2.r]), y2 = d3.scaleBand().domain(rg).range([m2.t, H2 - m2.b]).padding(.4);
+  $('mbH').textContent = `Verified-mobile scans rose by ${Math.round((mean(MB.map(o => o.a)) - mean(MB.map(o => o.b))) * 100)} points after OTP checks at contractor meets`;
+  const s2 = svgOf($('mbC'), W2, H2); [.5, .6, .7, .8, .9].forEach(t => { s2.append('line').attr('x1', x2(t)).attr('x2', x2(t)).attr('y1', m2.t - 6).attr('y2', H2 - m2.b).attr('stroke', CC.grid); s2.append('text').attr('x', x2(t)).attr('y', H2 - 8).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(pct(t)); });
+  [['Dec–May', '#fff'], ['Jun–Nov', CC.blue]].forEach(([t, c], i) => { s2.append('circle').attr('cx', m2.l + 6 + i * 80).attr('cy', 11).attr('r', 5).attr('fill', c).attr('stroke', CC.blue); s2.append('text').attr('x', m2.l + 15 + i * 80).attr('y', 15).attr('font-size', 9.5).attr('fill', CC.mut).text(t); });
+  MB.forEach(o => { const cy = y2(o.r) + y2.bandwidth() / 2; s2.append('text').attr('x', m2.l - 8).attr('y', cy + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 700).attr('fill', CC.ink).text(o.r); s2.append('line').attr('x1', x2(o.b)).attr('x2', x2(o.a)).attr('y1', cy).attr('y2', cy).attr('stroke', CC.blue).attr('stroke-width', 2); s2.append('circle').attr('cx', x2(o.b)).attr('cy', cy).attr('r', 5).attr('fill', '#fff').attr('stroke', CC.blue).attr('stroke-width', 1.5); s2.append('circle').attr('cx', x2(o.a)).attr('cy', cy).attr('r', 6).attr('fill', CC.blue); s2.append('text').attr('x', x2(o.a) + 9).attr('y', cy + 4).attr('font-size', 10).attr('font-weight', 700).attr('fill', CC.ink).text(pct(o.a)); });
+  const P = MA.filter(o => o.a.scans > 50), W3 = 480, H3 = 300, m3 = { l: 44, r: 14, t: 16, b: 34 }, x3 = d3.scaleLinear().domain([0, .8]).range([m3.l, W3 - m3.r]), y3 = d3.scaleLinear().domain([0, d3.max(P, o => o.a.rewBag) * 1.1]).range([H3 - m3.b, m3.t]), bad = P.filter(o => o.a.sus > .05);
+  $('rwH').textContent = `${bad.length} dealers pay above-average reward per bag with suspicious scans above 5%: check before paying`;
+  const s3 = svgOf($('rwC'), W3, H3); grid(s3, y3, m3.l, W3 - m3.r, t => '₹' + t); [0, .2, .4, .6, .8].forEach(t => s3.append('text').attr('x', x3(t)).attr('y', H3 - m3.b + 16).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(pct(t)));
+  s3.append('text').attr('x', W3 - m3.r).attr('y', H3 - 3).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', CC.mut).text('Scanning rate →');
+  s3.selectAll('circle').data(P).join('circle').attr('cx', o => x3(Math.min(.79, o.a.scanR))).attr('cy', o => y3(o.a.rewBag)).attr('r', o => o.a.sus > .05 ? 5.5 : 3.5).attr('fill', o => o.a.sus > .05 ? CC.red : CC.blue).attr('fill-opacity', o => o.a.sus > .05 ? .9 : .4).style('cursor', 'pointer').on('mousemove', (e, o) => showTip(`<b>${o.d.id}</b> · ${o.d.town}<br>scanning ${pct(o.a.scanR)} · ₹${o.a.rewBag.toFixed(1)} per bag<br>suspicious ${pct(o.a.sus, 1)}`, e)).on('mouseleave', hideTip).on('click', (e, o) => openDealer(o.d.id));
+  const SU = MA.filter(o => o.a.sus > .03).sort((p, q) => q.a.sus - p.a.sus);
+  $('suT').innerHTML = `<thead><tr><th>Dealer</th><th class="r">Scans (6 mo)</th><th class="r">Suspicious</th><th class="r">Verified mobiles</th><th class="r">Rewards to hold</th></tr></thead><tbody>${SU.slice(0, 20).map(o => `<tr style="cursor:pointer" data-id="${o.d.id}"><td><b>${o.d.id}</b> <small>${o.d.town}</small></td><td class="r">${fmtN(o.a.scans)}</td><td class="r" style="color:${CC.red};font-weight:700">${pct(o.a.sus, 1)}</td><td class="r">${pct(o.a.mob)}</td><td class="r">₹${fmtN(o.a.rew * o.a.sus / (1 + o.a.sus))}</td></tr>`).join('')}</tbody>`; $('suT').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => openDealer(tr.dataset.id)); }
+/* ---------- 08 · the matrix ---------- */
+const TH = { h: 55, r: .62 };
+const scoreAll = () => MA.forEach(o => { o.p = pillarsOf(o); o.h = health(o.p); o.roi = o.a.roi; o.seg = o.roi >= TH.r ? (o.h >= TH.h ? 'champ' : 'fix') : (o.h >= TH.h ? 'dev' : 'exit'); });
+function drawWts(){ $('wts').innerHTML = PIL.map(p => `<div class="sl"><span>${p[1]}</span><input type="range" min="0" max="40" step="5" value="${W[p[0]]}" data-k="${p[0]}" aria-label="${p[1]} weight"><b>${W[p[0]]}</b></div>`).join('');
+  $('wts').querySelectorAll('input').forEach(i => i.oninput = () => { W[i.dataset.k] = +i.value; i.nextElementSibling.textContent = i.value; drawMatrix(); drawDealer(); }); }
+function drawMatrix(){ scoreAll(); const W0 = 480, H = 400, m = { l: 44, r: 14, t: 16, b: 34 }, x = d3.scaleLinear().domain([.2, 1.2]).range([m.l, W0 - m.r]), y = d3.scaleLinear().domain([15, 90]).range([H - m.b, m.t]), r = d3.scaleSqrt().domain([0, d3.max(MA, o => o.a.prim)]).range([2, 12]);
+  const cnt = k => MA.filter(o => o.seg === k), vol = k => sum(cnt(k).map(o => o.a.prim)) / sum(MA.map(o => o.a.prim));
+  $('mxH').textContent = `${cnt('champ').length} champions carry ${pct(vol('champ'))} of volume; ${cnt('fix').length} high-return dealers need their risk fixed`;
+  if (hasD3){ const svg = svgOf($('mxC'), W0, H); [['champ', TH.r, 1.2, TH.h, 90], ['fix', TH.r, 1.2, 15, TH.h], ['dev', .2, TH.r, TH.h, 90], ['exit', .2, TH.r, 15, TH.h]].forEach(([k, x0, x1, y0, y1]) => { svg.append('rect').attr('x', x(x0)).attr('y', y(y1)).attr('width', x(x1) - x(x0)).attr('height', y(y0) - y(y1)).attr('fill', SEG[k][1]).attr('opacity', .05); svg.append('text').attr('x', x0 === .2 ? x(x0) + 6 : x(x1) - 6).attr('y', y1 === 90 ? y(y1) + 14 : y(y0) - 6).attr('text-anchor', x0 === .2 ? 'start' : 'end').attr('font-size', 10).attr('font-weight', 800).attr('letter-spacing', '.06em').attr('fill', SEG[k][1]).text(SEG[k][0].toUpperCase()); });
+    grid(svg, y, m.l, W0 - m.r, d => d); [.2, .4, .6, .8, 1, 1.2].forEach(t => svg.append('text').attr('x', x(t)).attr('y', H - m.b + 16).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(t.toFixed(1)));
+    svg.append('line').attr('x1', x(TH.r)).attr('x2', x(TH.r)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', CC.navy).attr('stroke-dasharray', '4 3'); svg.append('line').attr('x1', m.l).attr('x2', W0 - m.r).attr('y1', y(TH.h)).attr('y2', y(TH.h)).attr('stroke', CC.navy).attr('stroke-dasharray', '4 3');
+    svg.append('text').attr('x', W0 - m.r).attr('y', H - 3).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', CC.mut).text('Dealer ROI (net contribution per ₹ invested) →'); svg.append('text').attr('transform', `translate(11,${m.t + 70})rotate(-90)`).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text('Health score →');
+    svg.append('g').selectAll('circle').data(MA.slice().sort((p, q) => q.a.prim - p.a.prim)).join('circle').attr('cx', o => x(Math.max(.21, Math.min(1.19, o.roi)))).attr('cy', o => y(Math.max(16, Math.min(89, o.h)))).attr('r', o => r(o.a.prim)).attr('fill', o => SEG[o.seg][1]).attr('fill-opacity', .6).attr('stroke', '#fff').attr('stroke-width', .7).style('cursor', 'pointer').on('mousemove', (e, o) => showTip(`<b>${o.d.id}</b> · ${o.d.town}, ${o.d.reg}<br>health ${o.h.toFixed(0)} · ROI ${o.roi.toFixed(2)}<br>${fmtN(o.a.prim)} MT in 6 months · ${SEG[o.seg][0]}`, e)).on('mouseleave', hideTip).on('click', (e, o) => openDealer(o.d.id)); }
+  $('segs').innerHTML = ['champ', 'fix', 'dev', 'exit'].map(k => `<div style="border-left-color:${SEG[k][1]}"><b>${SEG[k][0]}</b><strong>${cnt(k).length}</strong> <small>dealers · ${pct(vol(k))} of volume</small><span>${SEG[k][2]}</span></div>`).join('');
+  drawSC(); }
+function drawSC(){ const f = $('scS').value, L = MA.filter(o => !f || o.seg === f).sort((p, q) => q.h - p.h), hc = v => `background:rgba(27,58,87,${(Math.max(0, v) / 100 * .55).toFixed(2)});color:${v > 70 ? '#fff' : CC.ink}`;
+  $('scT').innerHTML = `<thead><tr><th>Dealer</th><th>Region</th><th>Tier</th>${PIL.map(p => `<th class="r" title="${p[3]}">${p[1].split(' ')[0]}</th>`).join('')}<th class="r">Health</th><th class="r">ROI</th><th>Segment</th></tr></thead><tbody>${L.slice(0, 80).map(o => `<tr style="cursor:pointer" data-id="${o.d.id}"><td><b>${o.d.id}</b> <small>${o.d.town}</small></td><td>${o.d.reg}</td><td><small>${o.d.tier}</small></td>${PIL.map(p => `<td class="pc" style="${hc(o.p[p[0]])}">${Math.round(Math.max(0, o.p[p[0]]))}</td>`).join('')}<td class="r"><b>${o.h.toFixed(0)}</b></td><td class="r">${o.roi.toFixed(2)}</td><td><span class="qtag" style="background:${SEG[o.seg][1]};color:#fff;padding:2px 8px;border-radius:99px;font-size:.64rem;font-weight:700">${SEG[o.seg][0]}</span></td></tr>`).join('')}</tbody>`;
+  $('scT').querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => openDealer(tr.dataset.id)); }
+/* ---------- 09 · dealer view ---------- */
+function openDealer(id){ $('dS').value = id; drawDealer(); $('m9').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
+function radar(el, series){ if (!hasD3) return; const W0 = 460, H = 360, cx = W0 / 2, cy = H / 2 + 4, R = 120, n = PIL.length, ang = k => -Math.PI / 2 + k * 2 * Math.PI / n, pt = (k, v) => [cx + Math.cos(ang(k)) * R * Math.max(0, v) / 100, cy + Math.sin(ang(k)) * R * Math.max(0, v) / 100], svg = svgOf(el, W0, H);
+  [25, 50, 75, 100].forEach(v => svg.append('path').attr('d', d3.line()(range(n).map(k => pt(k, v))) + 'Z').attr('fill', 'none').attr('stroke', CC.grid));
+  PIL.forEach((p, k) => { const [x, y] = pt(k, 118); svg.append('line').attr('x1', cx).attr('y1', cy).attr('x2', pt(k, 100)[0]).attr('y2', pt(k, 100)[1]).attr('stroke', CC.grid); svg.append('text').attr('x', x).attr('y', y + 4).attr('text-anchor', Math.abs(x - cx) < 8 ? 'middle' : x > cx ? 'start' : 'end').attr('font-size', 10.5).attr('font-weight', 600).attr('fill', CC.ink).text(p[1]); });
+  series.forEach(s => { svg.append('path').attr('d', d3.line()(range(n).map(k => pt(k, s.v[k]))) + 'Z').attr('fill', s.c).attr('fill-opacity', s.dash ? 0 : .12).attr('stroke', s.c).attr('stroke-width', 2).attr('stroke-dasharray', s.dash ? '5 4' : null); if (!s.dash) range(n).forEach(k => svg.append('text').attr('x', pt(k, s.v[k])[0]).attr('y', pt(k, s.v[k])[1] - 7).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 800).attr('fill', s.c).text(Math.round(Math.max(0, s.v[k])))); });
+  series.forEach((s, i) => { svg.append('line').attr('x1', 8).attr('x2', 24).attr('y1', 12 + i * 14).attr('y2', 12 + i * 14).attr('stroke', s.c).attr('stroke-width', 2).attr('stroke-dasharray', s.dash ? '5 4' : null); svg.append('text').attr('x', 29).attr('y', 15.5 + i * 14).attr('font-size', 9.5).attr('fill', CC.mut).text(s.n); }); }
+function drawDealer(){ scoreAll(); const o = MA.find(z => z.d.id === $('dS').value), d = o.d, a = o.a, R = MA.filter(z => z.d.reg === d.reg), med = PIL.map(p => d3.median(R, z => z.p[p[0]]));
+  $('dMeta').textContent = `${d.town}, ${d.state} · ${d.tier} · ${d.yrs} years with the manufacturer · ${d.so} · ${mixTxt(d)}`;
+  const t = (n, v, e) => `<div><span>${n}</span><b>${v}</b><em>${e}</em></div>`;
+  $('dK').innerHTML = t('Health', o.h.toFixed(0), `region median ${d3.median(R, z => z.h).toFixed(0)}`) + t('ROI', o.roi.toFixed(2), `<span style="color:${SEG[o.seg][1]};font-weight:800">${SEG[o.seg][0]}</span>`) + t('Primary (6 mo)', fmtN(a.prim) + ' MT', `growth ${pct(a.growth)}`) + t('Sell-through', pct(a.st), `${a.sdays.toFixed(0)} days of stock`) + t('Scanning rate', pct(a.scanR), `verified ${pct(a.mob)}`) + t('Overdue share', pct(a.odShare), `limit used ${pct(a.util)}`);
+  radar($('dSp'), [{ n: d.id, v: PIL.map(p => o.p[p[0]]), c: CC.blue }, { n: `${d.reg} median`, v: med, c: CC.mut, dash: 1 }]);
+  if (hasD3){ const st = [['Contribution', a.contrib, 'base'], ['Schemes', -a.scheme, 'neg'], ['Credit cost', -a.credit, 'neg'], ['Contractor rewards', -a.rew, 'neg'], ['Net contribution', a.net, 'tot']], W0 = 480, H = 280, m = { l: 50, r: 14, t: 24, b: 44 }, x = d3.scaleBand().domain(st.map(s => s[0])).range([m.l, W0 - m.r]).padding(.3), y = d3.scaleLinear().domain([0, a.contrib * 1.12]).range([H - m.b, m.t]);
+    $('wfH').textContent = `Of ${fL(a.contrib)} contribution, ${pct(1 - a.net / a.contrib)} goes back in schemes, credit and rewards: ROI ${o.roi.toFixed(2)} on ${fL(a.inv)} invested`;
+    const svg = svgOf($('wfC'), W0, H); grid(svg, y, m.l, W0 - m.r, v => (v / 1e5).toFixed(0)); let run = 0;
+    st.forEach(([n, v, k], i) => { const y0 = k === 'neg' ? run + v : 0, y1 = k === 'neg' ? run : v; if (k === 'base') run = v; else if (k === 'neg') run += v; svg.append('rect').attr('x', x(n)).attr('width', x.bandwidth()).attr('y', y(Math.max(y0, y1))).attr('height', Math.max(1, y(Math.min(y0, y1)) - y(Math.max(y0, y1)))).attr('fill', k === 'neg' ? CC.red : k === 'tot' ? CC.blue : CC.navy).attr('opacity', k === 'neg' ? .8 : 1);
+      svg.append('text').attr('x', x(n) + x.bandwidth() / 2).attr('y', y(Math.max(y0, y1)) - 5).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 700).attr('fill', CC.ink).text((v < 0 ? '−' : '') + (Math.abs(v) / 1e5).toFixed(1));
+      n.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length < 13) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []).forEach((l, j) => svg.append('text').attr('x', x(n) + x.bandwidth() / 2).attr('y', H - m.b + 14 + j * 11).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(l));
+      if (i < st.length - 1) svg.append('line').attr('x1', x(n) + x.bandwidth()).attr('x2', x(st[i + 1][0])).attr('y1', y(run)).attr('y2', y(run)).attr('stroke', CC.mut).attr('stroke-dasharray', '2 2'); });
+    const W2 = 480, H2 = 260, m2 = { l: 44, r: 44, t: 18, b: 26 }, x2 = d3.scaleBand().domain(MONTHS).range([m2.l, W2 - m2.r]).padding(.3), y2 = d3.scaleLinear().domain([0, d3.max(d.m, z => Math.max(z.prim, z.sec)) * 1.15]).range([H2 - m2.b, m2.t]), y3 = d3.scaleLinear().domain([0, .9]).range([H2 - m2.b, m2.t]), sr = d.m.map(z => DK.reduce((s, k) => s + z.ter * d.mix[k] * 1000 / DIV[k].bagKg * z.scanR[k], 0) / Math.max(1, DK.reduce((s, k) => s + z.ter * d.mix[k] * 1000 / DIV[k].bagKg, 0)));
+    const s2 = svgOf($('d12'), W2, H2); grid(s2, y2, m2.l, W2 - m2.r, fmtN); s2.selectAll('rect').data(d.m).join('rect').attr('x', (z, i) => x2(MONTHS[i])).attr('width', x2.bandwidth()).attr('y', z => y2(z.sec)).attr('height', z => H2 - m2.b - y2(z.sec)).attr('fill', CC.pale);
+    s2.append('path').attr('d', d3.line().x((z, i) => x2(MONTHS[i]) + x2.bandwidth() / 2).y(z => y2(z.prim))(d.m)).attr('fill', 'none').attr('stroke', CC.navy).attr('stroke-width', 2.2);
+    s2.selectAll('circle').data(sr).join('circle').attr('cx', (v, i) => x2(MONTHS[i]) + x2.bandwidth() / 2).attr('cy', v => y3(v)).attr('r', 3.6).attr('fill', CC.cyan); [0, .3, .6, .9].forEach(tk => s2.append('text').attr('x', W2 - m2.r + 6).attr('y', y3(tk) + 3.5).attr('font-size', 9).attr('fill', CC.cyan).text(pct(tk)));
+    MONTHS.forEach((mo, i) => { if (i % 2 === 0) s2.append('text').attr('x', x2(mo) + x2.bandwidth() / 2).attr('y', H2 - 8).attr('text-anchor', 'middle').attr('font-size', 9).attr('fill', CC.mut).text(mo); }); }
+  const fl = dealerFlags(o); $('dF').innerHTML = `<div class="flags">${fl.f.length ? fl.f.map(x => `<span>${x}</span>`).join('') : '<span class="ok">No red flags</span>'}</div><ol style="margin:10px 0 0;padding-left:18px;font-size:.8rem;line-height:1.6">${fl.act.map(x => `<li>${x}</li>`).join('')}</ol><p class="note" style="margin-top:6px">Segment playbook: ${SEG[o.seg][2]}.</p>`; }
+function dealerFlags(o){ const a = o.a, f = [], act = []; if (a.odShare > .2) { f.push(`Overdue ${pct(a.odShare)}`); act.push(`Agree a payment plan for ${fL(a.od)} overdue before the next dispatch.`); } if (a.od90 > 1e5) f.push(`90+ days ${fL(a.od90)}`); if (a.util > 1) { f.push(`Limit used ${pct(a.util)}`); act.push('Hold limit increases until utilisation is below 90%.'); } if (a.bounce) f.push(`${a.bounce} cheque bounce${a.bounce > 1 ? 's' : ''}`);
+  if (a.sdays > 45) { f.push(`${a.sdays.toFixed(0)} days of stock`); act.push(`Pause primary pushes; run a retailer liquidation drive for ${fmtN(a.stock)} MT on hand.`); } if (a.st < .9) f.push(`Sell-through ${pct(a.st)}`);
+  if (a.gstOn < .85) { f.push(`GST late ${Math.round((1 - a.gstOn) * 12)} times`); act.push('Ask the dealer\'s accountant to set GST filing reminders; recheck next quarter.'); } if (a.sow < .5) { f.push(`Our share ${pct(a.sow)}`); act.push(`Cement Manufacturer is only ${pct(a.sow)} of declared turnover: offer a share-of-wallet scheme on white cement and adhesives.`); }
+  if (a.sus > .05) { f.push(`Suspicious scans ${pct(a.sus, 1)}`); act.push('Hold rewards on flagged scans and verify contractor mobiles with OTP.'); } if (a.scanR < .3) { f.push(`Scanning ${pct(a.scanR)}`); act.push('Hold a contractor meet with on-the-spot app registration and a scan drive.'); }
+  if (!act.length) act.push('Keep the current terms; propose a joint contractor meet to grow white cement and adhesives.'); return { f, act: act.slice(0, 4) }; }
+function revData(){ const o = MA.find(z => z.d.id === $('dS').value), a = o.a; return { dealer: o.d.id, town: o.d.town, region: o.d.reg, tier: o.d.tier, segment: SEG[o.seg][0], health: Math.round(o.h), roi: +o.roi.toFixed(2), pillars: Object.fromEntries(PIL.map(p => [p[1], Math.round(Math.max(0, o.p[p[0]]))])), primary_mt_6m: Math.round(a.prim), sell_through: pct(a.st), days_of_stock: Math.round(a.sdays), overdue_share: pct(a.odShare), limit_used: pct(a.util), scanning_rate: pct(a.scanR), verified_mobiles: pct(a.mob), suspicious_scans: pct(a.sus, 1), gst_on_time: pct(a.gstOn), company_share_of_turnover: pct(a.sow), flags: dealerFlags(o).f, actions: dealerFlags(o).act }; }
+function revRules(r){ return `**${r.dealer}, ${r.town}: ${r.segment} (health ${r.health}, ROI ${r.roi})**\n- **Strongest pillar:** ${Object.entries(r.pillars).sort((a, b) => b[1] - a[1])[0].join(' at ')}. **Weakest:** ${Object.entries(r.pillars).sort((a, b) => a[1] - b[1])[0].join(' at ')}.\n- **Flow:** ${r.primary_mt_6m} MT in six months, sell-through ${r.sell_through}, ${r.days_of_stock} days of stock.\n- **Money:** ${r.overdue_share} overdue, ${r.limit_used} of limit used; GST on time ${r.gst_on_time}; The manufacturer is ${r.company_share_of_turnover} of declared turnover.\n- **Contractors:** scanning ${r.scanning_rate}, ${r.verified_mobiles} verified, suspicious ${r.suspicious_scans}.\n- **This visit:** ${r.actions.join(' ')}`; }
+async function revGo(){ const r = revData(); await streamOrRules($('dOut'), $('dGo'), 'You write a short monthly dealer review for a Cement Manufacturer sales officer in India, from the dealer evaluation matrix. Use only the data given. One bold headline line with the dealer, segment, health and ROI, then 5 bullets with bold labels: Strongest and weakest pillar, Flow, Money, Contractors, This visit (2–3 concrete actions). Plain, direct.', JSON.stringify(r), revRules(r)); }
+/* =====================================================================
+   IMPACT · sparkline grid, stacked area
+   ===================================================================== */
+function drawSg(mode){ if (!hasD3) return; const a = mode === 'after' ? GO : 0, b = a + 6, rg = Object.keys(REG), MET = [['Scanning rate', D => t => { const s = mAgg(D, t, ''); return s.scans / s.bags; }, 1, pct], ['Verified mobiles', D => t => { const s = mAgg(D, t, ''); return s.mobW / s.scans; }, 1, pct], ['Overdue share', D => t => { const s = mAgg(D, t, ''); return s.od / s.out; }, -1, pct], ['Days of stock', D => t => { const s = mAgg(D, t, ''); return s.stock / (s.sec / 30); }, -1, v => v.toFixed(0)]], W0 = 520, H = 300, m = { l: 74, t: 30 }, cw = (W0 - m.l) / 4, ch = (H - m.t) / 4;
+  const svg = svgOf($('sg'), W0, H); MET.forEach((mt, j) => svg.append('text').attr('x', m.l + j * cw + cw / 2).attr('y', 14).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', CC.mut).text(mt[0]));
+  const all = MET.map(mt => rg.flatMap(r => { const f = mt[1](DL.filter(d => d.reg === r)); return range(NM).map(f); }));
+  rg.forEach((r, i) => { svg.append('text').attr('x', m.l - 8).attr('y', m.t + i * ch + ch / 2 + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 700).attr('fill', CC.ink).text(r); const D = DL.filter(d => d.reg === r);
+    MET.forEach((mt, j) => { const f = mt[1](D), v = range(6).map(k => f(a + k)), lo = d3.min(all[j]), hi = d3.max(all[j]), x0 = m.l + j * cw + 8, x1 = x0 + cw - 16, sx = d3.scaleLinear().domain([0, 5]).range([x0, x1]), sy = d3.scaleLinear().domain([lo, hi]).range([m.t + i * ch + ch - 22, m.t + i * ch + 6]), good = (v[5] - v[0]) * mt[2] > 0, c = good ? CC.green : CC.red;
+      svg.append('rect').attr('x', x0 - 4).attr('y', m.t + i * ch + 2).attr('width', cw - 8).attr('height', ch - 6).attr('fill', '#F7F8FA');
+      svg.append('path').attr('d', d3.line().x((z, k) => sx(k)).y(z => sy(z))(v)).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 1.8); svg.append('circle').attr('cx', sx(5)).attr('cy', sy(v[5])).attr('r', 2.6).attr('fill', c);
+      svg.append('text').attr('x', x0).attr('y', m.t + i * ch + ch - 8).attr('font-size', 9).attr('fill', CC.mut).text(mt[3](v[0])); svg.append('text').attr('x', x1).attr('y', m.t + i * ch + ch - 8).attr('text-anchor', 'end').attr('font-size', 9.5).attr('font-weight', 800).attr('fill', c).text(mt[3](v[5])); }); }); }
+function drawSa(mode){ if (!hasD3) return; const a = mode === 'after' ? GO : 0, M = range(6).map(k => { const t = a + k; return { mo: MONTHS[t], x: sum(DL.map(d => d.m[t].od - d.m[t].od60)), y: sum(DL.map(d => d.m[t].od60 - d.m[t].od90)), z: sum(DL.map(d => d.m[t].od90)) }; }), W0 = 520, H = 300, m = { l: 46, r: 14, t: 30, b: 26 }, all = range(NM).map(t => sum(DL.map(d => d.m[t].od))), x = d3.scalePoint().domain(M.map(o => o.mo)).range([m.l, W0 - m.r]), y = d3.scaleLinear().domain([0, d3.max(all) * 1.1]).range([H - m.b, m.t]);
+  const st = d3.stack().keys(['z', 'y', 'x'])(M), C = { z: CC.red, y: CC.amber, x: CC.pale }, N = { z: 'Over 90 days', y: '61–90 days', x: 'Up to 60 days' };
+  const svg = svgOf($('sa'), W0, H); grid(svg, y, m.l, W0 - m.r, v => (v / 1e7).toFixed(0)); st.forEach(s => svg.append('path').attr('d', d3.area().x(p => x(p.data.mo)).y0(p => y(p[0])).y1(p => y(p[1])).curve(d3.curveMonotoneX)(s)).attr('fill', C[s.key]).attr('opacity', .9));
+  M.forEach(o => svg.append('text').attr('x', x(o.mo)).attr('y', H - 8).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('fill', CC.mut).text(o.mo)); ['x', 'y', 'z'].forEach((k, i) => { svg.append('rect').attr('x', m.l + i * 110).attr('y', 6).attr('width', 10).attr('height', 10).attr('fill', C[k]); svg.append('text').attr('x', m.l + 14 + i * 110).attr('y', 15).attr('font-size', 9.5).attr('fill', CC.mut).text(N[k]); });
+  const L = M[5], tot = L.x + L.y + L.z; svg.append('text').attr('x', W0 - m.r).attr('y', y(tot) - 6).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', CC.ink).text(`${fCr(tot)} overdue in ${L.mo}`); }
+/* ---------- boot ---------- */
+(function boot(){ drawChain(); drawNode(); drawLens(); drawData(); $('dmCsv').onclick = csv;
+  drawFbar(); drawNet(); drawCredit(); drawGST(); drawScans();
+  scoreAll(); TH.h = Math.round(d3.median(MA, o => o.h)); TH.r = Math.round(d3.median(MA, o => o.roi) * 100) / 100; $('tH').value = TH.h; $('tHV').textContent = TH.h; $('tR').value = Math.round(TH.r * 100); $('tRV').textContent = TH.r.toFixed(2);
+  drawWts(); $('tH').oninput = e => { TH.h = +e.target.value; $('tHV').textContent = TH.h; drawMatrix(); drawDealer(); }; $('tR').oninput = e => { TH.r = e.target.value / 100; $('tRV').textContent = TH.r.toFixed(2); drawMatrix(); drawDealer(); }; $('scS').onchange = drawSC; drawMatrix();
+  $('dS').innerHTML = MA.slice().sort((p, q) => q.a.prim - p.a.prim).map(o => `<option value="${o.d.id}">${o.d.id} · ${o.d.town} · ${o.d.tier}</option>`).join(''); const pick = MA.filter(o => o.seg === 'fix').sort((p, q) => q.a.prim - p.a.prim)[0] || MA[0]; $('dS').value = pick.d.id; $('dS').onchange = drawDealer; drawDealer(); $('dGo').onclick = revGo;
+  segBind('sg', drawSg); segBind('sa', drawSa); drawSg('after'); drawSa('after');
+  window.__jk = { DL, MA };
+})();
+
+})();
+
+</script>
+</body>
+</html>

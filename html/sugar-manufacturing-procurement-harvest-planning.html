@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sugar Manufacturing · Cane-to-Crush Planner | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting helped a sugar mill predict when each cane field is sweetest, plan the daily harvest and cut the queue at the gate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root{
+  --pri:#2459A6; --deep:#0D1B38; --acc:#E08A1E; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(36,89,166,.15); --acc-15:rgba(224,138,30,.18);
+  --bg:#F3F5FA; --text:#0D1B38; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(13,27,56,.06),0 8px 24px rgba(13,27,56,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#4A2470 0%,#2A1446 45%,#120821 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FFD56B}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FFD56B}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FFD56B;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FFD56B;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#1E4687 0%,#102650 50%,#081430 100%)}
+.hero .eyebrow,.hero .pill span{color:#FFD56B}
+.hero h1 em{color:#FFD56B;font-style:italic}
+.badge{color:#FFD56B}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#0D1B38 0%,#2459A6 38%,#FFD56B 50%,#2459A6 62%,#0D1B38 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E4ECF8;color:#2459A6}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FFD56B;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#2459A6,#E08A1E,#3B82C4,#23915F,#2459A6) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#EEF3FB}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#EEF3FB;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F7F9FD}
+
+/* ---------- cane planner ---------- */
+.wm{display:flex;flex-direction:column;line-height:1;font:800 1.32rem var(--sans);letter-spacing:.03em;color:#1F4E9A}
+.wm small{font:700 .5rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-top:4px}
+#fLbl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sl{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;font:700 .6rem var(--sans);color:#fff;background:rgba(10,22,46,.8);border:1px solid rgba(255,255,255,.2);border-left:3px solid #2FBF71;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.sl i{font-style:normal;opacity:.82;margin-left:4px;font-weight:600} .sl.on{outline:2px solid #FFE36B} .sl.dp{cursor:default;border-left-color:#D9822B;background:rgba(60,40,14,.8);font-size:.56rem}
+.sl:focus-visible{outline:2px solid #FFE36B}
+.farm{position:relative;height:640px;border-radius:16px;overflow:hidden;background:#CFE2F0;border:1px solid var(--line)}
+.farm canvas{width:100%;height:100%;display:block;touch-action:none}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:var(--deep);font-size:.85rem;background:#EEF3E8}
+.hud3{position:absolute;inset:0;pointer-events:none;font-family:var(--sans);color:#fff}
+.hud3 .h-tl{position:absolute;left:12px;top:12px;background:rgba(10,22,46,.8);border-radius:12px;padding:8px 12px;backdrop-filter:blur(4px);max-width:60%}
+.hud3 .h-tl b{font:400 1.8rem var(--serif);display:block;line-height:1.05}
+.hud3 .h-tl span{font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;opacity:.88;display:block}
+.hud3 .h-tr{position:absolute;right:12px;top:12px;display:grid;grid-template-columns:repeat(2,auto);gap:4px}
+.hud3 .h-tr div{background:rgba(10,22,46,.8);border-radius:9px;padding:5px 9px;text-align:right;backdrop-filter:blur(4px)}
+.hud3 .h-tr div b{display:block;font:400 1.05rem var(--serif)} .hud3 .h-tr div span{font-size:.55rem;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.hud3 .h-tr .r b{color:#FF9AA5} .hud3 .h-tr .g b{color:#8BE3B4}
+.hud3 .h-bl{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:60%}
+.hud3 .h-bl span{font:700 .6rem var(--sans);background:rgba(10,22,46,.8);border-radius:99px;padding:4px 9px;display:flex;gap:5px;align-items:center}
+.hud3 .h-bl span i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.hud3 .h-br{position:absolute;right:12px;bottom:12px;background:rgba(10,22,46,.84);border-radius:10px;padding:8px 11px;font-size:.7rem;max-width:44%;line-height:1.4;backdrop-filter:blur(4px)}
+.hud3 .tcard{display:flex;flex-direction:column;gap:4px;min-width:250px;max-width:290px}
+.tcard b{font-size:.82rem} .tc{display:grid;grid-template-columns:112px minmax(0,1fr);gap:6px;align-items:center;font-size:.64rem}
+.tc i{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden} .tc em{display:block;height:100%;border-radius:99px}
+.tc .st{font-style:normal;font-weight:700;height:auto;border-radius:5px;padding:1px 6px;width:max-content;font-size:.6rem}
+.st.s0{background:rgba(34,197,94,.3)} .st.s1{background:rgba(245,165,36,.42)} .st.s2{background:rgba(229,56,59,.6)} .st.sx{background:rgba(255,255,255,.12);font-weight:600}
+.ctl3{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.ctl3 .clk{flex:1;min-width:160px;display:flex;gap:8px;align-items:center;font-size:.72rem;color:var(--muted);white-space:nowrap}
+.ctl3 input[type=range]{flex:1;accent-color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+/* WhatsApp phone */
+.wa{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start}
+.phone{border-radius:30px;background:#0B1630;padding:10px;box-shadow:0 18px 40px rgba(19,38,26,.25);display:flex;flex-direction:column;height:640px}
+.ph-top{display:flex;align-items:center;gap:10px;background:#1E4687;color:#fff;border-radius:22px 22px 0 0;padding:12px 12px 10px}
+.ph-av{width:38px;height:38px;font-size:.58rem!important;border-radius:50%;background:#FFD56B;color:#102650;display:grid;place-items:center;font:800 .78rem var(--sans);flex:none}
+.ph-id{flex:1;min-width:0} .ph-id b{display:block;font-size:.86rem} .ph-id span{display:block;font-size:.62rem;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-en{font-size:.62rem;display:flex;gap:4px;align-items:center;opacity:.9;cursor:pointer}
+.ph-chat{flex:1;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:8px;background:#ECE4D6;background-image:radial-gradient(rgba(120,100,70,.09) 1px,transparent 1.4px);background-size:14px 14px}
+.bub{max-width:86%;padding:7px 10px 5px;border-radius:12px;font-size:.8rem;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.08);position:relative;word-wrap:break-word}
+.bub.in{align-self:flex-end;background:#D7F5C8;border-top-right-radius:3px} .bub.out{align-self:flex-start;background:#fff;border-top-left-radius:3px}
+.bub .en{display:block;font-size:.68rem;color:#5B6B5E;border-top:1px dashed rgba(0,0,0,.12);margin-top:5px;padding-top:4px}
+.bub .tm{display:block;text-align:right;font-size:.56rem;color:#7A8A7E;margin-top:2px}
+.bub canvas{display:block;width:100%;border-radius:8px;margin-bottom:4px}
+.bub.sys{align-self:center;background:#FFF6D6;font-size:.64rem;color:#6B5A1E;border-radius:8px;text-align:center;max-width:92%}
+.bub.sys.ok{background:#DDF3E3;color:#1E4687}
+.bub .dl{display:flex;gap:6px;align-items:center;margin-top:6px;padding:6px 8px;border-radius:8px;background:#F1F7EA;font-size:.66rem;color:#1E4687}
+.typing{display:inline-flex;gap:3px} .typing i{width:6px;height:6px;border-radius:50%;background:#8A9A8E;animation:tp 1s infinite} .typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.ph-att{display:flex;gap:6px;padding:8px;background:#F4EFE6;overflow-x:auto} .ph-att button{border:2px solid transparent;border-radius:8px;padding:0;background:none;cursor:pointer;flex:none} .ph-att button.on{border-color:#2FBF71} .ph-att canvas{display:block;width:72px;height:54px;border-radius:6px}
+.ph-in{display:flex;gap:6px;align-items:center;background:#F4EFE6;border-radius:0 0 22px 22px;padding:8px 10px 10px}
+.ph-in input{flex:1;min-width:0;border:0;border-radius:99px;padding:9px 12px;font:500 .78rem var(--sans);background:#fff}
+.ph-in button{width:36px;height:36px;border-radius:50%;border:0;background:#1E4687;color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.ph-in button svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round} #waSend svg{fill:#fff}
+.ph-in button.on{background:#D9822B}
+.wa-side .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:600 .7rem var(--sans);border:1px dashed var(--line);border-radius:10px;padding:6px 10px;background:#fff;color:var(--deep);cursor:pointer;text-align:left;line-height:1.35}
+.chips button small{display:block;font-weight:500;color:var(--muted);font-size:.62rem}
+.chips button:hover,.chips button.on{border-style:solid;border-color:var(--pri)}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+ol.steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;font-size:.74rem;line-height:1.45;opacity:0;transform:translateY(4px);transition:all .35s}
+ol.steps li.on{opacity:1;transform:none} ol.steps li.note{display:block;opacity:1;transform:none}
+ol.steps li .n{width:24px;height:24px;border-radius:50%;background:#E4ECF8;color:var(--pri);display:grid;place-items:center;font:800 .66rem var(--sans)}
+ol.steps li b{color:var(--deep)} ol.steps li .k{display:block;color:var(--muted);font-size:.68rem}
+.pbar{display:grid;grid-template-columns:150px minmax(0,1fr) 40px;gap:6px;align-items:center;font-size:.66rem;margin-top:3px}
+.pbar i{height:7px;border-radius:99px;background:#EDF1E8;overflow:hidden;display:block} .pbar em{display:block;height:100%;border-radius:99px;background:var(--pri)} .pbar.top em{background:var(--acc)} .pbar span:last-child{text-align:right;font-family:var(--mono)}
+.adv{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-top:4px;background:#FAFCF7;font-size:.68rem} .adv b{font-size:.7rem} .adv small{display:block;color:var(--muted);font-size:.6rem}
+.gd{display:inline-block;font:700 .62rem var(--sans);padding:2px 7px;border-radius:99px;margin:2px 4px 0 0;background:#E4ECF8;color:var(--pri)} .gd.w{background:#FCEBD6;color:#9A5410}
+/* demand sensing, voice of the farmer */
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+details.py summary{cursor:pointer;font-weight:700;font-size:.78rem;color:var(--deep)}
+pre.code{background:#0D1B38;color:#E6ECF7;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;max-height:340px;margin:8px 0 0;white-space:pre}
+pre.code .k{color:#F2D04B} pre.code .c{color:#93A6C8} pre.code .s{color:#9BE7BF}
+pre.con{background:#081430;color:#CFE3FF;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);min-height:140px;max-height:360px;overflow:auto;margin:0;white-space:pre-wrap}
+select.inp{min-width:200px}
+.rise{border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:8px;background:#fff}
+.rise h6{margin:0;font:700 .8rem var(--sans);color:var(--deep);display:flex;gap:6px;align-items:center;justify-content:space-between}
+.rise h6 em{font-style:normal;font:700 .66rem var(--mono);color:var(--good)} .rise p{margin:4px 0 0;font-size:.7rem;color:var(--muted)}
+.rise q{display:block;quotes:none;margin-top:5px;font-size:.74rem;color:var(--ink);border-left:3px solid var(--line);padding-left:8px} .rise q small{display:block;color:var(--muted);font-size:.64rem}
+.tab td.st0{color:var(--good);font-weight:700} .tab td.st2{color:#C0392B;font-weight:700} .tab td.st1{color:#B26A00;font-weight:700}
+.tab tr.sel td{background:#E4ECF8}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+@media (max-width:980px){.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}.wa{grid-template-columns:minmax(0,1fr)}.phone{max-width:420px;margin:0 auto;width:100%}}
+@media (max-width:640px){.farm{height:500px}.hud3 .h-tl b{font-size:1.3rem}.hud3 .h-tr{display:none}.hud3 .h-br{display:none}.hud3 .h-bl{max-width:94%}.hud3 .h-bl span:nth-child(n+4){display:none}.hud3 .h-tl{max-width:80%}.cmpk{grid-template-columns:repeat(2,minmax(0,1fr))}.wm{font-size:1.02rem}.wm small{font-size:.42rem}.phone{height:580px;border-radius:24px}.pbar{grid-template-columns:110px minmax(0,1fr) 36px}select.inp{min-width:0;width:100%}.ctl3 .seg{flex-wrap:wrap}.chart.wide{overflow-x:auto;-webkit-overflow-scrolling:touch}.chart.wide svg{min-width:640px}#cal svg{min-width:520px}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F3F5FA}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#EEF3FB;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FFD56B}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#102650!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FFD56B} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+
+
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Cane-to-Crush Planning</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="heroCv" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Sugar Manufacturing × Havish M Consulting</div>
+    <h1>Cut every field at its sweetest. <em>Keep the mill crushing.</em></h1>
+    <p class="sub">A sugar mill buys cane from thousands of small fields, and sugar starts falling the hour the cane is cut. The mill used to call fields by the cane calendar: early varieties first, village by village. Fields were cut weeks before or after their peak, trolleys waited nine hours at the gate, and some nights the mill stopped for want of cane. HMC built a planner with the cane team. A Python model reads satellite images and the field survey to predict the week each field is sweetest. A daily plan picks the fields, gives each farmer a time slot, and sends the harvest slip in Hindi.</p>
+    <div class="pills">
+      <span class="pill"><span>Client</span>Sugar Manufacturing</span>
+      <span class="pill"><span>Function</span>Sugar · Cane Procurement</span>
+      <span class="pill"><span>Theme</span>Python ML, Harvest Planning &amp; GenAI</span>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Sugar recovery</div><div class="val"><small>+</small><span class="count" data-to="0.29" data-dp="2">0</span><small>pts</small></div><div class="delta">▲ from 10.19% to 10.48% of cane</div></div>
+      <div class="card kpi reveal"><div class="label">Extra sugar from the same cane</div><div class="val"><small>₹</small><span class="count" data-to="20.1" data-dp="1">0</span><small>crore</small></div><div class="delta">▲ 5,300 tonnes more in one season</div></div>
+      <div class="card kpi reveal"><div class="label">Hours the mill stopped for no cane</div><div class="val"><span class="count" data-to="9">0</span><small>h</small></div><div class="delta">▼ from 81 hours a season</div></div>
+      <div class="card kpi reveal"><div class="label">Wait at the mill gate</div><div class="val"><span class="count" data-to="3.8" data-dp="1">0</span><small>h</small></div><div class="delta">▼ from 9.2 hours per trolley</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Challenge</div>
+      <h2>The calendar knew the variety, not the field</h2>
+      <p class="lead">Two fields of the same variety can peak three weeks apart. The calendar treated them as one.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4z"/><path d="M4 10h16M9 5v15"/></svg></div><h3>Harvest by calendar</h3><p>Slips went out by variety and village rota. Planting date, soil and waterlogging move a field's peak by weeks, and none of that was in the calendar.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg></div><h3>Sugar lost while waiting</h3><p>Everyone arrived in the morning and the evening. Trolleys stood nine hours at the gate, and cut cane loses sugar every hour it waits.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M5 21V9l4 3V9l4 3V4h4v17z"/><path d="M3 21h18"/></svg></div><h3>Glut one day, no cane the next</h3><p>Nobody knew how much cane would turn up. Some days 17,000 tonnes stood in the yard; on others the mill stopped and the boilers burned fuel for nothing.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></div><h3>Farmers kept guessing</h3><p>A farmer learned his turn from a paper slip a day or two before. Labour and a trolley had to be found overnight, so many came late or all at once.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">HMC Approach</div>
+      <h2>Predict the peak, then plan the day around it</h2>
+      <p class="lead">We started from what the cane team already had: the field survey, last season's lab results and free satellite images.</p>
+    </div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">8 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One crushing season</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Next season</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · Where the sugar goes</h3><p>We followed cane from the field to the crusher.</p><ul><li>Last season's lab results matched to each field in the survey.</li><li>Two weeks at the gate, timing trolleys from cutting to crushing.</li><li>Sat with the cane office as the day's slips were issued.</li></ul><p class="deliv"><b>Deliverable:</b> Sugar lost to timing and to waiting, in tonnes.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · Rules the cane office can defend</h3><p>A plan farmers and cane officers would accept.</p><ul><li>Every farmer still gets his full quota; only the date moves.</li><li>Four-hour gate slots, with the mill's own transport for far villages.</li><li>What to do on a rain day or a breakdown, written down in advance.</li></ul><p class="deliv"><b>Deliverable:</b> Planning rules and slip format.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Model, planner and slips</h3><p>Three pieces on top of the existing cane system.</p><ul><li>Python model: peak day for each field, refreshed with every satellite pass.</li><li>Daily planner: fields, tonnes and gate slots.</li><li>GenAI writes slips and replies to farmers in Hindi.</li></ul><p class="deliv"><b>Deliverable:</b> Planner in the cane office, slips on farmers' phones.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · One mill, one season</h3><p>Run alongside the calendar for a month, then on its own.</p><ul><li>Cane officers could overrule any field, with a reason.</li><li>Sample fields tested by hand each week to check the model.</li><li>Morning brief to the cane manager and the mill's shift engineer.</li></ul><p class="deliv"><b>Deliverable:</b> Season results.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · All four mills</h3><p>The same planner for the other mills.</p><ul><li>Models retrained on each mill's own fields.</li><li>Harvesting gangs and transport contractors planned from the same schedule.</li><li>Ripeness shared with farmers, so the wait makes sense to them.</li></ul><p class="deliv"><b>Deliverable:</b> Roll-out plan.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">The Solution</div>
+      <h2>Open the cane planner</h2>
+      <p class="lead">One synthetic crushing season at one mill: 2,147 cane fields within 20 km, 18.2 lakh tonnes of cane, 12,000 tonnes crushed a day, November to April. Each field here is a block of neighbouring plots. Fields, villages, farmers and results are synthetic. The ripening model, the season replay, the gate queue and the 3D view all run on this page, and the model and planner also run as real Python in your browser.</p>
+    </div>
+
+    <div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Add GenAI to the planner</h3>
+        <p class="note">Optional. The 3D view, model, gate planner and slips work without a key, using built-in rules. Add your OpenAI key to have GenAI write the replies to farmers and the cane manager's morning brief.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · The command area in 3D</div><h3>Watch the season from above the mill</h3><p>Each block is a cane field. It turns from green to gold as its sugar rises, then brown once it is past its peak, and disappears when it is cut. Trolleys bring the day's cane to the mill at the centre, the queue builds at the gate, and the chimney smokes only while the mill is crushing. Switch between the cane calendar and the planner, and click a field to see when each one cut it.</p></div></div>
+      <div class="ctl3" style="margin:0 0 10px">
+        <div class="seg" role="group" aria-label="Who plans the harvest"><button type="button" data-po="before" aria-pressed="false">Cane calendar</button><button type="button" data-po="after" aria-pressed="true">Planner</button></div>
+        <div class="seg" role="group" aria-label="Colour fields by"><button type="button" data-ly="ripe" aria-pressed="true">Ripeness</button><button type="button" data-ly="plan" aria-pressed="false">Harvest plan</button><button type="button" data-ly="cat" aria-pressed="false">Variety</button></div>
+      </div>
+      <div class="farm" id="farm">
+        <canvas id="fCv" aria-label="3D view of cane fields around a sugar mill through the crushing season"></canvas>
+        <div class="hud3">
+          <div class="h-tl"><span id="fWx">Day</span><b id="fClk">16 Jan 2026</b><span>Crushing season · synthetic</span></div>
+          <div class="h-tr" id="fHud"></div>
+          <div class="h-bl" id="fLeg"></div>
+          <div class="h-br tcard" id="fSel" style="display:none"></div>
+        </div>
+      </div>
+      <div class="ctl3">
+        <button class="btn sm go" id="fPlay" type="button">❚❚ Pause</button>
+        <div class="clk"><span id="fWk">Day</span><input type="range" id="fSl" min="0" max="151" step="1" value="76" aria-label="Day of the season"></div>
+        <div class="seg sm" role="group" aria-label="Speed"><button type="button" data-fs="0.35" aria-pressed="false">Slow</button><button type="button" data-fs="0.9" aria-pressed="true">Normal</button><button type="button" data-fs="2.6" aria-pressed="false">Fast</button></div>
+        <div class="seg sm" role="group" aria-label="Camera"><button type="button" data-fc="over" aria-pressed="true">Overview</button><button type="button" data-fc="gate" aria-pressed="false">At the gate</button><button type="button" data-fc="top" aria-pressed="false">Top down</button></div>
+      </div>
+      <div class="cmpk" id="fKpi" style="margin-top:12px"></div>
+    </div>
+
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · When is each field sweetest?</div><h3>A peak day for every field</h3><p>The model learns from last season's lab results. For each field it takes the variety, whether it is a first crop or a ratoon, how late it was planted, the soil, whether it lies low, and what the satellite saw on its last pass. It is refitted every ten days as new images arrive, then tested on this season's fields.</p></div></div>
+      <div class="cmpk" id="mKpi" style="margin-bottom:12px"></div>
+      <div class="g2">
+        <div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">Predicted peak against the real one</h5><div class="seg sm" role="group" aria-label="Prediction from"><button type="button" data-ms="cal" aria-pressed="false">Calendar</button><button type="button" data-ms="mod" aria-pressed="true">Model</button></div></div><p class="sub">One dot per field · on the line = right to the day · click a dot to open the field</p><div class="chart" id="mSc"></div></div>
+        <div class="tile"><h5 id="mFt">Sugar in the cane</h5><p class="sub" id="mFs">How this field ripens, and when each plan cut it</p><div class="chart" id="mCurve"></div><div class="ckey" id="mKey"></div></div>
+      </div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5>What moves a field's peak</h5><p class="sub">Days earlier or later than an early ratoon on medium soil · model at mid-season</p><div class="chart" id="mCoef"></div></div>
+        <div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">Run the model and planner in Python</h5><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button></div><p class="sub">Loads Python (Pyodide), fits all 17 models, replays the season both ways and checks every field's cut date against this page</p><pre class="con" id="pyOut">Python output appears here. The first run downloads Python (about 10 MB) and takes 10–20 seconds.</pre>
+          <details class="py" style="margin-top:8px"><summary>See the Python</summary><pre class="code" id="pyCode"></pre></details></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · The day at the gate</div><h3>Same cane, spread across the day</h3><p>Pick a day. On the calendar, the day's cane arrives in two rushes and the yard overflows. The planner gives every trolley a four-hour slot and keeps about three hours of cane in the yard. Try a rain day or a breakdown to see how each one copes.</p></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div class="seg" role="group" aria-label="What happens"><button type="button" data-ev="none" aria-pressed="true">Normal day</button><button type="button" data-ev="rain" aria-pressed="false">Two days of rain</button><button type="button" data-ev="break" aria-pressed="false">Mill down for 8 hours</button></div>
+        <div class="clk" style="display:flex;gap:8px;align-items:center;min-width:240px;flex:1;max-width:380px;font-size:.74rem;color:var(--muted)"><span id="gDay" style="white-space:nowrap"></span><input type="range" id="gSl" min="3" max="150" step="1" value="76" aria-label="Day" style="flex:1;accent-color:var(--pri)"></div></div>
+      <div class="cmpk" id="gKpi" style="margin-bottom:12px"></div>
+      <div class="tile"><h5>Three days at the gate, hour by hour</h5><p class="sub">Bars = cane arriving each hour · line = cane waiting in the yard · dashed = what the mill can crush in an hour · red = mill stopped</p><div class="chart wide" id="gCh"></div></div>
+      <div class="tile" style="margin-top:12px"><h5>The planner's slips for <span id="gDay2"></span></h5><p class="sub">By village · every slip carries a gate slot</p><div class="scroll"><table class="tab" id="gTab"><thead><tr><th>Village</th><th class="r">Fields</th><th class="r">Tonnes</th><th class="r">Trolleys</th><th>Gate slot</th><th class="r">Sugar in cane</th><th>Mostly</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · Slips and the morning brief</div><h3>Tell the farmer in Hindi, tell the manager in a minute</h3><p>Each farmer gets his slip on the phone five days ahead, and can reply. GenAI answers from the plan: it can move a date, but it never changes a quota. The cane manager gets a brief every morning.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+      <div class="wa">
+        <div class="phone" aria-label="Messages with a farmer">
+          <div class="ph-top"><span class="ph-av">गन्ना</span><div class="ph-id"><b>Cane office</b><span id="sWho">Harvest slip</span></div><label class="ph-en"><input type="checkbox" id="sEn" checked> English</label></div>
+          <div class="ph-chat" id="sChat" aria-live="polite"></div>
+          <div class="ph-in"><input id="sTxt" placeholder="Reply as the farmer, in Hindi or English" aria-label="Farmer's reply" autocomplete="off"><button type="button" id="sSend" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4l3 8z"/></svg></button></div>
+        </div>
+        <div class="wa-side">
+          <div class="tile"><h5>The farmer replies</h5><p class="sub">The slip is for a farmer in the field selected on the map or the chart</p><div class="chips" id="sChips"></div></div>
+          <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">Cane manager's morning brief · <span id="bDay"></span></h5><button class="btn sm ai" id="bGo" type="button">✦ Write the brief</button></div><p class="sub">For the day chosen in the gate module, with its rain or breakdown</p><div class="out" id="bOut" aria-live="polite"><p class="note">The brief appears here.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>More sugar from the same cane</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Where the sugar was lost</h3><p class="sub">Dot density map: each dot is 5 tonnes of sugar lost because a field was cut off its peak or its cane waited · mill at the centre, rings every 5 km</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-dd="before" aria-pressed="false">Before</button><button type="button" data-dd="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="dd"></div>
+      </div>
+      <div class="card chart-card reveal">
+        <div class="chart-head"><div><h3>Waiting at the gate, all season</h3><p class="sub">Horizon chart: one row per part of the day, November to April · darker bands = longer wait (each band is 4 hours)</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" data-hz="before" aria-pressed="false">Before</button><button type="button" data-hz="after" aria-pressed="true">After</button></div></div>
+        <div class="chart" id="hz"></div>
+      </div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the crushing season runs now</h2></div>
+      <div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden">
+      <table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+        <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Which field is cut when</th><td class="b">By variety and village rota</td><td class="a">By each field's predicted peak</td></tr>
+          <tr><th scope="row">Knowing a field is ripe</th><td class="b">Hand samples from a few fields</td><td class="a">Every field, refreshed every ten days</td></tr>
+          <tr><th scope="row">Days off its peak when cut</th><td class="b">About 14</td><td class="a">About 9</td></tr>
+          <tr><th scope="row">Cut within a week of its peak</th><td class="b">3 fields in 10</td><td class="a">4 fields in 10</td></tr>
+          <tr><th scope="row">Arriving at the gate</th><td class="b">Morning and evening rush</td><td class="a">Four-hour slots round the clock</td></tr>
+          <tr><th scope="row">From cutting to crushing</th><td class="b">About 24 hours</td><td class="a">About 13 hours</td></tr>
+          <tr><th scope="row">The farmer's notice</th><td class="b">Paper slip, a day or two ahead</td><td class="a">Message in Hindi, five days ahead, and he can reply</td></tr>
+          <tr><th scope="row">Sugar recovery</th><td class="b">10.19%</td><td class="a">10.48%</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The planner stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Python · scikit-learn <em>peak-day model, refitted every ten days</em></span>
+      <span class="chip"><i></i>Sentinel-2 satellite images <em>free, every five days, field by field</em></span>
+      <span class="chip"><i></i>Cane survey and lab data <em>variety, planting date, soil, last season's sugar</em></span>
+      <span class="chip"><i></i>Python planner <em>fields, tonnes and gate slots for each day</em></span>
+      <span class="chip"><i></i>Claude &amp; OpenAI GPT <em>slips and replies in Hindi, morning brief</em></span>
+      <span class="chip"><i></i>SMS and WhatsApp <em>slips to farmers' phones</em></span>
+      <span class="chip"><i></i>Pyodide, three.js &amp; D3.js <em>Python in the browser, 3D view and charts</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any mill or processor can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Plan by the field, not the category</h3><p>The calendar was right on average and wrong for most fields. Data the mill already had was enough to tell them apart.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>A queue is lost product</h3><p>Every hour at the gate costs sugar. Time slots cost nothing to give, and they recovered almost as much as better timing did.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>The plan works only if the farmer can follow it</h3><p>Five days' notice, in Hindi, with a way to reply. That is what turned a schedule on a screen into cane at the gate on time.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_sug_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_sug_key', k); else localStorage.removeItem('hmc_sug_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Replies to farmers and the morning brief now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_sug_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* =====================================================================
+   ENGINE · one crushing season at a UP sugar mill (synthetic)
+   fields ripen → model predicts each field's peak → planner picks fields → gate, yard, crush
+   ===================================================================== */
+const ND = 165, CAP = 12000, RATE = CAP / 24, RKM = 20;          // days in the season, tonnes of cane a day, command area radius
+const DAY0 = Date.UTC(2025, 10, 1), MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dLab = d => { const t = new Date(DAY0 + d * 864e5); return `${t.getUTCDate()} ${MON[t.getUTCMonth()]}`; };
+const gauss = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const fmtIN = v => Math.round(v).toLocaleString('en-IN');
+const CAT = [{ k: 'er', n: 'Early variety, ratoon', s: 'Early ratoon', base: 30, pk: 13.5, sh: .24, c: '#E0A23A' }, { k: 'ep', n: 'Early variety, plant crop', s: 'Early plant', base: 60, pk: 14.0, sh: .2, c: '#C96F2B' },
+  { k: 'mr', n: 'Mid-late variety, ratoon', s: 'Mid-late ratoon', base: 90, pk: 13.3, sh: .22, c: '#5E9F4B' }, { k: 'mp', n: 'Mid-late variety, plant crop', s: 'Mid-late plant', base: 120, pk: 13.8, sh: .22, c: '#2F7F78' }, { k: 'lp', n: 'Late planted, after wheat', s: 'Late planted', base: 146, pk: 12.9, sh: .12, c: '#6A62B8' }];
+const SOIL = [{ n: 'Light, sandy loam', e: -6 }, { n: 'Medium loam', e: 0 }, { n: 'Heavy clay loam', e: 7 }];
+const VNAMES = ['Rampur', 'Sikandarpur', 'Bhagwanpur', 'Fatehpur', 'Madhopur', 'Gopalpur', 'Islamnagar', 'Jalalpur', 'Kishanpur', 'Lakshmipur', 'Mohanpur', 'Narayanpur', 'Paharpur', 'Raghunathpur', 'Sultanpur', 'Tajpur', 'Umarpur', 'Bishunpur', 'Chandpur', 'Dharampur', 'Ganeshpur', 'Haripur', 'Jagdishpur', 'Kalyanpur', 'Mahmudpur', 'Nizampur', 'Pratappur', 'Rasulpur', 'Shivpur', 'Tilakpur', 'Azizpur', 'Baburi', 'Chakia', 'Devipur', 'Gauriganj', 'Hasanpur'];
+/* how sugar in the cane (pol %) changes around a field's peak day */
+const polAt = (f, d) => { const x = d - f.tp; return f.pk - (x < 0 ? 2.3 * (x / 45) * (x / 45) : 1.25 * (x / 40) * Math.sqrt(x / 40)) - (d > 140 ? (d - 140) * .012 : 0); };
+function makeFields(seed){ const R = mulberry32(seed), F = [], V = [], cs = .75;
+  for (let k = 0; k < VNAMES.length; k++){ const a = k * 2.399963 + R() * .4, r = 3.5 + Math.sqrt((k + .5) / VNAMES.length) * (RKM - 5); V.push({ i: k, n: VNAMES[k], x: Math.cos(a) * r, y: Math.sin(a) * r }); }
+  for (let gy = -RKM; gy < RKM; gy += cs) for (let gx = -RKM; gx < RKM; gx += cs){ const x = gx + cs / 2, y = gy + cs / 2, r = Math.hypot(x, y), u = R(), a = R(), b = R(), c = R(), e = R(), g1 = gauss(R), g2 = gauss(R), g3 = gauss(R); if (r > RKM || r < 3.3 || (r < 13 && Math.abs(-x * Math.sin(.2) + y * Math.cos(.2)) < .6 && x > 0)) continue;   // clear of the mill and its approach road
+    let ci = 0, acc = 0; for (; ci < CAT.length - 1; ci++){ acc += CAT[ci].sh; if (u < acc) break; }
+    let v = 0, bd = 1e9; V.forEach(o => { const dd = (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y); if (dd < bd){ bd = dd; v = o.i; } });
+    const soil = a < .3 ? 0 : a < .75 ? 1 : 2, wl = b < .12 ? 1 : 0, off = g1 * 14, t = Math.round(500 + c * 700);
+    F.push({ i: F.length, x, y, km: r * 1.25, v, cat: ci, soil, wl, off, t, tp: CAT[ci].base + .55 * off + SOIL[soil].e + 9 * wl + g2 * 5, pk: CAT[ci].pk + g3 * .35 - .3 * wl, rk: e }); }
+  return { F, V }; }
+/* what the satellite sees on snapshot day s: a noisy reading of how far the field is from its peak */
+const SNAP = range(17).map(k => k * 10);
+function satellite(F, seed){ const R = mulberry32(seed); return SNAP.map(s => F.map(f => clamp((s - f.tp) / 40, -1.5, 1) + gauss(R) * .22)); }
+const FEAT = ['Early plant', 'Mid-late ratoon', 'Mid-late plant', 'Late planted', 'Planted late by (days)', 'Light soil', 'Heavy soil', 'Low-lying, waterlogged', 'Satellite ripeness index'];
+const feats = (f, sat) => [f.cat === 1 ? 1 : 0, f.cat === 2 ? 1 : 0, f.cat === 3 ? 1 : 0, f.cat === 4 ? 1 : 0, f.off, f.soil === 0 ? 1 : 0, f.soil === 2 ? 1 : 0, f.wl, sat];
+function ridge(X, Y, lam){ const n = X.length, p = X[0].length + 1, A = range(p).map(() => range(p).map(() => 0)), b = range(p).map(() => 0);
+  for (let r = 0; r < n; r++){ const z = [1, ...X[r]]; for (let i = 0; i < p; i++){ b[i] += z[i] * Y[r]; for (let j = 0; j < p; j++) A[i][j] += z[i] * z[j]; } }
+  for (let i = 1; i < p; i++) A[i][i] += lam;
+  for (let c = 0; c < p; c++){ let m = c; for (let r = c + 1; r < p; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r; [A[c], A[m]] = [A[m], A[c]]; [b[c], b[m]] = [b[m], b[c]];
+    for (let r = 0; r < p; r++){ if (r === c) continue; const f = A[r][c] / A[c][c]; for (let k = c; k < p; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; } }
+  return b.map((v, i) => v / A[i][i]); }
+const predict = (beta, x) => { let s = beta[0]; for (let i = 0; i < x.length; i++) s += x[i] * beta[i + 1]; return s; };
+/* train on last season's lab results, one model per satellite snapshot; predict this season */
+function trainPeak(LY, satLY, TY, satTY){ const Y = LY.map(f => f.tp), betas = [], pred = [];
+  SNAP.forEach((s, k) => { const b = ridge(LY.map((f, i) => feats(f, satLY[k][i])), Y, 1); betas.push(b); pred.push(TY.map((f, i) => predict(b, feats(f, satTY[k][i])))); });
+  return { betas, pred }; }
+/* hourly share of the day's cane reaching the gate */
+const PROF = { before: [1, 1, 1, 1, 1, 2, 4, 7, 9, 9, 8, 6, 4, 3, 3, 4, 6, 8, 8, 6, 4, 2, 1, 1], after: [4, 4, 3, 3, 3, 4, 4, 4, 5, 5, 5, 4, 4, 4, 4, 4, 5, 5, 5, 4, 4, 4, 4, 5] };
+/* one season. policy 'before': the cane calendar by category, village by village. 'after': fields cut in the order the model says they peak, on time-slotted slips */
+function simulate(F, P, policy, noise, ev){ const n = F.length, done = new Uint8Array(n), cut = new Int16Array(n).fill(-1), rec = new Float64Array(n), stale = new Float64Array(n), days = [], prof = PROF[policy], ps = sum(prof);
+  const key = policy === 'before' ? F.map(f => CAT[f.cat].base + f.rk * 26) : null; let order = [], ptr = 0, yard = 0, left = n;
+  const lead = policy === 'before' ? 14 : 8, hourly = [];
+  for (let d = 0; d < ND + 40 && left > 0; d++){
+    if (policy === 'before' ? d === 0 : d % 10 === 0){ const k = Math.min(SNAP.length - 1, Math.floor(d / 10)), sc = policy === 'before' ? key : P.pred[k]; order = []; for (let i = 0; i < n; i++) if (!done[i]) order.push(i); order.sort((a, b) => sc[a] - sc[b] || a - b); ptr = 0; }
+    const rain = ev && ev.type === 'rain' && (d === ev.d || d === ev.d + 1), brk = ev && ev.type === 'break' && d === ev.d;
+    const pre = ev && ev.type === 'rain' && policy === 'after' && (d === ev.d - 1 || d === ev.d - 2);          // rain is forecast: the planner fills the yard first
+    let want = CAP * noise[policy][d % noise[policy].length] - (policy === 'before' ? Math.max(0, yard - 5000) * .6 : (yard - (pre ? 6500 : 1500)) * .7);
+    if (rain) want = policy === 'before' ? want * .4 : Math.max(want * .72, CAP * .72);
+    if (brk && policy === 'after') want *= .68;
+    let got = 0; const today = []; while (ptr < order.length && got < want){ const i = order[ptr++]; if (done[i]) continue; done[i] = 1; left--; cut[i] = d; got += F[i].t; today.push(i); }
+    /* the gate and yard, hour by hour */
+    let crushed = 0, stop = 0, waitT = 0, qmax = 0; const hq = [], hc = [];
+    for (let h = 0; h < 24; h++){ const arr = got * prof[h] / ps, rate = brk && h >= 8 && h < 16 ? 0 : RATE; waitT += arr * (yard / RATE); yard += arr; const c = Math.min(yard, rate); yard -= c; crushed += c; if (rate > 0 && c < rate) stop += 1 - c / rate; if (yard > qmax) qmax = yard; hq.push(yard); hc.push(c); }
+    const wait = got ? waitT / got : 0; let sug = 0;
+    today.forEach(i => { const f = F[i], hrs = lead + f.km / 12 + wait, st = .011 * Math.max(0, hrs - 10); stale[i] = st; rec[i] = .82 * polAt(f, d) - .45 - st; sug += f.t * rec[i] / 100; });
+    days.push({ d, got, crushed, stop, wait, yard, qmax, sug, n: today.length, rec: got ? sug / got * 100 : 0, fields: today, hq, hc }); }
+  const tot = sum(F.map(f => f.t)), sugar = sum(days.map(o => o.sug));
+  return { cut, rec, stale, days, recovery: sugar / tot * 100, sugar, stop: sum(days.map(o => o.stop)), wait: sum(days.map(o => o.wait * o.got)) / tot, len: days.length, tot,
+    offPeak: mean(F.map((f, i) => Math.abs(cut[i] - f.tp))), ctc: sum(F.map((f, i) => f.t * (lead + f.km / 12 + days[cut[i]].wait))) / tot }; }
+function makeNoise(seed){ const R = mulberry32(seed); return { before: range(220).map(() => Math.exp(.2 * gauss(R))), after: range(220).map(() => Math.exp(.05 * gauss(R))) }; }
+function buildAll(ev){ const TY = makeFields(21), LY = makeFields(22), sT = satellite(TY.F, 31), sL = satellite(LY.F, 32), P = trainPeak(LY.F, sL, TY.F, sT), NZ = makeNoise(41);
+  const B = simulate(TY.F, P, 'before', NZ, ev), A = simulate(TY.F, P, 'after', NZ, ev);
+  const calErr = mean(TY.F.map(f => Math.abs(CAT[f.cat].base - f.tp))), mErr = k => mean(TY.F.map((f, i) => Math.abs(P.pred[k][i] - f.tp)));
+  return { F: TY.F, V: TY.V, LY: LY.F, sT, sL, P, NZ, B, A, calErr, modErr0: mErr(0), modErr: mean(TY.F.map((f, i) => Math.abs(P.pred[clamp(Math.floor((f.tp - 15) / 10), 0, 16)][i] - f.tp))) }; }
+
+/* =====================================================================
+   01 · THE COMMAND AREA IN 3D
+   ===================================================================== */
+let SEA = buildAll();
+const KM = 5, TEX = 1024, WR = (RKM + 2) * KM;                      // world units per km, texture size, ground radius
+const tpx = x => (x * KM / WR + 1) / 2 * TEX, tpy = y => (1 - y * KM / WR) / 2 * TEX;
+const M3 = { t: 76.3, play: !reduce, sp: .9, layer: 'ripe', pol: 'after', sel: null, day: -1, ok: false };
+const sim = () => M3.pol === 'after' ? SEA.A : SEA.B;
+const dayRec = d => { const S = sim(); return S.days[Math.min(S.days.length - 1, Math.max(0, d))]; };
+const mixC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const RC = { green: [44, 122, 52], gold: [244, 196, 48], brown: [150, 70, 30], stub: [198, 178, 132], regrow: [150, 186, 110], dim: [96, 128, 92], hot: [255, 122, 40], cutg: [150, 150, 140] };
+const hexRGB = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+function fieldRGB(f, d){ const S = sim(), cd = S.cut[f.i], L = M3.layer;
+  if (cd >= 0 && cd <= d) return L === 'plan' ? RC.cutg : d - cd > 25 && f.cat !== 4 ? mixC(RC.stub, RC.regrow, clamp((d - cd - 25) / 40, 0, 1)) : RC.stub;
+  if (L === 'cat') return hexRGB(CAT[f.cat].c);
+  if (L === 'plan') return cd - d <= 7 ? RC.hot : cd - d <= 21 ? [250, 200, 90] : RC.dim;
+  const x = d - f.tp; return x < 0 ? mixC(RC.gold, RC.green, clamp(-x / 45, 0, 1)) : mixC(RC.gold, RC.brown, clamp(x / 40, 0, 1)); }
+const SPOKES = range(8).map(k => k * Math.PI / 4 + .2);
+function drawGround(d){ const c = M3.ctx, S = sim(); c.fillStyle = '#7E9A62'; c.fillRect(0, 0, TEX, TEX);
+  const R = mulberry32(8); for (let k = 0; k < 2600; k++){ const x = R() * TEX, y = R() * TEX; c.fillStyle = ['#8FAE6A', '#739658', '#9DB476', '#86A466', '#A7A66C'][R() * 5 | 0]; c.fillRect(x, y, 10 + R() * 16, 8 + R() * 12); }
+  const cs = .75 * KM / WR / 2 * TEX; SEA.F.forEach(f => { const cd = S.cut[f.i], cutNow = cd >= 0 && cd <= d, col = cutNow ? fieldRGB(f, d) : [92, 74, 50]; c.fillStyle = `rgb(${col[0] | 0},${col[1] | 0},${col[2] | 0})`; c.fillRect(tpx(f.x) - cs / 2 + 1, tpy(f.y) - cs / 2 + 1, cs - 2, cs - 2);
+    if (cutNow){ c.strokeStyle = 'rgba(120,96,60,.35)'; c.lineWidth = 1; c.beginPath(); for (let q = 1; q < 4; q++){ c.moveTo(tpx(f.x) - cs / 2 + 2, tpy(f.y) - cs / 2 + q * cs / 4); c.lineTo(tpx(f.x) + cs / 2 - 2, tpy(f.y) - cs / 2 + q * cs / 4); } c.stroke(); } });
+  c.lineCap = 'round'; c.strokeStyle = '#3F7FA8'; c.lineWidth = 7; c.beginPath(); for (let k = 0; k <= 40; k++){ const x = -22 + k * 1.1, y = 12 + Math.sin(k * .32) * 3.2 - k * .28; k ? c.lineTo(tpx(x), tpy(y)) : c.moveTo(tpx(x), tpy(y)); } c.stroke(); c.strokeStyle = '#8CC6E8'; c.lineWidth = 3; c.stroke();
+  c.strokeStyle = '#D9CBA6'; c.lineWidth = 4; SPOKES.forEach(a => { c.beginPath(); c.moveTo(tpx(Math.cos(a) * 1.2), tpy(Math.sin(a) * 1.2)); c.lineTo(tpx(Math.cos(a) * 21), tpy(Math.sin(a) * 21)); c.stroke(); });
+  c.lineWidth = 3; c.beginPath(); c.arc(TEX / 2, TEX / 2, 10 * KM / WR / 2 * TEX, 0, 7); c.stroke();
+  SEA.V.forEach(v => { c.fillStyle = 'rgba(206,184,146,.95)'; c.beginPath(); c.ellipse(tpx(v.x), tpy(v.y), 13, 10, 0, 0, 7); c.fill(); });
+  c.fillStyle = '#B9B2A2'; c.beginPath(); c.arc(TEX / 2, TEX / 2, 2.9 * KM / WR / 2 * TEX, 0, 7); c.fill(); c.strokeStyle = '#B9B2A2'; c.lineWidth = 12; c.beginPath(); c.moveTo(TEX / 2, TEX / 2); c.lineTo(tpx(Math.cos(.2) * 13), tpy(Math.sin(.2) * 13)); c.stroke();
+  if (M3.sel != null){ const f = SEA.F[M3.sel]; c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(tpx(f.x) - cs / 2 - 2, tpy(f.y) - cs / 2 - 2, cs + 4, cs + 4); }
+  M3.tex.needsUpdate = true; }
+
+function build3D(){ const el = $('farm'); if (!has3){ el.insertAdjacentHTML('beforeend', '<div class="no3d">The 3D view needs WebGL and an internet connection to load three.js. The model, gate planner and charts below still work.</div>'); return; }
+  const cv = $('fCv'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 2, 1, 3000), controls = new THREE.OrbitControls(camera, cv); controls.enableDamping = true; controls.dampingFactor = .08; controls.maxPolarAngle = Math.PI * .47; controls.minDistance = 18; controls.maxDistance = 520;
+  scene.background = new THREE.Color('#CFE2F0'); scene.fog = new THREE.FogExp2('#CFE2F0', .0016);
+  scene.add(new THREE.HemisphereLight(0xEEF5FF, 0x5A4A30, .8)); const sun = new THREE.DirectionalLight(0xFFF0D2, .85); sun.position.set(-120, 190, 110); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 600 }); sun.shadow.bias = -.0005; scene.add(sun);
+  const c2 = document.createElement('canvas'); c2.width = c2.height = TEX; M3.ctx = c2.getContext('2d'); M3.tex = new THREE.CanvasTexture(c2); M3.tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(WR, 96), new THREE.MeshStandardMaterial({ map: M3.tex, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const far = new THREE.Mesh(new THREE.CircleGeometry(1400, 48), new THREE.MeshStandardMaterial({ color: 0x86A06C, roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.y = -.3; scene.add(far);
+  const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8 }, o || {}));
+  /* standing cane: one block per field, removed when it is cut */
+  const n = SEA.F.length, cane = new THREE.InstancedMesh(new THREE.BoxGeometry(2.9, 1, 2.9), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 }), n); cane.castShadow = true; cane.receiveShadow = true; cane.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(cane);
+  /* villages and trees */
+  const R = mulberry32(4), houses = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), std(0xF2E9DA), SEA.V.length * 7), roofs = new THREE.InstancedMesh(new THREE.ConeGeometry(.85, .7, 4), std(0xB5533A), SEA.V.length * 7), dm = new THREE.Object3D(); let hk = 0;
+  SEA.V.forEach(v => { for (let q = 0; q < 7; q++){ const x = v.x * KM + (R() - .5) * 4.4, z = -v.y * KM + (R() - .5) * 3.6, s = .8 + R() * .5; dm.position.set(x, s * .45, z); dm.scale.set(s, s * .9, s); dm.rotation.set(0, R() * 3, 0); dm.updateMatrix(); houses.setMatrixAt(hk, dm.matrix); dm.position.y = s * .9 + .32; dm.scale.set(s, 1, s); dm.rotation.y += Math.PI / 4; dm.updateMatrix(); roofs.setMatrixAt(hk++, dm.matrix); } }); houses.castShadow = roofs.castShadow = true; scene.add(houses, roofs);
+  const NT = 420, trunks = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 6), std(0x3F6E3A), NT); for (let k = 0; k < NT; k++){ const onRoad = R() < .6, a = onRoad ? SPOKES[R() * 8 | 0] : R() * 7, r = (4 + R() * 17.5) * KM, off = onRoad ? (R() < .5 ? 1.5 : -1.5) : 0, s = .4 + R() * .45; dm.position.set(Math.cos(a) * r - Math.sin(a) * off, s * .9, -(Math.sin(a) * r + Math.cos(a) * off)); dm.scale.set(s, s * 1.25, s); dm.rotation.set(0, 0, 0); dm.updateMatrix(); trunks.setMatrixAt(k, dm.matrix); } trunks.castShadow = true; scene.add(trunks);
+  /* the mill */
+  const mill = new THREE.Group(), box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), std(c)); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; mill.add(m); return m; };
+  box(9, 4.2, 5.4, 0xA9B7C4, -1, 0, -1); box(4.4, 7, 4.4, 0x8E9DAB, 4.6, 0, -1.2); box(11, 2.6, 4, 0xF3F1EA, -2, 0, -6.6); box(3.4, 1.6, 2.6, 0xD8CDB4, -6.6, 0, 2.6);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 9.2, 3), std(0x2459A6)); roof.rotation.z = Math.PI / 2; roof.rotation.x = Math.PI / 2; roof.scale.set(1, 1, .5); roof.position.set(-1, 4.9, -1); roof.castShadow = true; mill.add(roof);
+  const chim = new THREE.Mesh(new THREE.CylinderGeometry(.55, .8, 15, 16), std(0xD9D4CC)); chim.position.set(7.4, 7.5, -3); chim.castShadow = true; mill.add(chim); [11.5, 13.4].forEach(y => { const b = new THREE.Mesh(new THREE.CylinderGeometry(.66, .68, .9, 16), std(0xC2412D)); b.position.set(7.4, y, -3); mill.add(b); });
+  const bag = new THREE.Mesh(new THREE.ConeGeometry(3.4, 3, 18), std(0xC9B079)); bag.position.set(7, 1.5, 3.6); bag.castShadow = true; mill.add(bag);
+  [[-6.4, -2.2], [-6.4, .4]].forEach(([x, z]) => { const tk = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 3, 18), std(0xE6EBEF)); tk.position.set(x, 1.5, z); tk.castShadow = true; mill.add(tk); });
+  const carrier = box(6.5, .5, 1.3, 0x6D7B88, .2, 1.2, 3.2); carrier.rotation.z = .16; const yardP = new THREE.Mesh(new THREE.PlaneGeometry(13, 6.5), std(0x9C9484)); yardP.rotation.x = -Math.PI / 2; yardP.position.set(2.5, .06, 5.6); yardP.receiveShadow = true; mill.add(yardP); mill.scale.setScalar(1.7); scene.add(mill);
+  const pin = new THREE.Mesh(new THREE.ConeGeometry(1.3, 4.5, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); pin.rotation.x = Math.PI; pin.visible = false; scene.add(pin);
+  const sc = document.createElement('canvas'); sc.width = sc.height = 64; const sx = sc.getContext('2d'), sg = sx.createRadialGradient(32, 32, 2, 32, 32, 30); sg.addColorStop(0, 'rgba(255,255,255,.9)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); sx.fillStyle = sg; sx.fillRect(0, 0, 64, 64);
+  const sTex = new THREE.CanvasTexture(sc), smoke = range(46).map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sTex, transparent: true, depthWrite: false, opacity: 0, color: 0xE9ECEE })); s.visible = false; scene.add(s); return { s, age: 9 }; });
+  /* trolleys: a queue in the yard and on the road, and loads on the move */
+  const tg = new THREE.BoxGeometry(1.5, .8, .8), queue = new THREE.InstancedMesh(tg, std(0x8A6B3F), 170), tq2 = new THREE.InstancedMesh(new THREE.BoxGeometry(1.4, .6, .78), std(0x86A84C), 170); queue.castShadow = true; queue.count = tq2.count = 0; scene.add(queue, tq2);
+  const mk = () => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.BoxGeometry(.9, .8, .7), std(0xC2412D)); a.position.set(1.25, .5, 0); const b = new THREE.Mesh(new THREE.BoxGeometry(1.7, .6, .85), std(0x8A6B3F)); b.position.set(-.2, .45, 0); const l = new THREE.Mesh(new THREE.BoxGeometry(1.6, .7, .8), std(0x86A84C)); l.position.set(-.2, 1.05, 0); g.add(a, b, l); g.traverse(o => { o.castShadow = true; }); g.scale.setScalar(1.25); g.visible = false; scene.add(g); return { g, f: -1, dep: 0 }; };
+  const movers = range(70).map(mk);
+  const ro = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }; ro(); addEventListener('resize', ro);
+  Object.assign(M3, { ok: true, pin, renderer, scene, camera, controls, cane, smoke, queue, tq2, movers, dm, camT: null });
+  let down = null; const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
+  cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; M3.camT = null; });
+  cv.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return; const r = cv.getBoundingClientRect(); v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(v2, camera); const hit = ray.intersectObject(ground, false)[0]; if (!hit) return; const x = hit.point.x / KM, y = -hit.point.z / KM; let b = -1, bd = .6; SEA.F.forEach(f => { const dd = Math.hypot(f.x - x, f.y - y); if (dd < bd){ bd = dd; b = f.i; } }); if (b >= 0) pickField(b); });
+  camGo('over', true); onDay(Math.floor(M3.t), true);
+  let vis = false, last = performance.now(); if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis){ last = performance.now(); requestAnimationFrame(loop); } }, { threshold: .05 }).observe(cv); else { vis = true; requestAnimationFrame(loop); }
+  function loop(now){ if (!vis) return; const dt = Math.min(.1, (now - last) / 1000); last = now; frame3(dt, now / 1000); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); } }
+const CAMS = { over: [[8, 104, 142], [0, 0, 8]], gate: [[52, 24, 50], [8, 3, 4]], top: [[0, 300, 20], [0, 0, 0]] };
+function camGo(k, now){ const [p0, t] = CAMS[k]; if (!M3.ok) return; const f = k === 'gate' ? 1 : clamp(1.02 / M3.camera.aspect, 1, 1.6), p = p0.map((v, i) => t[i] + (v - t[i]) * f); if (now || reduce){ M3.camera.position.set(...p); M3.controls.target.set(...t); M3.camT = null; } else M3.camT = { p: new THREE.Vector3(...p), t: new THREE.Vector3(...t) }; }
+
+function paintCane(d){ const S = sim(), dm = M3.dm, col = new THREE.Color(); SEA.F.forEach(f => { const cd = S.cut[f.i], up = !(cd >= 0 && cd <= d), h = up ? 1.5 + clamp((d - f.tp + 60) / 60, 0, 1) * 1.1 : .001, c = fieldRGB(f, d); dm.position.set(f.x * KM, h / 2, -f.y * KM); dm.scale.set(up ? 1 : .001, h, up ? 1 : .001); dm.rotation.set(0, 0, 0); dm.updateMatrix(); M3.cane.setMatrixAt(f.i, dm.matrix); M3.cane.setColorAt(f.i, col.setRGB(c[0] / 255, c[1] / 255, c[2] / 255)); }); M3.cane.instanceMatrix.needsUpdate = true; if (M3.cane.instanceColor) M3.cane.instanceColor.needsUpdate = true; }
+function onDay(d, force){ if (d === M3.day && !force) return; M3.day = d; $('fSl').value = d; $('fWk').textContent = `${dLab(d)} · day ${d + 1}`;
+  if (M3.ok){ drawGround(d); paintCane(d); const D = dayRec(d), fs = D.fields.slice().sort((a, b) => SEA.F[b].t - SEA.F[a].t); M3.movers.forEach((m, k) => { m.f = fs.length ? fs[k % fs.length] : -1; m.dep = (k * .618) % 1 * .78; m.g.visible = false; }); }
+  hud3(d); }
+function hud3(d){ const S = sim(), D = dayRec(d), todate = S.days.slice(0, d + 1), cane = sum(todate.map(o => o.crushed)), sug = sum(todate.map(o => o.sug)), got = sum(todate.map(o => o.got)), stopH = sum(todate.map(o => o.stop)), O = M3.pol === 'after' ? SEA.B : SEA.A, og = sum(O.days.slice(0, d + 1).map(o => o.got)), os = sum(O.days.slice(0, d + 1).map(o => o.sug));
+  $('fClk').textContent = dLab(d) + ' ' + new Date(DAY0 + d * 864e5).getUTCFullYear(); $('fWx').textContent = `Day ${d + 1} of the crushing season`;
+  $('fHud').innerHTML = `<div><span>Cane at the gate today</span><b>${fmtIN(D.got)} t</b></div><div><span>Sugar recovery today</span><b>${D.rec.toFixed(2)}%</b></div><div class="${D.wait > 6 ? 'r' : 'g'}"><span>Wait at the gate</span><b>${D.wait.toFixed(1)} h</b></div><div class="${D.stop > .5 ? 'r' : 'g'}"><span>Mill stopped, no cane</span><b>${D.stop > .05 ? D.stop.toFixed(1) + ' h' : 'None'}</b></div>`;
+  const L = M3.layer; $('fLeg').innerHTML = (L === 'ripe' ? [['#2C7A34', 'Not ripe yet'], ['#F4C430', 'Peak sugar'], ['#96461E', 'Past peak'], ['#C6B284', 'Harvested']] : L === 'plan' ? [['#FF7A28', 'Cut this week'], ['#FAC85A', 'Next 2 weeks'], ['#60805C', 'Later'], ['#96968C', 'Done']] : CAT.map(c => [c.c, c.s])).map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('');
+  $('fKpi').innerHTML = [['Cane crushed so far', (cane / 1e5).toFixed(2) + ' lakh t', `of ${(S.tot / 1e5).toFixed(1)} lakh t`], ['Sugar made so far', fmtIN(sug) + ' t', M3.pol === 'after' ? 'with the planner' : 'on the cane calendar'], ['Recovery so far', got ? (sug / got * 100).toFixed(2) + '%' : '—', og ? `${M3.pol === 'after' ? 'calendar' : 'planner'}: ${(os / og * 100).toFixed(2)}%` : ''], ['Mill stopped for no cane', stopH.toFixed(0) + ' h', 'so far this season'], ['Fields cut today', D.n, `${fmtIN(D.got / 8)} trolley loads`], ['Fields still standing', fmtIN(SEA.F.filter(f => !(S.cut[f.i] <= d)).length), `of ${fmtIN(SEA.F.length)}`]]
+    .map(([k, v, s]) => `<div class="ms"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join(''); card3(); }
+function card3(){ const i = M3.sel, el = $('fSel'); if (i == null){ el.style.display = 'none'; return; } const f = SEA.F[i], d = M3.day, cb = SEA.B.cut[i], ca = SEA.A.cut[i], pn = polAt(f, d), k = clamp(Math.floor(d / 10), 0, 16);
+  el.style.display = ''; el.innerHTML = `<b>Field ${i + 1} · ${esc(SEA.V[f.v].n)}</b><span style="font-size:.62rem;opacity:.85">${CAT[f.cat].n} · ${fmtIN(f.t)} t · ${f.km.toFixed(0)} km by road</span>
+    <div class="tc"><span>Sugar in cane today</span><i><em style="width:${clamp((pn - 9) / 5.5 * 100, 3, 100)}%;background:#F4C430"></em></i></div>
+    <div class="tc"><span>Today / at its peak</span><span>${pn.toFixed(1)}% / ${f.pk.toFixed(1)}%</span></div>
+    <div class="tc"><span>Actual peak day</span><span>${dLab(Math.round(f.tp))}</span></div>
+    <div class="tc"><span>Model says</span><span>${dLab(Math.round(SEA.P.pred[k][i]))}</span></div>
+    <div class="tc"><span>Calendar cut it</span><span>${dLab(cb)} · ${polAt(f, cb).toFixed(1)}%</span></div>
+    <div class="tc"><span>Planner cut it</span><span>${dLab(ca)} · ${polAt(f, ca).toFixed(1)}%</span></div>`; }
+function pickField(i){ M3.sel = i; if (M3.ok){ drawGround(M3.day); } card3(); if (typeof onField === 'function') onField(i); }
+
+function frame3(dt, T){ const c = M3, S = sim(); if (c.play){ c.t += dt * c.sp; if (c.t >= S.days.length) c.t = 0; }
+  const d = Math.min(S.days.length - 1, Math.max(0, Math.floor(c.t))); if (d !== c.day) onDay(d); const fr = c.t - d, h = Math.min(23, Math.floor(fr * 24)), D = dayRec(d);
+  if (c.camT){ c.camera.position.lerp(c.camT.p, Math.min(1, dt * 2.6)); c.controls.target.lerp(c.camT.t, Math.min(1, dt * 2.6)); if (c.camera.position.distanceTo(c.camT.p) < .6) c.camT = null; }
+  if (c.sel != null){ const f = SEA.F[c.sel]; c.pin.visible = true; c.pin.position.set(f.x * KM, 6.5 + Math.sin(T * 3) * .6, -f.y * KM); c.pin.rotation.y = T; } else c.pin.visible = false;
+  /* smoke only while the mill is crushing */
+  const on = D.hc[h] > RATE * .3; c.smoke.forEach(p => { if (p.age > 3.2){ if (on && Math.random() < dt * 9){ p.age = 0; p.x = 12.6 + (Math.random() - .5) * .6; p.z = -5.1 + (Math.random() - .5) * .6; p.s.visible = true; } else { p.s.visible = false; return; } } p.age += dt; const a = p.age / 3.2; p.s.position.set(p.x + a * a * 14, 26 + a * 14, p.z - a * 3); const s = 3.5 + a * 12; p.s.scale.set(s, s, 1); p.s.material.opacity = .55 * (1 - a); });
+  /* the queue: one trolley drawn for every 50 tonnes waiting */
+  const nq = Math.min(162, Math.round(D.hq[h] / 50)), dm = c.dm; for (let k = 0; k < nq; k++){ let x, z; if (k < 72){ x = -5.5 + (k % 12) * 1.85; z = 6.6 + Math.floor(k / 12) * 1.45; dm.rotation.set(0, 0, 0); } else { const q = k - 72, a = SPOKES[0], r = 17.5 + Math.floor(q / 3) * 2, o = (q % 3 - 1) * 1.05; x = Math.cos(a) * r - Math.sin(a) * o; z = -(Math.sin(a) * r + Math.cos(a) * o); dm.rotation.set(0, a, 0); }
+    dm.scale.set(1, 1, 1); dm.position.set(x, .45, z); dm.updateMatrix(); c.queue.setMatrixAt(k, dm.matrix); dm.position.y = 1.05; dm.updateMatrix(); c.tq2.setMatrixAt(k, dm.matrix); } c.queue.count = c.tq2.count = nq; c.queue.instanceMatrix.needsUpdate = c.tq2.instanceMatrix.needsUpdate = true;
+  /* loads on the move from today's fields */
+  c.movers.forEach(m => { if (m.f < 0){ m.g.visible = false; return; } const f = SEA.F[m.f], p = (fr - m.dep) / .2; if (p <= 0 || p >= 1){ m.g.visible = false; return; } const x0 = f.x * KM, z0 = -f.y * KM, x1 = 6, z1 = 9; m.g.visible = true; m.g.position.set(x0 + (x1 - x0) * p, .1, z0 + (z1 - z0) * p); m.g.rotation.y = Math.atan2(-(z1 - z0), x1 - x0); }); }
+
+/* =====================================================================
+   02 · THE PEAK-DAY MODEL
+   ===================================================================== */
+const MS = { mode: 'mod', f: null };
+const predNear = i => SEA.P.pred[clamp(Math.floor((SEA.F[i].tp - 15) / 10), 0, 16)][i];
+const timingLoss = (S, i) => SEA.F[i].t * .82 * (SEA.F[i].pk - polAt(SEA.F[i], S.cut[i])) / 100;
+const allLoss = (S, i) => SEA.F[i].t * (.82 * SEA.F[i].pk - .45 - S.rec[i]) / 100;
+const within7 = S => SEA.F.filter((f, i) => Math.abs(S.cut[i] - f.tp) <= 7).length / SEA.F.length;
+function mKpi(){ const B = SEA.B, A = SEA.A, n = SEA.F.length, tl = S => sum(range(n).map(i => timingLoss(S, i)));
+  $('mKpi').innerHTML = [['Calendar: off by', SEA.calErr.toFixed(1) + ' days', 'average, per field'], ['Model: off by', SEA.modErr.toFixed(1) + ' days', `<b>${Math.round((1 - SEA.modErr / SEA.calErr) * 100)}% closer</b>`], ['Cut within a week of peak', `${Math.round(within7(B) * 100)}% → ${Math.round(within7(A) * 100)}%`, 'of fields'], ['Days off peak when cut', `${B.offPeak.toFixed(1)} → ${A.offPeak.toFixed(1)}`, 'average'], ['Sugar lost to timing', `${fmtIN(tl(B))} → ${fmtIN(tl(A))} t`, 'cut too early or too late'], ['Sugar lost to waiting', `${fmtIN(sum(range(n).map(i => SEA.F[i].t * B.stale[i] / 100)))} → ${fmtIN(sum(range(n).map(i => SEA.F[i].t * A.stale[i] / 100)))} t`, 'between cutting and crushing']]
+    .map(([k, v, s]) => `<div class="ms"><div class="k">${k}</div><div class="v" style="font-size:1.02rem">${v}</div><div class="s">${s}</div></div>`).join(''); }
+function drawSc(){ const el = $('mSc'); if (!hasD3) return; const W = 380, H = 300, m = { l: 40, r: 10, t: 10, b: 34 }, x = d3.scaleLinear().domain([0, 175]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, 175]).range([H - m.b, m.t]);
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'ax axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([0, 30, 61, 92, 120, 151]).tickFormat(dLab)); svg.append('g').attr('class', 'ay axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues([0, 30, 61, 92, 120, 151]).tickFormat(dLab));
+    svg.append('line').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(175)).attr('y2', y(175)).attr('stroke', 'var(--deep)').attr('stroke-dasharray', '4 4').attr('opacity', .5); svg.append('g').attr('class', 'pts'); svg.append('circle').attr('class', 'selp').attr('r', 6).attr('fill', 'none').attr('stroke', 'var(--deep)').attr('stroke-width', 2.2);
+    svg.append('text').attr('x', (W + m.l) / 2).attr('y', H - 3).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', 'var(--muted)').text('Day the field really peaked'); svg.append('text').attr('transform', `translate(10,${(H - m.b) / 2})rotate(-90)`).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', 'var(--muted)').text('Predicted');
+    svg.select('.pts').selectAll('circle').data(SEA.F).join('circle').attr('r', 1.9).attr('fill', f => CAT[f.cat].c).attr('opacity', .55).attr('cx', f => x(clamp(f.tp, 0, 175))).attr('cy', y(88)).style('cursor', 'pointer').on('click', (e, f) => pickField(f.i)).on('mousemove', (e, f) => showTip(`<b>Field ${f.i + 1} · ${esc(SEA.V[f.v].n)}</b><br>${CAT[f.cat].s}<br>Peaked ${dLab(Math.round(f.tp))}<br>Calendar said ${dLab(CAT[f.cat].base)} · model ${dLab(Math.round(predNear(f.i)))}`, e)).on('mouseleave', hideTip); }
+  const py = f => MS.mode === 'cal' ? CAT[f.cat].base : predNear(f.i); svg.select('.pts').selectAll('circle').transition().duration(reduce ? 0 : 700).attr('cy', f => y(clamp(py(f), 0, 175)));
+  const f = SEA.F[MS.f]; svg.select('.selp').transition().duration(reduce ? 0 : 700).attr('cx', x(clamp(f.tp, 0, 175))).attr('cy', y(clamp(py(f), 0, 175))); }
+function drawCurve(){ const el = $('mCurve'); if (!hasD3) return; const f = SEA.F[MS.f], W = 380, H = 270, m = { l: 36, r: 12, t: 16, b: 26 }, ds = range(161), pts = ds.map(d => [d, polAt(f, d)]).filter(p => p[1] >= f.pk - 4.2);
+  const x = d3.scaleLinear().domain([0, 160]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([d3.min(pts, p => p[1]) - .2, f.pk + .5]).range([H - m.b, m.t]);
+  const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([0, 30, 61, 92, 120, 151]).tickFormat(dLab)); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => v + '%'));
+  svg.append('path').attr('d', d3.line().x(p => x(p[0])).y(p => y(p[1]))(pts)).attr('fill', 'none').attr('stroke', 'var(--acc)').attr('stroke-width', 2.6);
+  const mk = (d, c, lab, dy) => { const v = polAt(f, d); svg.append('line').attr('x1', x(d)).attr('x2', x(d)).attr('y1', y(v)).attr('y2', H - m.b).attr('stroke', c).attr('stroke-dasharray', '3 3'); svg.append('circle').attr('cx', x(d)).attr('cy', y(v)).attr('r', 5).attr('fill', c).attr('stroke', '#fff').attr('stroke-width', 1.5); svg.append('text').attr('x', clamp(x(d), m.l + 34, W - 40)).attr('y', y(v) + dy).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', c).text(`${lab} ${v.toFixed(1)}%`); };
+  mk(clamp(Math.round(f.tp), 0, 160), '#B8860B', 'Peak', -10); mk(SEA.B.cut[MS.f], '#C2412D', 'Calendar', 20); mk(SEA.A.cut[MS.f], 'var(--pri)', 'Planner', 34);
+  const gain = f.t * .82 * (polAt(f, SEA.A.cut[MS.f]) - polAt(f, SEA.B.cut[MS.f])) / 100;
+  $('mFt').textContent = `Field ${MS.f + 1} · ${SEA.V[f.v].n} · ${CAT[f.cat].s}`; $('mFs').textContent = `${fmtIN(f.t)} t of cane · ${SOIL[f.soil].n.toLowerCase()}${f.wl ? ' · low-lying' : ''} · planted ${Math.abs(f.off) < 3 ? 'on time' : Math.round(Math.abs(f.off)) + ' days ' + (f.off > 0 ? 'late' : 'early')}`;
+  $('mKey').innerHTML = `<span><i style="background:#C2412D"></i>Calendar cut ${dLab(SEA.B.cut[MS.f])}</span><span><i style="background:var(--pri)"></i>Planner cut ${dLab(SEA.A.cut[MS.f])}</span><span><b>${gain >= 0 ? '+' : ''}${gain.toFixed(1)} t sugar</b> from timing</span>`; }
+function drawCoef(){ const el = $('mCoef'); if (!hasD3) return; const b = SEA.P.betas[8], E = FEAT.map((f, j) => ({ f, e: b[j + 1] * (j === 8 ? .5 : j === 4 ? 14 : 1) })), lab = e => e.f === FEAT[8] ? 'Satellite index up by 0.5' : e.f === FEAT[4] ? 'Planted 2 weeks late' : e.f, W = 380, H = 300, m = { l: 150, r: 34, t: 6, b: 24 };
+  const y = d3.scaleBand().domain(E.map(lab)).range([m.t, H - m.b]).padding(.28), x = d3.scaleLinear().domain([d3.min(E, e => e.e) * 1.15, d3.max(E, e => e.e) * 1.1]).range([m.l, W - m.r]);
+  const svg = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5)); svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickSize(0)).select('.domain').remove();
+  svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--line)');
+  svg.selectAll('rect').data(E).join('rect').attr('y', e => y(lab(e))).attr('height', y.bandwidth()).attr('rx', 3).attr('x', e => x(Math.min(0, e.e))).attr('width', e => Math.abs(x(e.e) - x(0))).attr('fill', e => e.e < 0 ? 'var(--acc)' : 'var(--pri)').attr('opacity', .85);
+  svg.selectAll('text.v').data(E).join('text').attr('class', 'v').attr('y', e => y(lab(e)) + y.bandwidth() / 2).attr('dy', '.35em').attr('x', e => x(Math.max(0, e.e)) + 3).attr('text-anchor', 'start').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', 'var(--ink)').text(e => (e.e > 0 ? '+' : '') + e.e.toFixed(0)); }
+function onField(i){ MS.f = i; drawSc(); drawCurve(); slipInit(); }
+
+const PY_SRC = `# Cane-to-crush planner.
+# 1. Learn each field's peak-sugar day from last season's lab results (ridge regression,
+#    one model per 10-day satellite snapshot).
+# 2. Replay the season twice: the cane calendar (by category), and the planner
+#    (fields cut in the order the model says they peak, on time-slotted slips).
+import math
+
+ND, CAP = 165, 12000
+RATE = CAP / 24
+BASE = [30, 60, 90, 120, 146]
+PROF = {"before": [1, 1, 1, 1, 1, 2, 4, 7, 9, 9, 8, 6, 4, 3, 3, 4, 6, 8, 8, 6, 4, 2, 1, 1],
+        "after":  [4, 4, 3, 3, 3, 4, 4, 4, 5, 5, 5, 4, 4, 4, 4, 4, 5, 5, 5, 4, 4, 4, 4, 5]}
+
+def feats(f, sat):
+    c = f["cat"]
+    return [1 if c == 1 else 0, 1 if c == 2 else 0, 1 if c == 3 else 0, 1 if c == 4 else 0,
+            f["off"], 1 if f["soil"] == 0 else 0, 1 if f["soil"] == 2 else 0, f["wl"], sat]
+
+def ridge(X, Y, lam):
+    p = len(X[0]) + 1
+    A = [[0.0] * p for _ in range(p)]; b = [0.0] * p
+    for r in range(len(X)):
+        z = [1] + X[r]
+        for i in range(p):
+            b[i] += z[i] * Y[r]
+            for j in range(p): A[i][j] += z[i] * z[j]
+    for i in range(1, p): A[i][i] += lam
+    for c in range(p):
+        m = c
+        for r in range(c + 1, p):
+            if abs(A[r][c]) > abs(A[m][c]): m = r
+        A[c], A[m] = A[m], A[c]; b[c], b[m] = b[m], b[c]
+        for r in range(p):
+            if r == c: continue
+            f = A[r][c] / A[c][c]
+            for k in range(c, p): A[r][k] -= f * A[c][k]
+            b[r] -= f * b[c]
+    return [b[i] / A[i][i] for i in range(p)]
+
+def predict(beta, x):
+    s = beta[0]
+    for i in range(len(x)): s += x[i] * beta[i + 1]
+    return s
+
+def train_peak(LY, satLY, TY, satTY):
+    Y = [f["tp"] for f in LY]; betas = []; pred = []
+    for k in range(len(satLY)):
+        b = ridge([feats(f, satLY[k][i]) for i, f in enumerate(LY)], Y, 1)
+        betas.append(b); pred.append([predict(b, feats(f, satTY[k][i])) for i, f in enumerate(TY)])
+    return betas, pred
+
+def pol_at(f, d):                      # sugar in the cane around the field's peak day
+    x = d - f["tp"]
+    lose = 2.3 * (x / 45) * (x / 45) if x < 0 else 1.25 * (x / 40) * math.sqrt(x / 40)
+    return f["pk"] - lose - ((d - 140) * .012 if d > 140 else 0)
+
+def simulate(F, pred, policy, noise):
+    n = len(F); done = [0] * n; cut = [-1] * n; prof = PROF[policy]; ps = 0
+    for v in prof: ps += v
+    key = [BASE[f["cat"]] + f["rk"] * 26 for f in F]
+    order = []; ptr = 0; yard = 0; left = n; lead = 14 if policy == "before" else 8
+    sugar = 0; stop = 0; waits = []; d = 0
+    while d < ND + 40 and left > 0:
+        if (d == 0) if policy == "before" else (d % 10 == 0):
+            sc = key if policy == "before" else pred[min(len(pred) - 1, d // 10)]
+            order = sorted([i for i in range(n) if not done[i]], key=lambda i: (sc[i], i)); ptr = 0
+        nz = noise[policy][d % len(noise[policy])]
+        want = CAP * nz - (max(0, yard - 5000) * .6 if policy == "before" else (yard - 1500) * .7)
+        got = 0; today = []
+        while ptr < len(order) and got < want:
+            i = order[ptr]; ptr += 1
+            if done[i]: continue
+            done[i] = 1; left -= 1; cut[i] = d; got += F[i]["t"]; today.append(i)
+        wait_t = 0; stop_d = 0
+        for h in range(24):                                    # the gate and yard, hour by hour
+            arr = got * prof[h] / ps
+            wait_t += arr * (yard / RATE); yard += arr
+            c = min(yard, RATE); yard -= c
+            if c < RATE: stop_d += 1 - c / RATE
+        wait = wait_t / got if got else 0
+        sug = 0
+        for i in today:
+            f = F[i]; hrs = lead + f["km"] / 12 + wait
+            sug += f["t"] * (.82 * pol_at(f, d) - .45 - .011 * max(0, hrs - 10)) / 100
+        sugar += sug; stop += stop_d; waits.append(wait); d += 1
+    return dict(cut=cut, sugar=sugar, stop=stop, days=d)
+`;
+let PYO = null;
+const pyHtml = s => esc(s).replace(/(#[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|break|continue|True|False|None|is|with|from|as|elif)\b/g, '<span class="k">$1</span>');
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }; out.textContent = '';
+  try { if (!PYO){ log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+      const t0 = performance.now(); PYO = await loadPyodide(); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); }
+    const B0 = buildAll(), pk = f => ({ cat: f.cat, off: f.off, soil: f.soil, wl: f.wl, t: f.t, tp: f.tp, pk: f.pk, km: f.km, rk: f.rk });
+    log(`Training on last season's ${fmtIN(B0.LY.length)} fields, predicting this season's ${fmtIN(B0.F.length)} · 17 satellite snapshots`);
+    PYO.globals.set('DATA', JSON.stringify({ F: B0.F.map(pk), LY: B0.LY.map(pk), sT: B0.sT, sL: B0.sL, noise: B0.NZ, js: { beta: B0.P.betas, cb: Array.from(B0.B.cut), ca: Array.from(B0.A.cut), sb: B0.B.sugar, sa: B0.A.sugar } })); PYO.setStdout({ batched: s => log(s) });
+    await PYO.runPythonAsync(PY_SRC + `
+import json, time
+d = json.loads(DATA); J = d["js"]; t0 = time.time()
+betas, pred = train_peak(d["LY"], d["sL"], d["F"], d["sT"])
+F = d["F"]; n = len(F)
+cal = sum(abs(BASE[f["cat"]] - f["tp"]) for f in F) / n
+mod = sum(abs(pred[min(16, max(0, int((f["tp"] - 15) // 10)))][i] - f["tp"]) for i, f in enumerate(F)) / n
+print(f"Peak day, average miss: calendar {cal:.1f} days · model {mod:.1f} days")
+b = simulate(F, pred, "before", d["noise"]); a = simulate(F, pred, "after", d["noise"])
+tot = sum(f["t"] for f in F)
+for name, r in (("Cane calendar", b), ("Planner", a)):
+    print(f"{name:<14} season {r['days']} days · recovery {r['sugar'] / tot:.2%} · sugar {r['sugar']:,.0f} t · mill stopped {r['stop']:.0f} h")
+print(f"Extra sugar: {a['sugar'] - b['sugar']:,.0f} t")
+same = betas == J["beta"] and b["cut"] == J["cb"] and a["cut"] == J["ca"] and b["sugar"] == J["sb"] and a["sugar"] == J["sa"]
+print(f"Done in {time.time() - t0:.1f} s · every model and every field's cut date matches the page: {'yes' if same else 'no'}")
+`); } catch (e){ log('Could not run Python here: ' + e.message + '\nThe JavaScript engine on this page uses the same model.'); }
+  btn.disabled = false; }
+
+/* =====================================================================
+   03 · THE DAY AT THE GATE
+   ===================================================================== */
+const G = { d: 76, ev: 'none', S: SEA };
+function gRun(){ G.S = G.ev === 'none' ? SEA : buildAll({ type: G.ev, d: G.d }); gDraw(); }
+function gDraw(){ const d = G.d, S = G.S, dy = (P, k) => P.days[Math.min(P.days.length - 1, d + k)], three = P => [0, 1, 2].map(k => dy(P, k));
+  $('gDay').textContent = dLab(d); $('gDay2').textContent = dLab(d); $('bDay').textContent = dLab(d);
+  const q = (P, f) => f(three(P)), cmp = (lab, f, fmt, sub) => { const b = q(S.B, f), a = q(S.A, f); return [lab, `${fmt(b)} → ${fmt(a)}`, sub]; };
+  $('gKpi').innerHTML = [cmp('Cane in, 3 days', D => sum(D.map(o => o.got)), fmtIN, 'tonnes · calendar → planner'), cmp('Longest wait', D => Math.max(...D.map(o => Math.max(...o.hq) / RATE)), v => v.toFixed(1) + ' h', 'for a trolley arriving at the worst hour'), cmp('Most cane in the yard', D => Math.max(...D.map(o => o.qmax)), v => fmtIN(v) + ' t', 'cut and drying'), cmp('Mill stopped, no cane', D => sum(D.map(o => o.stop)), v => v.toFixed(1) + ' h', 'over the 3 days'), cmp('Cane crushed', D => sum(D.map(o => o.crushed)), fmtIN, 'tonnes over the 3 days'), cmp('Sugar made', D => sum(D.map(o => o.sug)), fmtIN, 'tonnes over the 3 days')]
+    .map(([k, v, s]) => `<div class="ms"><div class="k">${k}</div><div class="v" style="font-size:1.02rem">${v}</div><div class="s">${s}</div></div>`).join('');
+  if (hasD3){ const W = 760, PH = 150, m = { l: 46, r: 46, t: 22, b: 20 }, H = 2 * (PH + m.t + m.b), hrs = range(72), x = d3.scaleBand().domain(hrs).range([m.l, W - m.r]).padding(.18);
+    const data = ['B', 'A'].map(k => { const D = three(S[k]), pol = k === 'B' ? 'before' : 'after', ps = sum(PROF[pol]); return { k, arr: hrs.map(h => D[h / 24 | 0].got * PROF[pol][h % 24] / ps), yard: hrs.map(h => D[h / 24 | 0].hq[h % 24]), hc: hrs.map(h => D[h / 24 | 0].hc[h % 24]) }; });
+    const ya = d3.scaleLinear().domain([0, Math.max(1200, d3.max(data, o => d3.max(o.arr)))]).nice().range([PH, 0]), yq = d3.scaleLinear().domain([0, Math.max(4000, d3.max(data, o => d3.max(o.yard)))]).nice().range([PH, 0]);
+    const svg = d3.select($('gCh')).html('').append('svg').attr('viewBox', `0 0 ${W} ${H}`);
+    data.forEach((o, r) => { const g = svg.append('g').attr('transform', `translate(0,${r * (PH + m.t + m.b) + m.t})`); g.append('text').attr('x', m.l).attr('y', -8).attr('font-size', 11).attr('font-weight', 800).attr('fill', 'var(--deep)').text(o.k === 'B' ? 'Cane calendar' : 'Planner');
+      g.selectAll('rect.s').data(hrs.filter(h => o.hc[h] < RATE * .98)).join('rect').attr('class', 's').attr('x', h => x(h) - 1).attr('width', x.step()).attr('y', 0).attr('height', PH).attr('fill', '#E5383B').attr('opacity', .16);
+      g.selectAll('rect.a').data(hrs).join('rect').attr('class', 'a').attr('x', h => x(h)).attr('width', x.bandwidth()).attr('y', h => ya(o.arr[h])).attr('height', h => PH - ya(o.arr[h])).attr('fill', o.k === 'B' ? '#B9C2CF' : 'var(--pri)').attr('opacity', .75).attr('rx', 1.5);
+      g.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', ya(RATE)).attr('y2', ya(RATE)).attr('stroke', 'var(--deep)').attr('stroke-dasharray', '5 4').attr('opacity', .6);
+      g.append('path').attr('d', d3.line().x(h => x(h) + x.bandwidth() / 2).y(h => yq(o.yard[h])).curve(d3.curveMonotoneX)(hrs)).attr('fill', 'none').attr('stroke', 'var(--acc)').attr('stroke-width', 2.4);
+      g.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(ya).ticks(4).tickFormat(d3.format('~s'))); g.append('g').attr('class', 'axis').attr('transform', `translate(${W - m.r},0)`).call(d3.axisRight(yq).ticks(4).tickFormat(d3.format('~s')));
+      g.append('g').attr('class', 'axis').attr('transform', `translate(0,${PH})`).call(d3.axisBottom(x).tickValues(hrs.filter(h => h % 6 === 0)).tickFormat(h => h % 24 === 0 ? dLab(d + h / 24) : (h % 24) + ':00').tickSizeOuter(0));
+      [24, 48].forEach(h => g.append('line').attr('x1', x(h) - 1).attr('x2', x(h) - 1).attr('y1', 0).attr('y2', PH).attr('stroke', 'var(--line)'));
+      g.selectAll('rect.h').data(hrs).join('rect').attr('class', 'h').attr('x', h => x(h) - 1).attr('width', x.step()).attr('y', 0).attr('height', PH).attr('fill', 'transparent').on('mousemove', (e, h) => showTip(`<b>${dLab(d + (h / 24 | 0))}, ${h % 24}:00</b><br>Arriving: ${fmtIN(o.arr[h])} t<br>In the yard: ${fmtIN(o.yard[h])} t<br>Wait: ${(o.yard[h] / RATE).toFixed(1)} h${o.hc[h] < RATE * .98 ? '<br><b>Mill ' + (o.hc[h] < 1 ? 'stopped' : 'short of cane') + '</b>' : ''}`, e)).on('mouseleave', hideTip); });
+    svg.append('text').attr('x', 4).attr('y', 10).attr('font-size', 9).attr('fill', 'var(--muted)').text('t per hour'); svg.append('text').attr('x', W - 4).attr('y', 10).attr('text-anchor', 'end').attr('font-size', 9).attr('fill', 'var(--muted)').text('t in yard'); }
+  const D = dy(S.A, 0), by = {}; D.fields.forEach(i => { const f = SEA.F[i], o = by[f.v] || (by[f.v] = { v: f.v, n: 0, t: 0, pol: 0, cat: {} }); o.n++; o.t += f.t; o.pol += polAt(f, d) * f.t; o.cat[f.cat] = (o.cat[f.cat] || 0) + f.t; });
+  const rowsV = Object.values(by).sort((a, b) => b.t - a.t); let acc = 0; const tot = sum(rowsV.map(o => o.t)) || 1;
+  $('gTab').querySelector('tbody').innerHTML = rowsV.slice(0, 12).map(o => { const s = Math.min(5, Math.floor(acc / tot * 6)); acc += o.t; const mc = +Object.entries(o.cat).sort((a, b) => b[1] - a[1])[0][0]; return `<tr><td><b>${esc(SEA.V[o.v].n)}</b></td><td class="r">${o.n}</td><td class="r">${fmtIN(o.t)}</td><td class="r">${Math.ceil(o.t / 8)}</td><td>${String(s * 4).padStart(2, '0')}:00–${String(s * 4 + 4).padStart(2, '0')}:00</td><td class="r">${(o.pol / o.t).toFixed(1)}%</td><td><span class="dot" style="background:${CAT[mc].c}"></span>${CAT[mc].s}</td></tr>`; }).join('') || '<tr><td colspan="7" class="note">No cane called on this day.</td></tr>'; }
+
+/* =====================================================================
+   04 · SLIPS IN HINDI AND THE MORNING BRIEF
+   ===================================================================== */
+const fmtMsg = s => esc(s.trim()).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+const HCAT = ['अगेती पेड़ी', 'अगेती पौधा', 'सामान्य पेड़ी', 'सामान्य पौधा', 'देर से बोया'];
+function slipFacts(){ const i = MS.f, f = SEA.F[i], cd = SEA.A.cut[i], s = i % 6, w = SEA.A.days[cd].wait; const q = 36 + (i * 7) % 60; return { i, f, q, cd, slot: `${String(s * 4).padStart(2, '0')}:00–${String(s * 4 + 4).padStart(2, '0')}:00`, tr: Math.ceil(q / 8), wait: Math.max(1, Math.round(w)), vil: SEA.V[f.v].n, polNow: polAt(f, cd - 5), polCut: polAt(f, cd) }; }
+function sBub(cls, main, en){ const el = document.createElement('div'); el.className = 'bub ' + cls; el.innerHTML = fmtMsg(main) + (en && $('sEn').checked ? `<span class="en">${fmtMsg(en)}</span>` : ''); $('sChat').appendChild(el); $('sChat').scrollTop = $('sChat').scrollHeight; return el; }
+function slipInit(){ const o = slipFacts(); $('sWho').textContent = `A farmer in field ${o.i + 1} · ${o.vil}`; $('sChat').innerHTML = `<div class="bub sys">Sent ${dLab(o.cd - 5)} · five days before cutting · synthetic</div>`;
+  sBub('out', `**गन्ना पर्ची · चीनी मिल**\nकिसान भाई, ग्राम ${o.vil} में आपके खेत (${HCAT[o.f.cat]}) का गन्ना अब सबसे मीठा होने वाला है।\n**कटाई:** ${dLab(o.cd)}\n**गेट पर समय:** ${o.slot}\n**वज़न:** लगभग ${o.q} टन · ${o.tr} ट्रॉली\nअपने समय पर आएँ, इंतज़ार ${o.wait + 1} घंटे से कम रहेगा।\nतारीख बदलनी हो तो यहीं लिखें।`, `**Cane slip · sugar mill**\nYour field in ${o.vil} (${CAT[o.f.cat].s.toLowerCase()}) is about to reach its sweetest.\n**Cut on:** ${dLab(o.cd)}\n**Gate slot:** ${o.slot}\n**Weight:** about ${o.q} t · ${o.tr} trolley loads\nCome in your slot and the wait will be under ${o.wait + 1} hours.\nReply here if you need another date.`); }
+const SQ = [{ k: 'labour', hi: 'उस दिन मज़दूर नहीं मिलेंगे, दो दिन बाद कर दें', en: 'I can\'t get labour that day. Make it two days later' }, { k: 'early', hi: 'पर्ची जल्दी चाहिए, गेहूँ बोना है', en: 'I need the slip sooner, I have wheat to sow' }, { k: 'trolley', hi: 'मेरे पास ट्रॉली नहीं है', en: 'I don\'t have a trolley' }, { k: 'quota', hi: 'क्या मेरा पूरा गन्ना लिया जाएगा?', en: 'Will all my cane be taken?' }];
+function slipRules(k, o){ const f = o.f, d2 = o.cd + 2, loss = o.q * .82 * (polAt(f, o.cd) - polAt(f, d2)) / 100, early = o.cd - 12, eg = polAt(f, o.cd) - polAt(f, early);
+  return { labour: [`ठीक है। आपकी कटाई **${dLab(d2)}** कर दी गई है, गेट पर समय वही **${o.slot}**। नई पर्ची अभी भेज रहे हैं। आपका पूरा ${o.q} टन लिया जाएगा।`, `Done. Your cutting is moved to **${dLab(d2)}**, same gate slot **${o.slot}**. A new slip is on its way. All ${o.q} t will be taken.`, `Moved by 2 days · ${loss > .02 ? 'costs about ' + Math.round(loss * 1000) + ' kg of sugar' : 'almost no sugar lost'} · another farmer from ${o.vil} pulled forward`],
+    early: [`आपका गन्ना अभी पूरा पका नहीं है: आज मिठास ${o.polNow.toFixed(1)}% है, ${dLab(o.cd)} तक ${polAt(f, o.cd).toFixed(1)}% होगी। गेहूँ की बुवाई के लिए हम सबसे जल्दी **${dLab(o.cd - 4)}** दे सकते हैं। यह तारीख ठीक हो तो "हाँ" लिखें।`, `Your cane isn't fully ripe yet: sugar is ${o.polNow.toFixed(1)}% today and will be ${polAt(f, o.cd).toFixed(1)}% by ${dLab(o.cd)}. For your wheat sowing, the earliest we can offer is **${dLab(o.cd - 4)}**. Reply "yes" if that suits you.`, 'Asked for an earlier date · cane not ripe yet · offered 4 days earlier instead'],
+    trolley: [`कोई बात नहीं। मिल की गाड़ी **${dLab(o.cd)}** को सुबह आपके खेत पर आएगी। गन्ना काटकर सड़क किनारे रखें। भाड़ा नियम के अनुसार भुगतान से कटेगा।`, `No problem. The mill's vehicle will come to your field on the morning of **${dLab(o.cd)}**. Keep the cut cane by the roadside. Transport is deducted from your payment at the standard rate.`, `Mill transport booked · ${o.tr} loads · ${f.km.toFixed(0)} km`],
+    quota: [`हाँ। आपके सर्वे के अनुसार पूरा **${o.q} टन** लिया जाएगा। केवल तारीख इस तरह तय की गई है कि गन्ना सबसे मीठा हो और गेट पर इंतज़ार न करना पड़े।`, `Yes. All **${o.q} t** in your survey will be taken. Only the date is chosen so the cane is at its sweetest and you don't wait at the gate.`, 'Quota unchanged · only the date is planned'],
+    none: ['आपका संदेश गन्ना अधिकारी को भेज दिया गया है। वे आज ही फ़ोन करेंगे।', 'Your message has gone to the cane officer, who will call you today.', 'Sent to the cane officer'] }[k]; }
+const S4 = { busy: false };
+async function slipAsk(txt, en, k){ if (S4.busy) return; S4.busy = true; const o = slipFacts(); sBub('in', txt, en); if (!k) k = /मज़दूर|मजदूर|labou?r|mazdoor|बाद|later|postpone/i.test(txt) ? 'labour' : /जल्दी|पहले|earl|soon|jaldi|गेहूँ|wheat/i.test(txt) ? 'early' : /ट्रॉली|trolley|गाड़ी|vehicle|tractor/i.test(txt) ? 'trolley' : /पूरा|quota|all my|सारा|कोटा/i.test(txt) ? 'quota' : 'none';
+  const r = slipRules(k, o), b = sBub('out', '…'); let main = r[0], gloss = r[1];
+  if (KEY){ try { const sys = 'You are the cane office of a sugar mill in Uttar Pradesh replying to a farmer by text message. Reply in simple Hindi (Devanagari), under 60 words, polite, addressing him as किसान भाई. Use only the facts given. You may move the cutting date by a few days; never change the quota; never promise a price. If he wants a much earlier date, explain the cane is not ripe yet and offer at most 4 days earlier. After the reply write a line with only --- and then an English translation.';
+      const user = JSON.stringify({ farmer_says: txt, village: o.vil, cane_type: CAT[o.f.cat].n, tonnes: o.q, sugar_pct_today: +o.polNow.toFixed(1), cutting_date: dLab(o.cd), gate_slot: o.slot, trolley_loads: o.tr, sugar_pct_if_cut_12_days_early: +polAt(o.f, o.cd - 12).toFixed(1), sugar_pct_on_planned_date: +polAt(o.f, o.cd).toFixed(1), earliest_date_possible: dLab(o.cd - 4), mill_transport_available: true, suggested_action: r[2] });
+      await openai([{ role: 'system', content: sys }, { role: 'user', content: user }], { onDelta: s => { b.innerHTML = fmtMsg(s.split('---')[0]); } }).then(s => { const p = s.split(/\n?-{3,}\n?/); main = p[0].trim(); gloss = (p[1] || '').trim(); }); }
+    catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); } }
+  b.innerHTML = fmtMsg(main) + (gloss && $('sEn').checked ? `<span class="en">${fmtMsg(gloss)}</span>` : ''); sBub('sys ok', '✓ ' + r[2]); S4.busy = false; }
+function briefData(){ const d = G.d, S = G.S, A = S.A.days[Math.min(S.A.days.length - 1, d)], N = S.A.days[Math.min(S.A.days.length - 1, d + 1)], by = {}; A.fields.forEach(i => { const f = SEA.F[i]; by[f.v] = (by[f.v] || 0) + f.t; });
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([v, t]) => `${SEA.V[v].n} (${fmtIN(t)} t)`), ripe = SEA.F.filter(f => S.A.cut[f.i] > d && f.tp < d - 10).length;
+  return { date: dLab(d), event: G.ev === 'rain' ? 'rain today and tomorrow, cutting slowed' : G.ev === 'break' ? 'mill down 08:00 to 16:00 today' : 'none', cane_called_today_t: Math.round(A.got), fields_today: A.n, villages: top, sugar_in_cane_today_pct: +(A.rec / .82 + .55).toFixed(1), recovery_today_pct: +A.rec.toFixed(2), yard_at_6am_t: Math.round(A.hq[5]), expected_wait_h: +A.wait.toFixed(1), no_cane_hours_today: +A.stop.toFixed(1), cane_called_tomorrow_t: Math.round(N.got), fields_past_peak_still_standing: ripe, calendar_would_have: { wait_h: +S.B.days[Math.min(S.B.days.length - 1, d)].wait.toFixed(1), recovery_pct: +S.B.days[Math.min(S.B.days.length - 1, d)].rec.toFixed(2) } }; }
+function briefRules(B){ const L = [`**Cane brief · ${B.date}**`, '', `- **Today:** ${fmtIN(B.cane_called_today_t)} t called from ${B.fields_today} fields. Most from ${B.villages.join(', ')}.`, `- **Quality:** expected recovery ${B.recovery_today_pct}%. The calendar would have given ${B.calendar_would_have.recovery_pct}%.`, `- **Gate:** ${fmtIN(B.yard_at_6am_t)} t in the yard at 6 am, wait about ${B.expected_wait_h} h (calendar: ${B.calendar_would_have.wait_h} h).`];
+  if (B.event !== 'none') L.push(G.ev === 'rain' ? `- **Rain:** cutting is slow today and tomorrow. The yard was filled over the last two days${B.no_cane_hours_today > .5 ? `, but expect about ${B.no_cane_hours_today} h short of cane` : ' and should carry the mill through'}. Call far villages first once fields dry.` : '- **Breakdown:** mill down 08:00–16:00. A third of today\'s slips have been moved to tomorrow by message, so cut cane does not sit in the yard.');
+  else if (B.no_cane_hours_today > .5) L.push(`- **Watch:** about ${B.no_cane_hours_today} h short of cane today. Pull forward tomorrow's early slots.`);
+  L.push(B.fields_past_peak_still_standing ? `- **Past peak:** ${B.fields_past_peak_still_standing} fields are more than 10 days past their peak and still standing. They are at the top of this week's list.` : '- **Past peak:** no field is more than 10 days past its peak.', `- **Tomorrow:** ${fmtIN(B.cane_called_tomorrow_t)} t called. Slips went out five days ago.`); return L.join('\n'); }
+async function bGo(){ const B = briefData(); await streamOrRules($('bOut'), $('bGo'), 'You write the morning brief for the cane manager of a sugar mill in Uttar Pradesh. Use only the data given. Start with a bold one-line headline, then at most 5 short bullets, each starting with a bold label. Plain English, Indian number format, say what to do today.', JSON.stringify(B), briefRules(B)); }
+
+/* =====================================================================
+   IMPACT · dot density map and horizon chart
+   ===================================================================== */
+function drawDD(mode){ const el = $('dd'); if (!hasD3) return; const S = mode === 'after' ? SEA.A : SEA.B, W = 560, H = 520, cx = W / 2, cy = 250, k = 11.6, R = mulberry32(77), dots = [];
+  SEA.F.forEach(f => { const v = Math.max(0, allLoss(S, f.i)) / 5; let n = Math.floor(v); if (R() < v - n) n++; for (let q = 0; q < 6; q++){ const a = R(), b = R(); if (q < n) dots.push([cx + (f.x + (a - .5) * .7) * k, cy - (f.y + (b - .5) * .7) * k]); } });
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); svg.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 20.6 * k).attr('fill', '#F1F4EA'); [5, 10, 15, 20].forEach(r => { svg.append('circle').attr('cx', cx).attr('cy', cy).attr('r', r * k).attr('fill', 'none').attr('stroke', '#C9D2C0').attr('stroke-dasharray', '3 4'); svg.append('text').attr('x', cx + 4).attr('y', cy - r * k + 11).attr('font-size', 9).attr('fill', 'var(--muted)').text(r + ' km'); });
+    svg.append('g').attr('class', 'dots'); svg.append('rect').attr('x', cx - 7).attr('y', cy - 7).attr('width', 14).attr('height', 14).attr('rx', 3).attr('fill', 'var(--deep)'); svg.append('text').attr('x', cx).attr('y', cy + 24).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', 'var(--deep)').text('Mill'); svg.append('text').attr('class', 'tot').attr('x', cx).attr('y', H - 8).attr('text-anchor', 'middle').attr('font-size', 12).attr('font-weight', 700).attr('fill', 'var(--ink)'); }
+  svg.select('.dots').selectAll('circle').data(dots).join(en => en.append('circle').attr('r', 0).attr('fill', '#C2412D').attr('opacity', .7), up => up, ex => ex.transition().duration(reduce ? 0 : 400).attr('r', 0).remove()).attr('cx', p => p[0]).attr('cy', p => p[1]).transition().duration(reduce ? 0 : 500).attr('r', 1.7);
+  svg.select('.tot').text(`${fmtIN(sum(SEA.F.map(f => Math.max(0, allLoss(S, f.i)))))} t of sugar lost · ${fmtIN(dots.length)} dots`); }
+function drawHZ(mode){ const el = $('hz'); if (!hasD3) return; const S = mode === 'after' ? SEA.A : SEA.B, n = 155, W = 560, rh = 54, m = { l: 86, r: 10, t: 22, b: 30 }, H = m.t + 6 * (rh + 8) + m.b, x = d3.scaleLinear().domain([0, n - 1]).range([m.l, W - m.r]);
+  const rowsD = range(6).map(r => range(n).map(d => { const D = S.days[d]; return D ? mean(D.hq.slice(r * 4, r * 4 + 4)) / RATE : 0; })), cols = ['#F6C9B8', '#E58A6A', '#B8321F'];
+  let svg = d3.select(el).select('svg'); if (svg.empty()){ svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`); range(6).forEach(r => { const g = svg.append('g').attr('class', 'r' + r).attr('transform', `translate(0,${m.t + r * (rh + 8)})`); g.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('height', rh).attr('fill', '#F4F1EA'); g.append('text').attr('x', m.l - 8).attr('y', rh / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--ink)').text(`${String(r * 4).padStart(2, '0')}:00–${String(r * 4 + 4).padStart(2, '0')}:00`); cols.forEach((c, b) => g.append('path').attr('class', 'b' + b).attr('fill', c)); g.append('text').attr('class', 'av').attr('x', W - m.r - 4).attr('y', 12).attr('text-anchor', 'end').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', 'var(--deep)').attr('paint-order', 'stroke').attr('stroke', '#fff').attr('stroke-width', 3); });
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b + 2})`).call(d3.axisBottom(x).tickValues([0, 30, 61, 92, 120, 151]).tickFormat(dLab)); const lg = svg.append('g').attr('transform', `translate(${m.l},4)`); cols.forEach((c, b) => { lg.append('rect').attr('x', b * 86).attr('width', 12).attr('height', 10).attr('rx', 2).attr('fill', c); lg.append('text').attr('x', b * 86 + 16).attr('y', 9).attr('font-size', 9.5).attr('fill', 'var(--muted)').text(['0–4 h', '4–8 h', 'over 8 h'][b]); });
+    svg.append('rect').attr('class', 'hv').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', 6 * (rh + 8)).attr('fill', 'transparent'); }
+  const y = d3.scaleLinear().domain([0, 4]).range([rh, 0]); range(6).forEach(r => { cols.forEach((c, b) => svg.select('.r' + r + ' .b' + b).transition().duration(reduce ? 0 : 700).attr('d', d3.area().x((v, d) => x(d)).y0(rh).y1(v => y(clamp(v - b * 4, 0, 4)))(rowsD[r]))); svg.select('.r' + r + ' .av').text('average ' + mean(rowsD[r].filter((v, d) => S.days[d])).toFixed(1) + ' h'); });
+  svg.select('.hv').on('mousemove', e => { const [px, py] = d3.pointer(e), d = clamp(Math.round(x.invert(px)), 0, n - 1), r = clamp(Math.floor((py - m.t) / (rh + 8)), 0, 5); showTip(`<b>${dLab(d)}</b> · ${String(r * 4).padStart(2, '0')}:00–${String(r * 4 + 4).padStart(2, '0')}:00<br>Wait at the gate: <b>${rowsD[r][d].toFixed(1)} h</b>`, e); }).on('mouseleave', hideTip); }
+
+/* ---------- hero: a cane field in the wind ---------- */
+function hero(){ const cv = $('heroCv'); if (!cv) return; const g = cv.getContext('2d'); let W = 0, H = 0, st = [];
+  const size = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); const R = mulberry32(9); st = range(Math.round(W / 9)).map(() => ({ x: R() * W, h: .34 + R() * .4, ph: R() * 6, z: R(), ripe: R() })).sort((a, b) => a.z - b.z); };
+  size(); addEventListener('resize', size); let vis = true, t0 = performance.now(); if (io) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) requestAnimationFrame(draw); }).observe(cv);
+  function draw(now){ if (!vis) return; const t = reduce ? 2 : (now - t0) / 1000; g.clearRect(0, 0, W, H); const sg = g.createRadialGradient(W * .72, H * .26, 4, W * .72, H * .26, H * .5); sg.addColorStop(0, 'rgba(255,213,107,.4)'); sg.addColorStop(1, 'rgba(255,213,107,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H);
+    const wave = (t * .12) % 1.4 - .2; st.forEach(s => { const fa = W > 700 ? clamp((s.x - W * .3) / (W * .25), 0, 1) : .35; if (fa <= 0) return; const h = s.h * H * (.6 + s.z * .6), sway = Math.sin(t * .9 + s.ph + s.x * .008) * (6 + s.z * 12), gold = clamp(1 - Math.abs(s.x / W - wave) * 4, 0, 1) * .8 + s.ripe * .2, col = mixC([70, 150, 80], [246, 200, 70], gold); g.globalAlpha = fa * (.25 + s.z * .6);
+      g.strokeStyle = `rgb(${col[0] | 0},${col[1] | 0},${col[2] | 0})`; g.lineWidth = 2 + s.z * 3; g.beginPath(); g.moveTo(s.x, H); g.quadraticCurveTo(s.x + sway * .2, H - h * .5, s.x + sway * .6, H - h); g.stroke();
+      g.lineWidth = 1 + s.z * 1.2; for (let q = 0; q < 4; q++){ const yy = H - h * (.55 + q * .14), xx = s.x + sway * (.25 + q * .1), dir = q % 2 ? 1 : -1; g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + dir * (16 + s.z * 16), yy - 18 - s.z * 10 + sway * .2, xx + dir * (30 + s.z * 30) + sway * .5, yy + 4); g.stroke(); } }); g.globalAlpha = 1; if (!reduce) requestAnimationFrame(draw); }
+  requestAnimationFrame(draw); }
+
+/* ---------- boot ---------- */
+(function boot(){ hero(); MS.f = SEA.A.days[76].fields.slice().sort((a, b) => (timingLoss(SEA.B, b) - timingLoss(SEA.A, b)) - (timingLoss(SEA.B, a) - timingLoss(SEA.A, a)))[0]; M3.sel = MS.f;
+  $('fSl').max = SEA.A.days.length - 1; $('fPlay').textContent = M3.play ? '❚❚ Pause' : '▶ Play';
+  segBind('po', v => { M3.pol = v; $('fSl').max = sim().days.length - 1; onDay(Math.min(M3.day, sim().days.length - 1), true); });
+  segBind('ly', v => { M3.layer = v; onDay(M3.day, true); }); segBind('fs', v => { M3.sp = +v; }); segBind('fc', v => camGo(v));
+  $('fPlay').onclick = () => { M3.play = !M3.play; $('fPlay').textContent = M3.play ? '❚❚ Pause' : '▶ Play'; };
+  $('fSl').oninput = e => { M3.t = +e.target.value + .3; onDay(+e.target.value); };
+  onDay(Math.floor(M3.t), true); whenVisible($('farm'), build3D);
+  mKpi(); drawSc(); drawCurve(); drawCoef(); segBind('ms', v => { MS.mode = v; drawSc(); }); $('pyGo').onclick = runPy; $('pyCode').innerHTML = pyHtml(PY_SRC);
+  segBind('ev', v => { G.ev = v; gRun(); }); $('gSl').oninput = e => { G.d = +e.target.value; if (G.ev === 'none') gDraw(); else $('gDay').textContent = dLab(G.d); }; $('gSl').onchange = () => gRun(); gDraw();
+  slipInit(); $('sChips').innerHTML = SQ.map((q, i) => `<button type="button" data-i="${i}">${q.hi}<small>${esc(q.en)}</small></button>`).join(''); $('sChips').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const q = SQ[+b.dataset.i]; slipAsk(q.hi, q.en, q.k); }));
+  const send = () => { const v = $('sTxt').value.trim(); if (!v) return; $('sTxt').value = ''; slipAsk(v, '', null); }; $('sSend').onclick = send; $('sTxt').addEventListener('keydown', e => { if (e.key === 'Enter') send(); }); $('bGo').onclick = bGo;
+  segBind('dd', drawDD); segBind('hz', drawHZ); drawDD('after'); drawHZ('after');
+  window.__sug = { SEA, M3, G, MS };
+})();
+
+})();
+
+</script>
+</body>
+</html>

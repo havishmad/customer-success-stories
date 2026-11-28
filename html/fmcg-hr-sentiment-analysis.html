@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMCG Group · HR Sentiment &amp; RAG | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting connected employee comments with HRMS data at an FMCG group: sentiment analysis, top performers, attrition risk signals and ten ways to assign RAG colours.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#40308F; --deep:#1A1440; --acc:#0FA3A3; --bad:#D64545; --good:#22A06B; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#22A06B; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(64,48,143,.15); --acc-15:rgba(15,163,163,.18);
+  --bg:#F6F5FA; --text:#1A1440; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(26,20,64,.06),0 8px 24px rgba(26,20,64,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#3A2C85 0%,#1A1440 45%,#0D0A26 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#F2B84B}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#F2B84B}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#F2B84B;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#3F3A55}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#3F3A55}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#F2B84B;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#3A2C85 0%,#1A1440 50%,#0D0A26 100%)}
+.hero .eyebrow,.hero .pill span{color:#F2B84B}
+.hero h1 em{color:#F2B84B;font-style:italic}
+.badge{color:#F2B84B}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#1A1440 0%,#40308F 38%,#F2B84B 50%,#40308F 62%,#1A1440 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#ECEAF7;color:#40308F}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#F2B84B;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#40308F,#0FA3A3,#3B82C4,#22A06B,#40308F) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F4F3FA}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F4F3FA;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F9F8FD}
+
+/* ---------- FMCG Group · HR voice + numbers ---------- */
+.logos img.cl.ds{height:40px}@media (max-width:640px){.logos img.cl.ds{height:30px}}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:center}
+h5{margin:0 0 6px;font-size:.95rem;color:var(--deep)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}.chap a.hot{background:var(--deep);color:#fff;border-color:var(--deep)}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.68rem;color:var(--muted);margin-top:6px}.lgd span{display:flex;align-items:center;gap:5px}.lgd i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.chips2{display:flex;flex-wrap:wrap;gap:5px}.chips2 button{font:600 .7rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;cursor:pointer;color:var(--ink)}.chips2 button:hover{border-color:var(--pri);color:var(--pri)}
+.mono{font-family:var(--mono);white-space:nowrap}
+.mgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hk{position:relative;max-width:420px;justify-self:center;width:100%;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);padding:10px}.hk svg{display:block;width:100%;height:auto}
+pre.code{background:#17123A;color:#ECEAF7;border-radius:10px;padding:12px 14px;font:400 .68rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#F2B84B}pre.code .c{color:#9C95C9}
+.flag{display:inline-block;font:800 .58rem var(--sans);letter-spacing:.04em;text-transform:uppercase;background:#FCE4EE;color:#A3184E;border-radius:99px;padding:2px 7px;margin-left:4px;font-style:normal}
+.star{font:800 .62rem var(--sans);color:#8A5A00;background:#FDF1D6;border-radius:99px;padding:1px 6px;white-space:nowrap}
+.why{display:flex;flex-wrap:wrap;gap:3px}.why span{font:700 .6rem var(--sans);border-radius:99px;padding:2px 7px;background:#ECEAF7;color:#40308F}
+.tw{border-radius:4px;padding:0 2px;font-weight:700}
+.rag{display:inline-block;font:800 .6rem var(--sans);border-radius:99px;padding:2px 8px;color:#fff}.rag.rR{background:#D64545}.rag.rA{background:#F0A830;color:#3B2A00}.rag.rG{background:#22A06B}.rag.rN{background:#C3CAD5;color:#1F2937}
+/* 01 join */
+.pipe{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:12px;counter-reset:p}
+.pp{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 10px 10px;opacity:.5;transition:all .45s}.pp b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#E5E7EB;color:#374151;font:800 .68rem var(--sans);margin-bottom:4px;transition:all .45s}.pp span{display:block;font:800 .78rem var(--sans);color:var(--deep)}.pp small{display:block;font-size:.64rem;color:var(--muted);line-height:1.35;margin-top:2px}
+.pp.on{opacity:1}.pp.on b{background:var(--pri);color:#fff}.pp.cur{border-color:var(--pri);box-shadow:0 6px 18px rgba(64,48,143,.18);transform:translateY(-2px)}.pp.cur b{animation:pulse 1.4s infinite}@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(64,48,143,.45)}50%{box-shadow:0 0 0 7px rgba(64,48,143,0)}}
+.jst{margin-bottom:10px}
+.tab.jv td.cmt{min-width:220px;line-height:1.5}.tab.jv .sc{opacity:0;transition:opacity .5s}.tab.jv.s1 .sc{opacity:1}
+.tab tr.e0 td:first-child{box-shadow:inset 3px 0 0 #40308F}.tab tr.e1 td:first-child{box-shadow:inset 3px 0 0 #D9487A}.tab tr.e2 td:first-child{box-shadow:inset 3px 0 0 #0FA3A3}
+.tab th.qv,.tab td.qv{background:#F1EFFB}
+.wait{font-size:.76rem;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:14px;margin:0}
+.pop td{animation:popin .55s both ease-out;animation-delay:inherit}@keyframes popin{from{opacity:0;transform:translateY(6px);background:#FFF7D6}}
+pre.jc span{display:inline-block;width:100%;opacity:.45;transition:all .4s}pre.jc span.on{opacity:1;background:rgba(242,184,75,.14)}pre.jc span.c{color:#9C95C9}
+/* 02 sentiment */
+.sa-in{width:100%;resize:vertical;font:500 .9rem/1.5 var(--sans);padding:10px 12px;min-height:76px}
+.sa-p{margin:8px 0}
+.sa-hl{font-size:1rem;line-height:1.9;padding:10px 12px;border-radius:10px;background:#FAFAFD;border:1px solid var(--line);min-height:52px}
+.sa-g{margin-top:12px}.sa-t{display:flex;justify-content:space-between;font:700 .62rem var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.sa-bar{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,#D9487A,#F3F4F6 50%,#0FA3A3);margin-top:4px}.sa-bar i{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);transform:translate(-50%,-50%);left:50%;transition:left .6s cubic-bezier(.2,.8,.2,1),background .4s}
+.sa-sc{margin-top:10px;font:400 1.6rem var(--serif);display:flex;align-items:center;gap:10px}.sa-sc .lab{font:800 .62rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#fff;border-radius:99px;padding:3px 10px}
+.sa-m{display:grid;gap:6px;margin-top:8px;font-size:.74rem}.sa-m span{display:inline-block;width:96px;font-weight:800;color:var(--deep)}.sa-m em{color:var(--muted)}
+.asp{display:inline-block;font:700 .64rem var(--sans);font-style:normal;border:1.5px solid var(--c);color:var(--c);border-radius:99px;padding:1px 8px;margin:0 4px 2px 0}
+.cmp2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmp2>div{background:#F8F7FD;border-radius:8px;padding:8px 10px}.cmp2 span{display:block;font:800 .58rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.cmp2 b{font:400 1.1rem var(--serif)}.cmp2 small{display:block;font-size:.68rem;color:#374151}
+/* 03 themes */
+.th-f{display:flex;gap:6px;flex-wrap:wrap}.th-f select{max-width:180px}
+.th-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.th-l>h5,.th-l>p{grid-column:1/-1;margin:0}
+.qt{border-left:4px solid var(--c);background:#FAFAFD;border-radius:0 10px 10px 0;padding:8px 10px;animation:popin .5s both}.qt p{margin:0;font-size:.8rem;line-height:1.55}.qt small{display:block;margin-top:4px;font-size:.64rem;color:var(--muted)}
+/* 04 qual x quant */
+.qq{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px;margin-top:12px}.qq-side{display:flex;flex-direction:column;gap:8px}
+.qsg{display:grid;gap:6px}.qs{position:relative;background:#fff;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:7px 10px;overflow:hidden}.qs span{display:block;font:800 .66rem var(--sans);color:var(--deep)}.qs>b{font:400 1.3rem var(--serif);color:var(--deep)}.qs small{font-size:.68rem;color:#374151;margin-left:4px}.qs i{position:absolute;left:0;bottom:0;height:3px;background:var(--c);transition:width .6s}
+/* 05 top performers */
+.tp{display:grid;grid-template-columns:280px minmax(0,1fr);gap:12px}.tp-w .rng{margin-bottom:8px}.tp-w .rng span{display:flex;align-items:center}
+/* 06 signals */
+.sgs{display:grid;gap:6px}
+.sg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) 60px 150px 58px;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;transition:opacity .3s}.sg.off{opacity:.45}
+.sg-n{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.sg-n input{margin-top:3px;accent-color:var(--pri)}.sg-n b{display:block;font-size:.8rem;color:var(--deep)}.sg-n small{display:block;font-size:.66rem;color:var(--muted);line-height:1.35}
+.sg-b>div{display:grid;grid-template-columns:52px minmax(0,1fr) 34px;gap:6px;align-items:center;font-size:.64rem;color:var(--muted)}.sg-b i{display:block;height:8px;border-radius:99px;transition:width .5s}.sg-b em{font:500 .66rem var(--mono);color:var(--ink);font-style:normal;text-align:right}
+.sg-l b{display:block;font:400 1.25rem var(--serif);color:var(--deep);line-height:1}.sg-l small{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+.sg-w span{display:block;font-size:.64rem;color:var(--muted)}.sg-w b{font-family:var(--mono);color:var(--deep)}.sg-w input{width:100%;accent-color:var(--pri)}
+.src{font:800 .56rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:3px 7px;text-align:center}.src.q{background:#ECEAF7;color:#40308F}.src.n{background:#EEF1F4;color:#475569}
+/* 07 RAG */
+.star-mod{border:2px solid var(--deep);box-shadow:0 18px 50px rgba(26,20,64,.12)}
+.rg-x{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.rg-x>span{font:800 .7rem var(--sans);color:var(--deep);text-transform:uppercase;letter-spacing:.08em}.rg-x #rgL{margin-left:auto}.rg-x #rgL[aria-pressed="true"]{background:var(--deep);color:#fff}
+.rg-m{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.rg-m button{display:grid;grid-template-columns:24px minmax(0,1fr);grid-template-rows:auto auto;gap:0 8px;text-align:left;align-items:center;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;cursor:pointer;transition:all .25s;color:var(--ink)}
+.rg-m button b{grid-row:1/3;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ECEAF7;color:var(--pri);font:800 .7rem var(--sans)}.rg-m button span{font:800 .74rem var(--sans);color:var(--deep);line-height:1.2}.rg-m button small{font-size:.62rem;color:var(--muted)}
+.rg-m button:hover{border-color:var(--pri)}.rg-m button[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);transform:translateY(-2px);box-shadow:0 8px 20px rgba(26,20,64,.25)}.rg-m button[aria-pressed="true"] b{background:linear-gradient(135deg,#D64545,#F0A830 50%,#22A06B);color:#fff}.rg-m button[aria-pressed="true"] span{color:#fff}.rg-m button[aria-pressed="true"] small{color:#C9C3EE}
+.rbar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin-top:8px;background:#F3F4F6}.rbar i{display:flex;align-items:center;justify-content:center;transition:width .6s cubic-bezier(.2,.8,.2,1);min-width:0}.rbar i b{font:800 .7rem var(--sans);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}
+.rbar.sm{height:12px;border-radius:99px;margin:0}.rbar.xs{height:6px;border-radius:99px;margin:3px 0 0}
+.rstat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}.rstat>div{background:#FAFAFD;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.rstat span{display:block;font:800 .58rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.rstat b{font:400 1.45rem var(--serif);color:var(--deep);line-height:1.2}.rstat small{display:block;font-size:.66rem;color:#374151}
+.rg-g{display:grid;grid-template-columns:260px minmax(0,1fr) 250px;gap:12px;margin-top:12px}
+.rg-p .rng{margin-bottom:10px}
+.gry{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding-top:10px;margin-top:4px;cursor:pointer}.gry input{margin-top:3px;accent-color:var(--pri)}.gry b{display:block;font-size:.76rem;color:var(--deep)}.gry small{display:block;font-size:.66rem;color:var(--muted);line-height:1.45}.gry select{font-size:.66rem;padding:0 2px;border:1px solid var(--line);border-radius:4px}
+.mcard{animation:popin .45s both}.mc-h{display:flex;gap:10px;align-items:center}.mc-n{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--deep);color:#fff;font:400 1.1rem var(--serif);flex:none}.mc-h b{display:block;font:400 1.2rem var(--serif);color:var(--deep);line-height:1.15}.mc-h small{font-size:.68rem;color:var(--muted);font-weight:700}
+.mc-how{font-size:.8rem;line-height:1.55;margin:10px 0;color:#1F2937}
+.mc-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mc-g>div{border-radius:10px;padding:7px 9px;background:#F4F3FA}.mc-g .ok{background:#E8F6EF}.mc-g .wo{background:#FDF0EF}.mc-g span{display:block;font:800 .56rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.mc-g p{margin:2px 0 0;font-size:.7rem;line-height:1.45;color:#1F2937}
+.cdt{margin-top:10px}.mcard pre.code{max-height:220px;font-size:.66rem}
+.rg-d{display:grid;gap:7px}.dr{display:grid;grid-template-columns:92px minmax(0,1fr) 34px;gap:6px;align-items:center;font-size:.68rem}.dr span{font-weight:700;color:#1F2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dr b{font:500 .68rem var(--mono);text-align:right;color:var(--deep)}.dr .rbar i{transition:width .6s}
+/* 08 compare */
+.cpt tr[data-cm]{cursor:pointer;transition:background .2s}.cpt tr[data-cm]:hover td{background:#F6F5FB}.cpt tr.cur td{background:#ECEAF7}.cpt tr.cur td:first-child{box-shadow:inset 4px 0 0 var(--deep)}.cpt small{color:var(--muted)}
+.sk-h{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sk-h select{flex:1 1 150px;min-width:0}.sk-h span{font-weight:800;color:var(--deep)}
+/* 09 act */
+.acg th.c{text-align:center}.acg td.hc{position:relative;text-align:center;min-width:86px;background:color-mix(in srgb,var(--c) calc(var(--a) * 100%),#fff);transition:background .5s}.acg td.hc b{font:500 .78rem var(--mono);color:#111827}
+@media (max-width:980px){.hero-grid,.qq,.tp,.rg-g{grid-template-columns:minmax(0,1fr)}.hk{max-width:340px}.pipe{grid-template-columns:repeat(4,minmax(0,1fr))}.rg-m{grid-template-columns:repeat(2,minmax(0,1fr))}.rstat{grid-template-columns:repeat(3,minmax(0,1fr))}.sg{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.sg-n{grid-column:1/-1}}
+@media (max-width:640px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.pp small{display:none}.rstat{grid-template-columns:repeat(2,minmax(0,1fr))}.mc-g{grid-template-columns:minmax(0,1fr)}.mgrid.three{grid-template-columns:minmax(0,1fr)}.cmp2{grid-template-columns:minmax(0,1fr)}.th-f select{max-width:none;flex:1 1 140px}.rg-x #rgL{margin-left:0}.sg{grid-template-columns:minmax(0,1fr) 54px}.sg-b,.sg-w{grid-column:1/-1}.sg .src{display:none}}
+@media (prefers-reduced-motion:reduce){.pp.cur b,.qt,.mcard,.pop td{animation:none}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F6F5FA}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#3F3A55}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F4F3FA;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#F2B84B}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#1A1440!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#F2B84B} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>HR Sentiment &amp; RAG</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">FMCG Group × Havish M Consulting · Human Resources</div>
+      <h1>The numbers say who left. <em>The comments said it months before.</em></h1>
+      <p class="sub">The FMCG group's HR team had two kinds of data that never met. The HRMS held ratings, pay, absence and exits. Thousands of comments from pulse surveys, 1:1 notes, helpdesk tickets and exit interviews sat in spreadsheets nobody had time to read. HMC turned every comment into a score and joined it to the HR record. That one table now finds top performers, warns of resignations early, and gives every team the same, agreed way to colour people red, amber or green.</p>
+      <div class="pills"><span class="pill"><span>Client</span>FMCG Group</span><span class="pill"><span>Function</span>Human Resources</span><span class="pill"><span>Theme</span>Sentiment Analysis &amp; RAG</span></div>
+    </div>
+    <div class="hk" aria-hidden="true"><svg viewBox="0 0 400 340" id="heroV"></svg></div>
+  </div>
+</section>
+
+<section class="kpis"><div class="wrap"><div class="kpi-grid">
+  <div class="card kpi reveal"><div class="label">Comments read and scored each year</div><div class="val"><span class="count" data-to="18.4" data-dp="1">0</span><small>k</small></div><div class="delta">▲ from about 2,000 read by hand</div></div>
+  <div class="card kpi reveal"><div class="label">Regretted attrition</div><div class="val"><span class="count" data-to="9.1" data-dp="1">0</span><small>%</small></div><div class="delta">▼ from 14.2% a year earlier</div></div>
+  <div class="card kpi reveal"><div class="label">At-risk top performers retained</div><div class="val"><span class="count" data-to="78">0</span><small>%</small></div><div class="delta">▲ from 41% before the early-warning list</div></div>
+  <div class="card kpi reveal"><div class="label">Months of warning before a resignation</div><div class="val"><span class="count" data-to="4.1" data-dp="1">0</span></div><div class="delta">▲ from none: the exit interview came first</div></div>
+</div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="challenge"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Challenge</div><h2>Plenty of data, no single view of a person</h2><p class="lead">HR could report who had left. It could not say who was about to, or why.</p></div>
+  <div class="ch-grid">
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></div><h3>Comments nobody read</h3><p>Pulse surveys collected free text every quarter. Each HRBP skimmed a few. The rest sat in exported sheets until the next survey.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div><h3>Numbers without the why</h3><p>The HRMS showed ratings, pay and absence. It could show that someone resigned, never what had been building up.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7z"/></svg></div><h3>Top performers left unseen</h3><p>A rating of 5 raised no alarm. Several high performers resigned after months of saying, in comments, that they felt stuck.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><circle cx="18" cy="12" r="3"/></svg></div><h3>Everyone's own red</h3><p>Each plant and function set its own RAG cut-offs. One HRBP's amber was another's red, and reviews argued about colours instead of action.</p></div>
+  </div></div></section>
+
+<section id="approach" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">HMC Approach</div><h2>Words into numbers, numbers into one agreed colour</h2><p class="lead">The analysis was the easy part. Agreeing what red means took longer, and mattered more.</p></div>
+  <div class="tl reveal" aria-label="HMC approach steps">
+    <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">3 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">5 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One quarter</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Every month</span></button>
+  </div><p class="tl-hint">Select a step to see what happened.</p>
+  <div class="card tl-panel open" id="tp0"><h3>Discover · Find every source of voice</h3><p>Listed where employees already say how they feel.</p><ul><li>Quarterly pulse surveys, 1:1 notes, HR helpdesk tickets and exit interviews.</li><li>Checked that each source carries the Employee ID used in the HRMS.</li><li>Read 400 comments with HRBPs to agree eight themes.</li></ul><p class="deliv"><b>Deliverable:</b> Data map and theme list.</p></div>
+  <div class="card tl-panel" id="tp1"><h3>Design · Signals and a RAG policy</h3><p>Decided what to measure and how to colour it.</p><ul><li>Sentiment lexicon tuned for HR words, with negation and "but" rules.</li><li>Eight attrition signals, five from the HRMS and three from the words.</li><li>One RAG method chosen per measure, written down with its cut-offs.</li></ul><p class="deliv"><b>Deliverable:</b> Signal list and RAG policy.</p></div>
+  <div class="card tl-panel" id="tp2"><h3>Build · One table per employee</h3><p>Python pipeline, Excel and Power BI on top.</p><ul><li>Score each comment, roll up per person, join on Employee ID.</li><li>Performance index, risk score and the RAG columns.</li><li>GenAI for comments in Hindi and Hinglish, and for HRBP notes.</li></ul><p class="deliv"><b>Deliverable:</b> Monthly pipeline and dashboard.</p></div>
+  <div class="card tl-panel" id="tp3"><h3>Adopt · HRBPs act on the list</h3><p>A monthly review that starts with the red list, not a deck.</p><ul><li>Stay conversations for flight-risk stars within 10 working days.</li><li>Every action logged with an owner and a date.</li><li>Colours explained in one line each, so managers trust them.</li></ul><p class="deliv"><b>Deliverable:</b> HRBP playbook.</p></div>
+  <div class="card tl-panel" id="tp4"><h3>Scale · Every plant, every month</h3><p>Same method everywhere, local action.</p><ul><li>All plants, sales regions and corporate functions.</li><li>Lexicon and signal weights reviewed every six months against actual exits.</li><li>Plant heads see their own RAG grid with the same rules as everyone else.</li></ul><p class="deliv"><b>Deliverable:</b> Governance calendar.</p></div>
+</div></section>
+
+<section id="solution"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Solution · and how it works</div><h2>From a comment to a colour, step by step</h2><p class="lead">600 fictional employees with masked IDs and made-up comments, modelled on a typical HRMS export. Everything below runs in your browser, and every chart reacts to the controls.</p></div>
+  <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · Two kinds of data</a><a href="#m2">2 · Sentiment</a><a href="#m3">3 · Themes</a><a href="#m4">4 · Words meet numbers</a><a href="#m5">5 · Top performers</a><a href="#m6">6 · Attrition signals</a><a href="#m7" class="hot">7 · Ten ways to RAG</a><a href="#m8" class="hot">8 · Compare RAG methods</a><a href="#m9">9 · Act on it</a></nav>
+<div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Run the HR analyst on real OpenAI</h3>
+        <p class="note">Optional. Without a key, the built-in sentiment lexicon and HR rules do the work. With a key, OpenAI reads each comment for sentiment, themes and exit intent, and writes the HRBP action notes from the numbers on this page.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    
+
+
+  <div class="module reveal" id="m1"><div class="mod-head"><div><div class="badge">01 · Two kinds of data</div><h3>The process that connects what people say with what the HR system knows</h3><p>Qualitative data is one row per comment. Quantitative data is one row per employee. They only meet once the comments become numbers. Watch three employees go through the four steps; the Python on the right does the same for all of them.</p></div><button class="btn sm go" type="button" id="jPlay">▶ Replay</button></div>
+    <div class="pipe" id="pipe"></div>
+    <div class="seg sm jst" role="group" aria-label="Step" id="jSteps"><button type="button" data-s="0" aria-pressed="true">0 · Two tables</button><button type="button" data-s="1" aria-pressed="false">1 · Score</button><button type="button" data-s="2" aria-pressed="false">2 · Roll up</button><button type="button" data-s="3" aria-pressed="false">3 · Join</button></div>
+    <div class="g2 jg"><div class="tile"><h5>Voice <span class="sub" style="display:inline">· one row per comment</span></h5><div class="scroll" style="max-height:none"><table class="tab jv" id="jV"></table></div></div><div class="tile"><h5>HRMS <span class="sub" style="display:inline">· one row per employee</span></h5><div class="scroll" style="max-height:none"><table class="tab num" id="jH"></table></div></div></div>
+    <div class="g2 jg" style="margin-top:12px"><div class="tile"><h5>Rolled up <span class="sub" style="display:inline">· the comments as numbers</span></h5><div class="scroll" style="max-height:none" id="jR"></div><h5 style="margin-top:12px">Joined <span class="sub" style="display:inline">· voice columns in purple</span></h5><div class="scroll" style="max-height:none" id="jJ"></div></div><div class="tile"><h5>pipeline.py</h5><pre class="code jc" id="jCode"></pre></div></div></div>
+
+  <div class="module reveal" id="m2"><div class="mod-head"><div><div class="badge">02 · Sentiment, word by word</div><h3>How a comment becomes a score from −1 to +1</h3><p>Each word in an HR lexicon carries a weight. "Not" flips the next word, "very" strengthens it, and after "but" the second half counts more. The total is scaled to between −1 and +1. Type your own comment or pick one; hover a word to see its weight.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+    <div class="mgrid" id="saStat" style="margin-bottom:12px"></div>
+    <div class="g2"><div class="tile"><label class="sr" for="saIn">Comment</label><textarea class="inp sa-in" id="saIn" rows="3"></textarea><div class="chips2 sa-p" id="saP"></div><div class="sa-hl" id="saHL"></div>
+      <div class="sa-g"><div class="sa-t"><span>−1 negative</span><span>neutral</span><span>positive +1</span></div><div class="sa-bar"><i id="saGk"></i></div></div><div class="sa-sc" id="saSc"></div><div class="sa-m" id="saMeta"></div></div>
+      <div class="tile"><h5>Words that scored</h5><div class="chart" id="saBars"></div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="sub">Compare with GenAI, which reads context and Hinglish</span><button class="btn sm go" id="saGo" type="button">✦ Ask GenAI</button></div><div class="out" id="saAI" style="margin-top:8px" aria-live="polite"><p>The lexicon is fast, free and explainable. GenAI is better at sarcasm and mixed languages. HMC used both: the lexicon for every comment, GenAI for the ones the lexicon marks as neutral.</p></div></div></div></div>
+
+  <div class="module reveal" id="m3"><div class="mod-head"><div><div class="badge">03 · Themes</div><h3>What people are positive and negative about</h3><p>Each comment is tagged with the themes it mentions. The bars show the share of positive, neutral and negative comments per theme; the grid shows how each theme moved through the year. Filter by department or source, and click a theme to read the comments behind it.</p></div><div class="th-f"><select class="inp" id="thD" aria-label="Department"></select><select class="inp" id="thS" aria-label="Source"></select></div></div>
+    <div class="g2"><div class="tile"><h5>Sentiment by theme <span class="sub" style="display:inline">· worst at the top</span></h5><div class="chart" id="thC"></div></div><div class="tile"><h5>Average score by quarter</h5><div class="chart" id="thH"></div></div></div>
+    <div class="tile th-l" id="thL" style="margin-top:12px"></div></div>
+
+  <div class="module reveal" id="m4"><div class="mod-head"><div><div class="badge">04 · Words meet numbers</div><h3>Once joined, every comment measure can be tested against every HR measure</h3><p>Each cell is a correlation between a measure from the comments (rows) and one from the HRMS (columns). Click any cell to see the scatter. Sentiment moves strongly with eNPS and learning hours, and only weakly with the performance rating, which is why ratings alone miss unhappy high performers.</p></div></div>
+    <div class="g2"><div class="tile"><h5>Correlation map <span class="sub" style="display:inline">· click a cell</span></h5><div class="chart" id="crC"></div></div><div class="tile"><h5>The scatter behind the cell</h5><div class="chart" id="scC"></div><p class="sub" id="scT" style="margin-top:6px"></p></div></div>
+    <div class="qq"><div class="tile"><h5>Performance × sentiment <span class="sub" style="display:inline">· black outline = resigned</span></h5><div class="chart" id="quC"></div></div><div class="tile qq-side"><div id="quR"></div><div id="quS" class="qsg"></div><p class="note" id="quN"></p></div></div></div>
+
+  <div class="module reveal" id="m5"><div class="mod-head"><div><div class="badge">05 · Top performers</div><h3>A performance index, with the weights in your hands</h3><p>The rating is one input, not the answer. The index blends rating, goal achievement, 360 feedback, learning and what people say, each scaled so they are comparable. Move the weights and watch the top 15 re-rank. The table finds two groups HR most wants to know about.</p></div></div>
+    <div class="seg sm" role="group" aria-label="Weight preset" style="margin-bottom:10px"><button type="button" data-tpp="bal" aria-pressed="true">Balanced</button><button type="button" data-tpp="rat" aria-pressed="false">Rating only</button><button type="button" data-tpp="res" aria-pressed="false">Results first</button><button type="button" data-tpp="voi" aria-pressed="false">Voice counts more</button></div>
+    <div class="tp"><div class="tile tp-w"><h5>Weights</h5><div id="tpW"></div></div><div class="tile"><h5>Top 15 active employees <span class="sub" style="display:inline">· bar = what each input adds</span></h5><div class="chart" id="tpC"></div></div></div>
+    <div class="mgrid" id="tpK" style="margin-top:12px"></div>
+    <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div class="seg sm" role="group" aria-label="List"><button type="button" data-tpv="gems" aria-pressed="true">Hidden gems</button><button type="button" data-tpv="stars" aria-pressed="false">Flight-risk stars</button></div><span class="sub">Top 10% by the index</span></div><div class="scroll" style="max-height:none;margin-top:8px"><table class="tab" id="tpT"></table></div></div></div>
+
+  <div class="module reveal" id="m6"><div class="mod-head"><div><div class="badge">06 · Attrition risk signals</div><h3>Eight signals, tested against who actually resigned</h3><p>Each signal is checked on the 600 employees: how common it was among people who later resigned, and among those who stayed. Lift is the ratio. Switch signals off or change their weights; the risk score, the capture curve and the early-warning list update. Two signals come from the words and one from the eNPS survey.</p></div></div>
+    <div class="sgs" id="arT"></div>
+    <div class="g2" style="margin-top:12px"><div class="tile"><h5>How many leavers the risk score would have caught</h5><div class="chart" id="arC"></div></div><div class="tile"><div class="mgrid three" id="arK"></div><h5 style="margin-top:12px">Early-warning list <span class="sub" style="display:inline">· still employed, highest risk</span></h5><div class="scroll" style="max-height:340px"><table class="tab" id="arL"></table></div></div></div></div>
+
+  <div class="module reveal star-mod" id="m7"><div class="mod-head"><div><div class="badge">07 · Ten ways to RAG</div><h3>Same 600 people, ten honest ways to colour them</h3><p>Red, amber and green look objective, but the colour depends on the rule. Pick a measure and a method. Each dot is one employee; watch the colours sweep as the rule changes and see how many of the people who later resigned each method would have flagged. Every method comes with its Excel and Python formula.</p></div><button class="btn sm go" type="button" id="rgTour">▶ Tour all ten</button></div>
+    <div class="rg-x"><span>Measure</span><div class="seg sm" role="group" aria-label="Measure" id="rgX"></div><button type="button" class="btn sm" id="rgL" aria-pressed="false">Outline leavers</button></div>
+    <div class="rg-m" id="rgM" role="group" aria-label="RAG method"></div>
+    <div class="tile"><div class="chart" id="rgC"></div><div id="rgN"></div></div>
+    <div class="rg-g"><div class="tile"><h5>Settings</h5><div id="rgP" class="rg-p"></div></div><div class="tile mcard" id="rgCard"></div><div class="tile"><h5>Share red by department</h5><div id="rgD" class="rg-d"></div></div></div></div>
+
+  <div class="module reveal star-mod" id="m8"><div class="mod-head"><div><div class="badge">08 · Compare RAG methods</div><h3>How much the choice of method changes who is red</h3><p>All ten methods on the measure chosen in chapter 7. The table shows how many leavers each one flags; the grid shows how often two methods agree; the flow shows who moves when you switch. Click a row to use that method above, or a grid cell to compare two methods.</p></div></div>
+    <div class="tile"><div class="scroll" style="max-height:none"><table class="tab cpt" id="cpT"></table></div></div>
+    <div class="g2" style="margin-top:12px"><div class="tile"><h5>Agreement <span class="sub" style="display:inline">· % of employees with the same colour</span></h5><div class="chart" id="agC"></div></div>
+      <div class="tile"><div class="sk-h"><select class="inp" id="skA" aria-label="From method"></select><span>→</span><select class="inp" id="skB" aria-label="To method"></select></div><div class="chart" id="skC"></div><p class="sub" id="skN"></p></div></div>
+    <div class="tile" style="margin-top:12px"><h5>Who changes colour</h5><div class="scroll" style="max-height:none"><table class="tab" id="skL"></table></div></div></div>
+
+  <div class="module reveal" id="m9"><div class="mod-head"><div><div class="badge">09 · Act on it</div><h3>One grid for the leadership review, one note for each HRBP</h3><p>Every department against every measure, coloured with the method chosen in chapter 7 (now: <b id="acM">fixed thresholds</b>). Each cell shows the share red. Below, pick someone from the early-warning list and have GenAI write the HRBP's action note from their numbers and their words.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+    <div class="tile"><div class="scroll" style="max-height:none"><table class="tab acg" id="acH"></table></div></div>
+    <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><select class="inp" id="aM" aria-label="Employee"></select><button class="btn sm go" id="aGo" type="button">✦ Write the HRBP note</button></div><div class="out" id="aOut" style="margin-top:10px" aria-live="polite"><p>Pick an employee and write their note. Without a key the built-in rules write it from the same data.</p></div></div></div>
+</div></section>
+
+<section id="impact" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>Twelve months of acting on the early-warning list</h2></div>
+  <div class="dash">
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Why people left, by department</h3><p class="sub">Sunburst: department inside, main exit reason outside</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-sun="before" aria-pressed="false">Before</button><button type="button" data-sun="after" aria-pressed="true">After</button></div></div><div class="chart" id="sun"></div><div class="lgd" id="sunL"></div></div>
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Regretted exits by tenure</h3><p class="sub">Population pyramid: regretted exits left, other exits right</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-pyr="before" aria-pressed="false">Before</button><button type="button" data-pyr="after" aria-pressed="true">After</button></div></div><div class="chart" id="pyr"></div></div>
+  </div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="compare"><div class="wrap">
+  <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the FMCG group's HR reads its people now</h2></div><div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+  <div class="card reveal" style="overflow:hidden"><table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup><thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead><tbody>
+    <tr><th scope="row">Employee comments</th><td class="b">Skimmed when someone had time</td><td class="a">Every comment scored and themed each month</td></tr>
+    <tr><th scope="row">Words and numbers</th><td class="b">Separate files, separate teams</td><td class="a">One table per employee, joined on Employee ID</td></tr>
+    <tr><th scope="row">Top performers</th><td class="b">Rating of 5</td><td class="a">Performance index with agreed weights</td></tr>
+    <tr><th scope="row">Attrition warning</th><td class="b">The resignation letter</td><td class="a">Eight signals, about four months ahead</td></tr>
+    <tr><th scope="row">RAG colours</th><td class="b">Each HRBP's own cut-offs</td><td class="a">One written method per measure, same everywhere</td></tr>
+    <tr><th scope="row">Action</th><td class="b">Generic engagement plans</td><td class="a">A note per person with owner and date</td></tr>
+  </tbody></table></div></div></section>
+
+<section id="tools" style="padding-top:16px"><div class="wrap">
+  <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The people-analytics stack</h2></div>
+  <div class="tchips reveal"><span class="chip"><i></i>Python <em>pandas, lexicon sentiment</em></span><span class="chip"><i></i>Multilingual transformer <em>Hindi and Hinglish comments</em></span><span class="chip"><i></i>Excel <em>LET, FILTER, PERCENTRANK</em></span><span class="chip"><i></i>Power BI <em>RAG grids for leadership</em></span><span class="chip"><i></i>HRMS export <em>Employee ID as the key</em></span><span class="chip"><i></i>D3.js <em>interactive charts</em></span><span class="chip"><i></i>OpenAI GPT-4o mini <em>comment reading and HRBP notes</em></span><span class="chip"><i></i>Claude <em>build and analysis</em></span></div></div></section>
+
+<section id="takeaways"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any HR team can borrow</h2></div>
+  <div class="tk-grid">
+    <div class="card tk reveal"><div class="n">01</div><h3>Turn words into numbers, then join on the ID</h3><p>Score every comment, roll the scores up to one row per person, and join on the Employee ID. From then on, the comments can be tested like any other HR measure.</p></div>
+    <div class="card tk reveal"><div class="n">02</div><h3>Choose the RAG method on purpose, and write it down</h3><p>Fixed lines for policy, percentiles when capacity is limited, peer-relative for fairness across sites, trend for early warning, two periods in a row to stop flicker. Each answers a different question.</p></div>
+    <div class="card tk reveal"><div class="n">03</div><h3>Let the words overrule the numbers</h3><p>When someone writes that they are updating their CV, no score should keep them green. The best colour rule combines both kinds of data.</p></div>
+  </div></div></section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_dsh_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_dsh_key', k); else localStorage.removeItem('hmc_dsh_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Comment reading and HRBP notes now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_dsh_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* ======================================================================
+   FMCG GROUP · HR VOICE + NUMBERS — fictional employees and comments
+   ====================================================================== */
+const nf = v => Math.round(v).toLocaleString('en-IN');
+const inr = v => '₹' + (v >= 1e5 ? (v / 1e5).toFixed(1) + ' L' : nf(v));
+const pct = (v, d = 0) => (v * 100).toFixed(d) + '%';
+const sgn = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const R = mulberry32(20261124), G = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const pick = a => a[Math.floor(R() * a.length)];
+const RC = { R: '#D64545', A: '#F0A830', G: '#22A06B', N: '#C3CAD5' }, RN = { R: 'Red', A: 'Amber', G: 'Green', N: 'Not enough data' };
+/* ---------- Sentiment engine: lexicon + negation + intensifiers + "but" ---------- */
+const LEX = { good: 1.9, great: 3.1, excellent: 3.2, happy: 2.7, supportive: 2.2, helpful: 2, fair: 1.3, clear: 1.2, appreciated: 2.2, appreciate: 2, proud: 2.3, enjoy: 2.2, love: 3, motivated: 2.1, recognised: 1.9, flexible: 1.5, safe: 1.4, learning: 1.2, smooth: 1.4, improved: 1.7, better: 1.5, best: 3, thanks: 1.8, encouraging: 2.1, positive: 1.8, respected: 2, valued: 2.1, growth: 1.2, grow: 1, opportunity: 1, opportunities: 1, trust: 1.6, comfortable: 1.4, energised: 1.9, quick: .9, competitive: 1.2, well: 1.1, easy: 1.2, satisfied: 2,
+  bad: -2.5, poor: -2.2, unfair: -2.4, low: -1.2, stressful: -2.2, stress: -1.8, tired: -1.6, exhausted: -2.3, frustrated: -2.4, frustrating: -2.3, ignored: -2.1, unclear: -1.5, slow: -1.3, delayed: -1.5, overloaded: -2, toxic: -3, worried: -1.9, unsafe: -2.6, stuck: -1.9, underpaid: -2.4, rude: -2.6, micromanaged: -2.2, micromanage: -2, demotivated: -2.5, disappointed: -2.3, disappointing: -2.3, worse: -2.1, difficult: -1.6, broken: -2, outdated: -1.5, pressure: -1.4, burnout: -2.8, unhappy: -2.6, concern: -1.2, concerned: -1.4, problem: -1.5, problems: -1.6, issue: -1.1, issues: -1.3, lack: -1.6, nothing: -.8, nobody: -1.2, leave: -1, leaving: -1.4, quit: -2, tough: -1.2, confusing: -1.6, late: -1, favouritism: -2.6, unpaid: -1.9, pointless: -2.2, blame: -2, harsh: -2.1, unrealistic: -1.9, crowded: -1.1, boring: -1.8 };
+const NEG = new Set(['not', 'no', 'never', 'hardly', "isn't", "don't", "doesn't", "didn't", "can't", "won't", "wasn't", "aren't", 'without', 'nor']);
+const INT = { very: 1.3, really: 1.3, extremely: 1.5, so: 1.25, too: 1.25, quite: 1.1, totally: 1.4, absolutely: 1.4, slightly: .6, somewhat: .7, bit: .7, completely: 1.4 };
+const ASPECT = { Pay: /\b(pay|salary|salaries|increment|hike|bonus|ctc|compensation|allowance|underpaid|incentive)/i, Manager: /\b(manager|boss|supervisor|lead|1:1|micromanag|reporting)/i, Growth: /\b(promotion|promoted|growth|career|learn|learning|training|role|grow|stuck|skills)/i, Workload: /\b(workload|overtime|hours|targets?|pressure|overloaded|burnout|exhausted|tired|weekends?)/i, Recognition: /\b(recognis|recogniz|appreciat|valued|credit|reward|thanks)/i, Culture: /\b(team|culture|colleagues|people|respect|toxic|favouritism|trust|environment)/i, 'Shift & safety': /\b(shift|safety|safe|unsafe|canteen|transport|plant|machine|ppe|night)/i, 'Tools & process': /\b(system|process|tools?|sap|approvals?|software|laptop|paperwork|app)/i };
+const ASP = Object.keys(ASPECT), ASC = { Pay: '#7C3AED', Manager: '#2563EB', Growth: '#0FA3A3', Workload: '#E8772E', Recognition: '#D4A72C', Culture: '#DB2777', 'Shift & safety': '#64748B', 'Tools & process': '#0E7490' };
+const INTENT = /\b(other options|another offer|offer from|look(ing)? outside|update my cv|updating my cv|interview(s|ing)? elsewhere|not sure i see a future|serving notice|thinking of leaving|moving on|time to move|competitor called|consultant called)\b/i;
+function senti(text){ const toks = text.toLowerCase().replace(/[^a-z0-9':\s!?.,-]/g, ' ').match(/[a-z0-9':]+|[!?.,]/g) || [], orig = text.replace(/[^A-Za-z0-9':\s!?.,-]/g, ' ').match(/[A-Za-z0-9':]+|[!?.,]/g) || []; const out = []; let butAt = toks.indexOf('but');
+  toks.forEach((t, i) => { let w = LEX[t] || 0, why = ''; if (w){ const p1 = toks[i - 1], p2 = toks[i - 2], p3 = toks[i - 3]; if (INT[p1]){ w *= INT[p1]; why = p1; } else if (p1 === 'a' && INT[p2]) { w *= INT[p2]; why = p2; }
+      if ([p1, p2, p3].some(x => NEG.has(x))){ w *= -.74; why = (why ? why + ', ' : '') + 'negated'; } if (butAt >= 0) w *= i > butAt ? 1.5 : .5; }
+    out.push({ t, w, why, o: orig[i] || t }); });
+  const s = sum(out.map(o => o.w)) + (text.includes('!') ? Math.sign(sum(out.map(o => o.w))) * .3 : 0), score = s / Math.sqrt(s * s + 15);
+  return { score, label: score >= .05 ? 'Positive' : score <= -.05 ? 'Negative' : 'Neutral', toks: out, aspects: ASP.filter(a => ASPECT[a].test(text)), intent: INTENT.test(text) }; }
+/* ---------- Comment templates (fictional) ---------- */
+const T = {
+ Pay: { p: ['The increment this year was fair and on time', 'Happy with the bonus, it was better than I expected', 'Salary is competitive for this role'], n: ['Pay is {i}low for the work we do', 'Not happy with the increment, it was {i}disappointing', 'I feel underpaid compared to the market', 'The incentive structure is unclear and unfair'], z: ['Waiting for the salary revision letter', 'Asked HR about the allowance policy'] },
+ Manager: { p: ['My manager is {i}supportive and gives clear direction', 'Good 1:1s, my manager listens and helps', 'I trust my supervisor and enjoy working with the team lead'], n: ['My manager micromanaged every small task', 'Feel ignored in 1:1s, my boss is {i}rude at times', 'No clear direction from my reporting manager', 'Manager changed twice this year and it is confusing'], z: ['New reporting manager from this month', 'Had my 1:1 on Tuesday'] },
+ Growth: { p: ['Great learning opportunities and the training was {i}helpful', 'Proud to be promoted this cycle', 'The new role gives me room to grow'], n: ['Feel stuck in the same role for four years', 'No promotion despite good ratings, {i}demotivated', 'Training is outdated and pointless', 'Not sure I see a future here, growth is {i}slow'], z: ['Enrolled in the SAP training next month', 'Discussed career path with HR'] },
+ Workload: { p: ['Workload is manageable and the hours are flexible', 'Targets are tough but fair'], n: ['Targets are {i}unrealistic this quarter', 'Working weekends again, {i}exhausted', 'Too much overtime, close to burnout', 'Constant pressure on the line, feel overloaded'], z: ['Month-end closing this week', 'Shift roster changed for next month'] },
+ Recognition: { p: ['Felt {i}appreciated when my work was recognised in the town hall', 'Valued by the team, thanks for the award'], n: ['Nobody recognised the extra effort', 'Credit always goes to others, feel ignored', 'Work is not valued here'], z: ['Nominated a colleague for the quarterly award'] },
+ Culture: { p: ['Great team and colleagues who respect each other', 'Love the culture in our team, people help each other'], n: ['There is favouritism in the team', 'The environment has become {i}toxic', 'Lack of trust between teams'], z: ['Team offsite planned in March'] },
+ 'Shift & safety': { p: ['The plant feels safe and PPE is always available', 'Canteen and transport have improved'], n: ['Night shift transport is {i}late and unsafe', 'Machine guards on line 3 are a safety concern', 'Canteen is crowded and food is poor'], z: ['Shift change from Monday'] },
+ 'Tools & process': { p: ['The new leave app is quick and easy', 'Approvals are smooth now'], n: ['SAP approvals are {i}slow and delayed', 'Too much paperwork, the process is broken', 'Laptop is outdated and slow'], z: ['Raised a ticket for system access'] } };
+const INTS = ['', '', 'very ', 'really ', 'extremely ', 'so ', 'quite '];
+const INTENTS = ['A competitor called last week, honestly thinking of leaving', 'Updating my CV, too frustrated to stay, time to move on', 'I have another offer and I am disappointed here', 'Not sure I see a future here, feel stuck', 'Interviewing elsewhere, the growth is too slow'];
+/* ---------- Employees (columns follow the HRMS sample: ID, name, gender, DOB, DOJ, department, designation, grade, location, type, CTC, rating, status, exit, leave, training) ---------- */
+const DEPTS = [['Manufacturing', .34, ['Machine Operator', 'Line Supervisor', 'Production Engineer', 'Plant Manager']], ['Quality', .08, ['QA Technician', 'QA Executive', 'QA Engineer', 'QA Manager']], ['Supply Chain', .1, ['Logistics Executive', 'Planner', 'Procurement Manager', 'SCM Head']], ['Sales', .22, ['Sales Executive', 'Territory Manager', 'Area Sales Manager', 'Regional Manager']], ['Marketing', .06, ['Marketing Executive', 'Brand Executive', 'Brand Manager', 'Category Head']], ['R&D', .04, ['Lab Analyst', 'Food Technologist', 'Senior Scientist', 'R&D Head']], ['Finance', .05, ['Accounts Executive', 'Senior Accountant', 'Finance Manager', 'Finance Controller']], ['HR', .04, ['HR Executive', 'HR Business Partner', 'HR Manager', 'HR Head']], ['IT', .03, ['IT Support', 'SAP Consultant', 'IT Manager', 'IT Head']], ['EHS', .04, ['Safety Officer', 'EHS Executive', 'EHS Manager', 'EHS Head']]];
+const LOCS = { Manufacturing: ['Plant A', 'Plant B', 'Plant C'], Quality: ['Plant A', 'Plant B', 'Plant C'], 'Supply Chain': ['Plant A', 'Plant B', 'Noida HQ'], Sales: ['Sales North', 'Sales West', 'Sales South', 'Sales East'], EHS: ['Plant A', 'Plant B', 'Plant C'] };
+const FN = ['Aarav', 'Rohit', 'Vikas', 'Amit', 'Neha', 'Pooja', 'Sanjay', 'Ritu', 'Manoj', 'Kavita', 'Deepak', 'Anjali', 'Rakesh', 'Sneha', 'Arjun', 'Meera', 'Vivek', 'Swati', 'Nitin', 'Priya', 'Gaurav', 'Shalini', 'Karan', 'Divya', 'Harish', 'Tanvi', 'Ashok', 'Nidhi', 'Mohit', 'Isha'], LN = ['Sharma', 'Verma', 'Gupta', 'Singh', 'Yadav', 'Mehta', 'Jain', 'Agarwal', 'Chauhan', 'Rawat', 'Mishra', 'Bisht', 'Kapoor', 'Saxena', 'Tiwari', 'Negi', 'Bhatia', 'Malhotra', 'Pandey', 'Joshi'];
+const MID = { G1: 330000, G2: 620000, G3: 1150000, G4: 2100000, G5: 3800000 };
+const N = 600, TODAY = new Date(2026, 10, 24);
+const EMP = (() => { const out = []; let id = 1001;
+  DEPTS.forEach(([d, sh, des]) => { const n = Math.round(N * sh); for (let k = 0; k < n; k++){ const gi = Math.min(4, Math.floor(Math.pow(R(), 1.7) * 5)), grade = 'G' + (gi + 1), plant = LOCS[d] ? pick(LOCS[d]) : 'Noida HQ', female = R() < (d === 'Manufacturing' ? .12 : .32);
+    const ten = Math.max(.2, Math.exp(1.2 + G() * .75)), age = Math.round(23 + gi * 5 + ten * .6 + R() * 6), doj = new Date(TODAY - ten * 365.25 * 864e5), dob = new Date(TODAY.getFullYear() - age, Math.floor(R() * 12), 1 + Math.floor(R() * 27));
+    const perf = G(), eng = G() * .9 + perf * .25, compa = Math.max(.7, Math.min(1.35, 1 + G() * .12 + perf * .03)), ctc = Math.round(MID[grade] * compa / 1000) * 1000, promo = Math.round(Math.min(ten * 12, Math.exp(3.2 + G() * .6))), mgrChange = R() < .18;
+    const rating = Math.max(1, Math.min(5, Math.round(3.1 + perf * .95 + G() * .35))), goal = Math.max(.45, Math.min(1.35, .92 + perf * .14 + G() * .06)), peer = Math.max(1, Math.min(5, 3.3 + perf * .55 + eng * .2 + G() * .35));
+    const stall = promo > 36 && rating >= 3, under = compa < .9; let flight = -2.95 - .95 * eng + (under ? .85 : 0) + (stall ? .9 : 0) + (mgrChange ? .55 : 0) + (perf > .8 ? .35 : 0) + G() * .7; const left = R() < 1 / (1 + Math.exp(-flight));
+    const absPrev = Math.max(0, Math.round(4 + G() * 2.5)), abs = Math.max(0, Math.round(absPrev * (1 + (left ? .45 : 0) + G() * .3 - eng * .15))), train = Math.max(0, Math.round(26 + eng * 8 + G() * 10 - (d === 'Sales' ? 6 : 0))), enps = Math.max(0, Math.min(10, Math.round(7 + eng * 1.8 - (left ? 2 : 0) + G() * 1.2))), enpsPrev = Math.max(0, Math.min(10, Math.round(enps + (left ? 1.5 : 0) + G() * 1.1)));
+    const name = pick(female ? FN.filter((x, i) => [4, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29].includes(i)) : FN.filter((x, i) => ![4, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29].includes(i))) + ' ' + pick(LN);
+    const prevRating = Math.max(1, Math.min(5, rating + (R() < (left ? .32 : .12) ? 1 : 0) - (R() < .1 ? 1 : 0)));
+    const e = { id: 'EMP' + id++, name, gender: female ? 'Female' : 'Male', dob, doj, dept: d, desig: des[Math.min(3, Math.max(0, gi - 1))], grade, loc: plant, type: R() < .07 ? 'Contract' : 'Permanent', ctc, rating, prevRating, status: left ? 'Resigned' : 'Active', exit: left ? new Date(TODAY - Math.floor(R() * 360) * 864e5) : null, leave: Math.max(0, Math.round(left ? R() * 3 : 4 + R() * 18)), train, tenure: ten, age, compa, promo, mgrChange, goal, peer, abs, absPrev, enps, enpsPrev, perf, eng, flight, plant: /Plant/.test(plant) };
+    /* comments over four quarters */
+    const cm = [], nc = 2 + Math.floor(R() * 4); for (let q = 0; q < nc; q++){ const qtr = Math.min(3, Math.floor(q * 4 / nc + R() * .9)), late = qtr >= 2, mood = eng + G() * .65 + (left ? (late ? -1.5 : .35) : 0);
+      const w = ASP.map(a => (a === 'Pay' && under ? 3 : a === 'Growth' && stall ? 3 : a === 'Manager' && mgrChange ? 3 : a === 'Shift & safety' && e.plant ? 1.6 : a === 'Workload' && d === 'Sales' ? 1.8 : 1)); let r = R() * sum(w), ai = 0; while (r > w[ai]){ r -= w[ai]; ai++; }
+      const a = ASP[ai], pol = mood > .45 ? 'p' : mood < -.35 ? 'n' : (R() < .5 ? 'z' : mood > 0 ? 'p' : 'n'); let txt = pick(T[a][pol]).replace('{i}', pick(INTS)); if (left && late && R() < .3) txt = pick(INTENTS);
+      const src = left && qtr === 3 && R() < .5 ? 'Exit interview' : pick(['Pulse survey', 'Pulse survey', '1:1 note', 'Helpdesk ticket']); cm.push({ q: qtr, src, txt, ...senti(txt) }); }
+    e.cm = cm; out.push(e); } }); return out; })();
+/* ---------- Employee-level features: qual summarised into numbers ---------- */
+EMP.forEach(e => { const s = e.cm.map(c => c.score); e.sent = mean(s); const early = e.cm.filter(c => c.q <= 1).map(c => c.score), late = e.cm.filter(c => c.q >= 2).map(c => c.score); e.sentPrev = early.length ? mean(early) : e.sent; e.sentNow = late.length ? mean(late) : e.sent; e.sentTrend = e.sentNow - e.sentPrev; e.intent = e.cm.some(c => c.intent); e.ncm = e.cm.length; e.negShare = e.cm.filter(c => c.label === 'Negative').length / e.ncm; });
+/* ---------- Attrition signals ---------- */
+const SIG = [
+ ['trend', 'Sentiment falling', 'Average comment sentiment fell by more than 0.35 between the first and second half of the year', e => e.sentTrend < -.35, 1.2],
+ ['intent', 'Exit language in comments', '"Updating my CV", "another offer", "not sure I see a future"', e => e.intent, 2.2],
+ ['pay', 'Paid below 90% of grade midpoint', 'Compa-ratio under 0.90', e => e.compa < .9, .9],
+ ['promo', 'No promotion in 3+ years, rated 3+', 'Months since last promotion over 36 and rating 3 or more', e => e.promo > 36 && e.rating >= 3, .8],
+ ['abs', 'Absence up by half', 'Absence days up 50% or more on the previous year', e => e.abs >= e.absPrev * 1.5 && e.abs >= 4, 1],
+ ['mgr', 'Manager changed', 'New reporting manager in the last six months', e => e.mgrChange, .6],
+ ['enps', 'eNPS detractor', 'Scored 0 to 6 on "would you recommend the company as a place to work"', e => e.enps <= 6, .9],
+ ['rating', 'Rating dropped', 'Performance rating fell on last year', e => e.rating < e.prevRating, .5]];
+function riskOf(e, on = SIGON, wt = SIGW){ let z = -2.55 - .9 * e.sentNow + .12 * (6 - e.enps) + e.rj; SIG.forEach((s, j) => { if (on[j] && s[3](e)) z += wt[j]; }); return 100 / (1 + Math.exp(-z)); }
+const SIGON = SIG.map(() => true), SIGW = SIG.map(s => s[4]);
+const R3 = mulberry32(303); EMP.forEach(e => { let u = 0, v = 0; while (!u) u = R3(); while (!v) v = R3(); e.rj = .35 * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); });
+EMP.forEach(e => { e.sigs = SIG.map(s => s[3](e)); e.nsig = e.sigs.filter(Boolean).length; e.risk = riskOf(e); e.riskPrev = Math.max(2, Math.min(98, e.risk * (e.sentTrend < 0 ? .75 : 1.05) + G() * 6)); });
+/* ---------- Performance index (weights adjustable) ---------- */
+const PW = { rating: 35, goal: 30, peer: 20, train: 5, sent: 10 };
+const zs = k => { const v = EMP.map(e => e[k]), m = mean(v), s = Math.sqrt(mean(v.map(x => (x - m) ** 2))) || 1; return e => (e[k] - m) / s; };
+const ZF = { rating: zs('rating'), goal: zs('goal'), peer: zs('peer'), train: zs('train'), sent: zs('sent') };
+function perfIdx(){ const tw = sum(Object.values(PW)) || 1; EMP.forEach(e => { e.pidx = sum(Object.keys(PW).map(k => PW[k] * ZF[k](e))) / tw; }); const o = [...EMP].sort((a, b) => b.pidx - a.pidx); o.forEach((e, i) => e.prank = i / EMP.length); }
+perfIdx();
+const ACTIVE = EMP.filter(e => e.status === 'Active'), LEFT = EMP.filter(e => e.status === 'Resigned');
+const ALLC = EMP.flatMap(e => e.cm.map(c => ({ ...c, e })));
+
+/* ======================================================================
+   SHARED CHART BITS
+   ====================================================================== */
+const PRI = '#40308F', DEEP = '#1A1440', TEAL = '#0FA3A3', GOLD = '#F2B84B', POS = '#0FA3A3', NEGC = '#D9487A', NEU = '#B8C0CC';
+const scol = v => v >= .05 ? POS : v <= -.05 ? NEGC : NEU;
+const sdiv = d3.scaleLinear().domain([-.7, 0, .7]).range([NEGC, '#F3F4F6', POS]).clamp(true);
+function axes(s, x, y, w, h, M, xl, yl, xf, yf, nx = 5){ s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove());
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(nx).tickFormat(xf || null)); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(yf || null));
+  s.append('text').attr('x', w - M.r).attr('y', h - 3).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text(xl); s.append('text').attr('x', M.l + 4).attr('y', M.t + 8).attr('font-size', 9.5).attr('fill', '#6B7280').text(yl); }
+const draw = p => { if (reduce) return p; const L = p.node().getTotalLength(); p.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(1100).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0).on('end', () => p.attr('stroke-dasharray', null)); return p; };
+const svgIn = (el, w, h) => d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+const W = (el, min, def) => Math.max(min, el.clientWidth || def);
+const ragChip = k => `<span class="rag r${k}">${RN[k]}</span>`;
+const hl = (c, big) => c.toks.map(o => o.w ? `<span class="tw" style="background:${o.w > 0 ? 'rgba(15,163,163,' : 'rgba(217,72,122,'}${Math.min(.55, .12 + Math.abs(o.w) * .12)})"${big ? ` data-w="${o.w.toFixed(2)}" data-why="${o.why}"` : ''}>${esc(o.o)}</span>` : esc(o.o)).join(' ').replace(/ ([!?.,])/g, '$1');
+const R2 = mulberry32(77);
+EMP.forEach(e => { e.trainPrev = Math.max(0, Math.round(e.train + (R2() - .4) * 14 + (e.status === 'Resigned' ? 5 : 0))); e.top = e.prank < .1; e.newJ = e.tenure < .5; });
+
+/* ======================================================================
+   HERO · comments become colours
+   ====================================================================== */
+function hero(){ const s = d3.select('#heroV'), w = 400, h = 340; s.selectAll('*').remove();
+  const bx = s.append('g'); bx.append('rect').attr('x', 14).attr('y', 14).attr('width', w - 28).attr('height', 92).attr('rx', 14).attr('fill', 'rgba(255,255,255,.07)').attr('stroke', 'rgba(255,255,255,.16)');
+  const src = bx.append('text').attr('x', 28).attr('y', 36).attr('font-size', 10).attr('font-weight', 800).attr('fill', '#BDB6F0').attr('letter-spacing', '.08em'), tx = bx.append('text').attr('x', 28).attr('y', 60).attr('font-size', 13).attr('fill', '#fff'), tx2 = bx.append('text').attr('x', 28).attr('y', 78).attr('font-size', 13).attr('fill', '#fff');
+  const gauge = bx.append('g'); gauge.append('rect').attr('x', 28).attr('y', 90).attr('width', w - 56).attr('height', 4).attr('rx', 2).attr('fill', 'rgba(255,255,255,.15)'); const gk = gauge.append('circle').attr('cx', w / 2).attr('cy', 92).attr('r', 6).attr('fill', '#fff');
+  const SAMP = d3.range(120).map(i => EMP[(i * 37) % EMP.length]), cs = 22, ox = (w - 15 * cs) / 2 + cs / 2, oy = 132;
+  const dots = s.append('g').selectAll('circle').data(SAMP).join('circle').attr('cx', (d, i) => ox + (i % 15) * cs).attr('cy', (d, i) => oy + Math.floor(i / 15) * cs).attr('r', 8).attr('fill', 'rgba(255,255,255,.15)');
+  const cap = s.append('text').attr('x', w / 2).attr('y', h - 14).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 700).attr('fill', '#E7E4FA');
+  const MS = ['fixed', 'pct', 'peer', 'trend', 'matrix', 'words'], CM = ALLC.filter(c => c.label !== 'Neutral' && c.txt.length < 60); let q = 0;
+  const step = () => { const c = CM[(q * 53) % CM.length], words = c.toks, half = Math.ceil(words.length / 2); src.text(`${c.src.toUpperCase()} · ${c.e.id} · ${c.label.toUpperCase()} ${sgn(c.score)}`);
+    [[tx, words.slice(0, half)], [tx2, words.slice(half)]].forEach(([t, ws]) => { t.selectAll('tspan').remove(); ws.forEach(o => t.append('tspan').text(o.o + ' ').attr('fill', o.w > 0 ? '#5EEAD4' : o.w < 0 ? '#FDA4C4' : '#fff').attr('font-weight', o.w ? 800 : 400)); });
+    gk.transition().duration(reduce ? 0 : 700).attr('cx', 28 + (c.score + 1) / 2 * (w - 56)).attr('fill', c.score > 0 ? '#5EEAD4' : '#FDA4C4');
+    const m = MS[q % MS.length], cols = ragRun(m, 'risk').c;
+    dots.transition().delay((d, i) => reduce ? 0 : (i % 15) * 22 + Math.floor(i / 15) * 8).duration(reduce ? 0 : 420).attr('fill', d => RC[cols[d.ix]]);
+    const nn = { R: 0, A: 0, G: 0 }; SAMP.forEach(d => { const k = cols[d.ix]; if (nn[k] != null) nn[k]++; }); cap.text(`Attrition risk, coloured by ${METH.find(x => x.k === m).n.toLowerCase()} · ${nn.R} red · ${nn.A} amber · ${nn.G} green`); q++; };
+  step(); if (!reduce) setInterval(() => { if (window.scrollY < 800 && !document.hidden) step(); }, 2800); }
+
+/* ======================================================================
+   01 · TWO KINDS OF DATA, ONE TABLE
+   ====================================================================== */
+const EX = (() => { const act = EMP.filter(e => e.ncm >= 2 && e.ncm <= 3); const a = act.filter(e => e.status === 'Active' && e.prank < .15 && e.sent > .3)[0], b = act.filter(e => e.prank < .25 && e.intent && e.sent < -.1 && e.sentTrend < 0)[0] || act.filter(e => e.prank < .25 && e.intent && e.sent < -.1)[0] || act.filter(e => e.prank < .25 && e.intent)[0], c = act.filter(e => e.prank > .7 && e.sent < -.3 && e.status === 'Active' && e.sentTrend <= 0)[0] || act.filter(e => e.prank > .7 && e.sent < -.3 && e.status === 'Active')[0]; return [a, b, c].filter(Boolean); })();
+const PIPE = [['Collect', 'Pulse surveys, 1:1 notes, helpdesk tickets, exit interviews'], ['Score', 'Every comment gets a sentiment score, themes and an exit-intent flag'], ['Roll up', 'Comments become numbers per employee: average, trend, share negative'], ['Join', 'Matched to the HRMS on Employee ID'], ['Analyse', 'Correlations, top performers, attrition signals'], ['Colour', 'RAG status by an agreed method'], ['Act', 'HRBP note with owner and date']];
+let J1 = 0, J1T;
+function j1Render(){ const st = J1, ex = EX;
+  $('pipe').innerHTML = PIPE.map((p, i) => `<div class="pp${i <= st ? ' on' : ''}${i === st ? ' cur' : ''}"><b>${i + 1}</b><span>${p[0]}</span><small>${p[1]}</small></div>`).join('');
+  const rows = ex.flatMap(e => e.cm.map(c => ({ e, c })));
+  $('jV').innerHTML = `<thead><tr><th>Employee</th><th>Qtr</th><th>Source</th><th>Comment</th><th class="r sc">Score</th><th class="sc">Theme</th></tr></thead><tbody>${rows.map(({ e, c }, i) => `<tr class="e${ex.indexOf(e)}"><td class="mono">${e.id}</td><td>Q${c.q + 1}</td><td>${c.src}</td><td class="cmt">${st >= 1 ? hl(c) : esc(c.txt)}</td><td class="r sc"><b style="color:${scol(c.score)}">${st >= 1 ? sgn(c.score) : ''}</b>${st >= 1 && c.intent ? '<span class="flag">exit</span>' : ''}</td><td class="sc">${st >= 1 ? (c.aspects[0] || '—') : ''}</td></tr>`).join('')}</tbody>`;
+  $('jV').classList.toggle('s1', st >= 1);
+  $('jH').innerHTML = `<thead><tr><th>Employee</th><th>Department</th><th>Grade</th><th class="r">Rating</th><th class="r">Goals</th><th class="r">Compa</th><th class="r">Absence</th><th>Status</th></tr></thead><tbody>${ex.map((e, i) => `<tr class="e${i}"><td class="mono">${e.id}</td><td>${e.dept}</td><td>${e.grade}</td><td class="r">${e.rating}</td><td class="r">${pct(e.goal)}</td><td class="r">${e.compa.toFixed(2)}</td><td class="r">${e.abs} d</td><td>${e.status}</td></tr>`).join('')}</tbody>`;
+  const top = e => { const n = {}; e.cm.forEach(c => c.aspects.forEach(a => n[a] = (n[a] || 0) + (c.score < 0 ? 2 : 1))); return Object.entries(n).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || '—'; };
+  $('jR').innerHTML = st < 2 ? '<p class="wait">Press <b>Roll up</b> to turn each person\'s comments into numbers.</p>' : `<table class="tab num"><thead><tr><th>Employee</th><th class="r">Comments</th><th class="r">Avg sentiment</th><th class="r">Trend</th><th class="r">% negative</th><th>Exit language</th><th>Main theme</th></tr></thead><tbody>${ex.map((e, i) => `<tr class="e${i} pop" style="animation-delay:${i * .12}s"><td class="mono">${e.id}</td><td class="r">${e.ncm}</td><td class="r"><b style="color:${scol(e.sent)}">${sgn(e.sent)}</b></td><td class="r">${sgn(e.sentTrend)}</td><td class="r">${pct(e.negShare)}</td><td>${e.intent ? '<span class="flag">Yes</span>' : 'No'}</td><td>${top(e)}</td></tr>`).join('')}</tbody></table>`;
+  const quad = e => e.prank < .25 ? (e.sent >= 0 ? 'Thriving star' : 'Flight-risk star') : (e.sent >= 0 ? 'Content core' : 'Disengaged');
+  $('jJ').innerHTML = st < 3 ? '<p class="wait">Press <b>Join</b> to add these columns to the HRMS table.</p>' : `<table class="tab num"><thead><tr><th>Employee</th><th class="r">Rating</th><th class="r">Compa</th><th class="r qv">Avg sentiment</th><th class="r qv">Trend</th><th class="qv">Exit language</th><th>Quadrant</th><th class="r">Risk</th></tr></thead><tbody>${ex.map((e, i) => `<tr class="e${i} pop" style="animation-delay:${i * .12}s"><td class="mono">${e.id}</td><td class="r">${e.rating}</td><td class="r">${e.compa.toFixed(2)}</td><td class="r qv"><b style="color:${scol(e.sent)}">${sgn(e.sent)}</b></td><td class="r qv">${sgn(e.sentTrend)}</td><td class="qv">${e.intent ? '<span class="flag">Yes</span>' : 'No'}</td><td><b>${quad(e)}</b></td><td class="r"><b style="color:${RC[e.risk >= 60 ? 'R' : e.risk >= 30 ? 'A' : 'G']}">${Math.round(e.risk)}</b></td></tr>`).join('')}</tbody></table>`;
+  document.querySelectorAll('#jSteps button').forEach((b, i) => b.setAttribute('aria-pressed', i === st ? 'true' : 'false'));
+  document.querySelectorAll('#jCode span[data-l]').forEach(sp => sp.classList.toggle('on', +sp.dataset.l === st)); }
+function j1Play(){ clearTimeout(J1T); J1 = 0; j1Render(); if (reduce){ J1 = 3; j1Render(); return; } const nx = () => { if (J1 < 3){ J1++; j1Render(); J1T = setTimeout(nx, 2300); } }; J1T = setTimeout(nx, 1600); }
+function j1Init(){ $('jSteps').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; clearTimeout(J1T); J1 = +b.dataset.s; j1Render(); }); $('jPlay').onclick = j1Play;
+  $('jCode').innerHTML = [['# 0 · two tables, one key', 0], ['hrms  = pd.read_excel("hrms.xlsx")            # one row per employee', 0], ['voice = pd.read_excel("voice.xlsx")           # one row per comment', 0], ['', 0], ['# 1 · score every comment', 1], ['voice[["score","themes","exit"]] = voice.comment.apply(score).apply(pd.Series)', 1], ['', 1], ['# 2 · roll comments up to one row per employee', 2], ['per = voice.groupby("emp_id").agg(', 2], ['    comments=("score", "size"), sentiment=("score", "mean"),', 2], ['    negative=("score", lambda s: (s <= -0.05).mean()),', 2], ['    trend=("score", lambda s: s.iloc[len(s)//2:].mean() - s.iloc[:len(s)//2].mean()),', 2], ['    exit_language=("exit", "any"))', 2], ['', 2], ['# 3 · join on Employee ID (left join keeps people with no comments)', 3], ['df = hrms.merge(per, on="emp_id", how="left")', 3], ['df["comments"] = df.comments.fillna(0)          # no comments is not neutral: flag it grey', 3]].map(([t, l]) => `<span data-l="${l}"${t.startsWith('#') ? ' class="c"' : ''}>${esc(t) || ' '}</span>`).join('\n');
+  j1Render(); whenVisible($('jV'), j1Play); }
+
+/* ======================================================================
+   02 · SENTIMENT, WORD BY WORD
+   ====================================================================== */
+const PRESETS = ['My manager is supportive but the increment was not fair', 'Targets are tough but fair', 'Not happy with the workload, totally exhausted!', 'Updating my CV, too frustrated to stay', 'The canteen is not bad', 'SAP approvals are slow, but the team is great'];
+function saRun(){ const t = $('saIn').value.trim() || ' ', c = senti(t); $('saHL').innerHTML = hl(c, true) || '<span class="sub">Type a comment</span>';
+  const ws = c.toks.filter(o => o.w); $('saGk').style.left = ((c.score + 1) / 2 * 100) + '%'; $('saGk').style.background = scol(c.score); $('saSc').innerHTML = `<b style="color:${scol(c.score)}">${sgn(c.score)}</b> <span class="lab" style="background:${scol(c.score)}">${c.label}</span>`;
+  $('saMeta').innerHTML = `<div><span>Themes</span>${c.aspects.length ? c.aspects.map(a => `<i class="asp" style="--c:${ASC[a]}">${a}</i>`).join('') : '<em>none found</em>'}</div><div><span>Exit language</span>${c.intent ? '<i class="flag">Yes</i>' : '<em>No</em>'}</div>`;
+  const el = $('saBars'), w = W(el, 260, 420), rh = 24, h = Math.max(70, 26 + ws.length * rh); const s = svgIn(el, w, h), mx = Math.max(3, d3.max(ws, o => Math.abs(o.w)) || 1), x = d3.scaleLinear().domain([-mx, mx]).range([96, w - 52]);
+  s.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 4).attr('y2', h - 18).attr('stroke', '#9CA3AF');
+  if (!ws.length) s.append('text').attr('x', w / 2).attr('y', 40).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', '#6B7280').text('No scoring words: the comment counts as neutral');
+  ws.forEach((o, i) => { const y = 8 + i * rh; s.append('text').attr('x', 90).attr('y', y + 12).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 700).attr('fill', '#1F2937').text(o.t);
+    s.append('rect').attr('x', x(0)).attr('y', y + 2).attr('height', 14).attr('rx', 3).attr('width', 0).attr('fill', o.w > 0 ? POS : NEGC).transition().duration(reduce ? 0 : 500).attr('x', x(Math.min(0, o.w))).attr('width', Math.abs(x(o.w) - x(0)));
+    s.append('text').attr('x', o.w > 0 ? x(o.w) + 4 : x(0) + 4).attr('y', y + 13).attr('font-size', 9.5).attr('fill', '#374151').text(sgn(o.w, 1) + (o.why ? ' · ' + o.why : '')); });
+  s.append('text').attr('x', w - 4).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text(`sum ${sgn(sum(ws.map(o => o.w)), 2)} → ${sgn(c.score)} after scaling`); SA = c; }
+let SA;
+async function saAI(){ const t = $('saIn').value.trim(); if (!t) return; const out = $('saAI'), btn = $('saGo');
+  if (!KEY){ out.innerHTML = `<p><b>Lexicon:</b> ${SA.label} (${sgn(SA.score)}). Add an OpenAI key above to compare it with GenAI, which also catches sarcasm, Hinglish and context the word list misses.</p>`; return; }
+  btn.disabled = true; out.innerHTML = dots; try { const r = JSON.parse(await openai([{ role: 'system', content: 'You classify employee comments for HR. Return JSON only: {"sentiment":"Positive|Neutral|Negative","score":number from -1 to 1,"themes":[from Pay, Manager, Growth, Workload, Recognition, Culture, Shift & safety, Tools & process],"exit_intent":true|false,"why":"one short sentence"}' }, { role: 'user', content: t }], { json: true }));
+    out.innerHTML = `<div class="cmp2"><div><span>Lexicon</span><b style="color:${scol(SA.score)}">${SA.label} ${sgn(SA.score)}</b><small>${SA.aspects.join(', ') || 'no theme'}${SA.intent ? ' · exit language' : ''}</small></div><div><span>GenAI · ${esc(OAM)}</span><b style="color:${scol(+r.score || 0)}">${esc(r.sentiment || '')} ${sgn(+r.score || 0)}</b><small>${esc((r.themes || []).join(', ') || 'no theme')}${r.exit_intent ? ' · exit intent' : ''}</small></div></div><p>${esc(r.why || '')}</p>`; }
+  catch (e){ out.innerHTML = `<p>GenAI unavailable (${esc(String(e.message).slice(0, 80))}). The lexicon result above still stands.</p>`; } btn.disabled = false; }
+function saInit(){ $('saP').innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}">${esc(p.length > 34 ? p.slice(0, 32) + '…' : p)}</button>`).join(''); $('saP').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('saIn').value = PRESETS[+b.dataset.i]; saRun(); });
+  $('saIn').value = PRESETS[0]; let t; $('saIn').addEventListener('input', () => { clearTimeout(t); t = setTimeout(saRun, 120); }); $('saGo').onclick = saAI; whenVisible($('saBars'), saRun);
+  $('saHL').addEventListener('mousemove', e => { const sp = e.target.closest('.tw'); if (!sp) return hideTip(); showTip(`<b>${esc(sp.textContent)}</b> ${sp.dataset.w}${sp.dataset.why ? '<br>' + sp.dataset.why : ''}`, e); }); $('saHL').addEventListener('mouseleave', hideTip);
+  $('saStat').innerHTML = (() => { const n = ALLC.length, p = ALLC.filter(c => c.label === 'Positive').length, g = ALLC.filter(c => c.label === 'Negative').length; return `<div class="ms"><div class="k">Comments scored</div><div class="v">${nf(n)}</div><div class="s">from ${EMP.length} employees, four quarters</div></div><div class="ms"><div class="k">Positive</div><div class="v" style="color:${POS}">${pct(p / n)}</div><div class="s">score ≥ +0.05</div></div><div class="ms"><div class="k">Negative</div><div class="v" style="color:${NEGC}">${pct(g / n)}</div><div class="s">score ≤ −0.05</div></div><div class="ms"><div class="k">Exit language</div><div class="v">${ALLC.filter(c => c.intent).length}</div><div class="s">comments from ${EMP.filter(e => e.intent).length} people</div></div>`; })(); }
+
+/* ======================================================================
+   03 · THEMES
+   ====================================================================== */
+const TF = { dept: 'All', src: 'All' }; let THA = 'Pay';
+const thSet = () => ALLC.filter(c => (TF.dept === 'All' || c.e.dept === TF.dept) && (TF.src === 'All' || c.src === TF.src));
+function thDraw(){ const C = thSet(), el = $('thC'), w = W(el, 300, 640), sm = w < 520, rh = 34, M = { l: sm ? 92 : 120, r: 12, t: 26, b: 20 }, h = M.t + M.b + ASP.length * rh;
+  const D = ASP.map(a => { const cs = C.filter(c => c.aspects.includes(a)), n = cs.length || 1, p = cs.filter(c => c.label === 'Positive').length / n, g = cs.filter(c => c.label === 'Negative').length / n; return { a, n: cs.length, p, g, z: 1 - p - g, net: p - g }; }).sort((a, b) => a.net - b.net);
+  let s = d3.select(el).select('svg'); if (s.empty() || +s.attr('data-w') !== w){ s = svgIn(el, w, h).attr('data-w', w); s.append('g').attr('class', 'bars'); s.append('line').attr('class', 'mid'); s.append('g').attr('class', 'lg'); }
+  const x = d3.scaleLinear().domain([-1, 1]).range([M.l, w - M.r]), y = d3.scaleBand().domain(D.map(d => d.a)).range([M.t, h - M.b]).padding(.28), tr = reduce ? 0 : 650;
+  s.select('.mid').attr('x1', x(0)).attr('x2', x(0)).attr('y1', M.t - 4).attr('y2', h - M.b + 2).attr('stroke', '#111827');
+  const lg = s.select('.lg').html(''); [['← Negative', x(-.5), NEGC], ['Neutral', x(0), '#6B7280'], ['Positive →', x(.5), POS]].forEach(([t, xx, c]) => lg.append('text').attr('x', xx).attr('y', 12).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', c).text(t));
+  const g = s.select('.bars').selectAll('g.r').data(D, d => d.a).join(en => { const gg = en.append('g').attr('class', 'r').style('cursor', 'pointer'); gg.append('rect').attr('class', 'ng'); gg.append('rect').attr('class', 'nz'); gg.append('rect').attr('class', 'ps'); gg.append('text').attr('class', 'lb'); gg.append('text').attr('class', 'vn'); gg.append('text').attr('class', 'vp'); gg.append('rect').attr('class', 'hit').attr('fill', 'transparent'); return gg; });
+  g.on('click', (ev, d) => { THA = d.a; thSide(); thDraw(); }).on('mousemove', (ev, d) => showTip(`<b>${d.a}</b> · ${d.n} comments<br>Positive ${pct(d.p)} · Neutral ${pct(d.z)} · Negative ${pct(d.g)}<br>Net ${sgn(d.net * 100, 0)} points`, ev)).on('mouseleave', hideTip);
+  g.transition().duration(tr).attr('transform', d => `translate(0,${y(d.a)})`); const bh = y.bandwidth();
+  g.select('.ng').transition().duration(tr).attr('x', d => x(-d.g - d.z / 2)).attr('width', d => x(d.g) - x(0)).attr('height', bh).attr('fill', NEGC).attr('rx', 3);
+  g.select('.nz').transition().duration(tr).attr('x', d => x(-d.z / 2)).attr('width', d => x(d.z) - x(0)).attr('height', bh).attr('fill', '#D7DCE3');
+  g.select('.ps').transition().duration(tr).attr('x', d => x(d.z / 2)).attr('width', d => x(d.p) - x(0)).attr('height', bh).attr('fill', POS).attr('rx', 3);
+  g.select('.lb').attr('x', M.l - 8).attr('y', bh / 2 + 4).attr('text-anchor', 'end').attr('font-size', sm ? 10.5 : 11.5).attr('font-weight', d => d.a === THA ? 800 : 600).attr('fill', d => d.a === THA ? PRI : '#1F2937').text(d => d.a);
+  g.select('.vn').transition().duration(tr).attr('x', d => x(-d.g - d.z / 2) + 4).attr('y', bh / 2 + 4).attr('font-size', 10).attr('font-weight', 800).attr('fill', '#fff').text(d => d.g > .09 ? pct(d.g) : '');
+  g.select('.vp').transition().duration(tr).attr('x', d => x(d.z / 2 + d.p) - 4).attr('text-anchor', 'end').attr('y', bh / 2 + 4).attr('font-size', 10).attr('font-weight', 800).attr('fill', '#fff').text(d => d.p > .09 ? pct(d.p) : '');
+  g.select('.hit').attr('x', 0).attr('width', w).attr('height', bh); thHeat(C); }
+function thHeat(C){ const el = $('thH'), w = W(el, 280, 420), sm = w < 400, M = { l: sm ? 92 : 112, r: 8, t: 22, b: 8 }, rh = 26, h = M.t + M.b + ASP.length * rh, s = svgIn(el, w, h), cw = (w - M.l - M.r) / 4;
+  ['Q1', 'Q2', 'Q3', 'Q4'].forEach((q, i) => s.append('text').attr('x', M.l + cw * (i + .5)).attr('y', 14).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#374151').text(q));
+  ASP.forEach((a, r) => { s.append('text').attr('x', M.l - 6).attr('y', M.t + r * rh + 17).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', a === THA ? 800 : 600).attr('fill', a === THA ? PRI : '#1F2937').text(a);
+    d3.range(4).forEach(q => { const cs = C.filter(c => c.q === q && c.aspects.includes(a)), v = cs.length ? mean(cs.map(c => c.score)) : 0; s.append('rect').attr('x', M.l + q * cw + 1).attr('y', M.t + r * rh + 1).attr('width', cw - 2).attr('height', rh - 2).attr('rx', 4).attr('fill', '#F3F4F6').transition().delay(reduce ? 0 : (r * 4 + q) * 18).duration(reduce ? 0 : 300).attr('fill', cs.length ? sdiv(v) : '#F3F4F6');
+      s.append('text').attr('x', M.l + q * cw + cw / 2).attr('y', M.t + r * rh + 17).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 700).attr('fill', Math.abs(v) > .45 ? '#fff' : '#1F2937').text(cs.length ? sgn(v) : '·'); }); }); }
+function thSide(){ const C = thSet().filter(c => c.aspects.includes(THA)), ng = C.filter(c => c.label === 'Negative').sort((a, b) => a.score - b.score), ps = C.filter(c => c.label === 'Positive').sort((a, b) => b.score - a.score), uniq = a => { const seen = new Set(); return a.filter(c => { const k = c.txt.toLowerCase().replace(/\b(very|really|extremely|so|quite) /g, ''); return !seen.has(k) && seen.add(k); }); };
+  $('thL').innerHTML = `<h5>${THA} · what people actually wrote</h5><p class="sub">${C.length} comments in this view. Click any theme bar to change.</p>` + [...uniq(ng).slice(0, 3), ...uniq(ps).slice(0, 2)].map(c => `<div class="qt" style="--c:${scol(c.score)}"><p>“${hl(c)}”</p><small>${c.e.id} · ${c.e.dept} · ${c.src} · Q${c.q + 1} · <b>${sgn(c.score)}</b></small></div>`).join(''); }
+function thInit(){ const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`; $('thD').innerHTML = opt('All', 'All departments') + DEPTS.map(d => opt(d[0], d[0])).join(''); $('thS').innerHTML = opt('All', 'All sources') + ['Pulse survey', '1:1 note', 'Helpdesk ticket', 'Exit interview'].map(s => opt(s, s)).join('');
+  $('thD').onchange = e => { TF.dept = e.target.value; thDraw(); thSide(); }; $('thS').onchange = e => { TF.src = e.target.value; thDraw(); thSide(); }; whenVisible($('thC'), () => { thDraw(); thSide(); }); }
+
+/* ======================================================================
+   04 · CONNECTING THE WORDS AND THE NUMBERS
+   ====================================================================== */
+const QV = [['sent', 'Average sentiment', e => e.sent], ['sentTrend', 'Sentiment trend', e => e.sentTrend], ['negShare', 'Share of comments negative', e => e.negShare], ['intent', 'Exit language', e => +e.intent]];
+const QN = [['rating', 'Performance rating', e => e.rating], ['goal', 'Goal achievement', e => e.goal], ['peer', '360 score', e => e.peer], ['train', 'Training hours', e => e.train], ['compa', 'Compa-ratio', e => e.compa], ['promo', 'Months since promo', e => e.promo], ['abs', 'Absence days', e => e.abs], ['enps', 'eNPS (0–10)', e => e.enps], ['left', 'Resigned', e => +(e.status === 'Resigned')]];
+const corr = (f, g) => { const x = EMP.map(f), y = EMP.map(g), mx = mean(x), my = mean(y); let a = 0, b = 0, c = 0; x.forEach((v, i) => { a += (v - mx) * (y[i] - my); b += (v - mx) ** 2; c += (y[i] - my) ** 2; }); return a / Math.sqrt(b * c || 1); };
+const CORR = QV.map(q => QN.map(n => corr(q[2], n[2])));
+let CQ = [0, 7];
+function crDraw(){ const el = $('crC'), w = W(el, 300, 560), sm = w < 520, M = { l: sm ? 96 : 150, r: 8, t: sm ? 92 : 104, b: 8 }, cw = (w - M.l - M.r) / QN.length, rh = 40, h = M.t + M.b + QV.length * rh, s = svgIn(el, w, h), cs = d3.scaleLinear().domain([-.6, 0, .6]).range(['#C0392B', '#F7F7F7', '#2E86AB']).clamp(true);
+  QN.forEach((n, j) => s.append('text').attr('transform', `translate(${M.l + cw * (j + .5) + 3},${M.t - 6}) rotate(-55)`).attr('font-size', sm ? 9.5 : 10.5).attr('font-weight', j === CQ[1] ? 800 : 600).attr('fill', j === CQ[1] ? PRI : '#374151').text(n[1]));
+  QV.forEach((q, i) => { s.append('text').attr('x', M.l - 6).attr('y', M.t + i * rh + rh / 2 + 4).attr('text-anchor', 'end').attr('font-size', sm ? 9.5 : 11).attr('font-weight', i === CQ[0] ? 800 : 600).attr('fill', i === CQ[0] ? PRI : '#1F2937').text(sm ? q[1].replace('Share of comments negative', '% negative').replace('Average sentiment', 'Avg sentiment') : q[1].replace('Share of comments negative', '% comments negative'));
+    QN.forEach((n, j) => { const v = CORR[i][j], on = i === CQ[0] && j === CQ[1]; s.append('rect').attr('x', M.l + j * cw + 1.5).attr('y', M.t + i * rh + 1.5).attr('width', cw - 3).attr('height', rh - 3).attr('rx', 5).attr('fill', '#F7F7F7').attr('stroke', on ? DEEP : 'none').attr('stroke-width', 2.5).style('cursor', 'pointer')
+        .on('click', () => { CQ = [i, j]; crDraw(); scDraw(); }).on('mousemove', ev => showTip(`<b>${q[1]}</b> × <b>${n[1]}</b><br>correlation r = ${sgn(v)}`, ev)).on('mouseleave', hideTip).transition().delay(reduce ? 0 : (i * QN.length + j) * 14).duration(reduce ? 0 : 300).attr('fill', cs(v));
+      s.append('text').attr('x', M.l + j * cw + cw / 2).attr('y', M.t + i * rh + rh / 2 + 4).attr('text-anchor', 'middle').attr('font-size', sm ? 9 : 10.5).attr('font-weight', 700).attr('pointer-events', 'none').attr('fill', Math.abs(v) > .4 ? '#fff' : '#1F2937').text(sgn(v)); }); }); }
+function scDraw(){ const q = QV[CQ[0]], n = QN[CQ[1]], el = $('scC'), w = W(el, 280, 520), h = 300, M = { l: 44, r: 12, t: 14, b: 32 }; const s = svgIn(el, w, h), xv = EMP.map(n[2]), yv = EMP.map(q[2]), disc = new Set(xv).size < 12, jit = mulberry32(5);
+  const x = d3.scaleLinear().domain(d3.extent(xv)).nice().range([M.l, w - M.r]), y = d3.scaleLinear().domain(d3.extent(yv)).nice().range([h - M.b, M.t]); axes(s, x, y, w, h, M, n[1] + ' →', '↑ ' + q[1], null, null, w < 420 ? 4 : 6);
+  const step = disc ? (x(1) - x(0)) * .32 : 0, yj = q[0] === 'intent' ? (y(0) - y(1)) * .3 : 0;
+  s.append('g').selectAll('circle').data(EMP).join('circle').attr('cx', (e, i) => x(xv[i]) + (jit() - .5) * 2 * step).attr('cy', (e, i) => y(yv[i]) + (jit() - .5) * 2 * yj).attr('r', 0).attr('fill', e => e.status === 'Resigned' ? NEGC : PRI).attr('fill-opacity', e => e.status === 'Resigned' ? .85 : .3)
+    .transition().delay((e, i) => reduce ? 0 : i * 1.2).duration(reduce ? 0 : 300).attr('r', e => e.status === 'Resigned' ? 3.6 : 2.8);
+  const mx = mean(xv), my = mean(yv), b = sum(xv.map((v, i) => (v - mx) * (yv[i] - my))) / (sum(xv.map(v => (v - mx) ** 2)) || 1), x0 = x.domain()[0], x1 = x.domain()[1];
+  draw(s.append('path').attr('d', d3.line()([[x(x0), y(my + b * (x0 - mx))], [x(x1), y(my + b * (x1 - mx))]])).attr('stroke', DEEP).attr('stroke-width', 2.2).attr('fill', 'none').attr('clip-path', null));
+  const r = CORR[CQ[0]][CQ[1]], st = Math.abs(r) >= .4 ? 'strong' : Math.abs(r) >= .2 ? 'moderate' : Math.abs(r) >= .1 ? 'weak' : 'almost no';
+  $('scT').innerHTML = `<b>${q[1]}</b> and <b>${n[1].toLowerCase()}</b>: r = <b>${sgn(r)}</b>, a ${st} ${r >= 0 ? 'positive' : 'negative'} link. Pink dots resigned.`; }
+const QD = { pc: 25, sc: 0 };
+function quDraw(){ const el = $('quC'), w = W(el, 300, 620), h = Math.min(440, Math.max(320, w * .62)), M = { l: 44, r: 12, t: 14, b: 34 }, s = svgIn(el, w, h), x = d3.scaleLinear().domain([0, 100]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([-.85, .85]).range([h - M.b, M.t]);
+  const cx = 100 - QD.pc, quad = e => (e.prank * 100 < QD.pc ? 1 : 0) * 2 + (e.sent >= QD.sc ? 1 : 0), NM = ['Disengaged', 'Content core', 'Flight-risk stars', 'Thriving stars'], QC = ['#9CA3AF', TEAL, NEGC, PRI];
+  [[0, cx, QD.sc, -.85, 0], [0, cx, .85, QD.sc, 1], [cx, 100, QD.sc, -.85, 2], [cx, 100, .85, QD.sc, 3]].forEach(([a, b, t, bt, k]) => s.append('rect').attr('x', x(a)).attr('y', y(t)).attr('width', x(b) - x(a)).attr('height', y(bt) - y(t)).attr('fill', QC[k]).attr('fill-opacity', .07));
+  axes(s, x, y, w, h, M, 'Performance index, percentile →', '↑ Average sentiment', d => d, d3.format('+.1f'));
+  s.append('line').attr('x1', x(cx)).attr('x2', x(cx)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', DEEP).attr('stroke-dasharray', '5 3'); s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', y(QD.sc)).attr('y2', y(QD.sc)).attr('stroke', DEEP).attr('stroke-dasharray', '5 3');
+  s.append('g').selectAll('circle').data(EMP).join('circle').attr('cx', e => x(100 - e.prank * 100)).attr('cy', y(0)).attr('r', e => e.status === 'Resigned' ? 3.8 : 2.8).attr('fill', e => QC[quad(e)]).attr('fill-opacity', e => e.status === 'Resigned' ? .95 : .45).attr('stroke', e => e.status === 'Resigned' ? '#111827' : 'none').attr('stroke-width', .8)
+    .on('mousemove', (ev, e) => showTip(`<b>${e.id}</b> · ${e.dept}, ${e.grade}<br>Performance top ${Math.max(1, Math.round(e.prank * 100))}% · sentiment ${sgn(e.sent)}<br>${e.status}`, ev)).on('mouseleave', hideTip)
+    .transition().delay((e, i) => reduce ? 0 : i * 1.5).duration(reduce ? 0 : 600).attr('cy', e => y(Math.max(-.85, Math.min(.85, e.sent))));
+  const pos = [[M.l + 6, h - M.b - 8, 'start'], [M.l + 6, M.t + 30, 'start'], [w - M.r - 6, h - M.b - 8, 'end'], [w - M.r - 6, M.t + 30, 'end']];
+  const st = d3.range(4).map(k => { const g = EMP.filter(e => quad(e) === k); return { k, n: g.length, l: g.filter(e => e.status === 'Resigned').length }; });
+  st.forEach(d => s.append('text').attr('x', pos[d.k][0]).attr('y', pos[d.k][1]).attr('text-anchor', pos[d.k][2]).attr('font-size', w < 420 ? 10 : 11.5).attr('font-weight', 800).attr('fill', QC[d.k] === '#9CA3AF' ? '#4B5563' : QC[d.k]).text(`${NM[d.k]} · ${d.n}`));
+  $('quS').innerHTML = [3, 2, 1, 0].map(k => { const d = st[k], r = d.n ? d.l / d.n : 0; return `<div class="qs" style="--c:${QC[k]}"><span>${NM[k]}</span><b>${d.n}</b><small>people · <b>${pct(r)}</b> resigned</small><i style="width:${Math.min(100, r * 250)}%"></i></div>`; }).join('');
+  const fr = st[2], th = st[3]; $('quN').innerHTML = `High performers who sound unhappy resign at <b>${pct(fr.n ? fr.l / fr.n : 0)}</b>, against <b>${pct(th.n ? th.l / th.n : 0)}</b> for high performers who sound happy. The rating alone puts both groups in the same box.`; }
+function qqInit(){ whenVisible($('crC'), () => { crDraw(); scDraw(); }); whenVisible($('quC'), quDraw);
+  $('quR').innerHTML = `<div class="rng"><span>High performer = top</span><b id="quPv">25%</b><input type="range" id="quP" min="10" max="50" step="5" value="25" aria-label="Performance cut-off"></div><div class="rng"><span>Unhappy = sentiment below</span><b id="quSv">0.00</b><input type="range" id="quS2" min="-0.3" max="0.3" step="0.05" value="0" aria-label="Sentiment cut-off"></div>`;
+  let t; const up = () => { clearTimeout(t); t = setTimeout(quDraw, 60); }; $('quP').oninput = e => { QD.pc = +e.target.value; $('quPv').textContent = QD.pc + '%'; up(); }; $('quS2').oninput = e => { QD.sc = +e.target.value; $('quSv').textContent = sgn(QD.sc); up(); }; }
+
+/* ======================================================================
+   05 · TOP PERFORMERS
+   ====================================================================== */
+const PK = [['rating', 'Performance rating', '#40308F'], ['goal', 'Goal achievement', '#0FA3A3'], ['peer', '360 feedback', '#F2B84B'], ['train', 'Learning hours', '#7C8BA1'], ['sent', 'Sentiment in comments', '#D9487A']];
+const PPRE = { bal: { rating: 35, goal: 30, peer: 20, train: 5, sent: 10 }, rat: { rating: 100, goal: 0, peer: 0, train: 0, sent: 0 }, res: { rating: 20, goal: 55, peer: 15, train: 5, sent: 5 }, voi: { rating: 25, goal: 25, peer: 20, train: 5, sent: 25 } };
+let TPV = 'gems';
+const RATING_TOP = new Set([...EMP].sort((a, b) => b.rating - a.rating || b.goal - a.goal).slice(0, 60).map(e => e.id));
+function tpAll(){ perfIdx(); EMP.forEach(e => e.top = e.prank < .1); tpDraw(); tpSide(); if (typeof quDraw === 'function' && $('quC').innerHTML) quDraw(); if (typeof ragRefresh === 'function') ragRefresh(); }
+function tpDraw(){ const el = $('tpC'), w = W(el, 300, 640), sm = w < 520, L = ACTIVE.slice().sort((a, b) => b.pidx - a.pidx).slice(0, 15), rh = 26, M = { l: sm ? 70 : 150, r: 34, t: 24, b: 10 }, h = M.t + M.b + L.length * rh, tw = sum(Object.values(PW)) || 1;
+  const parts = e => { let pp = 0, nn = 0; return PK.map(([k, n, c]) => { const v = PW[k] * ZF[k](e) / tw, o = { k, n, c, v, x0: v >= 0 ? pp : nn + v }; if (v >= 0) pp += v; else nn += v; return o; }); };
+  const mx = Math.max(1.2, d3.max(L, e => sum(parts(e).filter(p => p.v > 0).map(p => p.v)))), x = d3.scaleLinear().domain([-.6, mx]).range([M.l, w - M.r]), y = d3.scaleBand().domain(L.map(e => e.id)).range([M.t, h - M.b]).padding(.2), tr = reduce ? 0 : 600;
+  let s = d3.select(el).select('svg'); if (s.empty() || +s.attr('data-w') !== w){ s = svgIn(el, w, h).attr('data-w', w); s.append('line').attr('class', 'z'); s.append('g').attr('class', 'rows'); s.append('g').attr('class', 'lg'); }
+  s.select('.z').attr('x1', x(0)).attr('x2', x(0)).attr('y1', M.t - 4).attr('y2', h - M.b).attr('stroke', '#111827');
+  const lg = s.select('.lg').html(''); let lx = M.l; PK.forEach(([k, n, c]) => { if (!PW[k]) return; const t = sm ? n.split(' ')[0] : n; lg.append('rect').attr('x', lx).attr('y', 4).attr('width', 9).attr('height', 9).attr('rx', 2).attr('fill', c); lg.append('text').attr('x', lx + 12).attr('y', 12).attr('font-size', 9.5).attr('fill', '#374151').text(t); lx += 18 + t.length * 5.4; });
+  const g = s.select('.rows').selectAll('g.r').data(L, e => e.id).join(en => { const gg = en.append('g').attr('class', 'r').attr('transform', `translate(0,${h})`).attr('opacity', 0); gg.append('text').attr('class', 'lb'); gg.append('g').attr('class', 'bs'); gg.append('text').attr('class', 'vl'); return gg; }, up => up, ex => ex.transition().duration(tr).attr('opacity', 0).attr('transform', `translate(0,${h})`).remove());
+  g.transition().duration(tr).attr('opacity', 1).attr('transform', e => `translate(0,${y(e.id)})`); const bh = y.bandwidth();
+  g.select('.lb').attr('x', M.l - 6).attr('y', bh / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', '#1F2937').text(e => sm ? e.id : `${e.id} · ${e.dept}`);
+  g.select('.bs').selectAll('rect').data(e => parts(e), p => p.k).join('rect').attr('height', bh).attr('fill', p => p.c).on('mousemove', (ev, p) => showTip(`<b>${p.n}</b><br>adds ${sgn(p.v)} to the index`, ev)).on('mouseleave', hideTip).transition().duration(tr).attr('x', p => x(p.x0)).attr('width', p => Math.max(0, x(Math.abs(p.v)) - x(0)));
+  g.select('.vl').transition().duration(tr).attr('x', e => x(sum(parts(e).filter(p => p.v > 0).map(p => p.v))) + 4).attr('y', bh / 2 + 4).attr('font-size', 10).attr('font-weight', 800).attr('fill', e => e.risk >= 50 ? NEGC : '#374151').text(e => sgn(e.pidx)); }
+function tpSide(){ const T10 = ACTIVE.filter(e => e.top), gems = T10.filter(e => e.compa < .95 || e.rating <= 3), stars = T10.filter(e => e.risk >= 45), miss = T10.filter(e => !RATING_TOP.has(e.id));
+  $('tpK').innerHTML = `<div class="ms"><div class="k">Top 10% still here</div><div class="v">${T10.length}</div><div class="s">of ${ACTIVE.length} active employees</div></div><div class="ms"><div class="k">Missed by rating alone</div><div class="v">${miss.length}</div><div class="s">not in the top 60 by rating</div></div><div class="ms"><div class="k">Hidden gems</div><div class="v" style="color:${TEAL}">${gems.length}</div><div class="s">rated 3 or paid below 95% of midpoint</div></div><div class="ms"><div class="k">Flight-risk stars</div><div class="v" style="color:${NEGC}">${stars.length}</div><div class="s">top 10% with risk 45+</div></div>`;
+  const L = (TPV === 'gems' ? gems : stars).sort((a, b) => TPV === 'gems' ? a.compa - b.compa : b.risk - a.risk).slice(0, 8);
+  const why = e => [e.compa < .95 ? `paid ${Math.round(e.compa * 100)}% of midpoint` : '', e.rating <= 3 ? `rated ${e.rating} despite ${pct(e.goal)} of goals` : '', e.intent ? 'exit language' : '', e.sentTrend < -.35 ? 'sentiment falling' : '', e.promo > 36 ? `${e.promo} months since promotion` : '', e.mgrChange ? 'new manager' : ''].filter(Boolean).slice(0, 3);
+  $('tpT').innerHTML = `<thead><tr><th>Employee</th><th>Dept · grade</th><th class="r">Rating</th><th class="r">Goals</th><th class="r">360</th><th class="r">Sentiment</th><th class="r">Compa</th><th class="r">Risk</th><th>Why on this list</th></tr></thead><tbody>${L.map(e => `<tr><td class="mono">${e.id}</td><td>${e.dept} · ${e.grade}</td><td class="r">${e.rating}</td><td class="r">${pct(e.goal)}</td><td class="r">${e.peer.toFixed(1)}</td><td class="r"><b style="color:${scol(e.sent)}">${sgn(e.sent)}</b></td><td class="r">${e.compa.toFixed(2)}</td><td class="r"><b style="color:${RC[e.risk >= 60 ? 'R' : e.risk >= 30 ? 'A' : 'G']}">${Math.round(e.risk)}</b></td><td><div class="why">${why(e).map(t => `<span>${t}</span>`).join('') || '—'}</div></td></tr>`).join('') || '<tr><td colspan="9">Nobody in this group with these weights.</td></tr>'}</tbody>`; }
+function tpInit(){ $('tpW').innerHTML = PK.map(([k, n, c]) => `<div class="rng"><span><i class="dot" style="background:${c}"></i>${n}</span><b id="tpv_${k}">${PW[k]}%</b><input type="range" data-k="${k}" min="0" max="100" step="5" value="${PW[k]}" aria-label="${n} weight"></div>`).join('');
+  let t; const go = () => { clearTimeout(t); t = setTimeout(tpAll, 90); };
+  $('tpW').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; PW[k] = +e.target.value; $('tpv_' + k).textContent = PW[k] + '%'; document.querySelectorAll('[data-tpp]').forEach(b => b.setAttribute('aria-pressed', 'false')); go(); });
+  segBind('tpp', v => { Object.assign(PW, PPRE[v]); PK.forEach(([k]) => { document.querySelector(`#tpW input[data-k="${k}"]`).value = PW[k]; $('tpv_' + k).textContent = PW[k] + '%'; }); go(); });
+  segBind('tpv', v => { TPV = v; tpSide(); }); whenVisible($('tpC'), tpDraw); tpSide(); }
+
+/* ======================================================================
+   06 · ATTRITION RISK SIGNALS
+   ====================================================================== */
+const auc = (sc, y) => { const o = d3.range(sc.length).sort((a, b) => sc[a] - sc[b]); let rk = 0, s1 = 0; const n1 = sum(y), n0 = y.length - n1; o.forEach((k, i) => { if (y[k]) s1 += i + 1; }); return (s1 - n1 * (n1 + 1) / 2) / (n1 * n0); };
+const YL = EMP.map(e => +(e.status === 'Resigned'));
+function arRecalc(){ EMP.forEach(e => e.risk = riskOf(e)); }
+function arTable(){ const nl = LEFT.length, ns = ACTIVE.length;
+  $('arT').innerHTML = SIG.map((s, j) => { const a = LEFT.filter(e => e.sigs[j]).length / nl, b = ACTIVE.filter(e => e.sigs[j]).length / ns, lift = a / (b || .001);
+    return `<div class="sg${SIGON[j] ? '' : ' off'}"><label class="sg-n"><input type="checkbox" data-j="${j}" ${SIGON[j] ? 'checked' : ''}><span><b>${s[1]}</b><small>${esc(s[2])}</small></span></label>
+      <div class="sg-b"><div><span>Leavers</span><i style="width:${a * 100}%;background:${NEGC}"></i><em>${pct(a)}</em></div><div><span>Stayers</span><i style="width:${b * 100}%;background:#9CA3AF"></i><em>${pct(b)}</em></div></div>
+      <div class="sg-l"><b>${lift.toFixed(1)}×</b><small>lift</small></div><div class="sg-w"><span>Weight <b id="sgw${j}">${SIGW[j].toFixed(1)}</b></span><input type="range" data-w="${j}" min="0" max="3" step="0.1" value="${SIGW[j]}" aria-label="Weight for ${esc(s[1])}"></div>
+      <span class="src ${/sentiment|language|eNPS/i.test(s[1]) ? 'q' : 'n'}">${/sentiment|language/i.test(s[1]) ? 'words' : /eNPS/.test(s[1]) ? 'survey' : 'HRMS'}</span></div>`; }).join(''); }
+function arDraw(){ const el = $('arC'), w = W(el, 280, 480), h = 300, M = { l: 44, r: 12, t: 16, b: 32 }, s = svgIn(el, w, h), x = d3.scaleLinear().domain([0, 1]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]);
+  axes(s, x, y, w, h, M, 'Share of employees, highest risk first →', '↑ Share of resignations caught', d3.format('.0%'), d3.format('.0%'));
+  const o = d3.range(EMP.length).sort((a, b) => EMP[b].risk - EMP[a].risk), tot = LEFT.length; let c = 0; const pts = [[0, 0]]; o.forEach((k, i) => { c += YL[k]; pts.push([(i + 1) / o.length, c / tot]); });
+  s.append('line').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(1)).attr('y2', y(1)).attr('stroke', '#94A3B8').attr('stroke-dasharray', '4 4');
+  s.append('path').datum(pts).attr('fill', 'rgba(64,48,143,.1)').attr('d', d3.area().x(d => x(d[0])).y0(d => y(d[0])).y1(d => y(d[1]))); draw(s.append('path').datum(pts).attr('fill', 'none').attr('stroke', PRI).attr('stroke-width', 2.6).attr('d', d3.line().x(d => x(d[0])).y(d => y(d[1]))));
+  const p20 = pts[Math.round(.2 * o.length)]; s.append('line').attr('x1', x(.2)).attr('x2', x(.2)).attr('y1', y(p20[1])).attr('y2', h - M.b).attr('stroke', DEEP).attr('stroke-dasharray', '3 2'); s.append('circle').attr('cx', x(.2)).attr('cy', y(p20[1])).attr('r', 6).attr('fill', NEGC).attr('stroke', '#fff').attr('stroke-width', 2);
+  s.append('text').attr('x', x(.2) + 9).attr('y', y(p20[1]) + 14).attr('font-size', 11).attr('font-weight', 800).attr('fill', '#111827').text(`Top 20% holds ${pct(p20[1])} of leavers`);
+  const A = auc(EMP.map(e => e.risk), YL), qa = auc(EMP.map(e => -(e.compa) + (e.promo > 36 ? .3 : 0) + (e.abs >= e.absPrev * 1.5 ? .3 : 0)), YL), nOn = SIGON.filter(Boolean).length;
+  $('arK').innerHTML = `<div class="ms"><div class="k">Signals on</div><div class="v">${nOn} of 8</div><div class="s">${SIG.filter((s, j) => SIGON[j] && /sentiment|language/i.test(s[1])).length} come from the words</div></div><div class="ms"><div class="k">Leavers in top 20%</div><div class="v">${pct(p20[1])}</div><div class="s">${Math.round(p20[1] * tot)} of ${tot} resignations</div></div><div class="ms"><div class="k">AUC</div><div class="v">${A.toFixed(2)}</div><div class="s">numbers-only check: ${qa.toFixed(2)}</div></div>`; }
+function arList(){ const L = ACTIVE.slice().sort((a, b) => b.risk - a.risk).slice(0, 10);
+  $('arL').innerHTML = `<thead><tr><th>Employee</th><th>Dept · grade</th><th class="r">Risk</th><th>Signals</th><th>Latest comment</th></tr></thead><tbody>${L.map(e => { const c = e.cm.slice().sort((a, b) => b.q - a.q)[0]; return `<tr><td class="mono">${e.id}</td><td>${e.dept} · ${e.grade}${e.top ? ' <span class="star">★ top 10%</span>' : ''}</td><td class="r"><b style="color:${RC[e.risk >= 60 ? 'R' : e.risk >= 30 ? 'A' : 'G']}">${Math.round(e.risk)}</b></td><td><div class="why">${SIG.filter((s, j) => SIGON[j] && e.sigs[j]).map(s => `<span>${s[1]}</span>`).join('')}</div></td><td class="cmt">“${hl(c)}”</td></tr>`; }).join('')}</tbody>`; }
+function arAll(){ arRecalc(); arTable(); if ($('arC').innerHTML) arDraw(); arList(); if (typeof ragRefresh === 'function') ragRefresh(); if ($('tpC').innerHTML) { tpDraw(); tpSide(); } }
+function arInit(){ arTable(); arList(); whenVisible($('arC'), arDraw); let t;
+  $('arT').addEventListener('change', e => { const j = e.target.dataset.j; if (j == null) return; SIGON[+j] = e.target.checked; arAll(); });
+  $('arT').addEventListener('input', e => { const j = e.target.dataset.w; if (j == null) return; SIGW[+j] = +e.target.value; $('sgw' + j).textContent = SIGW[+j].toFixed(1); clearTimeout(t); t = setTimeout(() => { arRecalc(); if ($('arC').innerHTML) arDraw(); arList(); if (typeof ragRefresh === 'function') ragRefresh(); }, 120); }); }
+
+/* ======================================================================
+   07 · RAG — TEN WAYS TO COLOUR THE SAME PEOPLE
+   ====================================================================== */
+EMP.forEach((e, i) => e.ix = i);
+const MET = {
+  risk: { n: 'Attrition risk', s: 'Risk', col: 'risk', dir: -1, v: e => e.risk, p: e => e.riskPrev, f: v => String(Math.round(v)), fx: { g: 30, r: 60 }, tg: 25, rng: [5, 95, 5], words: true },
+  sent: { n: 'Sentiment, last six months', s: 'Sentiment', col: 'sentiment', dir: 1, v: e => e.sentNow, p: e => e.sentPrev, f: v => sgn(v), fx: { g: .1, r: -.2 }, tg: .2, rng: [-.6, .6, .05], words: true },
+  enps: { n: 'eNPS score (0–10)', s: 'eNPS', col: 'enps', dir: 1, v: e => e.enps, p: e => e.enpsPrev, f: v => String(v), fx: { g: 9, r: 7 }, tg: 8, rng: [1, 10, 1], disc: true },
+  train: { n: 'Training hours (target 30)', s: 'Training', col: 'training_hours', dir: 1, v: e => e.train, p: e => e.trainPrev, f: v => v + ' h', fx: { g: 30, r: 15 }, tg: 30, rng: [0, 50, 1], disc: true },
+  abs: { n: 'Absence days', s: 'Absence', col: 'absence_days', dir: -1, v: e => e.abs, p: e => e.absPrev, f: v => v + ' d', fx: { g: 5, r: 9 }, tg: 5, rng: [1, 15, 1], disc: true } };
+const MP = { pct: { r: 10, a: 20 }, target: { g: 100, r: 80 }, sigma: { a: 1, r: 2 }, peer: { a: .5, r: 1 }, trend: { a: .3, r: .8 }, matrix: { r: 6, a: 3 }, signals: { r: 3, a: 2 }, words: { neg: 50 } };
+const GREY = { on: false, min: 3 };
+const METH = [
+  { k: 'fixed', n: 'Fixed thresholds', t: 'Policy line', mono: 1, use: 'A policy line already exists: eNPS 0 to 6 is a detractor, nine absence days triggers a return-to-work talk.', pro: 'Simple, stable, the same for everyone. Anyone can check the colour by hand.', con: 'Ignores context. If the whole company drifts, everyone turns red, or nobody does.' },
+  { k: 'pct', n: 'Percentile bands', t: 'Forced share', mono: 1, use: 'Capacity is fixed: HRBPs can only hold so many stay conversations this month.', pro: 'The workload is the same every month. Good for ranking a long list.', con: 'Someone is always red, even when everyone is fine. People with the same score can sit either side of a line.' },
+  { k: 'target', n: '% of target', t: 'Plan', mono: 1, use: 'The measure has an agreed target, such as 30 training hours a year.', pro: 'Ties the colour to the plan and to a conversation about the gap.', con: 'Only as fair as the target. Ratios behave badly near zero and for scores that can go negative.' },
+  { k: 'sigma', n: 'Standard deviations', t: 'Statistics', mono: 1, use: 'You want to spot the unusual: values far from the company average.', pro: 'Adapts as the data moves; no one has to set a number.', con: 'Assumes a roughly bell-shaped spread. Skewed measures such as absence give odd cut-offs.' },
+  { k: 'peer', n: 'Peer-relative', t: 'Vs own department', mono: 0, use: 'Departments differ for structural reasons: plants have more absence than head office.', pro: 'Fair across sites and functions; compares like with like.', con: 'A department that is bad across the board can still look mostly green.' },
+  { k: 'trend', n: 'Trend', t: 'Direction', mono: 0, use: 'Early warning: you care about who is getting worse, not who is already low.', pro: 'Catches decline before the level looks bad.', con: 'Noisy. Needs a previous period, and people who were already low and stay low look green.' },
+  { k: 'persist', n: 'Two periods in a row', t: 'Persistence', mono: 0, use: 'Monthly reviews where colours flicker and people chase noise.', pro: 'Fewer false alarms: one bad month is amber, two make red.', con: 'Reacts one period later than a fixed threshold.' },
+  { k: 'matrix', n: 'Risk matrix', t: 'Likelihood × impact', mono: 0, use: 'You need to prioritise: the same risk matters more for a top performer.', pro: 'Puts high performers at risk first, which is where a resignation costs most.', con: 'Lower performers at risk get less attention. Thirds are coarse.' },
+  { k: 'signals', n: 'Signal count', t: 'Rules', mono: 0, use: 'Several weak signals matter together, and the reason must be easy to explain.', pro: 'Easy to explain: "three of eight signals". Each one points to an action.', con: 'Treats signals as equal and ignores the measure you picked.' },
+  { k: 'words', n: 'Words can escalate', t: 'Qual + quant', mono: 0, use: 'You want the numbers to set the colour and the comments to overrule them when people say they are leaving.', pro: 'Catches people whose numbers look fine but who are telling you they are going.', con: 'Depends on reading the text well. Keep a person in the loop for one-off remarks.' }];
+const MI = Object.fromEntries(METH.map((m, i) => [m.k, i]));
+const ST7 = { m: 'fixed', met: 'risk' };
+const up1 = k => k === 'G' ? 'A' : 'R';
+function ragRun(mk, metk){ const M = MET[metk], P = MP[mk] || {}, n = EMP.length, val = EMP.map(M.v), bad = val.map(v => M.dir > 0 ? -v : v), pv = EMP.map(M.p), pbad = pv.map(v => M.dir > 0 ? -v : v);
+  const fx = v => M.dir > 0 ? (v >= M.fx.g ? 'G' : v < M.fx.r ? 'R' : 'A') : (v < M.fx.g ? 'G' : v >= M.fx.r ? 'R' : 'A');
+  const sb = bad.slice().sort((a, b) => a - b), worseShare = b => (n - d3.bisectRight(sb, b)) / n, lessShare = b => d3.bisectLeft(sb, b) / n;
+  const mu = mean(bad), sd = Math.sqrt(mean(bad.map(b => (b - mu) ** 2))) || 1, dep = {}; DEPTS.forEach(([d]) => { const b = EMP.filter(e => e.dept === d).map(e => bad[e.ix]).sort((a, c) => a - c); dep[d] = { m: d3.quantileSorted(b, .5), iqr: Math.max(sd * .25, d3.quantileSorted(b, .75) - d3.quantileSorted(b, .25)) }; });
+  const c = new Array(n), why = new Array(n), F = M.f;
+  EMP.forEach((e, i) => { let k, w = '';
+    if (mk === 'fixed'){ k = fx(val[i]); w = `${M.s} ${F(val[i])} against cut-offs ${F(M.fx.r)} and ${F(M.fx.g)}`; }
+    else if (mk === 'pct'){ const ws = worseShare(bad[i]); k = ws < P.r / 100 ? 'R' : ws < (P.r + P.a) / 100 ? 'A' : 'G'; w = `worse than ${pct(lessShare(bad[i]))} of employees, better than ${pct(ws)}`; }
+    else if (mk === 'target'){ const r = M.dir > 0 ? val[i] / M.tg : (val[i] <= 0 ? 9 : M.tg / val[i]); k = r >= P.g / 100 ? 'G' : r < P.r / 100 ? 'R' : 'A'; w = `${pct(Math.max(-9, Math.min(9, r)))} of target ${F(M.tg)}`; }
+    else if (mk === 'sigma'){ const z = (bad[i] - mu) / sd; k = z >= P.r ? 'R' : z >= P.a ? 'A' : 'G'; w = `${Math.abs(z).toFixed(1)} SD ${z >= 0 ? 'worse' : 'better'} than average`; }
+    else if (mk === 'peer'){ const D = dep[e.dept], d = (bad[i] - D.m) / D.iqr; k = d >= P.r ? 'R' : d >= P.a ? 'A' : 'G'; w = `${Math.abs(d).toFixed(1)} IQR ${d >= 0 ? 'worse' : 'better'} than the ${e.dept} median`; }
+    else if (mk === 'trend'){ const d = (bad[i] - pbad[i]) / sd; k = d >= P.r ? 'R' : d >= P.a ? 'A' : 'G'; w = `${F(pv[i])} → ${F(val[i])}, ${d >= 0 ? 'worse' : 'better'} by ${Math.abs(d).toFixed(1)} SD`; }
+    else if (mk === 'persist'){ const a = fx(val[i]), b = fx(pv[i]); k = a === 'R' && b === 'R' ? 'R' : a === 'R' || a === 'A' ? 'A' : 'G'; w = `now ${RN[a].toLowerCase()} (${F(val[i])}), before ${RN[b].toLowerCase()} (${F(pv[i])})`; }
+    else if (mk === 'matrix'){ const ls = lessShare(bad[i]), L = ls < 1 / 3 ? 1 : ls < 2 / 3 ? 2 : 3, I = e.prank < 1 / 3 ? 3 : e.prank < 2 / 3 ? 2 : 1, s = L * I; k = s >= P.r ? 'R' : s >= P.a ? 'A' : 'G'; w = `likelihood ${L} × impact ${I} = ${s}`; }
+    else if (mk === 'signals'){ const ns = SIG.filter((s, j) => SIGON[j] && e.sigs[j]).length; k = ns >= P.r ? 'R' : ns >= P.a ? 'A' : 'G'; w = `${ns} of ${SIGON.filter(Boolean).length} signals`; }
+    else { const b = fx(val[i]); if (e.intent){ k = 'R'; w = `numbers say ${RN[b].toLowerCase()}; exit language makes it red`; } else if (e.negShare * 100 >= P.neg && b !== 'R'){ k = up1(b); w = `numbers say ${RN[b].toLowerCase()}; ${pct(e.negShare)} of comments negative, up one level`; } else { k = b; w = `numbers say ${RN[b].toLowerCase()}; comments do not change it`; } }
+    if (GREY.on && (e.newJ || (e.ncm < GREY.min && (M.words || mk === 'words')))){ k = 'N'; w = e.newJ ? 'joined under six months ago' : `only ${e.ncm} comments`; }
+    c[i] = k; why[i] = w; });
+  return { c, why, val }; }
+const ragCount = c => { const o = { R: 0, A: 0, G: 0, N: 0 }; c.forEach(k => o[k]++); return o; };
+const ragHits = c => { let r = 0, rl = 0, ra = 0; EMP.forEach((e, i) => { const L = e.status === 'Resigned'; if (c[i] === 'R'){ r++; if (L) rl++; } if (L && (c[i] === 'R' || c[i] === 'A')) ra++; }); return { r, rl, ra, rec: rl / LEFT.length, prec: r ? rl / r : 0, recRA: ra / LEFT.length }; };
+/* Excel and Python for the chosen method, with live parameters */
+function code(mk, metk){ const M = MET[metk], P = MP[mk] || {}, hi = M.dir > 0, cn = M.col, g = M.fx.g, r = M.fx.r, rng = '$C$2:$C$601';
+  const fxX = hi ? `IF(C2<${r},"Red",IF(C2>=${g},"Green","Amber"))` : `IF(C2>=${r},"Red",IF(C2>=${g},"Amber","Green"))`, fxP = hi ? `np.select([df.${cn} < ${r}, df.${cn} < ${g}], ["Red", "Amber"], "Green")` : `np.select([df.${cn} >= ${r}, df.${cn} >= ${g}], ["Red", "Amber"], "Green")`;
+  const pr = hi ? `1-PERCENTRANK.INC(${rng},C2)` : `PERCENTRANK.INC(${rng},C2)`, X = {
+    fixed: [`=${fxX}`, `df["rag"] = ${fxP}`],
+    pct: [`=LET(p,${pr},\n  IF(p>=${(1 - P.r / 100).toFixed(2)},"Red",IF(p>=${(1 - (P.r + P.a) / 100).toFixed(2)},"Amber","Green")))`, `p = df.${cn}.rank(pct=True${hi ? ', ascending=False' : ''})\ndf["rag"] = np.select([p > ${(1 - P.r / 100).toFixed(2)}, p > ${(1 - (P.r + P.a) / 100).toFixed(2)}], ["Red", "Amber"], "Green")`],
+    target: [`=LET(r,${hi ? 'C2/$T$1' : '$T$1/C2'},        ' T1 holds the target, ${M.f(M.tg)}\n  IF(r>=${(P.g / 100).toFixed(2)},"Green",IF(r>=${(P.r / 100).toFixed(2)},"Amber","Red")))`, `r = ${hi ? `df.${cn} / ${M.tg}` : `${M.tg} / df.${cn}`}\ndf["rag"] = np.select([r < ${(P.r / 100).toFixed(2)}, r < ${(P.g / 100).toFixed(2)}], ["Red", "Amber"], "Green")`],
+    sigma: [`=LET(z,${hi ? '-' : ''}STANDARDIZE(C2,AVERAGE(${rng}),STDEV.P(${rng})),\n  IF(z>=${P.r},"Red",IF(z>=${P.a},"Amber","Green")))`, `z = ${hi ? '-' : ''}(df.${cn} - df.${cn}.mean()) / df.${cn}.std(ddof=0)\ndf["rag"] = np.select([z >= ${P.r}, z >= ${P.a}], ["Red", "Amber"], "Green")`],
+    peer: [`=LET(v,FILTER(${rng},$B$2:$B$601=B2),\n  m,MEDIAN(v), iqr,QUARTILE.INC(v,3)-QUARTILE.INC(v,1),\n  d,${hi ? '(m-C2)' : '(C2-m)'}/iqr,\n  IF(d>=${P.r},"Red",IF(d>=${P.a},"Amber","Green")))`, `g = df.groupby("dept").${cn}\niqr = g.transform(lambda s: s.quantile(.75) - s.quantile(.25))\nd = ${hi ? `(g.transform("median") - df.${cn})` : `(df.${cn} - g.transform("median"))`} / iqr\ndf["rag"] = np.select([d >= ${P.r}, d >= ${P.a}], ["Red", "Amber"], "Green")`],
+    trend: [`=LET(d,${hi ? '(D2-C2)' : '(C2-D2)'}/STDEV.P(${rng}),     ' D = last period\n  IF(d>=${P.r},"Red",IF(d>=${P.a},"Amber","Green")))`, `d = ${hi ? `(df.${cn}_prev - df.${cn})` : `(df.${cn} - df.${cn}_prev)`} / df.${cn}.std(ddof=0)\ndf["rag"] = np.select([d >= ${P.r}, d >= ${P.a}], ["Red", "Amber"], "Green")`],
+    persist: [hi ? `=IF(AND(C2<${r},D2<${r}),"Red",IF(C2<${g},"Amber","Green"))` : `=IF(AND(C2>=${r},D2>=${r}),"Red",IF(C2>=${g},"Amber","Green"))`, hi ? `both = (df.${cn} < ${r}) & (df.${cn}_prev < ${r})\ndf["rag"] = np.select([both, df.${cn} < ${g}], ["Red", "Amber"], "Green")` : `both = (df.${cn} >= ${r}) & (df.${cn}_prev >= ${r})\ndf["rag"] = np.select([both, df.${cn} >= ${g}], ["Red", "Amber"], "Green")`],
+    matrix: [`=LET(p,${pr}, L,1+(p>=1/3)+(p>=2/3),\n  q,PERCENTRANK.INC($E$2:$E$601,E2), I,1+(q>=1/3)+(q>=2/3),\n  s,L*I, IF(s>=${P.r},"Red",IF(s>=${P.a},"Amber","Green")))`, `L = pd.qcut(df.${cn}.rank(method="first"${hi ? ', ascending=False' : ''}), 3, labels=[1, 2, 3]).astype(int)\nI = pd.qcut(df.perf_index.rank(method="first"), 3, labels=[1, 2, 3]).astype(int)\ns = L * I\ndf["rag"] = np.select([s >= ${P.r}, s >= ${P.a}], ["Red", "Amber"], "Green")`],
+    signals: [`=LET(n,COUNTIF(J2:Q2,TRUE),      ' one TRUE/FALSE column per signal\n  IF(n>=${P.r},"Red",IF(n>=${P.a},"Amber","Green")))`, `n = df[SIGNALS].sum(axis=1)\ndf["rag"] = np.select([n >= ${P.r}, n >= ${P.a}], ["Red", "Amber"], "Green")`],
+    words: [`=LET(base,${fxX},\n  up,IF(base="Green","Amber","Red"),\n  exit,SUM(--ISNUMBER(SEARCH({"another offer","updating my cv","not sure i see a future"},G2)))>0,\n  IF(exit,"Red",IF(H2>=${(P.neg / 100).toFixed(2)},up,base)))`, `base = pd.Series(${fxP}, index=df.index)\nup = base.map({"Green": "Amber", "Amber": "Red", "Red": "Red"})\ndf["rag"] = np.where(df.exit_language, "Red",\n            np.where(df.negative_share >= ${(P.neg / 100).toFixed(2)}, up, base))`] }[mk];
+  if (GREY.on){ X[0] = `=IF(OR(K2<${GREY.min},L2<0.5),"Grey",\n ${X[0].slice(1)})      ' K = comments, L = years in role`; X[1] += `\ndf.loc[(df.comments < ${GREY.min}) | (df.tenure_years < 0.5), "rag"] = "Grey"`; }
+  return X; }
+const pyHL = t => esc(t).replace(/(#[^\n]*|&#39;[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(np|pd|df|LET|IF|AND|OR|SUM|FILTER|MEDIAN|STANDARDIZE|PERCENTRANK\.INC|QUARTILE\.INC|COUNTIF|SEARCH|ISNUMBER|AVERAGE|STDEV\.P)\b/g, '<span class="k">$1</span>');
+const HOW = (mk, metk) => { const M = MET[metk], P = MP[mk] || {}, F = M.f, hi = M.dir > 0, w = hi ? 'below' : 'above';
+  return { fixed: `Red ${hi ? 'below' : 'at or above'} <b>${F(M.fx.r)}</b>, green ${hi ? 'at or above' : 'below'} <b>${F(M.fx.g)}</b>, amber in between.`, pct: `Rank everyone. The worst <b>${P.r}%</b> are red, the next <b>${P.a}%</b> amber, the rest green.`, target: `Score ÷ target of <b>${F(M.tg)}</b>${hi ? '' : ' (inverted, as lower is better)'}. Green at <b>${P.g}%</b> or more, red under <b>${P.r}%</b>.`, sigma: `How far from the average, in standard deviations. Red at <b>${P.r} SD</b> worse, amber at <b>${P.a} SD</b>.`, peer: `Compared with the median of the person's own department, in IQRs (the spread of its middle half). Red at <b>${P.r}</b> IQR worse, amber at <b>${P.a}</b>.`, trend: `Change against the previous period, in standard deviations. Red if worse by <b>${P.r} SD</b>, amber by <b>${P.a} SD</b>, whatever the level.`, persist: `Uses the fixed cut-offs. Red only if ${w} the red line <b>this period and last</b>. One bad period is amber.`, matrix: `Likelihood (thirds of ${M.s.toLowerCase()}) × impact (thirds of the performance index). Score 1 to 9: red at <b>${P.r}+</b>, amber at <b>${P.a}+</b>.`, signals: `Count the attrition signals switched on in chapter 6. Red at <b>${P.r}+</b>, amber at <b>${P.a}</b>. Ignores the measure picked above.`, words: `Fixed cut-offs set the base colour. Exit language in any comment makes it <b>red</b>; <b>${P.neg}%</b> or more negative comments raise it one level.` }[mk]; };
+const PSL = { pct: [['r', 'Red = worst', 2, 30, 1, v => v + '%'], ['a', 'Amber = next', 0, 40, 1, v => v + '%']], target: [['g', 'Green at or above', 80, 120, 5, v => v + '%'], ['r', 'Red below', 40, 100, 5, v => v + '%']], sigma: [['a', 'Amber from', .25, 2, .25, v => v + ' SD'], ['r', 'Red from', .5, 3, .25, v => v + ' SD']], peer: [['a', 'Amber from', .25, 2, .25, v => v + ' IQR'], ['r', 'Red from', .5, 3, .25, v => v + ' IQR']], trend: [['a', 'Amber if worse by', .1, 1.5, .1, v => v.toFixed(1) + ' SD'], ['r', 'Red if worse by', .2, 2.5, .1, v => v.toFixed(1) + ' SD']], matrix: [['r', 'Red at score', 4, 9, 1, v => v + '+'], ['a', 'Amber at score', 2, 6, 1, v => v + '+']], signals: [['r', 'Red at', 2, 6, 1, v => v + ' signals'], ['a', 'Amber at', 1, 5, 1, v => v + ' signals']], words: [['neg', 'Raise one level if negative', 20, 100, 5, v => v + '%']] };
+function rgParams(){ const mk = ST7.m, M = MET[ST7.met], [lo, hi, st] = M.rng, F = M.f; let h = '';
+  if (['fixed', 'persist', 'words'].includes(mk)) h += `<div class="rng"><span>${M.dir > 0 ? 'Green at or above' : 'Green below'}</span><b id="rgv_g">${F(M.fx.g)}</b><input type="range" data-fx="g" min="${lo}" max="${hi}" step="${st}" value="${M.fx.g}" aria-label="Green cut-off"></div><div class="rng"><span>${M.dir > 0 ? 'Red below' : 'Red at or above'}</span><b id="rgv_r">${F(M.fx.r)}</b><input type="range" data-fx="r" min="${lo}" max="${hi}" step="${st}" value="${M.fx.r}" aria-label="Red cut-off"></div>`;
+  if (mk === 'target') h += `<div class="rng"><span>Target</span><b id="rgv_tg">${F(M.tg)}</b><input type="range" data-tg="1" min="${lo}" max="${hi}" step="${st}" value="${M.tg}" aria-label="Target"></div>`;
+  (PSL[mk] || []).forEach(([k, n, a, b, s, f]) => h += `<div class="rng"><span>${n}</span><b id="rgp_${k}">${f(MP[mk][k])}</b><input type="range" data-p="${k}" min="${a}" max="${b}" step="${s}" value="${MP[mk][k]}" aria-label="${n}"></div>`);
+  $('rgP').innerHTML = h + `<label class="gry"><input type="checkbox" id="rgG" ${GREY.on ? 'checked' : ''}> <span><b>Grey when the data is thin</b><small>New joiners, and people with fewer than <select id="rgGm" aria-label="Minimum comments">${[2, 3, 4].map(v => `<option${v === GREY.min ? ' selected' : ''}>${v}</option>`).join('')}</select> comments for measures built from words</small></span></label>`; }
+function rgCard(){ const m = METH[MI[ST7.m]], [xl, py] = code(ST7.m, ST7.met);
+  $('rgCard').innerHTML = `<div class="mc-h"><span class="mc-n">${MI[ST7.m] + 1}</span><div><b>${m.n}</b><small>${m.t}${m.mono ? '' : ' · colour depends on more than the value'}</small></div></div><p class="mc-how">${HOW(ST7.m, ST7.met)}</p>
+    <div class="mc-g"><div><span>Use it when</span><p>${m.use}</p></div><div class="ok"><span>Strength</span><p>${m.pro}</p></div><div class="wo"><span>Watch out</span><p>${m.con}</p></div></div>
+    <div class="seg sm cdt" role="group" aria-label="Code"><button type="button" data-cd="x" aria-pressed="${RCD === 'x'}">Excel</button><button type="button" data-cd="p" aria-pressed="${RCD === 'p'}">Python</button></div><pre class="code" id="rgCode">${pyHL(RCD === 'x' ? xl : py)}</pre>`;
+  document.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { RCD = b.dataset.cd; rgCard(); }); }
+let RCD = 'x', RG = null, RGL = null;
+function swarm(xs, r){ const n = xs.length, idx = d3.range(n).sort((a, b) => xs[a] - xs[b]), ys = new Float64Array(n), win = [], d = 2 * r + .4, d2 = d * d;
+  idx.forEach(i => { while (win.length && xs[win[0]] < xs[i] - d) win.shift(); const iv = win.map(j => { const dx = xs[i] - xs[j], h = Math.sqrt(Math.max(0, d2 - dx * dx)); return [ys[j] - h, ys[j] + h]; });
+    const cand = [0]; iv.forEach(([a, b]) => cand.push(a, b)); cand.sort((a, b) => Math.abs(a) - Math.abs(b)); for (const y of cand){ if (iv.every(([a, b]) => y <= a + 1e-6 || y >= b - 1e-6)){ ys[i] = y; break; } } win.push(i); });
+  return ys; }
+function rgLayout(w){ const M = MET[ST7.met], jit = mulberry32(9), val = EMP.map(M.v), ext = d3.extent(val), pad = (ext[1] - ext[0]) * .03 || 1, x = d3.scaleLinear().domain([ext[0] - pad, ext[1] + pad]).range([34, w - 16]);
+  const r = w >= 900 ? 3.7 : w >= 600 ? 3 : 2.1, xs = val.map(v => x(v + (M.disc ? (jit() - .5) * .62 : 0))), ys = swarm(xs, r), my = d3.max(ys, Math.abs) || 10, cap = w >= 600 ? 150 : 120, k = my > cap ? cap / my : 1;
+  return { x, xs, ys: Array.from(ys, y => y * k), r, h: Math.min(cap, my) * 2 + 74, w, met: ST7.met }; }
+function rgDraw(){ const el = $('rgC'), w = W(el, 300, 900); if (!RGL || RGL.w !== w || RGL.met !== ST7.met){ const old = RGL; RGL = rgLayout(w); rgBuild(el, old && old.w === w); } rgPaint(); }
+function rgBuild(el, keep){ const L = RGL, mid = 26 + (L.h - 74) / 2 + 8; let s = d3.select(el).select('svg');
+  if (!keep || s.empty()){ s = svgIn(el, L.w, L.h); s.append('g').attr('class', 'zones'); s.append('g').attr('class', 'ax axis'); s.append('g').attr('class', 'dots'); s.append('g').attr('class', 'cuts'); s.append('text').attr('class', 'xl'); }
+  s.attr('viewBox', `0 0 ${L.w} ${L.h}`); s.select('.ax').attr('transform', `translate(0,${L.h - 28})`).transition().duration(reduce ? 0 : 500).call(d3.axisBottom(L.x).ticks(L.w < 500 ? 5 : 9).tickFormat(v => MET[ST7.met].f(ST7.met === 'sent' ? +v.toFixed(2) : v)));
+  s.select('.xl').attr('x', L.w - 16).attr('y', L.h - 2).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', '#6B7280').text(`${MET[ST7.met].n} · ${MET[ST7.met].dir > 0 ? 'higher is better →' : '← lower is better'}`);
+  s.select('.dots').selectAll('circle').data(EMP, e => e.id).join(en => en.append('circle').attr('cx', (e, i) => L.xs[i]).attr('cy', mid).attr('r', L.r).attr('fill', '#D1D5DB').attr('stroke', '#fff').attr('stroke-width', .5))
+    .on('mousemove', (ev, e) => { const R0 = RG; if (!R0) return; showTip(`<b>${e.id}</b> · ${e.dept}, ${e.grade}${e.status === 'Resigned' ? ' · <b>resigned</b>' : ''}<br>${MET[ST7.met].s}: ${MET[ST7.met].f(R0.val[e.ix])}<br>${ragChip(R0.c[e.ix])} ${esc(R0.why[e.ix])}`, ev); }).on('mouseleave', hideTip)
+    .transition('pos').duration(reduce ? 0 : 800).ease(d3.easeCubicInOut).attr('cx', (e, i) => L.xs[i]).attr('cy', (e, i) => mid + L.ys[i]).attr('r', L.r); }
+function rgPaint(){ const L = RGL, s = d3.select('#rgC svg'); if (s.empty()) return; RG = ragRun(ST7.m, ST7.met); const C = RG.c, top = 22, bot = L.h - 28, mono = METH[MI[ST7.m]].mono;
+  s.select('.dots').selectAll('circle').transition('fill').delay((e, i) => reduce ? 0 : (L.xs[i] / L.w) * 520).duration(reduce ? 0 : 380).attr('fill', (e, i) => RC[C[i]]).attr('stroke', e => e.status === 'Resigned' && RSH ? '#111827' : '#fff').attr('stroke-width', e => e.status === 'Resigned' && RSH ? 1.3 : .5);
+  /* zones and cut lines from the colours themselves (only where colour follows the value) */
+  const Z = s.select('.zones').html(''), K = s.select('.cuts').html(''), M = MET[ST7.met];
+  const base = ['persist', 'words'].includes(ST7.m) ? ragRun('fixed', ST7.met).c : mono ? C : null;
+  if (base){ const ord = d3.range(EMP.length).filter(i => base[i] !== 'N').sort((a, b) => L.xs[a] - L.xs[b]); let segs = [], cur = null; ord.forEach(i => { const k = base[i]; if (!cur || cur.k !== k){ if (cur) segs.push(cur); cur = { k, a: L.xs[i], b: L.xs[i] }; } else cur.b = L.xs[i]; }); if (cur) segs.push(cur);
+    if (segs.length <= 6){ segs.forEach((sg, q) => { const a = q ? (segs[q - 1].b + sg.a) / 2 : 30, b = q < segs.length - 1 ? (sg.b + segs[q + 1].a) / 2 : L.w - 12; Z.append('rect').attr('x', a).attr('y', top).attr('width', Math.max(0, b - a)).attr('height', bot - top).attr('fill', RC[sg.k]).attr('opacity', 0).transition().duration(reduce ? 0 : 500).attr('opacity', .08);
+        if (q){ K.append('line').attr('x1', a).attr('x2', a).attr('y1', top - 4).attr('y2', bot).attr('stroke', DEEP).attr('stroke-width', 1.4).attr('stroke-dasharray', mono ? null : '4 3'); } }); } }
+  if (!mono) K.append('text').attr('x', L.w / 2).attr('y', 14).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', '#6B7280').text(base ? 'Dashed lines: base cut-offs. Dots outside their band were moved by the rule.' : 'No single cut-off: colour depends on ' + { peer: 'the department', trend: 'the change', matrix: 'performance too', signals: 'the signal count' }[ST7.m] + '. Hover any dot.');
+  else K.append('text').attr('x', L.w / 2).attr('y', 14).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', '#6B7280').text('Each dot is one employee. Hover to see why it has its colour.');
+  const n = ragCount(C), t = EMP.length, hi = ragHits(C);
+  $('rgN').innerHTML = `<div class="rbar">${['R', 'A', 'G', 'N'].filter(k => n[k]).map(k => `<i style="width:${n[k] / t * 100}%;background:${RC[k]}" title="${RN[k]}"><b>${n[k]}</b></i>`).join('')}</div>
+    <div class="rstat"><div><span>Red</span><b style="color:${RC.R}">${n.R}</b><small>${pct(n.R / t)} of ${t}</small></div><div><span>Amber</span><b style="color:#B7791F">${n.A}</b><small>${pct(n.A / t)}</small></div><div><span>Green</span><b style="color:${RC.G}">${n.G}</b><small>${pct(n.G / t)}${n.N ? ` · ${n.N} grey` : ''}</small></div>
+    <div><span>Leavers flagged red</span><b>${hi.rl} of ${LEFT.length}</b><small>${pct(hi.rec)} · red or amber ${pct(hi.recRA)}</small></div><div><span>Red who resigned</span><b>${pct(hi.prec)}</b><small>against ${pct(LEFT.length / t)} overall</small></div></div>`;
+  rgDept(C); if (typeof cmpAll === 'function') cmpAll(); if (typeof actDraw === 'function' && $('acH').innerHTML) actDraw(); }
+function rgDept(C){ const el = $('rgD'); el.innerHTML = DEPTS.map(([d]) => { const ix = EMP.filter(e => e.dept === d).map(e => e.ix), n = ragCount(ix.map(i => C[i])), t = ix.length; return `<div class="dr"><span>${d}</span><div class="rbar sm">${['R', 'A', 'G', 'N'].map(k => `<i style="width:${n[k] / t * 100}%;background:${RC[k]}"></i>`).join('')}</div><b>${pct(n.R / t)}</b></div>`; }).join(''); }
+let RSH = false;
+function ragRefresh(){ if (RGL && $('rgC').innerHTML) rgPaint(); }
+function rgInit(){ $('rgM').innerHTML = METH.map((m, i) => `<button type="button" data-rm="${m.k}" aria-pressed="${m.k === ST7.m}"><b>${i + 1}</b><span>${m.n}</span><small>${m.t}</small></button>`).join('');
+  $('rgM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; rgSet(b.dataset.rm); });
+  $('rgX').innerHTML = Object.entries(MET).map(([k, m]) => `<button type="button" data-rx="${k}" aria-pressed="${k === ST7.met}">${m.s}</button>`).join('');
+  $('rgX').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ST7.met = b.dataset.rx; document.querySelectorAll('[data-rx]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); rgParams(); rgCard(); rgDraw(); });
+  let t; $('rgP').addEventListener('input', e => { const d = e.target.dataset, M = MET[ST7.met], F = M.f;
+    if (d.fx){ M.fx[d.fx] = +e.target.value; if (M.dir > 0 && M.fx.r > M.fx.g){ if (d.fx === 'g') M.fx.r = M.fx.g; else M.fx.g = M.fx.r; } if (M.dir < 0 && M.fx.g > M.fx.r){ if (d.fx === 'g') M.fx.r = M.fx.g; else M.fx.g = M.fx.r; } $('rgv_g').textContent = F(M.fx.g); $('rgv_r').textContent = F(M.fx.r); document.querySelector('[data-fx="g"]').value = M.fx.g; document.querySelector('[data-fx="r"]').value = M.fx.r; }
+    else if (d.tg){ M.tg = +e.target.value; $('rgv_tg').textContent = F(M.tg); }
+    else if (d.p){ const P = MP[ST7.m]; P[d.p] = +e.target.value; const sl = PSL[ST7.m].find(x => x[0] === d.p); $('rgp_' + d.p).textContent = sl[5](P[d.p]); }
+    clearTimeout(t); t = setTimeout(() => { rgPaint(); rgCard(); }, 70); });
+  $('rgP').addEventListener('change', e => { if (e.target.id === 'rgG'){ GREY.on = e.target.checked; rgPaint(); rgCard(); } if (e.target.id === 'rgGm'){ GREY.min = +e.target.value; rgPaint(); rgCard(); } });
+  $('rgL').onclick = () => { RSH = !RSH; $('rgL').setAttribute('aria-pressed', RSH); rgPaint(); };
+  $('rgTour').onclick = rgTour; rgParams(); rgCard(); whenVisible($('rgC'), rgDraw); }
+function rgSet(k){ ST7.m = k; document.querySelectorAll('[data-rm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.rm === k ? 'true' : 'false')); rgParams(); rgCard(); rgPaint(); }
+let TOUR = null;
+function rgTour(){ if (TOUR){ clearInterval(TOUR); TOUR = null; $('rgTour').textContent = '▶ Tour all ten'; return; } let q = (MI[ST7.m] + 1) % METH.length; rgSet(METH[q].k); $('rgTour').textContent = '■ Stop tour';
+  TOUR = setInterval(() => { q++; if (q >= METH.length){ clearInterval(TOUR); TOUR = null; $('rgTour').textContent = '▶ Tour all ten'; return; } rgSet(METH[q].k); }, reduce ? 1200 : 2600); }
+
+/* ======================================================================
+   08 · COMPARE THE METHODS
+   ====================================================================== */
+let SKA = 'fixed', SKB = 'peer';
+function cmpAll(){ if (!$('cpT').innerHTML && !CPV) return; const runs = METH.map(m => ragRun(m.k, ST7.met)), cur = MI[ST7.m];
+  $('cpT').innerHTML = `<thead><tr><th>Method</th><th style="min-width:160px">Red · amber · green</th><th class="r">Red</th><th class="r">Leavers flagged red</th><th class="r">Red who resigned</th><th class="r">Same colour as ${esc(METH[cur].n.toLowerCase())}</th></tr></thead><tbody>${METH.map((m, i) => { const C = runs[i].c, n = ragCount(C), h = ragHits(C), ag = C.filter((k, j) => k === runs[cur].c[j]).length / C.length;
+    return `<tr class="${i === cur ? 'cur' : ''}" data-cm="${m.k}"><td><b>${i + 1}. ${m.n}</b></td><td><div class="rbar sm">${['R', 'A', 'G', 'N'].map(k => `<i style="width:${n[k] / C.length * 100}%;background:${RC[k]}"></i>`).join('')}</div></td><td class="r">${n.R}</td><td class="r">${h.rl} <small>(${pct(h.rec)})</small></td><td class="r">${pct(h.prec)}</td><td class="r">${i === cur ? '—' : pct(ag)}</td></tr>`; }).join('')}</tbody>`;
+  CPV = runs; agDraw(runs); skDraw(); }
+let CPV = null;
+function agDraw(runs){ const el = $('agC'); if (!el.innerHTML && !el.dataset.on) return; const w = W(el, 280, 460), sm = w < 440, M = { l: sm ? 28 : 136, r: 6, t: 28, b: 6 }, cs = (w - M.l - M.r) / METH.length, h = M.t + M.b + cs * METH.length, s = svgIn(el, w, h), col = d3.scaleSequential(d3.interpolateRgb('#FFFFFF', PRI)).domain([.3, 1]);
+  METH.forEach((m, i) => { s.append('text').attr('x', M.l + cs * (i + .5)).attr('y', M.t - 8).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', '#374151').text(i + 1); s.append('text').attr('x', M.l - 6).attr('y', M.t + cs * (i + .5) + 4).attr('text-anchor', 'end').attr('font-size', sm ? 10 : 10.5).attr('font-weight', 700).attr('fill', '#1F2937').text(sm ? i + 1 : `${i + 1}. ${m.n}`);
+    METH.forEach((m2, j) => { const a = runs[i].c, b = runs[j].c, v = a.filter((k, q) => k === b[q]).length / a.length; s.append('rect').attr('x', M.l + j * cs + 1).attr('y', M.t + i * cs + 1).attr('width', cs - 2).attr('height', cs - 2).attr('rx', 3).attr('fill', '#fff').style('cursor', 'pointer').on('click', () => { SKA = m.k; SKB = m2.k; $('skA').value = SKA; $('skB').value = SKB; skDraw(); })
+      .on('mousemove', ev => showTip(`<b>${m.n}</b> vs <b>${m2.n}</b><br>${pct(v)} of employees get the same colour`, ev)).on('mouseleave', hideTip).transition().delay(reduce ? 0 : (i + j) * 15).duration(reduce ? 0 : 300).attr('fill', col(v));
+      if (cs > 22) s.append('text').attr('x', M.l + j * cs + cs / 2).attr('y', M.t + i * cs + cs / 2 + 3.5).attr('text-anchor', 'middle').attr('font-size', cs > 34 ? 9.5 : 8).attr('font-weight', 700).attr('pointer-events', 'none').attr('fill', v > .72 ? '#fff' : '#1F2937').text(Math.round(v * 100)); }); }); }
+function skDraw(){ const el = $('skC'); if (!CPV) return; const A = CPV[MI[SKA]], B = CPV[MI[SKB]], w = W(el, 280, 520), h = 300, nw = 14, ks = ['R', 'A', 'G', 'N'], nA = ragCount(A.c), nB = ragCount(B.c), tot = EMP.length, gap = 10, sc = (h - 40 - gap * 3) / tot, s = svgIn(el, w, h), xL = w < 420 ? 66 : 96, xR = w - (w < 420 ? 66 : 96);
+  const pos = (n) => { let y = 24; const o = {}; ks.forEach(k => { o[k] = { y, h: n[k] * sc }; y += n[k] * sc + (n[k] ? gap : 0); }); return o; }, pa = pos(nA), pb = pos(nB), oa = {}, ob = {}; ks.forEach(k => { oa[k] = pa[k].y; ob[k] = pb[k].y; });
+  s.append('text').attr('x', xL).attr('y', 12).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#111827').text(METH[MI[SKA]].n); s.append('text').attr('x', xR).attr('y', 12).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#111827').text(METH[MI[SKB]].n);
+  ks.forEach(a => ks.forEach(b => { const n = A.c.filter((k, i) => k === a && B.c[i] === b).length; if (!n) return; const y0 = oa[a], y1 = ob[b], th = n * sc; oa[a] += th; ob[b] += th; const x0 = xL + nw / 2, x1 = xR - nw / 2, mx = (x0 + x1) / 2;
+    const p = s.append('path').attr('d', `M${x0},${y0}C${mx},${y0} ${mx},${y1} ${x1},${y1}L${x1},${y1 + th}C${mx},${y1 + th} ${mx},${y0 + th} ${x0},${y0 + th}Z`).attr('fill', a === b ? RC[a] : `url(#sg${a}${b})`).attr('opacity', 0).on('mousemove', ev => showTip(`<b>${n}</b> employees: ${RN[a]} → ${RN[b]}`, ev)).on('mouseleave', hideTip);
+    if (a !== b){ const gd = s.append('defs').append('linearGradient').attr('id', `sg${a}${b}`); gd.append('stop').attr('offset', '0%').attr('stop-color', RC[a]); gd.append('stop').attr('offset', '100%').attr('stop-color', RC[b]); }
+    p.transition().delay(reduce ? 0 : 150).duration(reduce ? 0 : 700).attr('opacity', a === b ? .28 : .62); }));
+  [[pa, nA, xL, 'end'], [pb, nB, xR, 'start']].forEach(([P, n, x, an]) => ks.forEach(k => { if (!n[k]) return; s.append('rect').attr('x', x - nw / 2).attr('y', P[k].y).attr('width', nw).attr('height', P[k].h).attr('rx', 3).attr('fill', RC[k]); s.append('text').attr('x', an === 'end' ? x - nw / 2 - 5 : x + nw / 2 + 5).attr('y', P[k].y + P[k].h / 2 + 4).attr('text-anchor', an).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#1F2937').text(`${n[k]} ${w < 420 ? '' : RN[k].replace('Not enough data', 'grey')}`); }));
+  const ch = A.c.filter((k, i) => k !== B.c[i]).length; $('skN').innerHTML = `<b>${ch}</b> of ${tot} employees (${pct(ch / tot)}) change colour when you switch from ${esc(METH[MI[SKA]].n.toLowerCase())} to ${esc(METH[MI[SKB]].n.toLowerCase())}.`;
+  const rank = (a, b) => (a === 'G' && b === 'R') || (a === 'R' && b === 'G') ? 3 : (a !== b ? (a === 'N' || b === 'N' ? 1 : 2) : 0), L = EMP.map((e, i) => ({ e, i, s: rank(A.c[i], B.c[i]) + (e.status === 'Resigned' ? .5 : 0) + (e.top ? .3 : 0) })).filter(d => rank(A.c[d.i], B.c[d.i])).sort((a, b) => b.s - a.s).slice(0, 7), M = MET[ST7.met];
+  $('skL').innerHTML = `<thead><tr><th>Employee</th><th>Dept</th><th class="r">${M.s}</th><th>Colour</th><th>Why under ${esc(METH[MI[SKB]].n.toLowerCase())}</th><th>Outcome</th></tr></thead><tbody>${L.map(({ e, i }) => `<tr><td class="mono">${e.id}${e.top ? ' <span class="star">★</span>' : ''}</td><td>${e.dept}</td><td class="r">${M.f(A.val[i])}</td><td style="white-space:nowrap">${ragChip(A.c[i])} → ${ragChip(B.c[i])}</td><td>${esc(B.why[i])}</td><td>${e.status === 'Resigned' ? '<b style="color:' + NEGC + '">Resigned</b>' : 'Still here'}</td></tr>`).join('') || '<tr><td colspan="6">The two methods agree for everyone.</td></tr>'}</tbody>`; }
+function cmpInit(){ const opt = METH.map((m, i) => `<option value="${m.k}">${i + 1}. ${m.n}</option>`).join(''); $('skA').innerHTML = opt; $('skB').innerHTML = opt; $('skA').value = SKA; $('skB').value = SKB;
+  $('skA').onchange = e => { SKA = e.target.value; skDraw(); }; $('skB').onchange = e => { SKB = e.target.value; skDraw(); };
+  $('cpT').addEventListener('click', e => { const tr = e.target.closest('tr[data-cm]'); if (tr){ rgSet(tr.dataset.cm); $('m7').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } });
+  whenVisible($('cpT'), () => { $('agC').dataset.on = 1; CPV = 1; cmpAll(); }); }
+
+/* ======================================================================
+   09 · ACT ON IT
+   ====================================================================== */
+function actDraw(){ const runs = Object.keys(MET).map(k => ragRun(ST7.m, k)), ks = Object.keys(MET);
+  $('acM').textContent = METH[MI[ST7.m]].n.toLowerCase();
+  $('acH').innerHTML = `<thead><tr><th>Department</th>${ks.map(k => `<th class="c">${MET[k].s}</th>`).join('')}<th class="r">People</th></tr></thead><tbody>${DEPTS.map(([d]) => { const ix = EMP.filter(e => e.dept === d).map(e => e.ix);
+    return `<tr><td><b>${d}</b></td>${runs.map((r, j) => { const n = ragCount(ix.map(i => r.c[i])), t = ix.length, sr = n.R / t, dom = sr >= .25 ? 'R' : (n.R + n.A) / t >= .45 ? 'A' : 'G';
+      return `<td class="hc" style="--c:${RC.R};--a:${Math.min(.8, .04 + sr * 2.4)}" data-tip="${esc(d)} · ${MET[ks[j]].s}: ${n.R} red, ${n.A} amber, ${n.G} green${n.N ? ', ' + n.N + ' grey' : ''}"><b style="color:${sr * 2.4 > .5 ? '#fff' : '#111827'}">${pct(sr)}</b><div class="rbar xs">${['R', 'A', 'G', 'N'].map(k => `<i style="width:${n[k] / t * 100}%;background:${RC[k]}"></i>`).join('')}</div></td>`; }).join('')}<td class="r">${ix.length}</td></tr>`; }).join('')}</tbody>`; }
+const ACTS = { Pay: 'Check pay against the grade midpoint now, not at the next cycle. Tell the employee the timeline.', Manager: 'Skip-level 1:1 this week, and a check on how the reporting change has landed.', Growth: 'Career conversation with a named next role, project or certification within 90 days.', Workload: 'Review targets and rosters with the manager; agree protected days off for the next month.', Recognition: 'Recognise recent work in front of the team, and ask the manager to say why it mattered.', Culture: 'Confidential conversation about the team climate; involve the HRBP, not only the manager.', 'Shift & safety': 'Fix the transport or safety issue raised and close the loop with the employee in writing.', 'Tools & process': 'Remove the system or approval blocker and give a date.' };
+function driver(e){ const n = {}; e.cm.forEach(c => { if (c.score < 0) c.aspects.forEach(a => n[a] = (n[a] || 0) + 1 + c.q * .3); }); if (e.compa < .9) n.Pay = (n.Pay || 0) + 1.2; if (e.promo > 36) n.Growth = (n.Growth || 0) + 1; if (e.mgrChange) n.Manager = (n.Manager || 0) + .8; return Object.entries(n).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 2); }
+function actInit(){ const L = ACTIVE.slice().sort((a, b) => b.risk - a.risk).slice(0, 14);
+  $('aM').innerHTML = L.map(e => `<option value="${e.ix}">${e.id} · ${e.dept} · ${e.grade} · risk ${Math.round(e.risk)}${e.top ? ' · ★ top 10%' : ''}</option>`).join('');
+  const star = L.find(e => e.top); if (star) $('aM').value = star.ix;
+  $('acH').addEventListener('mousemove', ev => { const td = ev.target.closest('[data-tip]'); if (td) showTip(td.dataset.tip, ev); else hideTip(); }); $('acH').addEventListener('mouseleave', hideTip);
+  whenVisible($('acH'), actDraw);
+  $('aGo').onclick = () => { const e = EMP[+$('aM').value], r = ragRun(ST7.m, 'risk'), k = r.c[e.ix], dr = driver(e), qs = e.cm.slice().sort((a, b) => a.score - b.score).slice(0, 2), sigs = SIG.filter((s, j) => SIGON[j] && e.sigs[j]).map(s => /^eNPS/.test(s[1]) ? s[1] : s[1].charAt(0).toLowerCase() + s[1].slice(1));
+    const data = { employeeId: e.id, department: e.dept, grade: e.grade, location: e.loc, tenureYears: +e.tenure.toFixed(1), topTenPercent: e.top, ragMethod: METH[MI[ST7.m]].n, ragOnAttritionRisk: RN[k], ragReason: r.why[e.ix], riskScore: Math.round(e.risk), signals: sigs, rating: e.rating, previousRating: e.prevRating, goalAchievement: +e.goal.toFixed(2), score360: +e.peer.toFixed(1), compaRatio: +e.compa.toFixed(2), monthsSincePromotion: e.promo, absenceDays: e.abs, absenceDaysLastYear: e.absPrev, eNPS: e.enps, eNPSLast: e.enpsPrev, sentimentNow: +e.sentNow.toFixed(2), sentimentBefore: +e.sentPrev.toFixed(2), comments: e.cm.map(c => ({ quarter: 'Q' + (c.q + 1), source: c.src, text: c.txt, score: +c.score.toFixed(2) })) };
+    const rules = `**${e.id} · ${e.dept}, ${e.grade}: ${RN[k].toLowerCase()} under ${METH[MI[ST7.m]].n.toLowerCase()} (risk ${Math.round(e.risk)})${e.top ? ', top 10% performer' : ''}**\n- **What the numbers say:** rated ${e.rating}${e.prevRating !== e.rating ? ` (was ${e.prevRating})` : ''}, ${pct(e.goal)} of goals, compa-ratio ${e.compa.toFixed(2)}, ${e.promo} months since promotion, absence ${e.absPrev} → ${e.abs} days, eNPS ${e.enpsPrev} → ${e.enps}.\n- **What they said:** ${qs.map(c => `"${c.txt}" (${c.src}, Q${c.q + 1})`).join('; ')}.\n- **Signals:** ${sigs.join(', ') || 'none switched on'}.\n- **Likely driver:** ${dr.join(' and ') || 'not clear from the data'}.\n- **Action:** ${e.intent ? 'Stay conversation this week, led by the HRBP. ' : ''}${ACTS[dr[0]] || 'One-to-one with the HRBP to understand what has changed.'}${dr[1] ? ' Then: ' + ACTS[dr[1]].charAt(0).toLowerCase() + ACTS[dr[1]].slice(1) : ''}\n- **Owner and date:** HRBP with the reporting manager, within 10 working days.\n**Check:** sentiment in the next pulse and the risk score next month.`;
+    streamOrRules($('aOut'), $('aGo'), 'You are an HR business partner at a large Indian FMCG company. From the JSON only, write a short, practical action note for one employee: bold headline with ID, department, RAG colour and risk; bullets for What the numbers say, What they said (quote at most two comments), Likely driver, Action (specific, proportionate), Owner and date; end with a bold Check line. Use the employee ID only, never a name. Do not invent facts.', JSON.stringify(data), rules); }; }
+
+/* ======================================================================
+   IMPACT · sunburst of exits and tenure pyramid
+   ====================================================================== */
+const SBD = { before: { Manufacturing: [22, 14, 10, 12, 8], Sales: [12, 8, 9, 16, 5], 'Supply chain & quality': [6, 5, 5, 4, 3], 'Corporate functions': [5, 3, 8, 3, 4] }, after: { Manufacturing: [14, 7, 7, 8, 8], Sales: [8, 5, 6, 10, 5], 'Supply chain & quality': [4, 3, 3, 3, 3], 'Corporate functions': [3, 2, 5, 2, 4] } };
+const SBR = ['Pay', 'Manager', 'Growth', 'Workload', 'Personal'], SBRC = { Pay: '#7C3AED', Manager: '#2563EB', Growth: TEAL, Workload: '#E8772E', Personal: '#9CA3AF' }, SBG = { Manufacturing: '#40308F', Sales: '#6A5AC8', 'Supply chain & quality': '#9488DA', 'Corporate functions': '#C2BAEC' };
+function drawSun(k){ const el = $('sun'), w = Math.max(280, Math.min(el.clientWidth || 520, 520)), h = Math.min(380, w * .78), rad = Math.min(w, h) / 2 - 8, s = svgIn(el, w, h).append('g').attr('transform', `translate(${w / 2},${h / 2})`);
+  const root = d3.hierarchy({ c: Object.entries(SBD[k]).map(([d, v]) => ({ n: d, c: v.map((x, i) => ({ n: SBR[i], v: x, d })) })) }, d => d.c).sum(d => d.v || 0); d3.partition().size([2 * Math.PI, rad])(root);
+  const tot = root.value, before = sum(Object.values(SBD.before).flat()), arc = d3.arc().startAngle(d => d.x0).endAngle(d => d.x1).padAngle(.006).innerRadius(d => d.depth === 1 ? rad * .36 : rad * .66).outerRadius(d => d.depth === 1 ? rad * .64 : rad);
+  s.selectAll('path').data(root.descendants().filter(d => d.depth)).join('path').attr('fill', d => d.depth === 1 ? SBG[d.data.n] : SBRC[d.data.n]).attr('stroke', '#fff').attr('stroke-width', 1)
+    .on('mousemove', (ev, d) => showTip(d.depth === 1 ? `<b>${d.data.n}</b><br>${d.value} exits` : `<b>${d.data.d}</b> · ${d.data.n}<br>${d.value} exits`, ev)).on('mouseleave', hideTip)
+    .transition().delay((d, i) => reduce ? 0 : i * 18).duration(reduce ? 0 : 650).attrTween('d', d => { const i = d3.interpolate({ x0: d.x0, x1: d.x0 }, d); return t => arc({ ...d, ...i(t) }); });
+  s.selectAll('text.l').data(root.descendants().filter(d => d.depth === 2 && d.x1 - d.x0 > .2)).join('text').attr('class', 'l').attr('transform', d => { const a = (d.x0 + d.x1) / 2, r = rad * .83; return `translate(${Math.sin(a) * r},${-Math.cos(a) * r})`; }).attr('text-anchor', 'middle').attr('dy', '.35em').attr('font-size', w < 420 ? 8.5 : 9.5).attr('font-weight', 800).attr('fill', '#fff').attr('pointer-events', 'none').text(d => d.data.n);
+  s.append('text').attr('text-anchor', 'middle').attr('y', -4).attr('font-size', w < 420 ? 22 : 28).attr('font-family', 'var(--serif)').attr('fill', '#111827').text(tot); s.append('text').attr('text-anchor', 'middle').attr('y', 14).attr('font-size', 10).attr('fill', '#6B7280').text(k === 'after' ? `exits · ${pct(1 - tot / before)} fewer` : 'exits a year');
+  $('sunL').innerHTML = Object.keys(SBG).map(d => `<span><i style="background:${SBG[d]}"></i>${d}</span>`).join('') + SBR.map(r => `<span><i style="background:${SBRC[r]}"></i>${r}</span>`).join(''); }
+const PYB = ['Under 1 yr', '1–2 yrs', '2–3 yrs', '3–5 yrs', '5–10 yrs', '10+ yrs'], PYD = { before: [[9, 14, 12, 10, 6, 2], [18, 12, 8, 6, 5, 4]], after: [[6, 8, 7, 6, 4, 2], [16, 11, 8, 6, 5, 4]] };
+function drawPyr(k){ const el = $('pyr'), w = Math.max(290, Math.min(el.clientWidth || 520, 600)), sm = w < 420, h = 300, M = { t: 34, b: 26 }, cw = sm ? 58 : 76, half = (w - cw) / 2 - 8, s = svgIn(el, w, h), y = d3.scaleBand().domain(PYB.slice().reverse()).range([M.t, h - M.b]).padding(.18), x = d3.scaleLinear().domain([0, 20]).range([0, half]), [rg, ot] = PYD[k], cx = w / 2;
+  s.append('text').attr('x', cx - cw / 2 - 4).attr('y', 14).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 800).attr('fill', NEGC).text(`← Regretted exits · ${sum(rg)}`); s.append('text').attr('x', cx + cw / 2 + 4).attr('y', 14).attr('font-size', 11).attr('font-weight', 800).attr('fill', '#64748B').text(`Other exits · ${sum(ot)} →`);
+  PYB.forEach((b, i) => { const yy = y(b), bh = y.bandwidth(); s.append('text').attr('x', cx).attr('y', yy + bh / 2 + 4).attr('text-anchor', 'middle').attr('font-size', sm ? 9.5 : 10.5).attr('font-weight', 700).attr('fill', '#374151').text(b);
+    if (k === 'after'){ s.append('rect').attr('x', cx - cw / 2 - x(PYD.before[0][i])).attr('y', yy).attr('width', x(PYD.before[0][i])).attr('height', bh).attr('fill', 'none').attr('stroke', '#94A3B8').attr('stroke-dasharray', '3 2').attr('rx', 3); }
+    s.append('rect').attr('x', cx - cw / 2).attr('y', yy).attr('height', bh).attr('width', 0).attr('rx', 3).attr('fill', NEGC).transition().delay(reduce ? 0 : i * 60).duration(reduce ? 0 : 600).attr('x', cx - cw / 2 - x(rg[i])).attr('width', x(rg[i]));
+    s.append('rect').attr('x', cx + cw / 2).attr('y', yy).attr('height', bh).attr('width', 0).attr('rx', 3).attr('fill', '#94A3B8').transition().delay(reduce ? 0 : i * 60).duration(reduce ? 0 : 600).attr('width', x(ot[i]));
+    s.append('text').attr('x', cx - cw / 2 - x(rg[i]) - 4).attr('y', yy + bh / 2 + 4).attr('text-anchor', 'end').attr('font-size', 10).attr('font-weight', 800).attr('fill', '#111827').text(rg[i]); s.append('text').attr('x', cx + cw / 2 + x(ot[i]) + 4).attr('y', yy + bh / 2 + 4).attr('font-size', 10).attr('fill', '#374151').text(ot[i]); });
+  s.append('text').attr('x', cx).attr('y', h - 6).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', '#6B7280').text(k === 'after' ? 'Dashed outline: regretted exits before. Most of the fall is in the 1–3 year band.' : 'Exits a year by tenure, per 1,000 employees'); }
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+function boot(){ hero(); j1Init(); saInit(); thInit(); qqInit(); tpInit(); arInit(); rgInit(); cmpInit(); actInit();
+  let sk = 'after', pk = 'after'; whenVisible($('sun'), () => drawSun(sk)); whenVisible($('pyr'), () => drawPyr(pk)); segBind('sun', v => { sk = v; drawSun(v); }); segBind('pyr', v => { pk = v; drawPyr(v); });
+  let rt, lw = innerWidth; window.addEventListener('resize', () => { if (innerWidth === lw) return; lw = innerWidth; clearTimeout(rt); rt = setTimeout(() => { if ($('saBars').innerHTML) saRun(); if ($('thC').innerHTML){ thDraw(); } if ($('crC').innerHTML){ crDraw(); scDraw(); } if ($('quC').innerHTML) quDraw(); if ($('tpC').innerHTML) tpDraw(); if ($('arC').innerHTML) arDraw(); if ($('rgC').innerHTML) rgDraw(); if (CPV && CPV.length) cmpAll(); if ($('sun').innerHTML) drawSun(sk); if ($('pyr').innerHTML) drawPyr(pk); }, 300); });
+  setMode(); }
+if (hasD3) boot(); else document.querySelector('#solution .wrap').insertAdjacentHTML('beforeend', '<p class="note">The interactive chapters need D3, which could not load.</p>');
+
+})();
+
+</script>
+</body>
+</html>

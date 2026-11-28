@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCB Manufacturer · PCB Panelisation Simulator | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting helped PCB Manufacturer (Consumer Durables Group) nest PCB panels and boards on laminate sheets: a 2D simulator, calculator and design-for-panel tool for every board type.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#0B6E4F; --deep:#0A1F1A; --acc:#C8792E; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(11,110,79,.15); --acc-15:rgba(200,121,46,.18);
+  --bg:#F4F7F5; --text:#0A1F1A; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(10,31,26,.06),0 8px 24px rgba(10,31,26,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#0A1F1A 0%,#0A1F1A 45%,#06140F 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#F0B979}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#F0B979}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#F0B979;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#433A52}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#433A52}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#F0B979;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#6B4A2A 0%,#2A1C12 50%,#120C08 100%)}
+.hero .eyebrow,.hero .pill span{color:#F0B979}
+.hero h1 em{color:#F0B979;font-style:italic}
+.badge{color:#F0B979}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#0A1F1A 0%,#0B6E4F 38%,#F0B979 50%,#0B6E4F 62%,#0A1F1A 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E3EFE8;color:#0B6E4F}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#F0B979;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#0B6E4F,#C8792E,#3B82C4,#23915F,#0B6E4F) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F2F7F4}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F2F7F4;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#FAFCFB}
+
+/* ---------- Cement Manufacturer · dealer evaluation matrix ---------- */
+.logos img.cl.lm{height:38px}@media (max-width:640px){.logos img.cl.lm{height:28px}}
+.wm{display:flex;flex-direction:column;line-height:1;font:800 1.18rem var(--sans);letter-spacing:.12em;color:#1F2433}.wm small{font:700 .5rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-top:4px}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}
+.cmpk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.cmpk.c3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+.kmrow{display:flex;gap:8px;align-items:center;font-size:.76rem;color:var(--muted)}.kmrow b{color:var(--deep);font-size:1rem}.kmrow input{flex:1;accent-color:var(--pri)}
+.use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.use div{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}.use b{display:block;font-size:.8rem;color:var(--deep)}.use span{font-size:.7rem;color:var(--muted)}
+.key{margin-top:12px;border-left:4px solid var(--acc);background:#FDF3E6;border-radius:0 10px 10px 0;padding:10px 12px;font-size:.78rem;line-height:1.5}.key b{display:block;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}
+.steps8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pst{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;position:relative}.pst .n{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font:800 .8rem var(--sans);margin-bottom:6px}.pst h6{margin:0 0 4px;font:700 .86rem var(--sans);color:var(--deep)}.pst p{margin:0;font-size:.72rem;line-height:1.45}.pst .why{margin-top:6px;color:var(--muted);font-style:italic}
+.surf{position:relative;height:420px;border-radius:12px;overflow:hidden;background:#F7F8FA}.surf canvas{width:100%;height:100%;display:block;touch-action:none}#sLbl{position:absolute;inset:0;pointer-events:none}#sLbl span{position:absolute;left:0;top:0;font:700 .62rem var(--sans);color:var(--deep);white-space:nowrap;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:4px}#sLbl span.e{background:#F2B705;color:#1F2433}#sLbl span.b{background:var(--pri);color:#fff}
+.no3d{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:.85rem}
+.tab tr.ts td{color:var(--muted);background:#F7F8FA}.tab tr.best td{background:#E5F3F2}.tab tr.cur td{background:#FDF3E6}.tab small{color:var(--muted);font-size:.64rem}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.wb{font-size:.74rem}.wbh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.wbh b{font-size:.86rem;color:var(--deep)}.tagx{font:700 .6rem var(--sans);background:#FDF1D3;color:#8A6200;border-radius:99px;padding:2px 8px}
+.wbr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}.wbr span{color:var(--muted);font-size:.7rem}.wbr code{font:500 .7rem var(--mono);color:var(--ink);white-space:normal}.wbr code b{color:var(--deep);font-size:.78rem}.wbr.lv span{color:var(--deep);font-weight:700}.wbr.tr span{color:#7C4DB4;font-weight:700}.wbr.se span{color:var(--pri);font-weight:700}
+.dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end;margin-bottom:6px}.dials label{font-size:.7rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}.dials b{color:var(--deep);font-family:var(--mono)}.dials input{accent-color:var(--pri)}
+.eqg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eqc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.eqc h6{margin:0;font:700 .68rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pri)}.eqc math{font-size:1.18rem;margin:10px 0;overflow-x:auto;max-width:100%}.eqc.sm math{font-size:1.02rem}.eqc p{margin:0;font-size:.74rem;color:var(--muted);line-height:1.45}.eqc.leg p{color:var(--ink)}
+.mchips{display:flex;flex-wrap:wrap;gap:5px}.mc{font:700 .64rem var(--sans);border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:99px;padding:4px 9px;cursor:pointer}.mc.on{background:var(--c);color:#fff}
+.wtu td{white-space:normal;font-size:.74rem;vertical-align:top}
+details.py{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+pre.code{background:#1F2433;color:#E8ECF2;border-radius:10px;padding:12px 14px;font:400 .7rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#F6D365}pre.code .c{color:#9AA7B8}
+pre.con{background:#10202A;color:#BFF1EA;border-radius:10px;padding:12px 14px;font:400 .7rem/1.5 var(--mono);overflow:auto;margin:0;white-space:pre-wrap}
+select.inp{min-width:220px}
+.qz{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}.qz p{margin:0 0 6px;font-size:.78rem}.qz button{display:block;width:100%;text-align:left;margin:4px 0;font:500 .74rem var(--sans);border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#F8F9FB;cursor:pointer;color:var(--ink)}.qz button.ok{background:#DCF3EC;border-color:#2F9E7E;font-weight:700}.qz button.no{background:#FDE5DD;border-color:var(--acc)}.qx{font-size:.72rem;color:var(--muted);margin-top:4px}.qs{font:700 .8rem var(--sans);color:var(--deep);margin-top:4px}
+@media (max-width:980px){.steps8{grid-template-columns:repeat(2,minmax(0,1fr))}.eqg{grid-template-columns:minmax(0,1fr)}.cmpk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.steps8{grid-template-columns:minmax(0,1fr)}.use{grid-template-columns:minmax(0,1fr)}.cmpk,.cmpk.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.dials{grid-template-columns:minmax(0,1fr)}.wbr{grid-template-columns:minmax(0,1fr)}.surf{height:340px}.chart.wide{overflow-x:auto}.chart.wide svg{min-width:640px}select.inp{min-width:0;width:100%}.wm{font-size:.92rem}.eqc math{font-size:.95rem}}
+.rfm3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rfm3 div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.rfm3 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--pri);color:#fff;font:800 1rem var(--sans)}.rfm3 h6{margin:6px 0 2px;font:700 .84rem var(--sans);color:var(--deep)}.rfm3 p{margin:0;font-size:.72rem;line-height:1.45;color:var(--muted)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile h5.ht{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--deep);font-weight:700;line-height:1.35}
+.seg2{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg2 button{border:0;background:#fff;padding:6px 10px;font:600 .72rem var(--sans);color:var(--muted);cursor:pointer}.seg2 button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.tab tr.sel td{background:#E9EBF7}.tab tr.tot td{border-top:2px solid var(--deep)}.neg{color:#C0392B}.pos{color:#0F7B6C}
+.tab tr.sel td{background:#E9EBF7}
+.tr-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.legend5,.lgd2{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.7rem;color:var(--muted)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.g2w{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.lgd2 b{color:var(--deep)}
+.dsw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px}
+.st{font:700 .64rem var(--sans);padding:2px 8px;border-radius:99px;white-space:nowrap}.st.ok{background:#E3F5EE;color:#1F7A55}.st.warn{background:#FDE9E3;color:#B03A22}.st.mid{background:#FFF3DF;color:#8A5A00}
+/* ===== PCB Manufacturer PCB panelisation ===== */
+.hero{background:radial-gradient(1100px 500px at 85% 15%,#16573F 0%,#0A1F1A 62%)}
+.hero h1 em{color:#F0B979;font-style:normal}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero-nest{padding:18px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.hn-svg{width:100%;display:block}
+.hn-svg .hp{fill:#1E7B4F;stroke:#9FE0BE;stroke-width:5;animation:hpin .6s both}.hn-svg .hp.r{fill:#C8792E;stroke:#FFD9AE}
+@keyframes hpin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.hn-cap{color:#DDEFE6;font-size:.92rem;margin-top:10px;text-align:center}.hn-cap b{color:#fff;font-size:1.15rem}.hn-cap span{font-size:.75rem;opacity:.75}
+.logos img.cl.am{height:34px}
+.g2s{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.g2w{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.types{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.ty{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 11px;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:3px;border-top:4px solid #A9BDB3}
+.ty.on{border-top-color:var(--pri);box-shadow:0 6px 18px rgba(11,110,79,.14);border-color:var(--pri)}
+.ty b{font-size:.82rem;color:var(--deep)}.ty span{font-size:.7rem;color:var(--pri);font-weight:600}.ty em{font-style:normal;font-size:.68rem;color:var(--muted);line-height:1.4}
+.tyd h6{margin:0 0 6px;font:800 1rem var(--sans);color:var(--deep)}.tyd p{font-size:.84rem;line-height:1.55;margin:0 0 10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:.78rem}.kv span{color:var(--muted)}.kv b{color:var(--deep);font-weight:600}
+.flow{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:8px}
+.fl{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 9px;border-top:4px solid #C8792E}.fl.p{border-top-color:#0B6E4F}.fl.b{border-top-color:#E8B04A}
+.fl em{display:block;font-style:normal;font:800 .58rem var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.fl b{display:block;font-size:.76rem;color:var(--deep);margin:2px 0}.fl span{display:block;font-size:.66rem;color:var(--muted);line-height:1.35}
+.terms dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:.8rem}.terms dt{font-weight:800;color:var(--deep)}.terms dd{margin:0;color:var(--ink);line-height:1.45}
+.simc{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.simc fieldset{margin:0;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px 10px 10px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;min-width:0}
+.simc legend{font:800 .62rem var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--pri);padding:0 4px}
+.simc label{display:flex;flex-direction:column;gap:2px;font:700 .6rem var(--sans);color:var(--muted);flex:1 1 52px;min-width:0}.simc .inp{width:100%;min-width:0;padding:6px 8px}.simc .wide{flex:1 1 100%}.simc fieldset>select.inp:only-of-type{flex:1 1 100%}
+.simc label.ck{flex-direction:row;align-items:center;gap:7px;font-size:.76rem;color:var(--deep);flex:1 1 100%}
+.simbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.lgd3{display:flex;gap:6px;align-items:center;font-size:.72rem;color:var(--muted)}.lgd3 i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-left:8px}.lgd3 .hat{background:repeating-linear-gradient(45deg,#E6C3A0 0 3px,#C8792E 3px 5px)}
+.simt{background:#F7F5F1;padding:10px}
+#sim svg text{font-family:var(--sans)}#sim .dim line{stroke:#52605A;stroke-width:1.2}#sim .dim text{fill:#33403B;font-weight:700}
+#sim .pc{animation:pcin .45s both;cursor:pointer}@keyframes pcin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#sim .pc:hover{filter:brightness(1.12)}
+.mets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.mt span{display:block;font:700 .64rem var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.mt b{display:block;font:800 1.45rem var(--sans);color:var(--deep);margin:3px 0}.mt em{font-style:normal;font-size:.68rem;color:var(--muted);line-height:1.35;display:block}
+.mt.hi{background:var(--deep);border-color:var(--deep)}.mt.hi span,.mt.hi em{color:#A9C9BA}.mt.hi b{color:#fff}
+.calc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.calc label{display:flex;flex-direction:column;gap:4px;font:700 .7rem var(--sans);color:var(--muted)}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}.fgrid div{border-left:3px solid var(--pri);background:#F4F8F6;border-radius:0 8px 8px 0;padding:8px 10px}.fgrid b{display:block;font-size:.76rem;color:var(--deep)}.fgrid code{display:block;font:600 .8rem var(--mono);color:#7A4A1E;margin:4px 0}.fgrid span{font-size:.68rem;color:var(--muted)}
+.nm{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:8px}.nm li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:.78rem}.nm b{color:var(--deep)}.nm span{color:var(--muted);grid-column:1}.nm em{font-style:normal;color:var(--pri);font-weight:700;grid-column:1}.nm button{grid-column:2;grid-row:1/4;align-self:center}
+.ubar{display:inline-block;width:46px;height:6px;background:#EEF2EF;border-radius:3px;margin-right:6px;vertical-align:1px;overflow:hidden}.ubar i{display:block;height:100%}
+.advout{margin-top:10px;font-size:.85rem;line-height:1.55;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#FAFCFB}.advout p{margin:0 0 6px}
+.pcbbig{max-width:620px;margin:0 auto}
+.sws{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.sw{width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #C9D3CE;cursor:pointer}.sw.on{box-shadow:0 0 0 3px var(--pri)}
+@media (max-width:1100px){.types{grid-template-columns:repeat(3,minmax(0,1fr))}.flow{grid-template-columns:repeat(5,minmax(0,1fr))}.simc{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:980px){.hero-grid,.g2s,.g2w,.g2{grid-template-columns:minmax(0,1fr)}.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.types{grid-template-columns:repeat(2,minmax(0,1fr))}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.simc{grid-template-columns:minmax(0,1fr)}.mets{grid-template-columns:repeat(2,minmax(0,1fr))}.calc{grid-template-columns:minmax(0,1fr)}.fgrid{grid-template-columns:minmax(0,1fr)}.hero-nest{display:none}.terms dl{grid-template-columns:minmax(0,1fr)}}
+
+.tab tr.sel td{background:#E6F2EC}#pnlT tr[data-pw]{cursor:pointer}#pnlT tr[data-pw]:hover td{background:#F2F7F4}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F4F7F5}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#433A52}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F2F7F4;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#F0B979}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#2A1C12!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#F0B979} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>PCB Panelisation</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">PCB Manufacturer · Consumer Durables Group × Havish M Consulting · Manufacturing</div>
+      <h1>Same laminate sheet, <em>twice the boards.</em></h1>
+      <p class="sub">Every PCB at PCB Manufacturer starts as a 1220 × 1092 mm copper-clad laminate sheet, is cut into 413 × 357 mm working panels, and ends as the customer's board, for example 150 × 125 mm. How many boards a sheet gives depends on orientation at both levels, panel borders, routing gaps and saw kerf. HMC built a nesting simulator and calculator that shows the best layout in seconds, for every board type.</p>
+      <div class="pills">
+        <span class="pill"><span>Client</span>PCB Manufacturer (Consumer Durables Group)</span>
+        <span class="pill"><span>Function</span>Manufacturing · PCB CAM</span>
+        <span class="pill"><span>Theme</span>Panelisation &amp; Laminate Utilisation</span>
+      </div>
+    </div>
+    <div class="hero-nest" aria-hidden="true">
+      <svg class="hn-svg" viewBox="-20 -60 1260 1172"><rect width="1220" height="1092" rx="8" fill="#C8792E" opacity=".35"/><rect class="hp" style="animation-delay:0.15s" x="0" y="0" width="413" height="357" rx="6"/><rect class="hp" style="animation-delay:0.30s" x="0" y="360" width="413" height="357" rx="6"/><rect class="hp" style="animation-delay:0.45s" x="0" y="720" width="413" height="357" rx="6"/><rect class="hp" style="animation-delay:0.60s" x="416" y="0" width="413" height="357" rx="6"/><rect class="hp" style="animation-delay:0.75s" x="416" y="360" width="413" height="357" rx="6"/><rect class="hp" style="animation-delay:0.90s" x="416" y="720" width="413" height="357" rx="6"/><rect class="hp r" style="animation-delay:1.05s" x="832" y="0" width="357" height="413" rx="6"/><rect class="hp r" style="animation-delay:1.20s" x="832" y="416" width="357" height="413" rx="6"/><text x="0" y="-18" font-size="44" fill="#fff" opacity=".8">Laminate sheet 1220 × 1092 mm</text></svg><div class="hn-cap"><b>8</b> panels × <b>6</b> boards = <b>48</b> boards a sheet<br><span>vs 24 when nothing is rotated</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="wrap">
+    <div class="kpi-grid">
+      <div class="card kpi reveal"><div class="label">Boards per sheet, 150 × 125 mm</div><div class="val"><span class="count" data-to="48">0</span><small>boards</small></div><div class="delta">▲ from 24 with single-orientation planning</div></div>
+      <div class="card kpi reveal"><div class="label">Average laminate utilisation</div><div class="val"><span class="count" data-to="81">0</span><small>%</small></div><div class="delta">▲ from 58% across five product families</div></div>
+      <div class="card kpi reveal"><div class="label">Laminate scrap value</div><div class="val"><span class="count" data-to="54">0</span><small>% less</small></div><div class="delta">▼ ₹25.6 lakh → ₹11.8 lakh a month</div></div>
+      <div class="card kpi reveal"><div class="label">Time to plan a panel for a quote</div><div class="val"><span class="count" data-to="2">0</span><small>min</small></div><div class="delta">▼ from about 45 minutes in CAM and Excel</div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="challenge">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">The Challenge</div><h2>Laminate is the biggest material cost, and a third of it was scrap</h2><p class="lead">Each new board size was planned by hand. The first layout that fitted was usually the one that went to the floor.</p></div>
+    <div class="ch-grid">
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h16M12 4v16"/></svg></div><h3>One orientation, every time</h3><p>Panels were laid on the sheet and boards on the panel in a single direction. Mixed orientations were rarely tried because checking them by hand took too long.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div><h3>Laminate drives cost</h3><p>Copper-clad laminate is the largest material cost on most boards. Every offcut is paid for and then sold as scrap at a fraction of its price.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Slow quotes</h3><p>Sales needed a CAM engineer to say how many boards fit before pricing an enquiry. Quotes waited a day or more for a panel plan.</p></div>
+      <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h4"/></svg></div><h3>Different rules per board type</h3><p>Multilayer panels cannot be rotated against the grain; aluminium boards are V-scored; RF laminate comes in smaller sheets. One rule did not fit all.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="approach" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">HMC Approach</div><h2>Make the best layout the default, not the exception</h2><p class="lead">From the sheet sizes PCB Manufacturer buys to a tool that sales and CAM both use.</p></div>
+    <div class="tl reveal" aria-label="HMC approach steps">
+      <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">1 week</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">3 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">6 weeks</span></button>
+      <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All lines</span></button>
+    </div>
+    <p class="tl-hint">Select a step to see what happened.</p>
+    <div class="card tl-panel open" id="tp0"><h3>Discover · Where does the laminate go?</h3><p>Six months of laminate issues, panel counts and scrap weights, by board type.</p><ul><li>Average utilisation 58%; double-sided and multilayer boards were the biggest losses.</li><li>Sheet sizes, working panel limits and borders listed for each line.</li><li>Most new parts planned in one orientation.</li></ul><p class="deliv"><b>Deliverable:</b> Laminate loss map by board type.</p></div>
+    <div class="card tl-panel" id="tp1"><h3>Design · Rules for every board type</h3><p>Agreed with CAM, production and quality.</p><ul><li>Border, gap, kerf and trim per board type.</li><li>Grain rule: no rotation on the sheet for pressed multilayers.</li><li>Depanel method: V-score or tab routing.</li></ul><p class="deliv"><b>Deliverable:</b> Panelisation rule book.</p></div>
+    <div class="card tl-panel" id="tp2"><h3>Build · Nesting engine and simulator</h3><p>A guillotine nesting engine that tries every orientation mix at both levels.</p><ul><li>Two-block mixed layouts: columns or rows in one direction, the rest in the other.</li><li>Calculator for sheets, panels, cost and scrap per order.</li><li>Design-for-panel view: size heatmap and near-miss sizes.</li></ul><p class="deliv"><b>Deliverable:</b> Browser-based simulator, no installation.</p></div>
+    <div class="card tl-panel" id="tp3"><h3>Adopt · Sales and CAM on one screen</h3><p>Used at every enquiry and every new part number.</p><ul><li>Sales quotes using the optimised boards-per-sheet figure.</li><li>CAM confirms the layout and prints it on the traveller.</li><li>Near-miss sizes raised with customers at the design review.</li></ul><p class="deliv"><b>Deliverable:</b> Updated quote and CAM process.</p></div>
+    <div class="card tl-panel" id="tp4"><h3>Scale · All board types, all lines</h3><p>From double-sided to multilayer, aluminium and RF.</p><ul><li>Monthly utilisation review by product family.</li><li>Laminate purchase sizes reviewed against the order mix.</li><li>Next: multiple part numbers on one panel.</li></ul><p class="deliv"><b>Deliverable:</b> Utilisation dashboard.</p></div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">The Solution · and how it works</div><h2>From laminate sheet to finished board</h2><p class="lead">All costs and volumes are indicative. Start with the basics of board types and the three sizes, then use the simulator and calculator on any size.</p></div>
+    <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · Board types</a><a href="#m2">2 · The three sizes</a><a href="#m3">3 · 2D simulator</a><a href="#m4">4 · Calculator</a><a href="#m5">5 · Design for panel</a><a href="#m6">6 · Colour &amp; finish</a></nav>
+<div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Ask the CAM advisor on real OpenAI</h3>
+        <p class="note">Optional. Without a key, the CAM advisor uses built-in panelisation rules. With a key, OpenAI reads the live layout, strategies, panel options and near-miss sizes and writes the recommendation.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    
+
+    <div class="module reveal" id="m1">
+      <div class="mod-head"><div><div class="badge">01 · Board types</div><h3>Six kinds of board, six sets of rules</h3><p>Choose a board type to see its layer stack, typical sheet and panel, and what it means for panelisation. The choice also sets the defaults in the simulator below.</p></div></div>
+      <div class="types" id="types"></div>
+      <div class="g2" style="margin-top:12px">
+        <div class="tile"><h5 class="ht">Layer stack-up (not to scale)</h5><p class="sub">Cross-section of the selected board, in the colours chosen in chapter 6</p><div class="chart" id="stack"></div></div>
+        <div class="tile tyd" id="tyDet"></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><h5 class="ht">Where each size is used in the process</h5>
+        <div class="flow">
+          <div class="fl s"><em>Sheet</em><b>Laminate in</b><span>Copper-clad sheets, 1220 × 1092 mm</span></div>
+          <div class="fl s"><em>Sheet</em><b>Shear to panels</b><span>Saw cuts lose 3 mm each</span></div>
+          <div class="fl p"><em>Panel</em><b>Drill</b><span>CNC drilling, tooling holes in the border</span></div>
+          <div class="fl p"><em>Panel</em><b>Plate</b><span>Through-hole plating (double-sided, multilayer)</span></div>
+          <div class="fl p"><em>Panel</em><b>Image &amp; etch</b><span>Tracks formed; fiducials align the film</span></div>
+          <div class="fl p"><em>Panel</em><b>Solder mask</b><span>The board colour</span></div>
+          <div class="fl p"><em>Panel</em><b>Silkscreen &amp; finish</b><span>Legends, then HASL, ENIG or OSP</span></div>
+          <div class="fl p"><em>Panel</em><b>Electrical test</b><span>Every net on every board</span></div>
+          <div class="fl b"><em>Board</em><b>V-score or route</b><span>Boards separated or left in arrays</span></div>
+          <div class="fl b"><em>Board</em><b>Inspect &amp; pack</b><span>Final visual check</span></div>
+        </div></div>
+    </div>
+
+    <div class="module reveal" id="m2">
+      <div class="mod-head"><div><div class="badge">02 · The three sizes</div><h3>Sheet, working panel, board</h3><p>Drawn to scale. The sheet is what PCB Manufacturer buys; the working panel is what the machines handle; the board is what the customer designs. Utilisation is lost at two steps: sheet to panels, and panel to boards.</p></div></div>
+      <div class="g2 g2w">
+        <div class="tile"><div class="chart" id="sizes"></div></div>
+        <div class="tile terms"><h5 class="ht">The terms that decide the fit</h5>
+          <dl><dt>Saw kerf</dt><dd>Material lost in each cut of the sheet, about 3 mm.</dd><dt>Edge trim</dt><dd>Damaged sheet edges cut away first, if any.</dd><dt>Panel border</dt><dd>Frame around the boards for tooling holes, fiducials and handling; 8–15 mm by board type.</dd><dt>Gap between boards</dt><dd>0 mm for V-score; about 2 mm for the router bit in tab routing.</dd><dt>Orientation</dt><dd>Each board or panel can sit upright (0°) or turned (90°). Mixed layouts use both.</dd><dt>Grain</dt><dd>Glass weave runs one way in the sheet. Multilayer panels must all keep the same direction, so they are not rotated on the sheet.</dd><dt>Utilisation</dt><dd>Area of finished boards ÷ area of laminate bought.</dd></dl></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m3">
+      <div class="mod-head"><div><div class="badge">03 · 2D simulator</div><h3>Nest panels on the sheet and boards on the panel</h3><p>Change any size, border, gap or rotation rule. The engine tries every orientation, upright, turned and mixed in columns or rows, at both levels, and keeps the layout with the most boards. Switch views to zoom from sheet to panel to board; hover any piece for detail.</p></div></div>
+      <div class="simc">
+        <fieldset><legend>Board type</legend><select class="inp" id="ty" aria-label="Board type"></select></fieldset>
+        <fieldset><legend>Laminate sheet (mm)</legend><label>W<input class="inp" id="sw" type="number" value="1220"></label><label>H<input class="inp" id="sh" type="number" value="1092"></label><select class="inp wide" id="sheetP" aria-label="Sheet presets"></select></fieldset>
+        <fieldset><legend>Working panel (mm)</legend><label>W<input class="inp" id="pw" type="number" value="413"></label><label>H<input class="inp" id="ph" type="number" value="357"></label><select class="inp wide" id="panelP" aria-label="Panel presets"></select></fieldset>
+        <fieldset><legend>Board (mm)</legend><label>W<input class="inp" id="bw" type="number" value="150"></label><label>H<input class="inp" id="bh" type="number" value="125"></label><button class="btn sm wide" id="swapB" type="button">⇄ Swap W and H</button></fieldset>
+        <fieldset><legend>Cutting rules (mm)</legend><label>Kerf<input class="inp" id="kerf" type="number" value="3" step="0.5"></label><label>Trim<input class="inp" id="trim" type="number" value="0"></label><label>Border<input class="inp" id="border" type="number" value="10"></label><label>Gap<input class="inp" id="gap" type="number" value="2" step="0.5"></label><select class="inp wide" id="method" aria-label="Depanel method"><option value="route">Tab routing (2 mm gap)</option><option value="vscore">V-score (no gap)</option></select></fieldset>
+        <fieldset><legend>Orientation</legend><label class="ck"><input type="checkbox" id="rotSheet" checked> Rotate panels on sheet</label><label class="ck"><input type="checkbox" id="rotBoard" checked> Rotate boards on panel</label></fieldset>
+      </div>
+      <div class="simbar"><div class="seg" role="group" aria-label="View"><button type="button" data-view="sheet" aria-pressed="true">Sheet</button><button type="button" data-view="panel" aria-pressed="false">Panel</button><button type="button" data-view="board" aria-pressed="false">Board</button></div><button class="btn sm go" id="play" type="button">▶ Replay cutting</button><span class="lgd3"><i style="background:#fff;border:2px solid #0A1F1A"></i>upright <i style="background:#C8792E"></i>rotated 90° <i class="hat"></i>offcut</span></div>
+      <h5 class="ht" id="simHead" style="margin-top:10px"></h5>
+      <div class="g2 g2s">
+        <div class="tile simt"><div class="chart" id="sim"></div></div>
+        <div><div class="mets" id="mets"></div>
+          <div class="tile" style="margin-top:12px"><h5 class="ht" id="stratT">Strategies</h5><p class="sub">Boards per sheet and utilisation for each rotation rule; dashed line = cutting boards straight from the sheet, with no working panel</p><div class="chart" id="strat"></div></div></div>
+      </div>
+    </div>
+
+    <div class="module reveal" id="m4">
+      <div class="mod-head"><div><div class="badge">04 · Calculator</div><h3>What an order needs: sheets, panels, cost, scrap</h3><p>Uses the layout above. Costs default to the selected board type and can be changed. Yield allows for boards rejected at electrical test.</p></div></div>
+      <div class="calc">
+        <label>Order quantity (boards)<input class="inp" id="cQty" type="number" value="10000"></label>
+        <label>Laminate cost per sheet (₹)<input class="inp" id="cSheet" type="number" value="4600"></label>
+        <label>Processing cost per panel (₹)<input class="inp" id="cProc" type="number" value="320"></label>
+        <label>Yield (%)<input class="inp" id="cYield" type="number" value="95"></label>
+      </div>
+      <div class="g2" style="margin-top:12px"><div class="mets" id="cOut"></div><div class="tile"><h5 class="ht">Order cost: optimised vs no rotation</h5><div class="chart" id="cChart"></div></div></div>
+      <div class="tile formula" style="margin-top:12px"><h5 class="ht">The arithmetic</h5>
+        <div class="fgrid"><div><b>Boards along one side</b><code>n = ⌊(L + g) ÷ (l + g)⌋</code><span>L usable length, l board length, g gap or kerf</span></div><div><b>Boards per panel</b><code>n<sub>x</sub> × n<sub>y</sub></code><span>best of upright, turned and mixed</span></div><div><b>Boards per sheet</b><code>panels per sheet × boards per panel</code></div><div><b>Sheets for an order</b><code>⌈ qty ÷ (boards per sheet × yield) ⌉</code></div><div><b>Utilisation</b><code>boards × board area ÷ sheet area</code></div><div><b>Scrap (kg)</b><code>waste m² × thickness mm × density</code><span>FR-4 ≈ 1.85 g/cm³</span></div></div></div>
+    </div>
+
+    <div class="module reveal" id="m5">
+      <div class="mod-head"><div><div class="badge">05 · Design for panel</div><h3>A few millimetres can add boards</h3><p>The heatmap shows overall utilisation for every board size from 80 × 60 to 220 × 200 mm with the current sheet, panel and rules. Dark cells fit well; light cells waste laminate. Raise near-miss sizes with the customer at the design review.</p></div></div>
+      <div class="g2 g2w">
+        <div class="tile"><h5 class="ht">Utilisation by board size</h5><div class="chart" id="heat"></div></div>
+        <div><div class="tile"><h5 class="ht">Near-miss sizes for this board</h5><p class="sub">Smallest shrinks that add boards per sheet</p><ul class="nm" id="nm"></ul></div>
+          <div class="tile" style="margin-top:12px"><h5 class="ht">Which working panel suits this board?</h5><div class="scroll" style="max-height:none"><table class="tab" id="pnlT"></table></div></div></div>
+      </div>
+      <div class="tile" style="margin-top:12px"><div class="tr-h"><h5 class="ht">CAM advisor · recommendations for this layout</h5><span class="pill2 off aipill"><i></i>Rules</span></div><button class="btn sm go" id="advBtn" type="button">✦ Get recommendations</button><div class="advout" id="advOut"><span class="note">Reads the live layout, strategies, panel options and near-miss sizes.</span></div></div>
+    </div>
+
+    <div class="module reveal" id="m6">
+      <div class="mod-head"><div><div class="badge">06 · Colour &amp; finish</div><h3>Solder mask, surface finish and silkscreen</h3><p>Pick colours to see the board, the panels and the sheet re-render. Colour does not change the fit, but it does change cost, inspection and use.</p></div></div>
+      <div class="g2 g2w">
+        <div class="tile"><div class="pcbbig" id="pcbBig"></div><p class="note" id="swLbl" style="text-align:center"></p></div>
+        <div class="tile"><h5 class="ht">Solder mask</h5><div class="sws" id="swMask"></div><h5 class="ht" style="margin-top:12px">Pad finish</h5><div class="sws" id="swFin"></div><h5 class="ht" style="margin-top:12px">Silkscreen</h5><div class="sws" id="swSilk"></div>
+          <div class="scroll" style="max-height:none;margin-top:14px"><table class="tab" id="maskT"></table></div><div class="scroll" style="max-height:none;margin-top:10px"><table class="tab" id="finT"></table></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="impact" class="alt">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>Six months on the optimised layouts</h2></div>
+    <div class="dash">
+      <div class="card chart-card reveal"><div class="chart-head"><div><h3>Laminate utilisation by product family</h3><p class="sub">Bullet chart: bar = utilisation, mark = 80% target</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-bul="before" aria-pressed="false">Before</button><button type="button" data-bul="after" aria-pressed="true">After</button></div></div><div class="chart" id="bul"></div></div>
+      <div class="card chart-card reveal"><div class="chart-head"><div><h3>Monthly laminate scrap value</h3><p class="sub">Pareto chart: ₹ lakh by board type, line = cumulative share</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-par="before" aria-pressed="false">Before</button><button type="button" data-par="after" aria-pressed="true">After</button></div></div><div class="chart" id="par"></div></div>
+    </div>
+    <p class="footnote">Figures indicative; validated metrics available on request.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How a new board gets panelised now</h2></div><div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+    <div class="card reveal" style="overflow:hidden"><table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup>
+      <thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Orientation</th><td class="b">One direction, by habit</td><td class="a">Upright, turned and mixed tried at both levels</td></tr>
+        <tr><th scope="row">Who plans</th><td class="b">CAM engineer, in CAM software and Excel</td><td class="a">Sales and CAM on the same simulator</td></tr>
+        <tr><th scope="row">Time per enquiry</th><td class="b">About 45 minutes</td><td class="a">About 2 minutes</td></tr>
+        <tr><th scope="row">Board-type rules</th><td class="b">In people's heads</td><td class="a">Built in: border, gap, kerf, grain, depanel method</td></tr>
+        <tr><th scope="row">Customer design input</th><td class="b">None</td><td class="a">Near-miss sizes raised at design review</td></tr>
+        <tr><th scope="row">Scrap tracking</th><td class="b">Total weight a month</td><td class="a">Utilisation by product family against an 80% target</td></tr>
+      </tbody></table></div>
+  </div>
+</section>
+
+<section id="tools" style="padding-top:16px">
+  <div class="wrap">
+    <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The panelisation stack</h2></div>
+    <div class="tchips reveal">
+      <span class="chip"><i></i>Nesting engine <em>guillotine, two-block mixed orientation</em></span>
+      <span class="chip"><i></i>D3.js <em>2D simulator and charts</em></span>
+      <span class="chip"><i></i>OpenAI GPT-4o mini <em>CAM advisor</em></span>
+      <span class="chip"><i></i>Claude <em>rule book and build</em></span>
+      <span class="chip"><i></i>Excel <em>laminate and scrap history</em></span>
+      <span class="chip"><i></i>CAM software <em>final layout check</em></span>
+    </div>
+  </div>
+</section>
+
+<section id="takeaways">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any panel-based manufacturer can borrow</h2></div>
+    <div class="tk-grid">
+      <div class="card tk reveal"><div class="n">01</div><h3>Rotate at both levels</h3><p>Mixed orientation on the sheet and on the panel turned 24 boards into 48 for the same laminate. Check both levels before quoting.</p></div>
+      <div class="card tk reveal"><div class="n">02</div><h3>Put the rules in the tool</h3><p>Grain, border, gap and kerf differ by board type. A tool that knows them gives the right answer to sales, not just to CAM.</p></div>
+      <div class="card tk reveal"><div class="n">03</div><h3>Design for the panel</h3><p>A few millimetres off a board can add a row. Raise it at the design review, when the customer can still change it.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_shg_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_shg_key', k); else localStorage.removeItem('hmc_shg_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> The CAM advisor now uses ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_shg_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* ======================================================================
+   PCB MANUFACTURER · PCB PANELISATION — data and nesting engine (dummy figures)
+   ====================================================================== */
+const PAL = { pri: '#0B6E4F', deep: '#0A1F1A', cu: '#C8792E', gold: '#E8B04A', ink: '#1C2A25', mut: '#66756F', grid: '#E3EAE6', r0: '#0B6E4F', r90: '#C8792E', waste: '#E9DFD2' };
+const nf = v => Math.round(v).toLocaleString('en-IN');
+const fR = v => '₹' + (v >= 100 ? Math.round(v).toLocaleString('en-IN') : v.toFixed(2));
+const pct = v => (v * 100).toFixed(1) + '%';
+
+/* ---------- Board types ---------- */
+const TYPES = [
+ { id: 'cem1', n: 'CEM-1 single-sided', s: 'Paper core, glass top', sheet: [1220, 1092], pnl: [413, 357], cost: 2100, proc: 140, th: 1.6, dens: 1.55, border: 8, gap: 0, method: 'vscore', rotSheet: true, mask: 'green', finish: 'osp', yield: .97, layers: [['Silkscreen', 1, 'silk'], ['Solder mask', 1, 'mask'], ['Copper 35 µm', 1.2, 'cu'], ['CEM-1 core (paper + glass)', 9, '#D9C7A0']], use: 'AC display and remote-control boards, low-cost appliance controls', note: 'Punched or V-scored, no plated holes. Cheapest laminate; best for simple single-layer designs.' },
+ { id: 'fr4s', n: 'FR-4 single-sided', s: 'Glass-epoxy, one copper layer', sheet: [1220, 1092], pnl: [413, 357], cost: 3400, proc: 180, th: 1.6, dens: 1.85, border: 10, gap: 0, method: 'vscore', rotSheet: true, mask: 'green', finish: 'hasl', yield: .97, layers: [['Silkscreen', 1, 'silk'], ['Solder mask', 1, 'mask'], ['Copper 35 µm', 1.2, 'cu'], ['FR-4 core', 9, '#CFC08A']], use: 'Power supplies, fan and motor drivers', note: 'Stronger and more stable than CEM-1; still no plated through-holes.' },
+ { id: 'fr4d', n: 'FR-4 double-sided PTH', s: 'Two copper layers, plated holes', sheet: [1220, 1092], pnl: [413, 357], cost: 4600, proc: 320, th: 1.6, dens: 1.85, border: 10, gap: 2, method: 'route', rotSheet: true, mask: 'green', finish: 'hasl', yield: .95, layers: [['Silkscreen', 1, 'silk'], ['Solder mask', 1, 'mask'], ['Copper 35 µm + plating', 1.4, 'cu'], ['FR-4 core', 8, '#CFC08A'], ['Copper 35 µm + plating', 1.4, 'cu'], ['Solder mask', 1, 'mask']], use: 'AC indoor and outdoor controllers, washing-machine boards', note: 'Plated through-holes join the two sides. The workhorse of appliance electronics.' },
+ { id: 'ml', n: 'FR-4 multilayer (4–8 L)', s: 'Cores + prepreg, pressed', sheet: [1220, 1092], pnl: [413, 357], cost: 9800, proc: 760, th: 1.6, dens: 1.9, border: 15, gap: 2, method: 'route', rotSheet: false, mask: 'green', finish: 'enig', yield: .92, layers: [['Solder mask', 1, 'mask'], ['L1 copper', 1, 'cu'], ['Prepreg', 2, '#E2D59E'], ['L2 copper (plane)', 1, 'cu'], ['FR-4 core', 4, '#CFC08A'], ['L3 copper (plane)', 1, 'cu'], ['Prepreg', 2, '#E2D59E'], ['L4 copper', 1, 'cu'], ['Solder mask', 1, 'mask']], use: 'Inverter AC drives, IoT and Wi-Fi modules', note: 'Panels go through a lamination press, so grain direction must be the same on every panel: rotation on the sheet is off by default.' },
+ { id: 'mc', n: 'Aluminium MCPCB', s: 'Metal core for heat', sheet: [1220, 1092], pnl: [413, 357], cost: 7800, proc: 260, th: 1.6, dens: 2.7, border: 8, gap: 0, method: 'vscore', rotSheet: true, mask: 'white', finish: 'osp', yield: .96, layers: [['Silkscreen', 1, 'silk'], ['White solder mask', 1, 'mask'], ['Copper 35–70 µm', 1.4, 'cu'], ['Thermal dielectric', 1, '#9C8F7A'], ['Aluminium base 1.5 mm', 8, '#B9C0C7']], use: 'LED lighting, power modules, compressor drives', note: 'Aluminium carries heat away. White mask reflects LED light. V-scored, as routing aluminium wears tools fast.' },
+ { id: 'hf', n: 'High-frequency (PTFE)', s: 'Low-loss RF laminate', sheet: [610, 457], pnl: [303, 226], cost: 18500, proc: 900, th: .8, dens: 2.2, border: 10, gap: 2, method: 'route', rotSheet: false, mask: 'green', finish: 'enig', yield: .9, layers: [['Solder mask', 1, 'mask'], ['Copper 18 µm', 1, 'cu'], ['PTFE / ceramic core', 6, '#E8E1D6'], ['Copper 18 µm (ground)', 1, 'cu'], ['Solder mask', 1, 'mask']], use: 'RF, antennas, radar sensors', note: 'Supplied in smaller 24 × 18 inch sheets at a high price per sheet, so every square millimetre counts.' }
+];
+const MASKS = { green: ['Green', '#1E7B4F', 'Standard. Cheapest, best contrast for inspection.'], matt: ['Matt green', '#2F6B4A', 'Less glare under AOI cameras.'], black: ['Black', '#1A1C1E', 'Premium look; harder to inspect traces.'], white: ['White', '#F2F2EE', 'LED boards: reflects light. Yellows if overheated.'], blue: ['Blue', '#1D4E9E', 'Coding variants or prototypes.'], red: ['Red', '#A8262C', 'Prototypes, high visibility.'], yellow: ['Yellow', '#D9B526', 'Rare; poor silkscreen contrast.'] };
+const FIN = { hasl: ['HASL (lead-free)', '#C9CCD1', 'Low cost, uneven surface. Fine for through-hole.'], enig: ['ENIG (gold)', '#D4AF37', 'Flat, long shelf life. Fine-pitch and BGA.'], osp: ['OSP (bare copper)', '#C8792E', 'Cheapest, short shelf life. Single-sided boards.'], isn: ['Immersion tin', '#D7D9DC', 'Flat surface, press-fit pins.'] };
+const SILK = { white: '#FFFFFF', black: '#111111', yellow: '#F2D24B' };
+const SHEETS = [[1220, 1092, '48 × 43 in'], [1220, 1020, '48 × 40 in'], [1245, 1041, '49 × 41 in'], [1220, 1067, '48 × 42 in'], [610, 457, '24 × 18 in']];
+const PANELS = [[413, 357, 'Standard panel'], [406, 508, '16 × 20 in'], [457, 610, '18 × 24 in'], [305, 457, '12 × 18 in'], [508, 610, '20 × 24 in'], [356, 406, '14 × 16 in']];
+
+/* ---------- Nesting engine (guillotine, two-block mixed orientation) ---------- */
+function grid(W, H, w, h, g, rot, ox = 0, oy = 0){ const nx = Math.floor((W + g) / (w + g)), ny = Math.floor((H + g) / (h + g)); const out = []; if (nx < 1 || ny < 1) return out;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) out.push({ x: ox + i * (w + g), y: oy + j * (h + g), w, h, rot }); return out; }
+function bestIn(W, H, w, h, g, allowRot){
+  const C = [{ k: '0°', p: grid(W, H, w, h, g, 0) }];
+  if (allowRot && w !== h){ C.push({ k: '90°', p: grid(W, H, h, w, g, 90) });
+    [[w, h, 0, h, w, 90], [h, w, 90, w, h, 0]].forEach(([aw, ah, ar, bw, bh, br]) => {
+      const nx = Math.floor((W + g) / (aw + g)), ny = Math.floor((H + g) / (ah + g));
+      for (let c = 1; c < nx; c++){ const used = c * (aw + g); const A = grid(used - g, H, aw, ah, g, ar), B = grid(W - used, H, bw, bh, g, br, used, 0); if (B.length) C.push({ k: 'mixed (columns)', p: A.concat(B) }); }
+      for (let r = 1; r < ny; r++){ const used = r * (ah + g); const A = grid(W, used - g, aw, ah, g, ar), B = grid(W, H - used, bw, bh, g, br, 0, used); if (B.length) C.push({ k: 'mixed (rows)', p: A.concat(B) }); } }); }
+  C.forEach(c => { c.n = c.p.length; c.rots = c.p.filter(p => p.rot).length; });
+  C.sort((a, b) => b.n - a.n || Math.min(a.rots, a.n - a.rots) - Math.min(b.rots, b.n - b.rots));
+  return C[0]; }
+function center(p, W, H, ox, oy){ if (!p.length) return p; const mx = Math.max(...p.map(q => q.x + q.w)), my = Math.max(...p.map(q => q.y + q.h)); const dx = (W - mx) / 2, dy = (H - my) / 2; return p.map(q => ({ ...q, x: q.x + dx + ox, y: q.y + dy + oy })); }
+function solve(c){
+  const pu = [c.pw - 2 * c.border, c.ph - 2 * c.border];
+  const pb = bestIn(pu[0], pu[1], c.bw, c.bh, c.gap, c.rotBoard); pb.p = center(pb.p, pu[0], pu[1], c.border, c.border);
+  const su = [c.sw - 2 * c.trim, c.sh - 2 * c.trim];
+  const sp = bestIn(su[0], su[1], c.pw, c.ph, c.kerf, c.rotSheet); sp.p = sp.p.map(q => ({ ...q, x: q.x + c.trim, y: q.y + c.trim }));
+  const nP = sp.n, nB = pb.n, aS = c.sw * c.sh, aP = c.pw * c.ph, aB = c.bw * c.bh;
+  const direct = bestIn(su[0], su[1], c.bw, c.bh, c.gap, true).n;
+  return { sp, pb, nP, nB, per: nP * nB, uSP: nP * aP / aS, uPB: nB * aB / aP, uAll: nP * nB * aB / aS, direct, aS, aP, aB }; }
+function strategies(c){ const S = [['Both fixed at 0°', false, false], ['Rotate panels on sheet', true, false], ['Rotate boards on panel', false, true], ['Optimised: both', true, true]];
+  const out = S.map(([n, rs, rb]) => { const r = solve({ ...c, rotSheet: rs, rotBoard: rb }); return { n, r, ok: rs ? c.rotSheetAllowed : true }; });
+  return out; }
+/* near-miss finder: smallest board shrink that adds boards per sheet */
+function nearMiss(c){ const base = solve(c).per, res = [];
+  for (let dw = 0; dw <= 30; dw++) for (let dh = 0; dh <= 30; dh++){ if (!dw && !dh) continue; const r = solve({ ...c, bw: c.bw - dw, bh: c.bh - dh }); if (r.per > base) res.push({ dw, dh, per: r.per, cost: dw + dh }); }
+  res.sort((a, b) => a.cost - b.cost || b.per - a.per); const seen = new Set(), top = []; for (const r of res){ if (seen.has(r.per)) continue; if (top.some(t => t.dw <= r.dw && t.dh <= r.dh)) continue; seen.add(r.per); top.push(r); if (top.length === 3) break; } return { base, top }; }
+
+/* ======================================================================
+   UI · 2D SIMULATOR · CALCULATOR · DESIGN-FOR-PANEL · COLOUR · IMPACT
+   ====================================================================== */
+const C = { type: 'fr4d', sw: 1220, sh: 1092, pw: 413, ph: 357, bw: 150, bh: 125, kerf: 3, trim: 0, border: 10, gap: 2, rotSheet: true, rotBoard: true, rotSheetAllowed: true, mask: 'green', finish: 'hasl', silk: 'white', qty: 10000 };
+let VIEW = 'sheet', R = null;
+const TY = () => TYPES.find(t => t.id === C.type);
+function mix(hex, t){ const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, m = t > 0 ? 255 : 0, a = Math.abs(t); return '#' + [r, g, b].map(v => Math.round(v + (m - v) * a).toString(16).padStart(2, '0')).join(''); }
+const lum = hex => { const n = parseInt(hex.slice(1), 16); return (.2126 * (n >> 16) + .7152 * ((n >> 8) & 255) + .0722 * (n & 255)) / 255; };
+
+/* ---------- PCB artwork (local coordinates, w × h mm) ---------- */
+function pcbArt(w, h, id){ const mk = MASKS[C.mask][1], fin = FIN[C.finish][1], sk = SILK[C.silk], tr = mix(mk, lum(mk) > .6 ? -.12 : .18), s = Math.min(w, h), u = s / 100, sw = Math.max(.35, u * .9);
+  const isMC = C.type === 'mc'; let o = `<g id="${id}"><rect width="${w}" height="${h}" rx="${u * 1.6}" fill="${mk}"/>`;
+  if (isMC) o += `<rect width="${w}" height="${h}" rx="${u * 1.6}" fill="none" stroke="#B9C0C7" stroke-width="${u * .9}"/>`;
+  // traces
+  const T = [[.12, .3, .45, .3, .45, .45], [.12, .38, .38, .38, .38, .6, .62, .6], [.7, .2, .7, .5, .85, .5], [.2, .82, .2, .65, .5, .65, .5, .52], [.55, .82, .55, .72, .88, .72, .88, .3], [.3, .82, .3, .74, .42, .74]];
+  T.forEach(t => { const pts = []; for (let i = 0; i < t.length; i += 2) pts.push((t[i] * w).toFixed(1) + ',' + (t[i + 1] * h).toFixed(1)); o += `<polyline points="${pts.join(' ')}" fill="none" stroke="${tr}" stroke-width="${sw * 1.3}" stroke-linejoin="round"/>`; });
+  // IC footprint
+  const ix = .38 * w, iy = .3 * h, iw = .24 * w, ih = .28 * h; o += `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="none" stroke="${sk}" stroke-width="${sw * .7}"/><circle cx="${ix + u * 2.4}" cy="${iy + u * 2.4}" r="${u * 1}" fill="${sk}"/>`;
+  for (let i = 0; i < 6; i++){ const py = iy + ih * (.12 + i * .15); o += `<rect x="${ix - u * 3}" y="${py}" width="${u * 2.6}" height="${u * 1.4}" fill="${fin}"/><rect x="${ix + iw + u * .4}" y="${py}" width="${u * 2.6}" height="${u * 1.4}" fill="${fin}"/>`; }
+  // connector row
+  for (let i = 0; i < 8; i++) o += `<rect x="${w * (.18 + i * .055)}" y="${h * .86}" width="${u * 3.2}" height="${u * 4.2}" rx="${u * .6}" fill="${fin}"/>`;
+  // passives
+  [[.72, .18], [.78, .18], [.15, .5], [.15, .58], [.82, .62], [.82, .7]].forEach(([a, b]) => o += `<rect x="${a * w}" y="${b * h}" width="${u * 2}" height="${u * 1.3}" fill="${fin}"/><rect x="${a * w + u * 3.2}" y="${b * h}" width="${u * 2}" height="${u * 1.3}" fill="${fin}"/>`);
+  // mounting holes
+  [[.06, .08], [.94, .08], [.06, .92], [.94, .92]].forEach(([a, b]) => o += `<circle cx="${a * w}" cy="${b * h}" r="${u * 2.6}" fill="${fin}"/><circle cx="${a * w}" cy="${b * h}" r="${u * 1.5}" fill="#0E1210"/>`);
+  // silkscreen
+  o += `<text x="${w * .1}" y="${h * .2}" font-size="${u * 5.5}" font-weight="800" fill="${sk}" font-family="Inter,Arial">SHG-A1</text><text x="${w * .1}" y="${h * .2 + u * 5}" font-size="${u * 3.2}" fill="${sk}" font-family="Inter,Arial">REV 2 · ${C.bw}×${C.bh}</text>`;
+  o += `<path d="M${w * .9} ${h * .3} l${-u * 3} ${u * 5} h${u * 6} z" fill="${sk}"/><text x="${w * .9}" y="${h * .3 + u * 9}" text-anchor="middle" font-size="${u * 3.2}" font-weight="700" fill="${sk}" font-family="Inter,Arial">UP</text>`;
+  return o + '</g>'; }
+function panelArt(id, pid){ const { pw, ph, border } = C, s = Math.min(pw, ph), u = s / 100; let o = `<g id="${id}"><rect width="${pw}" height="${ph}" fill="${mix(MASKS[C.mask][1], lum(MASKS[C.mask][1]) > .6 ? -.06 : -.25)}"/>`;
+  if (border > 0){ o += `<rect x="${border / 2}" y="${border / 2}" width="${pw - border}" height="${ph - border}" fill="none" stroke="${FIN[C.finish][1]}" stroke-width="${Math.max(.5, border * .25)}" opacity=".55"/>`;
+    [[border / 2, border / 2], [pw - border / 2, border / 2], [border / 2, ph - border / 2], [pw - border / 2, ph - border / 2]].forEach(([x, y]) => o += `<circle cx="${x}" cy="${y}" r="${Math.min(3.2, border * .3)}" fill="#0E1210"/>`);
+    [[pw * .3, border / 2], [pw * .7, ph - border / 2], [border / 2, ph * .6]].forEach(([x, y]) => o += `<circle cx="${x}" cy="${y}" r="${Math.min(1.6, border * .16)}" fill="${FIN[C.finish][1]}"/>`); }
+  R.pb.p.forEach((q, i) => { o += `<g class="pc" data-k="b${i}" style="animation-delay:${i * 60}ms">` + (q.rot ? `<use href="#${pid}" transform="translate(${q.x + q.w},${q.y}) rotate(90)"/>` : `<use href="#${pid}" transform="translate(${q.x},${q.y})"/>`) + '</g>'; });
+  if (C.gap === 0 && R.pb.p.length) { const xs = new Set(), ys = new Set(); R.pb.p.forEach(q => { xs.add(+(q.x + q.w).toFixed(1)); ys.add(+(q.y + q.h).toFixed(1)); }); [...xs].slice(0, -1).forEach(x => o += `<line x1="${x}" x2="${x}" y1="0" y2="${ph}" stroke="#fff" stroke-width="${u * .35}" stroke-dasharray="${u * 2} ${u}" opacity=".7"/>`); [...ys].slice(0, -1).forEach(y => o += `<line y1="${y}" y2="${y}" x1="0" x2="${pw}" stroke="#fff" stroke-width="${u * .35}" stroke-dasharray="${u * 2} ${u}" opacity=".7"/>`); }
+  return o + '</g>'; }
+function dimH(x1, x2, y, t, fs){ return `<g class="dim"><line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/><line x1="${x1}" x2="${x1}" y1="${y - fs * .4}" y2="${y + fs * .4}"/><line x1="${x2}" x2="${x2}" y1="${y - fs * .4}" y2="${y + fs * .4}"/><text x="${(x1 + x2) / 2}" y="${y - fs * .35}" text-anchor="middle" font-size="${fs}">${t}</text></g>`; }
+function dimV(y1, y2, x, t, fs){ return `<g class="dim"><line y1="${y1}" y2="${y2}" x1="${x}" x2="${x}"/><line y1="${y1}" y2="${y1}" x1="${x - fs * .4}" x2="${x + fs * .4}"/><line y1="${y2}" y2="${y2}" x1="${x - fs * .4}" x2="${x + fs * .4}"/><text transform="translate(${x - fs * .45},${(y1 + y2) / 2}) rotate(-90)" text-anchor="middle" font-size="${fs}">${t}</text></g>`; }
+function drawSim(){ R = solve(C); const el = $('sim'); let W, H, body = '', fs;
+  const defs = `<defs><pattern id="grain" width="14" height="6" patternUnits="userSpaceOnUse"><path d="M0 3h14" stroke="#B9783E" stroke-width=".6" opacity=".5"/></pattern><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v10" stroke="#B36A2E" stroke-width="2.2" opacity=".35"/></pattern><linearGradient id="cuG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#E3A56C"/><stop offset=".5" stop-color="#C8792E"/><stop offset="1" stop-color="#DA9A5E"/></linearGradient>${pcbArt(C.bw, C.bh, 'pcbA')}${VIEW === 'board' ? '' : panelArt('panA', 'pcbA')}</defs>`;
+  if (VIEW === 'sheet'){ W = C.sw; H = C.sh; fs = W / 55; body += `<rect width="${W}" height="${H}" fill="url(#cuG)"/><rect width="${W}" height="${H}" fill="url(#hatch)"/><rect width="${W}" height="${H}" fill="url(#grain)"/>`;
+    R.sp.p.forEach((q, i) => { body += `<g class="pc" data-k="p${i}" style="animation-delay:${i * 110}ms">` + (q.rot ? `<use href="#panA" transform="translate(${q.x + q.w},${q.y}) rotate(90)"/>` : `<use href="#panA" transform="translate(${q.x},${q.y})"/>`) + `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="none" stroke="${q.rot ? PAL.r90 : '#fff'}" stroke-width="${fs * .22}"/><g transform="translate(${q.x + q.w / 2},${q.y + q.h / 2})"><rect x="${-fs * 1.9}" y="${-fs * .85}" width="${fs * 3.8}" height="${fs * 1.6}" rx="${fs * .4}" fill="${q.rot ? PAL.r90 : PAL.deep}" opacity=".9"/><text text-anchor="middle" y="${fs * .38}" font-size="${fs}" font-weight="800" fill="#fff">P${i + 1}${q.rot ? ' ↻' : ''}</text></g></g>`; });
+    body += dimH(0, W, -fs * 1.2, `Laminate sheet ${C.sw} mm`, fs) + dimV(0, H, -fs * 1.2, `${C.sh} mm`, fs) + `<text x="${W}" y="${H + fs * 1.5}" text-anchor="end" font-size="${fs * .85}" fill="${PAL.mut}">grain (warp) direction ⟶ · hatched copper = offcut / waste</text>`; }
+  else if (VIEW === 'panel'){ W = C.pw; H = C.ph; fs = W / 50; body += `<use href="#panA"/>`; R.pb.p.forEach((q, i) => body += `<rect class="pc" data-k="b${i}" x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="none" stroke="${q.rot ? PAL.r90 : 'none'}" stroke-width="${fs * .2}"/>`);
+    body += dimH(0, W, -fs * 1.2, `Working panel ${C.pw} mm`, fs) + dimV(0, H, -fs * 1.2, `${C.ph} mm`, fs);
+    if (C.border > 0) body += `<text x="${W / 2}" y="${H + fs * 1.5}" text-anchor="middle" font-size="${fs * .8}" fill="${PAL.mut}">${C.border} mm border with tooling holes and fiducials · ${C.gap ? C.gap + ' mm routing gap' : 'V-score, no gap'} · orange outline = rotated 90°</text>`; }
+  else { W = C.bw; H = C.bh; fs = W / 32; body += `<use href="#pcbA"/>` + dimH(0, W, -fs * 1.2, `Board ${C.bw} mm`, fs) + dimV(0, H, -fs * 1.2, `${C.bh} mm`, fs) + `<text x="${W / 2}" y="${H + fs * 1.4}" text-anchor="middle" font-size="${fs * .75}" fill="${PAL.mut}">${esc(MASKS[C.mask][0])} mask · ${esc(FIN[C.finish][0])} pads · ${C.silk} silkscreen · ▲ UP marks design orientation</text>`; }
+  const pad = fs * 2.6; el.innerHTML = `<svg viewBox="${-pad} ${-pad} ${W + pad * 1.6} ${H + pad * 1.6}" width="100%" role="img" aria-label="${VIEW} layout">${defs}${body}</svg>`;
+  el.querySelector('svg').addEventListener('mousemove', ev => { const g = ev.target.closest('[data-k]'); if (!g) return hideTip(); const k = g.dataset.k, i = +k.slice(1);
+    if (k[0] === 'p'){ const q = R.sp.p[i]; showTip(`<b>Panel P${i + 1}</b><br>${q.rot ? 'Rotated 90° · grain runs across the panel' : 'Upright · grain along the panel'}<br>at x ${Math.round(q.x)}, y ${Math.round(q.y)} mm · ${R.nB} boards`, ev); }
+    else { const q = R.pb.p[i]; showTip(`<b>Board ${i + 1}</b><br>${q.rot ? 'Rotated 90°' : 'Upright'} · ${Math.round(q.w)} × ${Math.round(q.h)} mm footprint`, ev); } });
+  el.querySelector('svg').addEventListener('mouseleave', hideTip);
+  drawMetrics(); }
+function drawMetrics(){ const t = TY(), wasteM2 = R.aS * (1 - R.uAll) / 1e6, kg = wasteM2 * t.th * t.dens;
+  const M = [['Panels per sheet', R.nP, R.sp.k], ['Boards per panel', R.nB, R.pb.k], ['Boards per sheet', R.per, `theoretical max without panels: ${R.direct}`], ['Sheet → panel yield', pct(R.uSP), 'area of the sheet that becomes panels'], ['Panel → board yield', pct(R.uPB), 'area of each panel that becomes boards'], ['Overall utilisation', pct(R.uAll), `${wasteM2.toFixed(2)} m² · ${kg.toFixed(2)} kg waste per sheet`]];
+  $('mets').innerHTML = M.map((m, i) => `<div class="mt${i === 2 || i === 5 ? ' hi' : ''}"><span>${m[0]}</span><b>${m[1]}</b><em>${esc(String(m[2]))}</em></div>`).join('');
+  $('simHead').textContent = `${R.per} boards of ${C.bw} × ${C.bh} mm from one ${C.sw} × ${C.sh} mm sheet: ${R.nP} panel${R.nP === 1 ? "" : "s"} × ${R.nB} board${R.nB === 1 ? "" : "s"}, ${pct(R.uAll)} of the laminate used`;
+  drawStrat(); drawCalc(); }
+function drawStrat(){ const S = strategies(C), el = $('strat'), w = Math.max(320, el.clientWidth || 600), rh = 34, h = S.length * rh + 24, lw = Math.min(190, w * .38); const mx = Math.max(R.direct, ...S.map(s => s.r.per));
+  const x = d3.scaleLinear().domain([0, mx]).range([0, w - lw - 70]); const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  S.forEach((d, i) => { const y = 6 + i * rh, best = i === S.length - 1; s.append('text').attr('x', lw - 8).attr('y', y + 17).attr('text-anchor', 'end').attr('font-size', 11.5).attr('font-weight', best ? 800 : 500).attr('fill', PAL.ink).text(w < 480 ? ['Fixed 0°', 'Rotate panels', 'Rotate boards', 'Optimised'][i] : d.n);
+    s.append('rect').attr('x', lw).attr('y', y + 4).attr('height', 20).attr('rx', 4).attr('fill', best ? PAL.pri : (!C.rotSheetAllowed && /panels|both/.test(d.n) ? '#D6DDD9' : '#A9BDB3')).attr('width', 0).transition().duration(reduce ? 0 : 600).attr('width', x(d.r.per));
+    s.append('text').attr('x', lw + x(d.r.per) + 6).attr('y', y + 18).attr('font-size', 11.5).attr('font-weight', 700).attr('fill', PAL.deep).text(`${d.r.per} · ${pct(d.r.uAll)}`); });
+  s.append('line').attr('x1', lw + x(R.direct)).attr('x2', lw + x(R.direct)).attr('y1', 2).attr('y2', h - 18).attr('stroke', PAL.cu).attr('stroke-dasharray', '4 3'); s.append('text').attr('x', lw + x(R.direct)).attr('y', h - 4).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', PAL.cu).text(`No-panel ceiling: ${R.direct}`);
+  const b = S[0].r.per, o = S[3].r.per; $('stratT').textContent = o > b ? `Letting both levels rotate gives ${o} boards a sheet instead of ${b}, ${Math.round((o / b - 1) * 100)}% more from the same laminate` : `For this size, rotation adds nothing: ${o} boards a sheet either way`; }
+
+/* ---------- Calculator ---------- */
+function drawCalc(){ const t = TY(), q = +$('cQty').value || 0, cs = +$('cSheet').value || t.cost, cp = +$('cProc').value || t.proc, y = (+$('cYield').value || 95) / 100;
+  const calc = r => { const sheets = r.per ? Math.ceil(q / (r.per * y)) : 0, panels = r.nB ? Math.ceil(q / (r.nB * y)) : 0, lam = sheets * cs, proc = panels * cp; return { sheets, panels, lam, proc, tot: lam + proc, per: q ? (lam + proc) / q : 0, waste: sheets * R.aS * (1 - r.uAll) / 1e6 * t.th * t.dens }; };
+  const o = calc(R), n = calc(solve({ ...C, rotSheet: false, rotBoard: false }));
+  $('cOut').innerHTML = [['Laminate sheets', nf(o.sheets), `vs ${nf(n.sheets)} without rotation`], ['Working panels', nf(o.panels), `${R.nB} boards each, at ${Math.round(y * 100)}% yield`], ['Laminate cost', fR(o.lam), `saves ${fR(n.lam - o.lam)}`], ['Process cost', fR(o.proc), `${fR(cp)} per panel`], ['Cost per board', fR(o.per), `vs ${fR(n.per)}`], ['Laminate scrap', nf(o.waste) + ' kg', `vs ${nf(n.waste)} kg`]].map((m, i) => `<div class="mt${i === 4 ? ' hi' : ''}"><span>${m[0]}</span><b>${m[1]}</b><em>${m[2]}</em></div>`).join('');
+  const el = $('cChart'), w = Math.max(300, el.clientWidth || 500), h = 150, lw = 110; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'); const x = d3.scaleLinear().domain([0, Math.max(n.tot, o.tot) || 1]).range([0, w - lw - 90]);
+  [['Without rotation', n], ['Optimised', o]].forEach(([lab, d], i) => { const yy = 20 + i * 56; s.append('text').attr('x', lw - 8).attr('y', yy + 20).attr('text-anchor', 'end').attr('font-size', 11.5).attr('font-weight', i ? 800 : 500).attr('fill', PAL.ink).text(lab);
+    s.append('rect').attr('x', lw).attr('y', yy + 4).attr('height', 26).attr('width', x(d.lam)).attr('fill', i ? PAL.cu : '#E2C3A3'); s.append('rect').attr('x', lw + x(d.lam)).attr('y', yy + 4).attr('height', 26).attr('width', x(d.proc)).attr('fill', i ? PAL.pri : '#A9BDB3');
+    s.append('text').attr('x', lw + x(d.tot) + 6).attr('y', yy + 22).attr('font-size', 11.5).attr('font-weight', 800).attr('fill', PAL.deep).text(fR(d.tot)); });
+  s.append('text').attr('x', lw).attr('y', h - 4).attr('font-size', 10).attr('fill', PAL.mut).text('■ laminate   ■ panel processing'); }
+
+/* ---------- Design for panel: size heatmap, near misses, panel options ---------- */
+function drawHeat(){ const el = $('heat'), w = Math.max(320, Math.min(el.clientWidth || 600, 760)), XS = d3.range(80, 225, 5), YS = d3.range(60, 205, 5), lw = 34, top = 8, cw = (w - lw - 8) / XS.length, ch = Math.max(9, Math.min(16, cw)), h = top + YS.length * ch + 30;
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'); const col = d3.scaleSequential(d3.interpolateRgbBasis(['#F6EFE6', '#E8B04A', '#2E8B62', '#0A3D2C'])).domain([.2, .8]);
+  YS.forEach((by, j) => XS.forEach((bx, i) => { const r = solve({ ...C, bw: bx, bh: by }); s.append('rect').attr('x', lw + i * cw).attr('y', top + j * ch).attr('width', cw - .6).attr('height', ch - .6).attr('fill', r.per ? col(r.uAll) : '#EEE').style('cursor', 'pointer')
+    .on('mousemove', ev => showTip(`<b>${bx} × ${by} mm</b><br>${r.per} boards a sheet · ${pct(r.uAll)} used`, ev)).on('mouseleave', hideTip).on('click', () => { $('bw').value = bx; $('bh').value = by; readC(); drawAll(); toast(`Board set to ${bx} × ${by} mm`); }); }));
+  const ci = XS.indexOf(Math.round(C.bw / 5) * 5), cj = YS.indexOf(Math.round(C.bh / 5) * 5); if (ci >= 0 && cj >= 0) s.append('rect').attr('x', lw + ci * cw - 1).attr('y', top + cj * ch - 1).attr('width', cw + 1.4).attr('height', ch + 1.4).attr('fill', 'none').attr('stroke', '#E0262B').attr('stroke-width', 2.4);
+  YS.forEach((by, j) => { if (by % 20 === 0) s.append('text').attr('x', lw - 5).attr('y', top + j * ch + ch * .8).attr('text-anchor', 'end').attr('font-size', 9).attr('fill', PAL.mut).text(by); });
+  XS.forEach((bx, i) => { if (bx % 20 === 0) s.append('text').attr('x', lw + i * cw + cw / 2).attr('y', top + YS.length * ch + 12).attr('text-anchor', 'middle').attr('font-size', 9).attr('fill', PAL.mut).text(bx); });
+  s.append('text').attr('x', lw + (w - lw) / 2).attr('y', h - 3).attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', PAL.mut).text(w < 520 ? 'width → · height ↓ · red = current' : 'Board width (mm) → · height (mm) ↓ · red box = current board · click any cell to try it');
+  const nm = nearMiss(C); $('nm').innerHTML = nm.top.length ? nm.top.map(t => `<li><b>${C.bw - t.dw} × ${C.bh - t.dh} mm</b><span>shrink ${t.dw ? t.dw + ' mm in width' : ''}${t.dw && t.dh ? ' and ' : ''}${t.dh ? t.dh + ' mm in height' : ''}</span><em>${nm.base} → ${t.per} boards a sheet (+${Math.round((t.per / nm.base - 1) * 100)}%)</em><button class="btn sm" type="button" data-w="${C.bw - t.dw}" data-h="${C.bh - t.dh}">Try</button></li>`).join('') : `<li><span>No shrink of up to 30 mm adds a board for this panel. The layout is already efficient.</span></li>`;
+  $('nm').querySelectorAll('button').forEach(b => b.onclick = () => { $('bw').value = b.dataset.w; $('bh').value = b.dataset.h; readC(); drawAll(); });
+  const rows = PANELS.map(p => ({ p, r: solve({ ...C, pw: p[0], ph: p[1] }) })).sort((a, b) => b.r.per - a.r.per); const best = rows[0].r.per;
+  $('pnlT').innerHTML = '<thead><tr><th>Working panel</th><th class="r">Panels / sheet</th><th class="r">Boards / panel</th><th class="r">Boards / sheet</th><th class="r">Utilisation</th></tr></thead><tbody>' + rows.map(({ p, r }) => `<tr data-pw="${p[0]}" data-ph="${p[1]}" title="Click to use this panel"${p[0] === C.pw && p[1] === C.ph ? ' class="sel"' : ''}><td><b>${p[0]} × ${p[1]}</b><br><span class="note">${p[2]}</span></td><td class="r">${r.nP}</td><td class="r">${r.nB}</td><td class="r"><b>${r.per}</b></td><td class="r"><span class="ubar"><i style="width:${(r.uAll * 100).toFixed(0)}%;background:${r.per === best ? PAL.pri : '#A9BDB3'}"></i></span>${pct(r.uAll)}</td></tr>`).join('') + '</tbody>';
+  $('pnlT').querySelectorAll('tr[data-pw]').forEach(b => b.onclick = () => { $('pw').value = b.dataset.pw; $('ph').value = b.dataset.ph; readC(); drawAll(); }); }
+
+/* ---------- Board types, stack-up, colour ---------- */
+function drawTypes(){ $('types').innerHTML = TYPES.map(t => `<button type="button" class="ty${t.id === C.type ? ' on' : ''}" data-t="${t.id}"><b>${esc(t.n)}</b><span>${esc(t.s)}</span><em>${esc(t.use)}</em></button>`).join(''); $('types').querySelectorAll('.ty').forEach(b => b.onclick = () => setType(b.dataset.t)); drawStack(); }
+function drawStack(){ const t = TY(), el = $('stack'), w = Math.max(300, el.clientWidth || 500), u = 9, tot = sum(t.layers.map(l => l[1])), lw = w * .5, h = tot * u + 20; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'); let y = 10;
+  t.layers.forEach(l => { const c = l[2] === 'mask' ? MASKS[C.mask][1] : l[2] === 'cu' ? PAL.cu : l[2] === 'silk' ? SILK[C.silk] : l[2]; const hh = l[1] * u; s.append('rect').attr('x', 10).attr('y', y).attr('width', lw).attr('height', hh).attr('fill', c).attr('stroke', '#0002').attr('stroke-width', .5); if (l[2] === 'silk') s.append('rect').attr('x', 10).attr('y', y).attr('width', lw * .3).attr('height', hh).attr('fill', '#fff').attr('stroke', '#999').attr('stroke-width', .4);
+    s.append('line').attr('x1', lw + 14).attr('x2', lw + 26).attr('y1', y + hh / 2).attr('y2', y + hh / 2).attr('stroke', PAL.mut); s.append('text').attr('x', lw + 30).attr('y', y + hh / 2 + 4).attr('font-size', 11).attr('fill', PAL.ink).text(l[0]); y += hh; });
+  $('tyDet').innerHTML = `<h6>${esc(t.n)}</h6><p>${esc(t.note)}</p><div class="kv"><span>Sheet</span><b>${t.sheet[0]} × ${t.sheet[1]} mm</b><span>Working panel</span><b>${t.pnl[0]} × ${t.pnl[1]} mm</b><span>Thickness</span><b>${t.th} mm</b><span>Indicative sheet cost</span><b>${fR(t.cost)}</b><span>Depanel method</span><b>${t.method === 'vscore' ? 'V-score' : 'Tab routing'}</b><span>Rotate panels on sheet</span><b>${t.rotSheet ? 'Allowed' : 'No: keep grain uniform'}</b><span>Typical mask / finish</span><b>${MASKS[t.mask][0]} / ${FIN[t.finish][0]}</b><span>Used for</span><b>${esc(t.use)}</b></div>`; }
+function setType(id){ C.type = id; const t = TY(); [['sw', t.sheet[0]], ['sh', t.sheet[1]], ['pw', t.pnl[0]], ['ph', t.pnl[1]], ['border', t.border], ['gap', t.gap]].forEach(([k, v]) => $(k).value = v);
+  $('method').value = t.method; $('rotSheet').checked = t.rotSheet; C.rotSheetAllowed = t.rotSheet; C.mask = t.mask; C.finish = t.finish; $('cSheet').value = t.cost; $('cProc').value = t.proc; $('cYield').value = Math.round(t.yield * 100); $('ty').value = id; syncSw(); readC(); drawTypes(); drawAll(); }
+function swatches(){ $('swMask').innerHTML = Object.entries(MASKS).map(([k, m]) => `<button type="button" class="sw" data-m="${k}" title="${m[0]}" style="background:${m[1]}" aria-label="${m[0]} mask"></button>`).join('');
+  $('swFin').innerHTML = Object.entries(FIN).map(([k, f]) => `<button type="button" class="sw" data-f="${k}" title="${f[0]}" style="background:${f[1]}" aria-label="${f[0]}"></button>`).join('');
+  $('swSilk').innerHTML = Object.entries(SILK).map(([k, c]) => `<button type="button" class="sw" data-s="${k}" title="${k} silkscreen" style="background:${c}" aria-label="${k} silkscreen"></button>`).join('');
+  document.querySelectorAll('.sw').forEach(b => b.onclick = () => { if (b.dataset.m) C.mask = b.dataset.m; if (b.dataset.f) C.finish = b.dataset.f; if (b.dataset.s) C.silk = b.dataset.s; syncSw(); drawSim(); drawBig(); drawStack(); }); syncSw();
+  $('maskT').innerHTML = '<thead><tr><th>Mask colour</th><th>When to use it</th></tr></thead><tbody>' + Object.entries(MASKS).map(([k, m]) => `<tr><td><i class="dsw" style="background:${m[1]}"></i><b>${m[0]}</b></td><td>${m[2]}</td></tr>`).join('') + '</tbody>';
+  $('finT').innerHTML = '<thead><tr><th>Surface finish</th><th>When to use it</th></tr></thead><tbody>' + Object.entries(FIN).map(([k, f]) => `<tr><td><i class="dsw" style="background:${f[1]}"></i><b>${f[0]}</b></td><td>${f[2]}</td></tr>`).join('') + '</tbody>'; }
+function syncSw(){ document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.m === C.mask || b.dataset.f === C.finish || b.dataset.s === C.silk)); $('swLbl').textContent = `${MASKS[C.mask][0]} mask · ${FIN[C.finish][0]} · ${C.silk} silkscreen`; }
+function drawBig(){ const w = C.bw, h = C.bh, fs = w / 30; $('pcbBig').innerHTML = `<svg viewBox="${-fs} ${-fs} ${w + fs * 2} ${h + fs * 2}" width="100%"><defs>${pcbArt(w, h, 'pcbB')}</defs><g filter="drop-shadow(0 ${fs * .3}px ${fs * .5}px rgba(0,0,0,.25))"><use href="#pcbB"/></g></svg>`; }
+
+/* ---------- Nested sizes (to scale) ---------- */
+function drawSizes(){ const el = $('sizes'), W = 1220, H = 1092, fs = 22; let o = `<svg viewBox="-60 -70 ${W + 120} ${H + 130}" width="100%"><rect width="${W}" height="${H}" fill="#E6C3A0" stroke="${PAL.cu}" stroke-width="3"/>`;
+  o += `<rect x="0" y="0" width="413" height="357" fill="#2E8B62" opacity=".9"/><rect x="10" y="10" width="150" height="125" fill="${PAL.gold}" stroke="#7A5A10" stroke-width="2"/>`;
+  o += dimH(0, W, -24, '1. Laminate sheet 1220 × 1092 mm (as bought)', fs) + `<text x="430" y="200" font-size="${fs}" font-weight="800" fill="${PAL.deep}">2. Working panel 413 × 357 mm</text><text x="430" y="228" font-size="${fs * .8}" fill="${PAL.mut}">what goes through drilling, plating, imaging and test</text><text x="175" y="70" font-size="${fs}" font-weight="800" fill="${PAL.deep}">3. Board 150 × 125 mm</text><text x="175" y="96" font-size="${fs * .8}" fill="${PAL.mut}">the customer's design</text>`;
+  o += `<text x="${W / 2}" y="${H / 2 + 120}" text-anchor="middle" font-size="${fs * 1.1}" fill="#7A4A1E">area ratio · sheet = 9.0 panels = 71 boards, if nothing were wasted</text></svg>`; el.innerHTML = o; }
+
+/* ---------- inputs ---------- */
+function readC(){ ['sw', 'sh', 'pw', 'ph', 'bw', 'bh', 'kerf', 'trim', 'border', 'gap'].forEach(k => C[k] = Math.max(0, +$(k).value || 0)); ['sw', 'sh', 'pw', 'ph', 'bw', 'bh'].forEach(k => C[k] = Math.max(10, C[k])); C.rotSheet = $('rotSheet').checked; C.rotBoard = $('rotBoard').checked; C.rotSheetAllowed = TY().rotSheet || C.rotSheet; C.type = $('ty').value; }
+let raf = 0; function drawAll(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { drawSim(); drawBig(); if ($('heat').dataset.on) drawHeat(); }); }
+function advisorRules(){ const S = strategies(C), nm = nearMiss(C), t = TY(), rows = PANELS.map(p => ({ p, r: solve({ ...C, pw: p[0], ph: p[1] }) })).sort((a, b) => b.r.per - a.r.per); const L = [];
+  L.push(`**Layout:** ${R.nP} panels a sheet (${R.sp.k}) and ${R.nB} boards a panel (${R.pb.k}) give **${R.per} boards a sheet**, ${pct(R.uAll)} of the laminate. Fixing both at 0° would give ${S[0].r.per}.`);
+  if (!t.rotSheet) L.push(`**Grain:** ${t.n} goes through a lamination press, so keep every panel in the same grain direction. Rotating panels on the sheet is off; rotate boards inside the panel instead.`); else L.push(`**Grain:** rotating panels on a ${t.n} sheet is fine. Mark rotated panels (↻) on the traveller so drilling scale factors are set per panel.`);
+  L.push(nm.top.length ? `**Design for panel:** if the customer can make the board ${C.bw - nm.top[0].dw} × ${C.bh - nm.top[0].dh} mm, a sheet gives ${nm.top[0].per} boards instead of ${nm.base}. Raise it at the design review, not after the quote.` : `**Design for panel:** no small change in board size adds a board; the design already fits this panel well.`);
+  L.push(rows[0].r.per > R.per ? `**Panel size:** a ${rows[0].p[0]} × ${rows[0].p[1]} mm working panel would give ${rows[0].r.per} boards a sheet, if the line can run it.` : `**Panel size:** ${C.pw} × ${C.ph} mm is the best of the ${PANELS.length} standard working panels for this board.`);
+  L.push(`**Colour:** ${MASKS[C.mask][0]} mask with ${FIN[C.finish][0]}. ${MASKS[C.mask][2]} ${FIN[C.finish][2]}`); return L.join('\n'); }
+async function advise(){ const sys = 'You are a senior PCB CAM and panelisation engineer at an Indian PCB maker. Give 5 short bullet recommendations, each starting with a bold label (Layout, Grain, Design for panel, Panel size, Colour and finish). Use only the numbers given. Plain, practical language.';
+  const S = strategies(C).map(s => ({ strategy: s.n, boards_per_sheet: s.r.per, utilisation: pct(s.r.uAll) })); const rows = PANELS.map(p => { const r = solve({ ...C, pw: p[0], ph: p[1] }); return { panel: p[0] + 'x' + p[1], boards_per_sheet: r.per }; });
+  const user = JSON.stringify({ board_type: TY().n, sheet_mm: [C.sw, C.sh], panel_mm: [C.pw, C.ph], board_mm: [C.bw, C.bh], border_mm: C.border, gap_mm: C.gap, kerf_mm: C.kerf, rotation_allowed_on_sheet: C.rotSheet, result: { panels_per_sheet: R.nP, boards_per_panel: R.nB, boards_per_sheet: R.per, utilisation: pct(R.uAll) }, strategies: S, panel_options: rows, near_miss_sizes: nearMiss(C).top, mask: MASKS[C.mask][0], finish: FIN[C.finish][0] });
+  await streamOrRules($('advOut'), $('advBtn'), sys, user, advisorRules()); }
+
+/* ---------- Impact ---------- */
+const FAM = [['CEM-1 remote & display', 58, 83], ['FR-4 single-sided power', 62, 84], ['FR-4 double-sided controllers', 55, 79], ['Multilayer drives & IoT', 49, 71], ['Aluminium LED boards', 64, 86]];
+function drawBullet(k){ const el = $('bul'), w = Math.max(320, el.clientWidth || 520), rh = 46, lw = Math.min(190, w * .4), h = FAM.length * rh + 26; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'); const x = d3.scaleLinear().domain([0, 100]).range([lw, w - 46]);
+  FAM.forEach((f, i) => { const y = 8 + i * rh, v = k === 'before' ? f[1] : f[2]; [[0, 60, '#EFE7DC'], [60, 75, '#E3E9E2'], [75, 100, '#D3E4DA']].forEach(b => s.append('rect').attr('x', x(b[0])).attr('y', y).attr('width', x(b[1]) - x(b[0])).attr('height', 26).attr('fill', b[2]));
+    s.append('rect').attr('x', lw).attr('y', y + 8).attr('height', 10).attr('fill', k === 'before' ? PAL.cu : PAL.pri).attr('width', 0).transition().duration(reduce ? 0 : 600).attr('width', x(v) - lw);
+    s.append('line').attr('x1', x(80)).attr('x2', x(80)).attr('y1', y + 2).attr('y2', y + 24).attr('stroke', PAL.deep).attr('stroke-width', 2.5);
+    s.append('text').attr('x', lw - 8).attr('y', y + 17).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', PAL.ink).text(f[0]); s.append('text').attr('x', x(100) + 6).attr('y', y + 17).attr('font-size', 11.5).attr('font-weight', 800).attr('fill', PAL.deep).text(v + '%'); });
+  s.append('text').attr('x', w < 520 ? lw : x(80)).attr('y', h - 4).attr('text-anchor', w < 520 ? 'start' : 'middle').attr('font-size', 10).attr('fill', PAL.mut).text(w < 520 ? '| target 80%' : '| target 80% · bands: poor < 60, fair 60–75, good > 75'); }
+const PAR = { before: [['FR-4 double-sided', 9.6], ['Multilayer', 7.4], ['FR-4 single-sided', 3.9], ['CEM-1', 2.6], ['Aluminium', 2.1]], after: [['FR-4 double-sided', 4.3], ['Multilayer', 4.1], ['FR-4 single-sided', 1.6], ['CEM-1', 1.0], ['Aluminium', .8]] };
+function drawPareto(k){ const D = PAR[k], el = $('par'), w = Math.max(320, el.clientWidth || 520), h = 280, m = { l: 40, r: 40, t: 24, b: 44 }; const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  const x = d3.scaleBand().domain(D.map(d => d[0])).range([m.l, w - m.r]).padding(.3), y = d3.scaleLinear().domain([0, 10]).range([h - m.b, m.t]), y2 = d3.scaleLinear().domain([0, 1]).range([h - m.b, m.t]); const tot = sum(D.map(d => d[1]));
+  s.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - m.l - m.r))).call(g => g.select('.domain').remove()).call(g => g.selectAll('line').attr('stroke', PAL.grid)).call(g => g.selectAll('text').attr('font-size', 9.5).attr('fill', PAL.mut));
+  s.append('g').attr('transform', `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickSize(0)).call(g => g.select('.domain').attr('stroke', PAL.grid)).call(g => g.selectAll('text').attr('font-size', 9.5).attr('fill', PAL.ink).attr('dy', '1.2em'));
+  s.selectAll('rect.pb').data(D).join('rect').attr('class', 'pb').attr('x', d => x(d[0])).attr('width', x.bandwidth()).attr('y', y(0)).attr('height', 0).attr('rx', 3).attr('fill', k === 'before' ? PAL.cu : PAL.pri).transition().duration(reduce ? 0 : 600).attr('y', d => y(d[1])).attr('height', d => y(0) - y(d[1]));
+  s.selectAll('text.pv').data(D).join('text').attr('class', 'pv').attr('x', d => x(d[0]) + x.bandwidth() / 2).attr('y', d => y(d[1]) - 5).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', PAL.deep).text(d => '₹' + d[1].toFixed(1) + ' L');
+  let c = 0; const pts = D.map(d => { c += d[1]; return [x(d[0]) + x.bandwidth() / 2, y2(c / tot)]; }); s.append('path').attr('d', d3.line()(pts)).attr('fill', 'none').attr('stroke', PAL.deep).attr('stroke-width', 2); s.selectAll('circle.pc2').data(pts).join('circle').attr('class', 'pc2').attr('cx', p => p[0]).attr('cy', p => p[1]).attr('r', 3.5).attr('fill', '#fff').attr('stroke', PAL.deep).attr('stroke-width', 2);
+  s.append('g').attr('transform', `translate(${w - m.r},0)`).call(d3.axisRight(y2).ticks(4).tickFormat(d3.format('.0%'))).call(g => g.select('.domain').remove()).call(g => g.selectAll('text').attr('font-size', 9.5).attr('fill', PAL.mut));
+  s.append('text').attr('x', m.l).attr('y', 14).attr('font-size', 11).attr('font-weight', 800).attr('fill', PAL.deep).text(`Total ₹${tot.toFixed(1)} lakh a month`); }
+
+/* ---------- boot ---------- */
+function boot(){ $('ty').innerHTML = TYPES.map(t => `<option value="${t.id}">${esc(t.n)}</option>`).join(''); $('ty').value = C.type;
+  $('sheetP').innerHTML = '<option value="">Sheet presets…</option>' + SHEETS.map(s => `<option value="${s[0]}x${s[1]}">${s[0]} × ${s[1]} (${s[2]})</option>`).join('');
+  $('panelP').innerHTML = '<option value="">Panel presets…</option>' + PANELS.map(s => `<option value="${s[0]}x${s[1]}">${s[0]} × ${s[1]} (${s[2]})</option>`).join('');
+  $('sheetP').onchange = e => { if (!e.target.value) return; const [a, b] = e.target.value.split('x'); $('sw').value = a; $('sh').value = b; e.target.value = ''; readC(); drawAll(); };
+  $('panelP').onchange = e => { if (!e.target.value) return; const [a, b] = e.target.value.split('x'); $('pw').value = a; $('ph').value = b; e.target.value = ''; readC(); drawAll(); };
+  $('method').onchange = () => { $('gap').value = $('method').value === 'vscore' ? 0 : 2; readC(); drawAll(); };
+  ['sw', 'sh', 'pw', 'ph', 'bw', 'bh', 'kerf', 'trim', 'border', 'gap'].forEach(k => $(k).addEventListener('input', () => { readC(); drawAll(); }));
+  ['rotSheet', 'rotBoard'].forEach(k => $(k).addEventListener('change', () => { readC(); drawAll(); })); $('ty').onchange = () => setType($('ty').value);
+  ['cQty', 'cSheet', 'cProc', 'cYield'].forEach(k => $(k).addEventListener('input', drawCalc));
+  $('swapB').onclick = () => { const a = $('bw').value; $('bw').value = $('bh').value; $('bh').value = a; readC(); drawAll(); };
+  segBind('view', v => { VIEW = v; drawSim(); }); $('play').onclick = () => drawSim();
+  $('advBtn').onclick = advise; swatches(); drawTypes(); readC(); drawSim(); drawBig(); drawSizes();
+  whenVisible($('heat'), () => { $('heat').dataset.on = 1; drawHeat(); });
+  let bk = 'after', pk = 'after'; whenVisible($('bul'), () => drawBullet(bk)); whenVisible($('par'), () => drawPareto(pk)); segBind('bul', v => { bk = v; drawBullet(v); }); segBind('par', v => { pk = v; drawPareto(v); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawMetrics(); drawStack(); if ($('heat').dataset.on) drawHeat(); if ($('bul').innerHTML) drawBullet(bk); if ($('par').innerHTML) drawPareto(pk); }, 250); });
+  setMode(); }
+if (hasD3) boot(); else document.querySelectorAll('.chart').forEach(e => e.innerHTML = '<p class="note">Charts need D3, which could not load.</p>');
+
+})();
+
+</script>
+</body>
+</html>
