@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AC Manufacturer · CAPA &amp; 8D | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting rebuilt CAPA at a leading air-conditioner manufacturer: GenAI triage, Pareto, fishbone and 5 Whys, a lessons library, statistical proof of effectiveness, Cpk and 8D reports.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#0E6B5C; --deep:#0B2A26; --acc:#E4572E; --bad:#D64545; --good:#1F9D6B; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#1F9D6B; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(14,107,92,.15); --acc-15:rgba(228,87,46,.18);
+  --bg:#F3F7F6; --text:#0B2A26; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(11,42,38,.06),0 8px 24px rgba(11,42,38,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#0F4A40 0%,#0B2A26 45%,#061815 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FFC857}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FFC857}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FFC857;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#36474A}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#36474A}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FFC857;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#0F4A40 0%,#0B2A26 50%,#061815 100%)}
+.hero .eyebrow,.hero .pill span{color:#FFC857}
+.hero h1 em{color:#FFC857;font-style:italic}
+.badge{color:#FFC857}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#0B2A26 0%,#0E6B5C 38%,#FFC857 50%,#0E6B5C 62%,#0B2A26 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E3F1EE;color:#0E6B5C}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FFC857;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#0E6B5C,#E4572E,#3B82C4,#1F9D6B,#0E6B5C) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#EEF6F4}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#EEF6F4;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F8FBFA}
+
+/* ---------- Client · CAPA ---------- */
+:root{--coral:#E4572E;--gold:#FFC857}
+.cl.am{height:34px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:center}
+h5{margin:0 0 6px;font-size:.95rem;color:var(--deep)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hk{position:relative;max-width:420px;justify-self:center;width:100%;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);padding:10px}.hk svg{display:block;width:100%;height:auto}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}.chap a.hot{background:var(--deep);color:#fff;border-color:var(--deep)}
+.chips2{display:flex;flex-wrap:wrap;gap:5px}.chips2 button{font:600 .7rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;cursor:pointer;color:var(--ink)}.chips2 button:hover{border-color:var(--pri);color:var(--pri)}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.68rem;color:var(--muted);margin-top:8px}.lgd span{display:flex;align-items:center;gap:5px}.lgd i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.star-mod{border:2px solid var(--deep);box-shadow:0 18px 50px rgba(11,42,38,.12)}
+details.how{margin-top:12px;border:1px dashed var(--line);border-radius:12px;padding:8px 12px;background:#FAFCFB}details.how summary{cursor:pointer;font:800 .74rem var(--sans);color:var(--pri)}details.how p{font-size:.78rem;line-height:1.6;margin:8px 0 2px}details.how code{font-family:var(--mono);font-size:.72rem;background:#EEF5F3;padding:1px 5px;border-radius:4px}
+.cmp2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmp2>div{background:#F3F8F6;border-radius:8px;padding:8px 10px}.cmp2 span{display:block;font:800 .58rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.cmp2 b{font:400 1.05rem var(--serif)}.cmp2 small{display:block;font-size:.68rem;color:#374151}
+.sim{display:flex;align-items:center;gap:6px;min-width:110px}.sim i{display:block;height:7px;border-radius:99px;background:var(--pri);flex:none;transition:width .5s}.sim span{font:500 .68rem var(--mono);color:var(--deep)}
+/* 01 triage */
+.tr-in{width:100%;resize:vertical;font:500 .88rem/1.5 var(--sans);padding:10px 12px;min-height:76px}
+.tr-out{margin-top:12px}.tr-tags{display:flex;flex-wrap:wrap;gap:6px}.tg{display:flex;flex-direction:column;border:1px solid var(--line);border-left:4px solid var(--c,#94A3B8);border-radius:8px;padding:4px 9px;font:700 .76rem var(--sans);color:var(--deep);background:#fff;animation:popin .4s both}.tg small{font:800 .54rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr);gap:8px;margin-top:10px;align-items:stretch}
+.dial{position:relative;text-align:center;background:#FAFCFB;border:1px solid var(--line);border-radius:10px;padding:6px 4px}.dial svg{width:76px;display:block;margin:0 auto}.dial .arc{transition:stroke-dasharray .6s}.dial b{display:block;font:400 1.4rem var(--serif);color:var(--deep);margin-top:-18px}.dial span{display:block;font:800 .6rem var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--deep)}.dial small{display:block;font-size:.6rem;color:var(--muted);line-height:1.3}
+.rpn{background:var(--deep);color:#fff;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}.rpn>span{font:800 .56rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#9FD8CB}.rpn>b{font:400 1.8rem var(--serif);line-height:1}.rpn small{font-size:.66rem;color:#CFE9E3;line-height:1.35}
+.rpnb{position:relative;height:6px;border-radius:99px;background:rgba(255,255,255,.15);margin:2px 0 10px}.rpnb i{position:absolute;left:0;top:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#FFC857,#E4572E);transition:width .6s}.rpnb em{position:absolute;top:8px;font:500 .52rem var(--mono);color:#9FD8CB;font-style:normal;transform:translateX(-50%)}
+.rpn .ap{align-self:flex-start;font:800 .62rem var(--sans);border-radius:99px;padding:3px 9px;color:#fff}
+.dup{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;animation:popin .4s both}.dup.hot{border-color:var(--coral);background:#FFF5F1}.dup b{font:600 .72rem var(--mono);color:var(--deep)}.dup p{margin:2px 0 0;font-size:.74rem;line-height:1.4}
+/* 02 pareto */
+.pa-f{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.pa-f select{max-width:200px}
+.pa{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px}
+.pa-bc{font-size:.76rem;margin-bottom:4px}.pa-bc button{font:700 .74rem var(--sans);border:0;background:none;color:var(--pri);cursor:pointer;padding:0;text-decoration:underline}.pa-bc button:disabled{color:var(--deep);text-decoration:none;cursor:default}
+/* 03 fishbone */
+.fb-p{margin-bottom:10px}
+.fb{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px}
+.fbs{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px}.fbk{display:flex;gap:8px}.fbk div{background:#F3F8F6;border-radius:8px;padding:4px 10px;text-align:center}.fbk b{display:block;font:400 1.3rem var(--serif)}.fbk span{font-size:.6rem;color:var(--muted);text-transform:uppercase;font-weight:800;letter-spacing:.06em}.fbs .sub{margin:0;flex:1 1 200px}
+.why5{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:w}.why5 li{position:relative;border-left:4px solid var(--pri);background:#F6FAF9;border-radius:0 10px 10px 0;padding:7px 10px;animation:popin .5s both}.why5 li span{font:800 .58rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pri)}.why5 li p{margin:2px 0 0;font-size:.78rem;line-height:1.45}.why5 li.rc{border-left-color:var(--coral);background:#FFF5F1}.why5 li.rc span{color:var(--coral)}
+@keyframes popin{from{opacity:0;transform:translateY(6px)}}
+/* 04 library */
+.ls-in{width:100%;font:500 .9rem var(--sans);padding:10px 12px}
+.lsr{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;margin-top:8px}
+.ls{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;animation:popin .45s both}.ls.weak{opacity:.55}
+.ls-h{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.ls-h b{font:600 .74rem var(--mono);color:var(--deep)}.ls-h>span{font-size:.66rem;color:var(--muted)}.ls-h em{font:800 .56rem var(--sans);text-transform:uppercase;letter-spacing:.06em;border-radius:99px;padding:2px 7px;font-style:normal}.ls-h em.ok{background:#E3F5EC;color:#166A48}.ls-h em.no{background:#FDE7E7;color:#A12B2B}.ls-h .sim{margin-left:auto}
+.ls p{margin:5px 0 0;font-size:.74rem;line-height:1.45}.ls p.pb{font-weight:700;color:var(--deep)}.ls p span{display:inline-block;font:800 .56rem var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);width:72px}
+mark{background:#FFE7A3;border-radius:3px;padding:0 1px;color:inherit}
+/* 05 spc */
+.sp-x{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.verdict{margin-top:10px;border-radius:12px;padding:10px 14px;font-size:.84rem;line-height:1.5;transition:background .3s}.verdict.yes{background:#E3F5EC;border:1px solid #9BD8BC;color:#114B33}.verdict.no{background:#FFF4E0;border:1px solid #F3CB7C;color:#5C3B00}
+/* 06 capability */
+.cpw{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}.gauge svg{width:100%;max-width:240px;display:block;margin:0 auto}
+.cpg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.cpg div{background:#F3F8F6;border-radius:8px;padding:6px 9px}.cpg span{display:block;font:800 .54rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.cpg b{font:500 .9rem var(--mono);color:var(--deep)}
+/* 07 board */
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:start}
+.col{background:#F3F6F5;border-radius:12px;padding:8px;min-height:120px;display:flex;flex-direction:column;gap:6px}.col-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding:2px 2px 4px}.col-h b{font:800 .78rem var(--sans);color:var(--deep)}.col-h span{font-size:.6rem;color:var(--muted)}.col-h em{margin-left:auto;font:800 .66rem var(--sans);font-style:normal;background:var(--deep);color:#fff;border-radius:99px;padding:1px 8px}
+.kc{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;background:#fff;border:1px solid var(--line);border-left:4px solid #1F9D6B;border-radius:9px;padding:7px 8px;cursor:pointer;font:inherit;color:var(--ink);transition:transform .2s,box-shadow .2s}.kc:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.08)}
+.kc.soon{border-left-color:#F0A830}.kc.late{border-left-color:#D64545;background:#FFF7F7}.kc.done{border-left-color:#94A3B8;opacity:.75}.kc.mv{animation:flash 1.2s both}@keyframes flash{0%{opacity:0;transform:translateY(-10px);box-shadow:0 0 0 3px var(--gold)}60%{box-shadow:0 0 0 3px var(--gold)}100%{opacity:1}}
+.kc-t{display:flex;justify-content:space-between;align-items:center;gap:4px}.kc-t b{font:600 .66rem var(--mono);color:var(--deep)}.kc-t i{font:800 .52rem var(--sans);font-style:normal;color:#fff;border-radius:99px;padding:1px 6px}
+.kc-n{font:700 .74rem var(--sans);color:var(--deep);line-height:1.25}.kc-m{font-size:.6rem;color:var(--muted);line-height:1.3}.kc-a{display:flex;align-items:center;gap:6px;font:500 .62rem var(--mono);color:#374151}.kc-a .bar{flex:1;height:4px;border-radius:99px;background:#E5E7EB;overflow:hidden}.kc-a .bar i{display:block;height:100%;background:var(--deep)}.kc.late .kc-a .bar i{background:#D64545}
+@media (max-width:980px){.hero-grid,.pa,.fb,.cpw{grid-template-columns:minmax(0,1fr)}.hk{max-width:340px}.board{grid-template-columns:repeat(3,minmax(0,1fr))}.sod{grid-template-columns:repeat(3,minmax(0,1fr))}.rpn{grid-column:1/-1}}
+@media (max-width:640px){.board{grid-template-columns:minmax(0,1fr)}.cmp2{grid-template-columns:minmax(0,1fr)}.pa-f select{max-width:none;flex:1 1 140px}.lsr{grid-template-columns:minmax(0,1fr)}.dup{flex-direction:column;align-items:stretch}.sod{gap:5px}.dial small{display:none}}
+@media (prefers-reduced-motion:reduce){.tg,.dup,.why5 li,.ls,.kc.mv{animation:none}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F3F7F6}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#36474A}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#EEF6F4;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FFC857}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#0B2A26!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FFC857} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>CAPA &amp; 8D</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">AC Manufacturer × Havish M Consulting · Quality</div>
+      <h1>Fix it once. <em>Prove it with data.</em> Never solve it twice.</h1>
+      <p class="sub">The client's plants make air-conditioners and their parts for India's leading AC brands. Every complaint, line rejection and field return should end in a CAPA, a corrective and preventive action. In practice, CAPAs lived in spreadsheets and email, root causes often said "operator error", and the same leaks came back months later. HMC rebuilt the CAPA process end to end: GenAI triage, Pareto focus, structured root cause, a searchable lessons library, statistical proof that a fix worked, and 8D reports written from the data.</p>
+      <div class="pills"><span class="pill"><span>Client</span>AC &amp; Components Manufacturer</span><span class="pill"><span>Function</span>Quality</span><span class="pill"><span>Theme</span>CAPA &amp; 8D</span></div>
+    </div>
+    <div class="hk" aria-hidden="true"><svg viewBox="0 0 400 340" id="heroV"></svg></div>
+  </div>
+</section>
+
+<section class="kpis"><div class="wrap"><div class="kpi-grid">
+  <div class="card kpi reveal"><div class="label">Average days to close a CAPA</div><div class="val"><span class="count" data-to="13">0</span><small>days</small></div><div class="delta">▼ from 46 days</div></div>
+  <div class="card kpi reveal"><div class="label">Issues that came back within 90 days</div><div class="val"><span class="count" data-to="7">0</span><small>%</small></div><div class="delta">▼ from 29% of closed CAPAs</div></div>
+  <div class="card kpi reveal"><div class="label">CAPAs overdue</div><div class="val"><span class="count" data-to="6">0</span><small>%</small></div><div class="delta">▼ from 38% of open CAPAs</div></div>
+  <div class="card kpi reveal"><div class="label">Refrigerant leak complaints</div><div class="val"><span class="count" data-to="52">0</span><small>% fewer</small></div><div class="delta">▼ in the six months after the brazing CAPA</div></div>
+</div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="challenge"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Challenge</div><h2>CAPAs were opened, rarely finished, and almost never proven</h2><p class="lead">Five plants, six product lines, a dozen customers, and one shared spreadsheet.</p></div>
+  <div class="ch-grid">
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16"/></svg></div><h3>Spreadsheets and email</h3><p>Each plant kept its own tracker. Nobody could see which CAPAs were overdue, or that two plants were fighting the same leak.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></div><h3>"Operator error"</h3><p>Root cause sections named a person, not a process. Retraining was the action, and the defect returned with the next new joiner.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></div><h3>The same problem, solved again</h3><p>Past 8D reports sat in folders. A brazing leak at one plant was investigated from scratch even though another had fixed it a year before.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></div><h3>Closed without proof</h3><p>CAPAs were closed when the action was done, not when the defect rate fell. Nobody checked whether the fix worked.</p></div>
+  </div></div></section>
+
+<section id="approach" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">HMC Approach</div><h2>From a spreadsheet log to a closed loop with evidence</h2><p class="lead">The tools matter less tha rules: no CAPA closes without data.</p></div>
+  <div class="tl reveal" aria-label="HMC approach steps">
+    <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">3 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">6 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One quarter</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">All plants</span></button>
+  </div><p class="tl-hint">Select a step to see what happened.</p>
+  <div class="card tl-panel open" id="tp0"><h3>Discover · Read every CAPA from the last two years</h3><p>Mapped how a complaint became a CAPA, and where it stalled.</p><ul><li>Read 300 past 8D reports and coded their root causes.</li><li>Found 41% named a person, 22% had no effectiveness check.</li><li>Measured time spent in each D-step at each plant.</li></ul><p class="deliv"><b>Deliverable:</b> CAPA health check.</p></div>
+  <div class="card tl-panel" id="tp1"><h3>Design · One taxonomy, one set of rules</h3><p>Agreed how to classify, prioritise and close.</p><ul><li>Seven categories and 23 failure modes shared by all plants.</li><li>Severity, occurrence and detection scales, and action priority rules.</li><li>Closure rule: statistical proof plus 90 days without recurrence.</li></ul><p class="deliv"><b>Deliverable:</b> CAPA standard and taxonomy.</p></div>
+  <div class="card tl-panel" id="tp2"><h3>Build · Triage, library and proof</h3><p>Python, Power BI and GenAI on top of SAP QM records.</p><ul><li>GenAI triage of complaints from customers and technicians.</li><li>Searchable library of past CAPAs with what held and what did not.</li><li>SPC charts, hypothesis tests and Cpk built into the D7 check.</li></ul><p class="deliv"><b>Deliverable:</b> CAPA workbench.</p></div>
+  <div class="card tl-panel" id="tp3"><h3>Adopt · Weekly CAPA review</h3><p>Plant heads review one board, not five spreadsheets.</p><ul><li>Overdue CAPAs discussed first, owner present.</li><li>Root cause reviewed against the fishbone evidence.</li><li>8D reports drafted by GenAI, checked and signed by the owner.</li></ul><p class="deliv"><b>Deliverable:</b> Review cadence and RACI.</p></div>
+  <div class="card tl-panel" id="tp4"><h3>Scale · Every plant, every customer</h3><p>Fixes deployed sideways, not only where the defect appeared.</p><ul><li>Every closed CAPA checked against similar lines at the other plants.</li><li>Customer-specific 8D formats generated from the same data.</li><li>Supplier CAPAs on the same board.</li></ul><p class="deliv"><b>Deliverable:</b> Horizontal deployment log.</p></div>
+</div></section>
+
+<section id="solution"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Solution · and how it works</div><h2>The CAPA loop, one step at a time</h2><p class="lead">About 1,300 fictional non-conformance records over twelve months, 48 past CAPAs and 30 open ones, with masked customers. Everything runs in your browser; every chart reacts to the controls.</p></div>
+  <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · Triage</a><a href="#m2">2 · Pareto</a><a href="#m3">3 · Root cause</a><a href="#m4">4 · Lessons library</a><a href="#m5" class="hot">5 · Did the fix work?</a><a href="#m6">6 · Capability</a><a href="#m7">7 · CAPA board</a><a href="#m8">8 · 8D report</a></nav>
+<div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Run the CAPA assistant on real OpenAI</h3>
+        <p class="note">Optional. Without a key, built-in quality rules do the work. With a key, OpenAI classifies each complaint, drafts the 5 Whys and writes the 8D report from the data on this page.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    
+
+
+  <div class="module reveal" id="m1"><div class="mod-head"><div><div class="badge">01 · Triage a new complaint</div><h3>From a customer's words to a priority in seconds</h3><p>Paste a complaint as it arrives from a customer, a technician or the line. The page reads the category, failure mode, product and source, then scores Severity, Occurrence and Detection. Occurrence comes from how often the same failure mode appeared in the last 90 days. It also checks whether the issue has already been reported.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+    <div class="g2"><div class="tile"><label class="sr" for="trIn">Complaint</label><textarea class="inp tr-in" id="trIn" rows="3"></textarea><div class="chips2" id="trP" style="margin-top:8px"></div><div id="trOut" class="tr-out"></div></div>
+      <div class="tile"><div id="trDup"></div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><span class="sub">Compare with GenAI, which also reads Hindi and long emails</span><button class="btn sm go" id="trGo" type="button">✦ Ask GenAI</button></div><div class="out" id="trAI" style="margin-top:8px" aria-live="polite"><p>Rules are fast and explainable. GenAI handles free text the rules miss. HMC routes low-confidence cases to GenAI and a quality engineer.</p></div></div></div>
+    <details class="how"><summary>How the score works</summary><p><b>RPN = Severity × Occurrence × Detection</b>, each from 1 to 10. Severity comes from the failure mode, plus two points if the text mentions smoke, burning, sparks or shock. Occurrence rises with the count of the same failure mode in 90 days. Detection is high when the defect escaped to a customer. Action priority follows the AIAG-VDA idea: high severity outranks a high RPN, so a safety issue is high priority even when it is rare.</p></details></div>
+
+  <div class="module reveal" id="m2"><div class="mod-head"><div><div class="badge">02 · Pareto</div><h3>Open CAPAs where they matter: the vital few</h3><p>Bars rank categories by defective units; the line adds them up. Everything left of 80% is the vital few. Click a bar to drill down to failure modes. Filter by plant, product and period, and switch between units and records; the ranking can change.</p></div></div>
+    <div class="pa-f"><select class="inp" id="paPl" aria-label="Plant"></select><select class="inp" id="paPr" aria-label="Product"></select><div class="seg sm" role="group" aria-label="Measure"><button type="button" data-pam="qty" aria-pressed="true">Units</button><button type="button" data-pam="n" aria-pressed="false">Records</button></div><div class="seg sm" role="group" aria-label="Period"><button type="button" data-pap="365" aria-pressed="true">12 months</button><button type="button" data-pap="90" aria-pressed="false">90 days</button></div></div>
+    <div class="pa"><div class="tile"><div class="pa-bc" id="paBc"></div><div class="chart" id="paC"></div></div><div class="tile"><h5>By month</h5><div class="chart" id="paT"></div><p class="note" id="paN"></p></div></div></div>
+
+  <div class="module reveal" id="m3"><div class="mod-head"><div><div class="badge">03 · Root cause</div><h3>A fishbone with evidence, then five whys</h3><p>Every possible cause sits on one of six bones: man, machine, method, material, measurement and environment. A cause counts only when there is evidence. Click a cause to mark it verified, ruled out or open; hover to see the evidence. The 5 Whys then build only on verified causes, and separate why it happened from why it was not caught.</p></div></div>
+    <div class="seg sm fb-p" role="group" aria-label="Problem" id="fbP"></div>
+    <div class="fb"><div class="tile"><div class="chart" id="fbC"></div><div id="fbS" class="fbs"></div></div>
+      <div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">5 Whys</h5><button class="btn sm go" id="whyGo" type="button">✦ Draft with GenAI</button></div><p class="sub" id="whyTag" style="margin:4px 0 8px"></p><ol class="why5" id="whyL"></ol></div></div></div>
+
+  <div class="module reveal" id="m4"><div class="mod-head"><div><div class="badge">04 · Lessons library</div><h3>Search 48 closed CAPAs before starting a new one</h3><p>Each past CAPA is turned into a TF-IDF vector: rare words such as "brazing" or "flare" weigh more than common ones such as "unit". A new problem is matched by cosine similarity, from 0 (nothing shared) to 1 (identical). The library also records whether each fix held, so a repeat is a warning, not a template.</p></div></div>
+    <div class="tile"><label class="sr" for="lsIn">Search</label><input class="inp ls-in" id="lsIn" type="search" placeholder="Describe the problem"><div class="chips2" id="lsP" style="margin-top:8px"></div><p class="note" id="lsN" style="margin-top:8px"></p><div class="lsr" id="lsR"></div></div></div>
+
+  <div class="module reveal star-mod" id="m5"><div class="mod-head"><div><div class="badge">05 · Did the fix work?</div><h3>Close a CAPA on data, not on a signature</h3><p>Daily share of outdoor units failing the helium leak test on the brazing line, before and after the sizing step and flame control. Control limits come from the period before the change. Red points break rule 1 (beyond a limit); gold points break rule 2 (eight in a row on one side), the signature of a real shift. After the change, red points below the lower limit are good news: the process has moved. Below, a two-proportion z-test compares the shaded windows. Move the window and see when the evidence becomes conclusive.</p></div></div>
+    <div class="sp-x"><div class="rng" style="flex:1 1 220px"><span>Comparison window</span><b id="spWv">28 days</b><input type="range" id="spW" min="5" max="56" step="1" value="28" aria-label="Window in days"></div><div class="seg sm" role="group" aria-label="Limits"><button type="button" data-spl="0" aria-pressed="true">Limits from before</button><button type="button" data-spl="1" aria-pressed="false">Split limits at change</button></div></div>
+    <div class="tile"><div class="chart" id="spC"></div></div>
+    <div class="mgrid" id="spK" style="margin-top:12px"></div><div class="verdict" id="spV"></div>
+    <details class="how"><summary>The test, step by step</summary><p>p₁ and p₂ are failure rates before and after. The pooled rate p = (x₁ + x₂) ÷ (n₁ + n₂). <b>z = (p₁ − p₂) ÷ √(p(1 − p)(1/n₁ + 1/n₂))</b>. A p-value under 0.05 means a drop this large would be unlikely if nothing had changed. The fix also has to meet the 50% reduction target, and run 90 days without a point above the old upper limit. In Excel: <code>=2*(1-NORM.S.DIST(ABS(z),TRUE))</code>.</p></details></div>
+
+  <div class="module reveal" id="m6"><div class="mod-head"><div><div class="badge">06 · Capability</div><h3>Is the process good enough to stop inspecting every part?</h3><p>Tube outside diameter after expansion in the heat exchanger, 250 tubes before and after the mandrel CAPA. <b>Cp</b> compares the tolerance with the spread; <b>Cpk</b> also penalises being off centre. 1.33 is the usual customer minimum. Move the specification limits to see how tolerance and centring change the answer.</p></div><div class="seg sm" role="group" aria-label="Period"><button type="button" data-cpk="before" aria-pressed="true">Before</button><button type="button" data-cpk="after" aria-pressed="false">After</button></div></div>
+    <div class="cpw"><div class="tile"><div class="chart" id="cpC"></div><div class="g2" style="margin-top:8px"><div class="rng"><span>Lower spec (LSL)</span><b id="cpLv">9.520</b><input type="range" id="cpL" min="9.50" max="9.58" step="0.005" value="9.52" aria-label="Lower specification limit"></div><div class="rng"><span>Upper spec (USL)</span><b id="cpUv">9.680</b><input type="range" id="cpU" min="9.62" max="9.70" step="0.005" value="9.68" aria-label="Upper specification limit"></div></div></div><div class="tile" id="cpK"></div></div>
+    <details class="how"><summary>The formulas</summary><p><b>Cp = (USL − LSL) ÷ 6σ</b> &nbsp; <b>Cpk = min(USL − μ, μ − LSL) ÷ 3σ</b>. Expected parts out of specification come from the normal curve: Φ((LSL − μ)/σ) + 1 − Φ((USL − μ)/σ). In Excel: <code>=MIN(USL-AVERAGE(r),AVERAGE(r)-LSL)/(3*STDEV.S(r))</code>.</p></details></div>
+
+  <div class="module reveal" id="m7"><div class="mod-head"><div><div class="badge">07 · CAPA board</div><h3>Every open CAPA, its stage, its age and its owner</h3><p>One board for all five plants. Each stage has a due date counted from the day the CAPA opened: containment in 2 days, root cause in 14, actions in 35, verification by day 95. Cards turn amber near the due date and red when late. Press <b>Next week</b> to watch CAPAs move. Click any card to write its 8D report.</p></div><button class="btn sm go" type="button" id="bdW">▶ Next week</button></div>
+    <div class="mgrid" id="bdK" style="margin-bottom:12px"></div><div class="board" id="bdB"></div>
+    <div class="lgd"><span><i style="background:#1F9D6B"></i>On time</span><span><i style="background:#F0A830"></i>Due soon</span><span><i style="background:#D64545"></i>Overdue</span></div></div>
+
+  <div class="module reveal" id="m8"><div class="mod-head"><div><div class="badge">08 · 8D report</div><h3>The 8D written from the data, checked by the owner</h3><p>The 8D is the report a customer expects for each complaint: team, problem, containment, root cause, corrective action, validation, prevention and closure. GenAI drafts it from the CAPA record, the Pareto counts, the verified fishbone causes, the 5 Whys and similar past CAPAs. Without a key, the rules write it from the same data.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+    <div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><select class="inp" id="d8M" aria-label="CAPA" style="flex:1 1 280px;min-width:0"></select><button class="btn sm go" id="d8Go" type="button">✦ Write the 8D</button></div><div class="out" id="d8Out" style="margin-top:10px" aria-live="polite"><p>Pick a CAPA, or click a card on the board above.</p></div></div></div>
+</div></section>
+
+<section id="impact" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>A year of closing CAPAs on evidence</h2></div>
+  <div class="dash">
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>OEM complaints, day by day</h3><p class="sub">Calendar heatmap: each square is one day</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-cal="before" aria-pressed="false">Before</button><button type="button" data-cal="after" aria-pressed="true">After</button></div></div><div class="chart" id="cal"></div></div>
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Days to close a CAPA</h3><p class="sub">Ridgeline: distribution by where the issue came from</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-rid="before" aria-pressed="false">Before</button><button type="button" data-rid="after" aria-pressed="true">After</button></div></div><div class="chart" id="rid"></div></div>
+  </div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="compare"><div class="wrap">
+  <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the manufacturer runs a CAPA now</h2></div><div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+  <div class="card reveal" style="overflow:hidden"><table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup><thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead><tbody>
+    <tr><th scope="row">Intake</th><td class="b">Emails retyped into a plant spreadsheet</td><td class="a">GenAI triage with severity, priority and duplicate check</td></tr>
+    <tr><th scope="row">Focus</th><td class="b">Whoever shouted loudest</td><td class="a">Pareto of defective units, the vital few first</td></tr>
+    <tr><th scope="row">Root cause</th><td class="b">"Operator error, retrain"</td><td class="a">Fishbone with evidence, 5 Whys, occurrence and escape</td></tr>
+    <tr><th scope="row">Past learning</th><td class="b">8D files in folders</td><td class="a">Searchable library, with what held and what did not</td></tr>
+    <tr><th scope="row">Closure</th><td class="b">When the action was done</td><td class="a">Significant drop, target met, 90 days clean</td></tr>
+    <tr><th scope="row">8D report</th><td class="b">Two days of writing per complaint</td><td class="a">Drafted in minutes, checked by the owner</td></tr>
+  </tbody></table></div></div></section>
+
+<section id="tools" style="padding-top:16px"><div class="wrap">
+  <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The quality analytics stack</h2></div>
+  <div class="tchips reveal"><span class="chip"><i></i>SAP QM <em>notifications and inspection lots</em></span><span class="chip"><i></i>Python <em>pandas, SciPy, TF-IDF</em></span><span class="chip"><i></i>Excel <em>NORM.S.DIST, STDEV.S, Pareto</em></span><span class="chip"><i></i>Power BI <em>CAPA board for plant heads</em></span><span class="chip"><i></i>SPC <em>p-charts, Western Electric rules, Cpk</em></span><span class="chip"><i></i>D3.js <em>interactive charts</em></span><span class="chip"><i></i>OpenAI GPT-4o mini <em>triage, 5 Whys, 8D drafts</em></span><span class="chip"><i></i>Claude <em>build and analysis</em></span></div></div></section>
+
+<section id="takeaways"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any plant can borrow</h2></div>
+  <div class="tk-grid">
+    <div class="card tk reveal"><div class="n">01</div><h3>A person is never the root cause</h3><p>Ask why the process let the mistake happen and why it was not caught. Two root causes, occurrence and escape, give two actions that last.</p></div>
+    <div class="card tk reveal"><div class="n">02</div><h3>Search before you solve</h3><p>Most "new" problems have been fixed somewhere in the group. A searchable library turns one plant's lesson into every plant's standard.</p></div>
+    <div class="card tk reveal"><div class="n">03</div><h3>No data, no closure</h3><p>A CAPA closes when the defect rate falls significantly and stays down, not when the action is ticked off. A control chart and one test are enough.</p></div>
+  </div></div></section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_acp_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_acp_key', k); else localStorage.removeItem('hmc_acp_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Triage, 5 Whys and 8D reports now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_acp_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* ======================================================================
+   CLIENT · CAPA — fictional non-conformances, CAPAs and process data
+   ====================================================================== */
+const nf = v => Math.round(v).toLocaleString('en-IN');
+const pct = (v, d = 0) => (v * 100).toFixed(d) + '%';
+const sgn = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const R = mulberry32(2026112801), G = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const lc = p => p.charAt(0).toLowerCase() + p.slice(1);
+const pick = a => a[Math.floor(R() * a.length)];
+const wpick = (a, w) => { let r = R() * sum(w), i = 0; while (r > w[i]){ r -= w[i]; i++; } return a[i]; };
+const PRI = '#0E6B5C', DEEP = '#0B2A26', CORAL = '#E4572E', GOLD = '#FFC857', OK = '#1F9D6B', BAD = '#D64545', WARN = '#F0A830';
+const PLANTS = ['Sri City', 'Rajpura', 'Dehradun', 'Jhajjar', 'Supa'];
+const PRODS = ['Split AC outdoor unit', 'Split AC indoor unit', 'Window AC', 'Heat exchanger', 'Sheet metal parts', 'Controller PCB'];
+const PSH = { 'Split AC outdoor unit': 'ODU', 'Split AC indoor unit': 'IDU', 'Window AC': 'WAC', 'Heat exchanger': 'HEX', 'Sheet metal parts': 'SMP', 'Controller PCB': 'PCB' };
+const SRCS = ['OEM complaint', 'Field return', 'Line rejection', 'Incoming inspection', 'Internal audit'];
+const CUST = ['Customer A', 'Customer B', 'Customer C', 'Customer D', 'Customer E', 'Customer F'];
+/* Defect taxonomy: category → sub-causes, with severity, products and complaint wording */
+const TAX = [
+ ['Refrigerant leak', CORAL, 8, { 'Brazing joint leak': ['Leak at brazed joint on the {p} found during helium leak test', 'Gas leak from brazing joint, unit not cooling after installation', 'Brazed joint near service valve leaking, refrigerant lost within a week'], 'Return bend crack': ['Hairline crack on return bend of coil, slow gas leak', 'Return bend cracked near hairpin, leak detected at customer'], 'Flare nut leak': ['Flare nut joint leaking at service valve after installation', 'Refrigerant leak at flare connection, nut found under-torqued'], 'Pinhole in copper tube': ['Pinhole on copper tube of {p}, gas leak', 'Tube pinhole leak found at vacuum check'] }, ['Split AC outdoor unit', 'Split AC indoor unit', 'Window AC', 'Heat exchanger'], 32],
+ ['Noise & vibration', '#7C3AED', 5, { 'Fan imbalance': ['Abnormal noise and vibration from fan of {p}', 'Fan blade imbalance, rattling noise at high speed'], 'Loose screw or panel': ['Rattling noise, loose screw found on front panel', 'Panel vibration noise during operation'], 'Compressor mounting': ['Excess vibration from compressor, rubber grommet missing', 'Compressor noise at start, mounting bolt loose'], 'Pipe rattle': ['Copper pipe touching cabinet, rattle noise', 'Pipe vibration noise in {p}'] }, ['Split AC outdoor unit', 'Split AC indoor unit', 'Window AC'], 18],
+ ['Electrical', '#2563EB', 7, { 'PCB failure': ['Controller PCB dead, unit not powering on', 'PCB failure, display blank and no response to remote', 'Burnt smell from PCB, relay damaged'], 'Wiring error': ['Wrong wire routing, terminal block loose', 'Wiring harness pinched under cover'], 'Connector loose': ['Intermittent stop, connector found loose on PCB', 'Sensor connector not locked, error code shown'], 'Sensor fault': ['Room temperature sensor reading wrong, unit not cutting off', 'Coil sensor open circuit, error code E5'] }, ['Split AC indoor unit', 'Split AC outdoor unit', 'Window AC', 'Controller PCB'], 14],
+ ['Water leakage', '#0891B2', 6, { 'Drain pan crack': ['Water dripping from indoor unit, drain pan cracked', 'Drain tray crack near screw boss, water leakage'], 'Drain hose blocked': ['Water leakage from indoor unit, drain hose blocked', 'Drain hose kinked at outlet, water overflow'], 'Slope incorrect': ['Water leak inside room, drain slope incorrect on {p}'] }, ['Split AC indoor unit', 'Window AC'], 12],
+ ['Cosmetic', '#DB2777', 3, { 'Scratch or dent': ['Scratch on front panel of {p} found at unboxing', 'Dent on cabinet top cover'], 'Paint peel': ['Paint peeling on outdoor cabinet after salt spray', 'Powder coating flaking on side panel'], 'Label misprint': ['Rating label misprint, wrong model number', 'Energy label smudged'] }, ['Split AC outdoor unit', 'Split AC indoor unit', 'Window AC', 'Sheet metal parts'], 10],
+ ['Dimensional', '#64748B', 4, { 'Hole position': ['Mounting hole position out of tolerance on {p}', 'Hole offset by 1.5 mm, screw not fitting'], 'Panel gap': ['Uneven gap between front panel and chassis', 'Panel gap above specification'], 'Tube expansion OD': ['Tube OD after expansion out of specification, fins loose', 'Poor tube-to-fin contact, expansion OD low'] }, ['Sheet metal parts', 'Heat exchanger', 'Split AC indoor unit'], 8],
+ ['Packaging & transit', '#A16207', 3, { 'Carton damage': ['Carton crushed in transit, unit dented', 'Packaging damage, thermocol broken'], 'Missing accessory': ['Remote control missing from box', 'Installation kit missing in carton'] }, ['Split AC indoor unit', 'Split AC outdoor unit', 'Window AC'], 6]];
+const CATS = TAX.map(t => t[0]), CC = Object.fromEntries(TAX.map(t => [t[0], t[1]])), CS = Object.fromEntries(TAX.map(t => [t[0], t[2]]));
+const SUB2CAT = {}; TAX.forEach(t => Object.keys(t[3]).forEach(s => SUB2CAT[s] = t[0]));
+const SRC_D = { 'OEM complaint': 8, 'Field return': 9, 'Line rejection': 3, 'Incoming inspection': 6, 'Internal audit': 2 };
+const ND = 365, END = new Date(2026, 10, 27), dayDate = d => new Date(END - (ND - 1 - d) * 864e5), fdate = dt => dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+/* ~1,400 non-conformance records over twelve months; leaks fall after the CAPA in month 8 */
+const NCR = (() => { const out = []; let k = 1; for (let d = 0; d < ND; d++){ const n = Math.max(0, Math.round(3.8 + G() * 1.6 + (d % 7 === 6 ? -2 : 0)));
+  for (let j = 0; j < n; j++){ const t = wpick(TAX, TAX.map(x => x[5] * (x[0] === 'Refrigerant leak' && d > 240 ? .42 : 1))), cat = t[0], subs = Object.keys(t[3]), sub = wpick(subs, subs.map((s, i) => s === 'Brazing joint leak' ? 3 : 1 + (i === 0 ? .6 : 0))), prod = pick(t[4]), plant = wpick(PLANTS, [cat === 'Refrigerant leak' ? 3 : 2, 2, 1.5, 1.2, 1]), src = wpick(SRCS, [3, 2, 5, 1.5, .8]);
+    const txt = pick(t[3][sub]).replace('{p}', lc(prod)), S = Math.min(10, CS[cat] + (/burnt|smell|fire|shock|spark/i.test(txt) ? 2 : 0) + (R() < .2 ? 1 : 0));
+    out.push({ id: 'NC-' + (d < 35 ? '25' : '26') + '-' + String(k++).padStart(4, '0'), d, plant, prod, src, cust: /OEM|Field|Incoming/.test(src) ? pick(CUST) : '—', cat, sub, qty: Math.max(1, Math.round(Math.exp(1 + G() * .9))), S, D: SRC_D[src], txt }); } }
+  return out; })();
+/* Occurrence (1–10) from how often the same sub-cause appeared in the last 90 days */
+const SUBN90 = {}; NCR.filter(r => r.d >= ND - 90).forEach(r => SUBN90[r.sub] = (SUBN90[r.sub] || 0) + 1);
+const occOf = sub => { const n = SUBN90[sub] || 0; return Math.max(1, Math.min(10, Math.round(1 + Math.log2(1 + n) * 1.3))); };
+NCR.forEach(r => { r.O = occOf(r.sub); r.rpn = r.S * r.O * r.D; });
+const apOf = (S, O, D) => S >= 9 || (S >= 7 && O >= 4) || S * O * D >= 200 ? 'High' : S * O * D >= 100 || S >= 7 ? 'Medium' : 'Low';
+const APC = { High: BAD, Medium: WARN, Low: OK };
+
+/* ---------- Text engine: tokens, light stemming, TF-IDF, cosine ---------- */
+const STOP = new Set('a a of on in at to for from and or is are was were be been with without after before during by as it its this that found unit units not no near within week our we they has have had'.split(' '));
+const stem = w => w.replace(/(ings|ing|ed|es|s)$/, '').replace(/(.)\1$/, '$1');
+const toks = t => (t.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 1 && !STOP.has(w)).map(stem);
+function tfidf(docs){ const df = {}, N = docs.length, tk = docs.map(toks); tk.forEach(ts => new Set(ts).forEach(w => df[w] = (df[w] || 0) + 1)); const idf = w => Math.log((N + 1) / ((df[w] || 0) + 1)) + 1;
+  const vec = ts => { const m = new Map(); ts.forEach(w => m.set(w, (m.get(w) || 0) + 1)); let nn = 0; m.forEach((v, w) => { const x = (1 + Math.log(v)) * idf(w); m.set(w, x); nn += x * x; }); nn = Math.sqrt(nn) || 1; m.forEach((v, w) => m.set(w, v / nn)); return m; };
+  const V = tk.map(vec); return { V, vec: t => vec(toks(t)), idf }; }
+const cos = (a, b) => { let s = 0; const [x, y] = a.size < b.size ? [a, b] : [b, a]; x.forEach((v, w) => { const u = y.get(w); if (u) s += v * u; }); return s; };
+
+/* ---------- Rules classifier for a new complaint ---------- */
+const KW = { 'Brazing joint leak': /braz|joint leak|brazed/i, 'Return bend crack': /return bend|hairpin|bend crack/i, 'Flare nut leak': /flare|nut/i, 'Pinhole in copper tube': /pinhole|pin hole/i, 'Fan imbalance': /fan|blade/i, 'Loose screw or panel': /loose screw|rattl|panel vibrat/i, 'Compressor mounting': /compressor|grommet|mount/i, 'Pipe rattle': /pipe (touch|rattl|vibrat)/i, 'PCB failure': /pcb|board|display blank|relay|not power/i, 'Wiring error': /wir|harness|terminal/i, 'Connector loose': /connector|intermittent/i, 'Sensor fault': /sensor|thermistor|error code/i, 'Drain pan crack': /drain (pan|tray)|tray crack/i, 'Drain hose blocked': /drain hose|blocked|kink/i, 'Slope incorrect': /slope/i, 'Scratch or dent': /scratch|dent/i, 'Paint peel': /paint|peel|coating|rust/i, 'Label misprint': /label/i, 'Hole position': /hole/i, 'Panel gap': /gap/i, 'Tube expansion OD': /expansion|tube od|fin/i, 'Carton damage': /carton|packag|transit|thermocol/i, 'Missing accessory': /missing|remote|kit/i };
+const CATKW = { 'Refrigerant leak': /leak|gas|refrigerant|not cooling/i, 'Water leakage': /water|drip|drain/i, 'Noise & vibration': /noise|vibrat|rattl/i, Electrical: /pcb|power|wire|sensor|burn|smoke|spark|shock|error/i, Cosmetic: /scratch|dent|paint|label/i, Dimensional: /tolerance|gap|hole|dimension|expansion/i, 'Packaging & transit': /carton|packag|missing|transit/i };
+function classify(text){ const t = text || ''; let cat = CATS.find(c => CATKW[c].test(t)) || 'Cosmetic'; if (/water|drip|drain/i.test(t)) cat = 'Water leakage'; else if (/leak|gas|refrigerant/i.test(t)) cat = 'Refrigerant leak';
+  const subs = Object.keys(TAX.find(x => x[0] === cat)[3]); let sub = subs.find(s => KW[s].test(t)); const conf = sub ? (CATKW[cat].test(t) ? .86 : .7) : .48; sub = sub || subs[0];
+  const prod = /outdoor|odu|condenser/i.test(t) ? 'Split AC outdoor unit' : /indoor|idu|evaporator/i.test(t) ? 'Split AC indoor unit' : /window/i.test(t) ? 'Window AC' : /pcb|board/i.test(t) ? 'Controller PCB' : /coil|heat exchanger|hex/i.test(t) ? 'Heat exchanger' : /sheet|bracket|cabinet/i.test(t) ? 'Sheet metal parts' : 'Split AC outdoor unit';
+  const src = /customer|install|field|home|site|technician/i.test(t) ? (/return/i.test(t) ? 'Field return' : 'OEM complaint') : /incoming/i.test(t) ? 'Incoming inspection' : /audit/i.test(t) ? 'Internal audit' : 'Line rejection';
+  const safety = /burn|smoke|fire|spark|shock/i.test(t), S = Math.min(10, CS[cat] + (safety ? 2 : 0)), O = occOf(sub), D = SRC_D[src];
+  return { cat, sub, prod, src, S, O, D, rpn: S * O * D, ap: apOf(S, O, D), safety, conf }; }
+
+/* ---------- Past closed CAPAs: the lessons-learned library ---------- */
+const RCA = {
+ 'Brazing joint leak': [['Brazing torch flame set too lean on station 4; joint under-filled', 'Fixed flame setting with flow meters and a poka-yoke interlock; brazer re-certification'], ['Joint gap too large because tube end not sized after cutting', 'Added sizing step and go/no-go gauge for tube ends'], ['Flux residue left on joint, causing porosity', 'Changed to flux-cored rings and added post-braze cleaning']],
+ 'Return bend crack': [['Return bends from supplier with thin wall at bend', 'Supplier wall-thickness check at incoming; PPAP re-submission'], ['Bending radius too tight on hairpin bender', 'Bender die changed; first-piece check each shift']],
+ 'Flare nut leak': [['Flare nuts tightened by hand, no torque control', 'Torque wrenches issued to installers; installation manual updated with torque values'], ['Flare face scratched during handling', 'Flare caps fitted at line end; handling instruction revised']],
+ 'Pinhole in copper tube': [['Copper tube lot with inclusions from one supplier', 'Eddy current testing at incoming for that supplier; lot quarantine']],
+ 'Fan imbalance': [['Fan blades not balanced after moulding change', 'Dynamic balancing added for every lot; mould parameters locked'], ['Fan hub set screw loose', 'Thread locker applied and torque check added']],
+ 'Loose screw or panel': [['Screw count missed at front panel station', 'Screw counter with automatic line stop installed']],
+ 'Compressor mounting': [['Rubber grommets missing from kit', 'Kit weight check at packing; grommet feeder with sensor']],
+ 'Pipe rattle': [['Pipe clearance not defined in routing standard', 'Routing standard updated with clamp positions; fixture added']],
+ 'PCB failure': [['Solder voids under relay from reflow profile drift', 'Reflow profile re-qualified; X-ray sampling added'], ['ESD damage at PCB handling station', 'ESD mats and wrist straps audited daily']],
+ 'Wiring error': [['Harness routing instruction unclear for new model', 'Visual work instruction with photos; wiring jig']],
+ 'Connector loose': [['Connector not fully latched, no pull test', 'Pull test added at end of line; connector with audible click']],
+ 'Sensor fault': [['Thermistor lot out of resistance tolerance', 'Incoming resistance check; supplier corrective action']],
+ 'Drain pan crack': [['Drain pan screw boss cracked due to over-torque', 'Screwdriver torque reduced; boss design thickened'], ['Moulding short-fill on drain pan', 'Moulding process window locked; weight check']],
+ 'Drain hose blocked': [['Drain hose kinked during packing', 'Hose clip position fixed; packing instruction updated']],
+ 'Slope incorrect': [['Drain slope not checked at assembly', 'Slope gauge at final inspection']],
+ 'Scratch or dent': [['Units stacked without protective film', 'Protective film at painting exit; stacking limits']],
+ 'Paint peel': [['Pre-treatment bath concentration below range', 'Bath titration twice a shift; salt spray test each week']],
+ 'Label misprint': [['Label template not updated for model change', 'Label printed from SAP master data; first-label check']],
+ 'Hole position': [['Press tool locator worn', 'Tool maintenance schedule by stroke count']],
+ 'Panel gap': [['Fixture clamp pressure inconsistent', 'Pneumatic clamp pressure monitored']],
+ 'Tube expansion OD': [['Expansion mandrel worn beyond limit', 'Mandrel life tracked by count; OD measured each hour']],
+ 'Carton damage': [['Truck loading without separators', 'Loading pattern and separators; transporter audit']],
+ 'Missing accessory': [['Accessory kit added manually without check', 'Weight check of carton before sealing']] };
+const PAST = (() => { const out = []; let k = 11; const rp = mulberry32(51); Object.entries(RCA).forEach(([sub, arr]) => { const cat = SUB2CAT[sub], t = TAX.find(x => x[0] === cat);
+  arr.forEach(([rc, act], j) => { const n = sub === 'Brazing joint leak' ? 3 : 1 + (rp() < .5 ? 1 : 0); for (let q = 0; q < n && out.length < 64; q++){ const prod = t[4][Math.floor(rp() * t[4].length)], plant = PLANTS[Math.floor(rp() * PLANTS.length)], prob = t[3][sub][Math.floor(rp() * t[3][sub].length)].replace('{p}', lc(prod));
+    out.push({ id: 'CAPA-25-' + String(k++).padStart(3, '0'), sub, cat, prod, plant, prob, rc, act, days: Math.round(25 + rp() * 70), eff: rp() > (sub === 'Brazing joint leak' && q === 0 ? 1 : .18) }); } }); });
+  return out; })();
+const PASTIX = tfidf(PAST.map(p => `${p.prob} ${p.rc} ${p.act} ${p.prod}`));
+const NCRIX = (() => { const recent = NCR.filter(r => r.d >= ND - 45); return { recent, ix: tfidf(recent.map(r => r.txt + ' ' + r.prod)) }; })();
+
+/* ======================================================================
+   SHARED CHART BITS
+   ====================================================================== */
+function axes(s, x, y, w, h, M, xl, yl, xf, yf, nx = 5){ s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove());
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(nx).tickFormat(xf || null)); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(yf || null));
+  if (xl) s.append('text').attr('x', w - M.r).attr('y', h - 3).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text(xl); if (yl) s.append('text').attr('x', M.l + 4).attr('y', M.t + 8).attr('font-size', 9.5).attr('fill', '#6B7280').text(yl); }
+const draw = p => { if (reduce) return p; const L = p.node().getTotalLength(); p.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(1100).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0).on('end', () => p.attr('stroke-dasharray', null)); return p; };
+const svgIn = (el, w, h) => d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+const W = (el, min, def) => Math.max(min, el.clientWidth || def);
+const ncdf = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
+
+/* ======================================================================
+   HERO · the CAPA loop
+   ====================================================================== */
+const LOOP = ['Detect', 'Contain', 'Root cause', 'Correct', 'Verify', 'Prevent', 'Close'];
+function hero(){ const s = d3.select('#heroV'), w = 400, h = 340, cx = 200, cy = 132, r = 96; s.selectAll('*').remove();
+  s.append('circle').attr('cx', cx).attr('cy', cy).attr('r', r).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.16)').attr('stroke-width', 2).attr('stroke-dasharray', '3 5');
+  const arcG = s.append('path').attr('fill', 'none').attr('stroke', GOLD).attr('stroke-width', 3).attr('stroke-linecap', 'round');
+  const nodes = LOOP.map((t, i) => { const a = -Math.PI / 2 + i / LOOP.length * 2 * Math.PI; return { t, a, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r }; });
+  const ng = s.append('g').selectAll('g').data(nodes).join('g').attr('transform', d => `translate(${d.x},${d.y})`);
+  ng.append('circle').attr('r', 15).attr('fill', '#0D3A33').attr('stroke', 'rgba(255,255,255,.3)').attr('stroke-width', 1.5); ng.append('text').attr('text-anchor', 'middle').attr('dy', '.35em').attr('font-size', 10).attr('font-weight', 800).attr('fill', '#fff').text((d, i) => 'D' + [1, 3, 4, 5, 6, 7, 8][i]);
+  ng.append('text').attr('x', d => Math.cos(d.a) * 24).attr('y', d => Math.sin(d.a) * 24 + 4).attr('text-anchor', d => Math.abs(Math.cos(d.a)) < .3 ? 'middle' : Math.cos(d.a) > 0 ? 'start' : 'end').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', '#CFE9E3').text(d => d.t);
+  const bug = s.append('circle').attr('r', 6).attr('fill', GOLD).attr('stroke', '#fff').attr('stroke-width', 2);
+  const card = s.append('g').attr('transform', `translate(${cx},${cy})`); const l1 = card.append('text').attr('text-anchor', 'middle').attr('y', -26).attr('font-size', 9.5).attr('font-weight', 800).attr('letter-spacing', '.06em').attr('fill', '#9FD8CB'), l2 = card.append('text').attr('text-anchor', 'middle').attr('y', -6).attr('font-size', 13).attr('font-weight', 800).attr('fill', '#fff'), l3 = card.append('text').attr('text-anchor', 'middle').attr('y', 12).attr('font-size', 10.5).attr('fill', '#CFE9E3'), l4 = card.append('text').attr('text-anchor', 'middle').attr('y', 34).attr('font-size', 11).attr('font-weight', 800);
+  /* monthly leak ppm sparkline */
+  const mon = d3.range(12).map(m => { const rs = NCR.filter(x => Math.floor(x.d / (ND / 12)) === m && x.cat === 'Refrigerant leak'); return sum(rs.map(x => x.qty)); }), sx = d3.scaleLinear().domain([0, 11]).range([40, 360]), sy = d3.scaleLinear().domain([0, d3.max(mon)]).range([330, 300]);
+  s.append('text').attr('x', 40).attr('y', 290).attr('font-size', 9.5).attr('font-weight', 800).attr('fill', '#9FD8CB').attr('letter-spacing', '.06em').text('REFRIGERANT LEAKS, UNITS PER MONTH');
+  s.append('path').datum(mon).attr('fill', 'rgba(255,200,87,.12)').attr('d', d3.area().x((d, i) => sx(i)).y0(330).y1(d => sy(d)).curve(d3.curveMonotoneX)); draw(s.append('path').datum(mon).attr('fill', 'none').attr('stroke', GOLD).attr('stroke-width', 2).attr('d', d3.line().x((d, i) => sx(i)).y(d => sy(d)).curve(d3.curveMonotoneX)));
+  const HI = NCR.filter(x => x.rpn >= 150 && x.txt.length < 62); let q = 0, st = 0;
+  const tick = () => { const i = st % LOOP.length, n = nodes[i]; bug.transition().duration(reduce ? 0 : 600).attr('cx', n.x).attr('cy', n.y); ng.select('circle').transition().duration(300).attr('fill', (d, j) => j <= i ? PRI : '#0D3A33').attr('stroke', (d, j) => j === i ? GOLD : 'rgba(255,255,255,.3)');
+    arcG.attr('d', d3.arc()({ innerRadius: r, outerRadius: r, startAngle: 0, endAngle: (i / LOOP.length) * 2 * Math.PI }).toString()).attr('transform', `translate(${cx},${cy})`);
+    if (i === 0){ const x = HI[(q++ * 37) % HI.length], ap = apOf(x.S, x.O, x.D); l1.text(`${x.id} · ${x.plant.toUpperCase()}`); l2.text(x.sub); l3.text(`${PSH[x.prod]} · ${x.src}`); l4.text(`RPN ${x.rpn} · action priority ${ap}`).attr('fill', ap === 'High' ? '#FF9B85' : GOLD); } st++; };
+  tick(); if (!reduce) setInterval(() => { if (window.scrollY < 800 && !document.hidden) tick(); }, 1400); }
+
+/* ======================================================================
+   01 · TRIAGE A NEW COMPLAINT
+   ====================================================================== */
+const PRESET1 = ['Customer reports outdoor unit not cooling after installation, gas leak found at brazed joint near service valve', 'Burnt smell from indoor unit PCB at customer home, relay damaged', 'Water dripping from indoor unit, technician found drain tray cracked near screw', 'Rattling noise from window AC at high fan speed, blade imbalance suspected', 'Line rejection: panel gap above specification on indoor unit front cover'];
+let TR;
+function trRun(){ const t = $('trIn').value.trim(); TR = classify(t); const c = TR, el = $('trOut');
+  el.innerHTML = `<div class="tr-tags"><span class="tg" style="--c:${CC[c.cat]}"><small>Category</small>${c.cat}</span><span class="tg" style="--c:${CC[c.cat]}"><small>Failure mode</small>${c.sub}</span><span class="tg"><small>Product</small>${c.prod}</span><span class="tg"><small>Source</small>${c.src}</span><span class="tg"><small>Confidence</small>${pct(c.conf)}</span></div>
+  <div class="sod">${[['S', 'Severity', c.S, c.safety ? 'safety words found' : 'from the failure mode'], ['O', 'Occurrence', c.O, `${SUBN90[c.sub] || 0} similar in 90 days`], ['D', 'Detection', c.D, c.D >= 6 ? 'escaped to the customer' : 'caught in the plant']].map(([k, n, v, s]) => `<div class="dial"><svg viewBox="0 0 80 46"><path d="M8 42 A32 32 0 0 1 72 42" fill="none" stroke="#E5E7EB" stroke-width="8" stroke-linecap="round"/><path class="arc" d="M8 42 A32 32 0 0 1 72 42" fill="none" stroke="${v >= 8 ? BAD : v >= 5 ? WARN : OK}" stroke-width="8" stroke-linecap="round" pathLength="10" stroke-dasharray="${v} 10"/></svg><b>${v}</b><span>${n}</span><small>${s}</small></div>`).join('')}
+    <div class="rpn"><span>RPN = S × O × D</span><b>${c.rpn}</b><div class="rpnb"><i style="width:${c.rpn / 10}%"></i><em style="left:10%">100</em><em style="left:20%">200</em></div><span class="ap" style="background:${APC[c.ap]}">Action priority: ${c.ap}</span><small>${c.ap === 'High' ? 'Open a CAPA today, contain stock at the plant and in the warehouse.' : c.ap === 'Medium' ? 'Open a CAPA; containment at the next shift.' : 'Log it, watch the trend; no CAPA yet.'}</small></div></div>`;
+  const q = NCRIX.ix.vec(t + ' ' + c.prod), all = NCRIX.recent.map((r, i) => ({ r, s: cos(q, NCRIX.ix.V[i]) })).sort((a, b) => b.s - a.s), sims = all.map(x => ({ ...x, k: x.s + (x.r.prod === c.prod ? .08 : 0) })).sort((a, b) => b.k - a.k).slice(0, 3);
+  $('trDup').innerHTML = `<h5>Already reported? <span class="sub" style="display:inline">· most similar issues from the last 45 days</span></h5>` + sims.map(({ r, s }) => `<div class="dup${s >= .55 ? ' hot' : ''}"><div><b>${r.id}</b> · ${fdate(dayDate(r.d))} · ${r.plant} · ${PSH[r.prod]}<p>${esc(r.txt)}</p></div><div class="sim"><i style="width:${s * 100}%"></i><span>${s.toFixed(2)}</span></div></div>`).join('') + `<p class="note">${sims[0] && sims[0].s >= .55 ? `Similarity ${sims[0].s.toFixed(2)}: link to <b>${sims[0].r.id}</b> instead of opening a duplicate CAPA.` : 'Nothing close enough: this is a new issue.'}</p>`; }
+async function trAI(){ const t = $('trIn').value.trim(), out = $('trAI'), btn = $('trGo'); if (!t) return;
+  if (!KEY){ out.innerHTML = `<p>The rules read <b>${TR.sub}</b> with ${pct(TR.conf)} confidence. Add an OpenAI key above to compare: GenAI also reads Hindi, technician shorthand and long customer emails.</p>`; return; }
+  btn.disabled = true; out.innerHTML = dots; try { const r = JSON.parse(await openai([{ role: 'system', content: 'You triage quality complaints for an air-conditioner manufacturer. Return JSON only: {"category": one of ' + JSON.stringify(CATS) + ', "failure_mode": short text, "product": one of ' + JSON.stringify(PRODS) + ', "severity": 1-10, "safety_risk": true|false, "containment": "one sentence", "why": "one sentence"}' }, { role: 'user', content: t }], { json: true }));
+    out.innerHTML = `<div class="cmp2"><div><span>Rules</span><b>${TR.cat}</b><small>${TR.sub} · S${TR.S}</small></div><div><span>GenAI · ${esc(OAM)}</span><b>${esc(r.category || '')}</b><small>${esc(r.failure_mode || '')} · S${+r.severity || '?'}${r.safety_risk ? ' · safety risk' : ''}</small></div></div><p><b>Containment:</b> ${esc(r.containment || '')}</p><p class="sub">${esc(r.why || '')}</p>`; }
+  catch (e){ out.innerHTML = `<p>GenAI unavailable (${esc(String(e.message).slice(0, 80))}). The rules result stands.</p>`; } btn.disabled = false; }
+function trInit(){ $('trP').innerHTML = PRESET1.map((p, i) => `<button type="button" data-i="${i}">${esc(p.length > 38 ? p.slice(0, 36) + '…' : p)}</button>`).join(''); $('trP').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('trIn').value = PRESET1[+b.dataset.i]; trRun(); $('trAI').innerHTML = ''; });
+  $('trIn').value = PRESET1[0]; let t; $('trIn').addEventListener('input', () => { clearTimeout(t); t = setTimeout(trRun, 150); }); $('trGo').onclick = trAI; whenVisible($('trOut'), trRun); }
+
+/* ======================================================================
+   02 · PARETO WITH DRILL-DOWN
+   ====================================================================== */
+const PF = { plant: 'All', prod: 'All', per: 365, m: 'qty', cat: null };
+function paData(){ const rs = NCR.filter(r => r.d >= ND - PF.per && (PF.plant === 'All' || r.plant === PF.plant) && (PF.prod === 'All' || r.prod === PF.prod) && (!PF.cat || r.cat === PF.cat)), key = PF.cat ? 'sub' : 'cat';
+  const D = d3.rollups(rs, v => PF.m === 'qty' ? sum(v.map(r => r.qty)) : v.length, r => r[key]).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v), tot = sum(D.map(d => d.v)) || 1; let c = 0; D.forEach(d => { c += d.v; d.cum = c / tot; d.sh = d.v / tot; }); return { D, rs, tot }; }
+function paDraw(){ const { D, rs, tot } = paData(), el = $('paC'), w = W(el, 300, 820), sm = w < 560, h = sm ? 330 : 340, M = { l: 44, r: 44, t: 18, b: sm ? 92 : 70 };
+  let s = d3.select(el).select('svg'); if (s.empty() || +s.attr('data-w') !== w){ s = svgIn(el, w, h).attr('data-w', w); ['grid', 'ya', 'ya2', 'bars', 'xa', 'cum', 'l80', 'lab'].forEach(c => s.append('g').attr('class', c)); }
+  const x = d3.scaleBand().domain(D.map(d => d.k)).range([M.l, w - M.r]).padding(.22), y = d3.scaleLinear().domain([0, (d3.max(D, d => d.v) || 1) * 1.08]).range([h - M.b, M.t]), y2 = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]), tr = reduce ? 0 : 650;
+  s.select('.grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove()).attr('class', 'grid');
+  s.select('.ya').attr('class', 'ya axis').attr('transform', `translate(${M.l},0)`).transition().duration(tr).call(d3.axisLeft(y).ticks(5)); s.select('.ya2').attr('class', 'ya2 axis').attr('transform', `translate(${w - M.r},0)`).call(d3.axisRight(y2).ticks(5).tickFormat(d3.format('.0%')));
+  s.select('.xa').attr('class', 'xa axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickSizeOuter(0)).selectAll('text').attr('transform', 'rotate(-32)').attr('text-anchor', 'end').attr('dx', '-.4em').attr('dy', '.5em').attr('font-size', sm ? 9 : 10.5);
+  const col = d => PF.cat ? CC[PF.cat] : CC[d.k];
+  s.select('.bars').selectAll('rect').data(D, d => d.k).join(en => en.append('rect').attr('x', d => x(d.k)).attr('width', x.bandwidth()).attr('y', h - M.b).attr('height', 0).attr('rx', 4), up => up, ex => ex.transition().duration(tr / 2).attr('height', 0).attr('y', h - M.b).remove())
+    .style('cursor', PF.cat ? 'default' : 'pointer').on('click', (ev, d) => { if (!PF.cat){ PF.cat = d.k; paDraw(); } }).on('mousemove', (ev, d) => showTip(`<b>${d.k}</b><br>${nf(d.v)} ${PF.m === 'qty' ? 'units' : 'records'} · ${pct(d.sh)} of total<br>cumulative ${pct(d.cum)}${PF.cat ? '' : '<br><i>click to drill down</i>'}`, ev)).on('mouseleave', hideTip)
+    .transition().duration(tr).attr('x', d => x(d.k)).attr('width', x.bandwidth()).attr('y', d => y(d.v)).attr('height', d => h - M.b - y(d.v)).attr('fill', (d, i) => d.cum - d.sh < .8 ? col(d) : d3.color(col(d)).brighter(1.2).formatHex());
+  const line = d3.line().x(d => x(d.k) + x.bandwidth() / 2).y(d => y2(d.cum)), cg = s.select('.cum').html(''); draw(cg.append('path').datum(D).attr('d', line).attr('fill', 'none').attr('stroke', DEEP).attr('stroke-width', 2.2));
+  cg.selectAll('circle').data(D).join('circle').attr('cx', d => x(d.k) + x.bandwidth() / 2).attr('cy', d => y2(d.cum)).attr('r', 3.5).attr('fill', '#fff').attr('stroke', DEEP).attr('stroke-width', 2);
+  s.select('.l80').html('').append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', y2(.8)).attr('y2', y2(.8)).attr('stroke', CORAL).attr('stroke-dasharray', '5 4'); s.select('.l80').append('text').attr('x', w - M.r - 4).attr('y', y2(.8) - 5).attr('text-anchor', 'end').attr('font-size', 10).attr('font-weight', 800).attr('fill', CORAL).text('80%');
+  const lab = s.select('.lab').html(''); D.forEach(d => { if (y(0) - y(d.v) > 16) lab.append('text').attr('x', x(d.k) + x.bandwidth() / 2).attr('y', y(d.v) + 13).attr('text-anchor', 'middle').attr('font-size', sm ? 8.5 : 10).attr('font-weight', 800).attr('fill', '#fff').text(pct(d.sh)); });
+  const vital = D.filter(d => d.cum - d.sh < .8);
+  $('paBc').innerHTML = `<button type="button" id="paUp" ${PF.cat ? '' : 'disabled'}>All categories</button>${PF.cat ? ` › <b style="color:${CC[PF.cat]}">${PF.cat}</b>` : ''}`; if (PF.cat) $('paUp').onclick = () => { PF.cat = null; paDraw(); };
+  $('paN').innerHTML = `<b>${vital.length} of ${D.length}</b> ${PF.cat ? 'failure modes' : 'categories'} make up 80% of ${nf(tot)} ${PF.m === 'qty' ? 'defective units' : 'records'}: ${vital.map(d => `<b>${d.k}</b>`).join(', ')}. ${PF.cat ? 'These are the CAPAs worth opening.' : 'Click a bar to see the failure modes behind it.'}`;
+  paTrend(rs); }
+function paTrend(rs){ const el = $('paT'), w = W(el, 260, 380), h = 170, M = { l: 34, r: 8, t: 12, b: 22 }, s = svgIn(el, w, h), mon = d3.range(12).map(m => ({ m, v: sum(rs.filter(r => Math.floor(r.d / (ND / 12)) === m).map(r => PF.m === 'qty' ? r.qty : 1)) })), lb = d3.range(12).map(m => dayDate(Math.min(ND - 1, Math.round((m + .5) * ND / 12))).toLocaleDateString('en-GB', { month: 'short' }));
+  const x = d3.scaleBand().domain(d3.range(12)).range([M.l, w - M.r]).padding(.2), y = d3.scaleLinear().domain([0, d3.max(mon, d => d.v) || 1]).nice().range([h - M.b, M.t]); axes(s, d3.scaleLinear().domain([0, 1]).range([M.l, w - M.r]), y, w, h, M, '', '', () => '', null); s.selectAll('.axis').filter((d, i) => i === 0).remove();
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickFormat(i => w < 340 ? lb[i][0] : lb[i]).tickSizeOuter(0));
+  s.selectAll('rect.b').data(mon).join('rect').attr('class', 'b').attr('x', d => x(d.m)).attr('width', x.bandwidth()).attr('y', h - M.b).attr('height', 0).attr('rx', 3).attr('fill', d => PF.per < 365 && d.m < 9 ? '#D1D5DB' : (PF.cat ? CC[PF.cat] : PRI)).transition().delay((d, i) => reduce ? 0 : i * 30).duration(reduce ? 0 : 500).attr('y', d => y(d.v)).attr('height', d => h - M.b - y(d.v)); }
+function paInit(){ const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`; $('paPl').innerHTML = opt('All', 'All plants') + PLANTS.map(p => opt(p, p)).join(''); $('paPr').innerHTML = opt('All', 'All products') + PRODS.map(p => opt(p, p)).join('');
+  $('paPl').onchange = e => { PF.plant = e.target.value; paDraw(); }; $('paPr').onchange = e => { PF.prod = e.target.value; paDraw(); }; segBind('pam', v => { PF.m = v; paDraw(); }); segBind('pap', v => { PF.per = +v; paDraw(); }); whenVisible($('paC'), paDraw); }
+
+/* ======================================================================
+   03 · ROOT CAUSE · fishbone and 5 Whys
+   ====================================================================== */
+const BONES = ['Man', 'Machine', 'Method', 'Material', 'Measurement', 'Environment'];
+const PROB = [
+ { k: 'braze', t: 'Brazing joint leaks', d: 'Split AC outdoor units, Sri City line 2 · 1.8% fail at helium test, 11 field leaks a month', sub: 'Brazing joint leak', b: { Man: [['New brazers on night shift', '4 of 7 brazers certified less than three months ago', 'v'], ['Torch angle varies by brazer', 'Video audit of 30 joints: no link to leaks', 'x']], Machine: [['Flame setting drifts over a shift', 'Gas flow not metered; lean flame after 4 hours', 'v'], ['Leak tester sensitivity', 'Calibration in date', 'x']], Method: [['Tube ends cut but not sized', 'Joint gap 0.15–0.35 mm against 0.05–0.15 mm needed', 'v'], ['Brazing ring placed by hand', 'Work instruction has no photo', 'o']], Material: [['Copper tube lot variation', 'Two suppliers, same leak rate', 'x'], ['Brazing ring alloy', 'Certificates in order', 'x']], Measurement: [['Helium hold time cut to 20 s', 'Changed for line speed in March', 'v']], Environment: [['Draft from exhaust fan at station 4', 'Air speed 1.8 m/s at the torch', 'o'], ['Monsoon humidity', 'No link to leak rate', 'x']] },
+   why: ['Units lost refrigerant because brazed joints at the service valve had voids.', 'Voids formed because the filler metal did not flow through the whole joint.', 'It did not flow because the joint gap was 0.15–0.35 mm, wider tha filler can fill, and the flame ran lean late in the shift.', 'The gap was wide because tube ends are cut but never sized, and the worn cutter makes them oval.', 'There is no sizing step because the process was copied from a smaller-tube model and the PFMEA never covered tube-end sizing.'], rc: 'No tube-end sizing step and no flame control (occurrence). Helium hold time cut to 20 s let slow leaks through (escape).' },
+ { k: 'fan', t: 'Fan noise on indoor units', d: 'Split AC indoor units, Rajpura · 64 noise complaints in 90 days', sub: 'Fan imbalance', b: { Man: [['Fan fitted without checking seating', 'Seating varies by operator', 'o']], Machine: [['Moulding machine changed in June', 'Blade weight spread doubled since change', 'v'], ['Balancing machine idle', 'Balancing done only on sample basis', 'v']], Method: [['Set-screw torque not specified', 'Torque spread 0.6–1.4 N·m', 'o']], Material: [['New resin grade', 'Same as approved grade', 'x']], Measurement: [['Noise test in a loud area', 'Background 58 dB, test limit 45 dB', 'v']], Environment: [['Transit vibration', 'Drop tests pass', 'x']] },
+   why: ['Customers hear a hum at high fan speed.', 'The cross-flow fan is out of balance.', 'Blade weight varies more since the moulding move in June.', 'Mould parameters were not locked on the new machine and only samples are balanced.', 'Machine transfer was treated as a minor change, so no re-validation was done.'], rc: 'Moulding machine transfer without re-validation (occurrence). Noise test in a loud area cannot detect a 3 dB rise (escape).' },
+ { k: 'drain', t: 'Drain pan cracks', d: 'Split AC indoor units, Dehradun · water leaking into rooms within 2 months', sub: 'Drain pan crack', b: { Man: [['Operators over-tighten screws', 'Torque found 2.4 N·m against 1.2 N·m', 'v']], Machine: [['Electric screwdriver clutch worn', 'No torque check in maintenance plan', 'v']], Method: [['Screw boss too thin for torque', 'Design wall 1.2 mm', 'o']], Material: [['Moulding short-fill', 'Part weight within range', 'x']], Measurement: [['No torque audit at the station', 'Last audit 5 months ago', 'v']], Environment: [['Cold store in winter makes plastic brittle', 'Cracks seen in all seasons', 'x']] },
+   why: ['Water leaks from the indoor unit into the room.', 'The drain pan has cracked at the screw boss.', 'The screw was driven at twice the specified torque.', 'The screwdriver clutch was worn and nobody checks torque at the station.', 'Torque tools are not in the preventive maintenance plan.'], rc: 'Worn screwdriver clutch, torque tools missing from maintenance plan (occurrence). No torque audit at the station (escape).' }];
+let PBI = 0;
+const STC = { v: BAD, x: '#9CA3AF', o: '#6B7280' }, STN = { v: 'Verified', x: 'Ruled out', o: 'Open' };
+function fbDraw(){ const P = PROB[PBI], el = $('fbC'), w = W(el, 300, 760), sm = w < 600, h = sm ? 520 : 400, s = svgIn(el, w, h);
+  if (sm){ /* stacked list layout for phones */ let y = 14; s.append('rect').attr('x', 6).attr('y', 4).attr('width', w - 12).attr('height', 40).attr('rx', 10).attr('fill', DEEP); s.append('text').attr('x', 16).attr('y', 29).attr('font-size', 12).attr('font-weight', 800).attr('fill', '#fff').text(P.t); y = 60;
+    BONES.forEach(bn => { s.append('text').attr('x', 8).attr('y', y).attr('font-size', 10).attr('font-weight', 800).attr('fill', PRI).attr('letter-spacing', '.06em').text(bn.toUpperCase()); y += 6; P.b[bn].forEach((c, ci) => { y += 17; fbCause(s, 14, y, c, bn, ci, 'start', w); }); y += 18; }); s.attr('viewBox', `0 0 ${w} ${y}`); return; }
+  const hx = w - 150, x0 = 8, span = (hx - x0 - 20) / 3, bw = span - 16, cw = 5.9, wrap = t => { const out = []; let ln = ''; t.split(' ').forEach(wd => { if ((ln + ' ' + wd).trim().length * cw > bw - 18 && ln){ out.push(ln); ln = wd; } else ln = (ln + ' ' + wd).trim(); }); out.push(ln); return out; };
+  const L = BONES.map(bn => P.b[bn].map(c => wrap(c[0]))), bh = L.map(ls => 24 + sum(ls.map(l => l.length * 12 + 5))), mt = Math.max(...bh.slice(0, 3)), mb = Math.max(...bh.slice(3)), H = mt + mb + 130, sy = 8 + mt + 57; s.attr('viewBox', `0 0 ${w} ${H}`);
+  s.append('line').attr('x1', x0 + 10).attr('x2', hx).attr('y1', sy).attr('y2', sy).attr('stroke', DEEP).attr('stroke-width', 4).attr('stroke-linecap', 'round');
+  s.append('path').attr('d', `M${hx},${sy - 34} L${w - 6},${sy - 34} L${w - 6},${sy + 34} L${hx},${sy + 34} Z`).attr('fill', DEEP); const hw = wrap(P.t); hw.forEach((l, j) => s.append('text').attr('x', hx + 10).attr('y', sy - 8 - (hw.length - 1) * 7 + j * 14).attr('font-size', 12.5).attr('font-weight', 800).attr('fill', '#fff').text(l)); s.append('text').attr('x', hx + 10).attr('y', sy + 22).attr('font-size', 9.5).attr('fill', '#9FD8CB').text('Problem (the effect)');
+  BONES.forEach((bn, i) => { const top = i < 3, col = i % 3, bx = x0 + 10 + col * span, by = top ? 8 : H - 8 - bh[i], ax = bx + bw / 2, ay = top ? by + bh[i] : by, sx = ax + 46;
+    const ln = s.append('line').attr('x1', ax).attr('y1', ay).attr('x2', sx).attr('y2', sy).attr('stroke', PRI).attr('stroke-width', 2.5); if (!reduce){ const Lg = Math.hypot(sx - ax, sy - ay); ln.attr('stroke-dasharray', Lg).attr('stroke-dashoffset', Lg).transition().delay(i * 110).duration(500).attr('stroke-dashoffset', 0); }
+    s.append('circle').attr('cx', sx).attr('cy', sy).attr('r', 4).attr('fill', PRI);
+    s.append('rect').attr('x', bx).attr('y', by).attr('width', bw).attr('height', bh[i]).attr('rx', 10).attr('fill', '#fff').attr('stroke', '#CFE3DE');
+    s.append('text').attr('x', bx + 10).attr('y', by + 16).attr('font-size', 10).attr('font-weight', 800).attr('letter-spacing', '.06em').attr('fill', PRI).text(bn.toUpperCase());
+    let yy = by + 32; P.b[bn].forEach((c, ci) => { fbCause(s, bx + 10, yy, c, bn, ci, 'start', w, L[i][ci]); yy += L[i][ci].length * 12 + 5; }); }); }
+function fbCause(s, x, y, c, bn, ci, an, w, lines){ const g = s.append('g').style('cursor', 'pointer').on('click', () => { c[2] = c[2] === 'o' ? 'v' : c[2] === 'v' ? 'x' : 'o'; fbDraw(); fbSide(); }).on('mousemove', ev => showTip(`<b>${esc(c[0])}</b><br>Evidence: ${esc(c[1])}<br>Status: <b>${STN[c[2]]}</b> · click to change`, ev)).on('mouseleave', hideTip);
+  const ls = lines || [c[0]]; g.append('rect').attr('x', x - 4).attr('y', y - 11).attr('width', Math.max(...ls.map(l => l.length)) * 5.6 + 20).attr('height', ls.length * 12 + 4).attr('fill', 'transparent');
+  g.append('text').attr('x', x).attr('y', y).attr('font-size', 10).attr('fill', STC[c[2]]).text(c[2] === 'v' ? '●' : c[2] === 'x' ? '✕' : '○');
+  ls.forEach((l, j) => { const t = g.append('text').attr('x', x + 13).attr('y', y + j * 12).attr('font-size', 10.5).attr('font-weight', c[2] === 'v' ? 800 : 600).attr('fill', c[2] === 'v' ? BAD : c[2] === 'x' ? '#9CA3AF' : '#374151').attr('text-decoration', c[2] === 'x' ? 'line-through' : null).text(l); if (!reduce) t.attr('opacity', 0).transition().delay(450 + ci * 80).duration(400).attr('opacity', 1); }); }
+function fbSide(){ const P = PROB[PBI], all = BONES.flatMap(b => P.b[b].map(c => ({ b, c }))), v = all.filter(x => x.c[2] === 'v'), x = all.filter(x => x.c[2] === 'x');
+  $('fbS').innerHTML = `<div class="fbk"><div><b style="color:${BAD}">${v.length}</b><span>verified</span></div><div><b>${all.length - v.length - x.length}</b><span>open</span></div><div><b style="color:#9CA3AF">${x.length}</b><span>ruled out</span></div></div><p class="sub">${esc(P.d)}</p>`; }
+async function whyRun(ai){ const P = PROB[PBI], out = $('whyL'), v = BONES.flatMap(b => P.b[b].filter(c => c[2] === 'v').map(c => `${b}: ${c[0]} (${c[1]})`));
+  const show = (arr, rc, tag) => { out.innerHTML = arr.map((t, i) => `<li style="animation-delay:${reduce ? 0 : i * .35}s"><span>Why ${i + 1}</span><p>${esc(t)}</p></li>`).join('') + `<li class="rc" style="animation-delay:${reduce ? 0 : arr.length * .35}s"><span>Root cause</span><p>${esc(rc)}</p></li>`; $('whyTag').textContent = tag; };
+  if (!ai || !KEY){ show(P.why, P.rc, 'Rules: the investigation team\'s chain'); if (ai && !KEY) toast('Add an OpenAI key above to draft the chain with GenAI'); return; }
+  const btn = $('whyGo'); btn.disabled = true; out.innerHTML = `<li>${dots}</li>`; try { const r = JSON.parse(await openai([{ role: 'system', content: 'You are a quality engineer at an air-conditioner plant. Write a 5 Whys chain from the problem and the verified causes only. Each why is one plain sentence. Separate the occurrence root cause from the escape (why it was not detected). Return JSON: {"whys":[5 strings],"root_cause":"one or two sentences"}' }, { role: 'user', content: `Problem: ${P.t}. ${P.d}. Verified causes: ${v.join('; ') || 'none yet'}` }], { json: true }));
+    show((r.whys || []).slice(0, 5), r.root_cause || '', `GenAI · ${OAM} · from ${v.length} verified causes`); } catch (e){ show(P.why, P.rc, 'Rules (GenAI unavailable)'); } btn.disabled = false; }
+function fbInit(){ $('fbP').innerHTML = PROB.map((p, i) => `<button type="button" data-fb="${i}" aria-pressed="${i === 0}">${p.t}</button>`).join(''); $('fbP').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; PBI = +b.dataset.fb; document.querySelectorAll('[data-fb]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fbDraw(); fbSide(); whyRun(false); $('lsIn').value = PROB[PBI].t + ' ' + PROB[PBI].d.split('·')[0]; lsRun(); });
+  $('whyGo').onclick = () => whyRun(true); whenVisible($('fbC'), () => { fbDraw(); fbSide(); whyRun(false); }); }
+
+/* ======================================================================
+   04 · LESSONS LEARNED SEARCH
+   ====================================================================== */
+const LSP = ['brazing joint leak outdoor unit', 'fan noise vibration indoor unit', 'drain pan crack screw', 'PCB relay failure', 'paint peeling outdoor cabinet', 'label wrong model number'];
+function lsRun(){ const q = $('lsIn').value.trim(), qv = PASTIX.vec(q), qt = new Set(toks(q)), res = PAST.map((p, i) => ({ p, s: cos(qv, PASTIX.V[i]) })).sort((a, b) => b.s - a.s).slice(0, 6), mark = t => esc(t).replace(/[A-Za-z0-9]+/g, w => qt.has(stem(w.toLowerCase())) ? `<mark>${w}</mark>` : w);
+  const rep = res.filter(r => r.s >= .25 && !r.p.eff).length;
+  $('lsR').innerHTML = !q ? '<p class="sub">Type a problem to search 48 closed CAPAs.</p>' : res.map(({ p, s }, i) => `<div class="ls${s < .15 ? ' weak' : ''}" style="animation-delay:${reduce ? 0 : i * .07}s"><div class="ls-h"><b>${p.id}</b><span>${p.plant} · ${PSH[p.prod]} · closed in ${p.days} days</span>${p.eff ? '<em class="ok">Held</em>' : '<em class="no">Repeated</em>'}<div class="sim"><i style="width:${Math.min(100, s * 100)}%"></i><span>${s.toFixed(2)}</span></div></div><p class="pb">${mark(p.prob)}</p><p><span>Root cause</span>${mark(p.rc)}</p><p><span>Action</span>${mark(p.act)}</p></div>`).join('');
+  $('lsN').innerHTML = q ? (res[0].s >= .3 ? `Best match <b>${res[0].p.id}</b> (${res[0].s.toFixed(2)}).${rep ? ` <b style="color:${BAD}">${rep}</b> similar CAPA${rep > 1 ? 's' : ''} did not hold: check why before copying the fix.` : ' Start from its root cause, do not start from zero.'}` : 'No strong match: this looks like a new failure mode.') : ''; }
+function lsInit(){ $('lsP').innerHTML = LSP.map(p => `<button type="button">${esc(p)}</button>`).join(''); $('lsP').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('lsIn').value = b.textContent; lsRun(); }); $('lsIn').value = LSP[0]; let t; $('lsIn').addEventListener('input', () => { clearTimeout(t); t = setTimeout(lsRun, 150); }); lsRun(); }
+
+/* ======================================================================
+   05 · IS THE FIX WORKING? p-chart and a two-proportion test
+   ====================================================================== */
+const ACT = 64, SPC = (() => { const r = mulberry32(67), g = () => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  return d3.range(120).map(d => { const n = Math.round(950 + g() * 110), p = d < ACT ? (d === 31 ? .046 : .018) : Math.max(.0065, .018 - (d - ACT + 1) * .0024), x = Math.max(0, Math.round(n * p + g() * Math.sqrt(n * p * (1 - p)))); return { d, n, x, p: x / n, date: new Date(2026, 6, 20 + d) }; }); })();
+const SP = { split: false, w: 28 };
+function spLimits(a, b){ const s = SPC.slice(a, b), pb = sum(s.map(d => d.x)) / sum(s.map(d => d.n)); return pb; }
+function spDraw(){ const el = $('spC'), w = W(el, 300, 760), h = 320, M = { l: 46, r: 14, t: 18, b: 30 }, s = svgIn(el, w, h), x = d3.scaleLinear().domain([0, 119]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, .05]).range([h - M.b, M.t]);
+  const pb1 = spLimits(0, ACT), pb2 = spLimits(ACT + 7, 120), pbOf = d => SP.split && d >= ACT ? pb2 : pb1, ucl = d => { const p = pbOf(d.d); return p + 3 * Math.sqrt(p * (1 - p) / d.n); }, lcl = d => { const p = pbOf(d.d); return Math.max(0, p - 3 * Math.sqrt(p * (1 - p) / d.n)); };
+  const b0 = ACT - SP.w, a0 = ACT + 7, a1 = Math.min(119, a0 + SP.w);
+  s.append('rect').attr('x', x(b0)).attr('y', M.t).attr('width', x(ACT - 1) - x(b0)).attr('height', h - M.b - M.t).attr('fill', 'rgba(228,87,46,.08)'); s.append('rect').attr('x', x(a0)).attr('y', M.t).attr('width', x(a1) - x(a0)).attr('height', h - M.b - M.t).attr('fill', 'rgba(31,157,107,.1)');
+  axes(s, x, y, w, h, M, 'Production day →', '↑ Share failing helium leak test', d => fdate(SPC[Math.min(119, Math.round(d))].date), d3.format('.1%'), w < 500 ? 4 : 8);
+  const st = d3.line().x(d => x(d.d)).y(d => y(d.v)).curve(d3.curveStepAfter); [[ucl, '#94A3B8'], [lcl, '#94A3B8']].forEach(([f, c]) => s.append('path').datum(SPC.map(d => ({ d: d.d, v: f(d) }))).attr('d', st).attr('fill', 'none').attr('stroke', c).attr('stroke-dasharray', '4 3'));
+  s.append('path').datum(SPC.map(d => ({ d: d.d, v: pbOf(d.d) }))).attr('d', st).attr('fill', 'none').attr('stroke', DEEP).attr('stroke-width', 1.4);
+  s.append('line').attr('x1', x(ACT)).attr('x2', x(ACT)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', PRI).attr('stroke-width', 2); s.append('text').attr('x', x(ACT) + 5).attr('y', M.t + 10).attr('font-size', 10).attr('font-weight', 800).attr('fill', PRI).text('Sizing step + flame control live');
+  /* Western Electric rules: 1 = beyond limits, 2 = eight in a row on one side */
+  const r1 = new Set(SPC.filter(d => d.p > ucl(d) || d.p < lcl(d)).map(d => d.d)), r2 = new Set(); let run = 0, side = 0; SPC.forEach(d => { const sd = Math.sign(d.p - pbOf(d.d)); if (sd && sd === side) run++; else { run = sd ? 1 : 0; side = sd; } if (run >= 8) for (let k = 0; k < 8; k++) r2.add(d.d - k); });
+  draw(s.append('path').datum(SPC).attr('d', d3.line().x(d => x(d.d)).y(d => y(d.p))).attr('fill', 'none').attr('stroke', '#374151').attr('stroke-width', 1.3));
+  s.append('g').selectAll('circle').data(SPC).join('circle').attr('cx', d => x(d.d)).attr('cy', d => y(d.p)).attr('r', 0).attr('fill', d => r1.has(d.d) ? BAD : r2.has(d.d) ? GOLD : '#374151').attr('stroke', d => r2.has(d.d) && !r1.has(d.d) ? '#92400E' : 'none')
+    .on('mousemove', (ev, d) => showTip(`<b>${fdate(d.date)}</b><br>${d.x} of ${nf(d.n)} failed (${pct(d.p, 2)})<br>UCL ${pct(ucl(d), 2)}${r1.has(d.d) ? '<br><b>Rule 1:</b> beyond a control limit' : ''}${r2.has(d.d) ? '<br><b>Rule 2:</b> 8 in a row on one side' : ''}`, ev)).on('mouseleave', hideTip)
+    .transition().delay(d => reduce ? 0 : d.d * 8).duration(200).attr('r', d => r1.has(d.d) || r2.has(d.d) ? 4.2 : 2.6);
+  const B = SPC.slice(b0, ACT), A = SPC.slice(a0, a1), x1 = sum(B.map(d => d.x)), n1 = sum(B.map(d => d.n)), x2 = sum(A.map(d => d.x)), n2 = sum(A.map(d => d.n)), p1 = x1 / n1, p2 = x2 / n2, pp = (x1 + x2) / (n1 + n2), z = (p1 - p2) / Math.sqrt(pp * (1 - pp) * (1 / n1 + 1 / n2)), pv = 2 * (1 - ncdf(Math.abs(z))), se = Math.sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2), red = 1 - p2 / p1, ok = pv < .05 && red >= .5;
+  const after = SPC.slice(ACT + 7).filter(d => d.p > pb1 + 3 * Math.sqrt(pb1 * (1 - pb1) / d.n)).length;
+  $('spK').innerHTML = `<div class="ms"><div class="k">Before · ${SP.w} days</div><div class="v" style="color:${CORAL}">${pct(p1, 2)}</div><div class="s">${x1} of ${nf(n1)} units</div></div><div class="ms"><div class="k">After · ${A.length} days</div><div class="v" style="color:${OK}">${pct(p2, 2)}</div><div class="s">${x2} of ${nf(n2)} units</div></div><div class="ms"><div class="k">Reduction</div><div class="v">${pct(red)}</div><div class="s">95% CI of the drop ${pct(p1 - p2 - 1.96 * se, 2)} to ${pct(p1 - p2 + 1.96 * se, 2)}</div></div><div class="ms"><div class="k">z · p-value</div><div class="v">${z.toFixed(1)}</div><div class="s">p ${pv < .0001 ? '< 0.0001' : '= ' + pv.toFixed(4)}</div></div>`;
+  $('spV').className = 'verdict ' + (ok ? 'yes' : 'no'); $('spV').innerHTML = ok ? `<b>Effective.</b> The drop is statistically significant, beats the 50% target, and ${after ? after + ' day(s) breached' : 'no day has breached'} the old upper limit since the change. Close D7 after 90 days without recurrence.` : `<b>Not proven yet.</b> ${pv >= .05 ? 'The difference could still be chance: widen the window.' : 'Significant, but the reduction is below the 50% target.'}`; }
+function spInit(){ $('spW').oninput = e => { SP.w = +e.target.value; $('spWv').textContent = SP.w + ' days'; spDraw(); }; segBind('spl', v => { SP.split = v === '1'; spDraw(); }); whenVisible($('spC'), spDraw); }
+
+/* ======================================================================
+   06 · IS THE PROCESS CAPABLE? Cp and Cpk
+   ====================================================================== */
+const CPD = (() => { const r = mulberry32(96), g = () => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }; return { before: d3.range(250).map(() => 9.627 + g() * .021), after: d3.range(250).map(() => 9.602 + g() * .0145) }; })();
+const CP = { k: 'before', lsl: 9.52, usl: 9.68 };
+function cpDraw(){ const el = $('cpC'), w = W(el, 300, 640), h = 300, M = { l: 40, r: 12, t: 22, b: 30 }, v = CPD[CP.k], mu = mean(v), sd = Math.sqrt(sum(v.map(x => (x - mu) ** 2)) / (v.length - 1)), cp = (CP.usl - CP.lsl) / (6 * sd), cpk = Math.min(CP.usl - mu, mu - CP.lsl) / (3 * sd), ppm = (ncdf((CP.lsl - mu) / sd) + 1 - ncdf((CP.usl - mu) / sd)) * 1e6;
+  let s = d3.select(el).select('svg'); const x = d3.scaleLinear().domain([9.49, 9.71]).range([M.l, w - M.r]), bins = d3.bin().domain(x.domain()).thresholds(d3.range(9.49, 9.71, .005))(v), y = d3.scaleLinear().domain([0, 40]).range([h - M.b, M.t]), tr = reduce ? 0 : 700;
+  if (s.empty() || +s.attr('data-w') !== w){ s = svgIn(el, w, h).attr('data-w', w); axes(s, x, y, w, h, M, 'Tube OD after expansion, mm →', '↑ Tubes', d3.format('.2f'), null, w < 500 ? 4 : 8); ['bars', 'curve', 'spec'].forEach(c => s.append('g').attr('class', c)); }
+  s.select('.bars').selectAll('rect').data(bins).join('rect').attr('x', b => x(b.x0) + .5).attr('width', b => Math.max(0, x(b.x1) - x(b.x0) - 1)).attr('rx', 2).attr('y', h - M.b).attr('height', 0).transition().duration(tr).attr('y', b => y(b.length)).attr('height', b => h - M.b - y(b.length)).attr('fill', b => b.x1 <= CP.lsl || b.x0 >= CP.usl ? BAD : CP.k === 'after' ? PRI : '#7C8BA1');
+  const pts = d3.range(9.49, 9.71, .001).map(t => [t, v.length * .005 * Math.exp(-((t - mu) ** 2) / (2 * sd * sd)) / (sd * Math.sqrt(2 * Math.PI))]); s.select('.curve').html('').append('path').datum(pts).attr('d', d3.line().x(d => x(d[0])).y(d => y(Math.min(40, d[1]))).curve(d3.curveBasis)).attr('fill', 'none').attr('stroke', GOLD).attr('stroke-width', 2.6);
+  const sp = s.select('.spec').html(''); [[CP.lsl, 'LSL', BAD], [CP.usl, 'USL', BAD], [mu, 'Mean', DEEP]].forEach(([t, l, c]) => { sp.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', M.t - 6).attr('y2', h - M.b).attr('stroke', c).attr('stroke-width', l === 'Mean' ? 1.5 : 2).attr('stroke-dasharray', l === 'Mean' ? '4 3' : null); sp.append('text').attr('x', x(t)).attr('y', M.t - 9).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', c).text(`${l} ${t.toFixed(3)}`); });
+  const g = Math.max(0, Math.min(1, cpk / 2)), col = cpk >= 1.33 ? OK : cpk >= 1 ? WARN : BAD;
+  $('cpK').innerHTML = `<div class="gauge"><svg viewBox="0 0 200 116"><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#E5E7EB" stroke-width="16" stroke-linecap="round"/><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="${g * 100} 100" style="transition:stroke-dasharray .7s"/><line x1="${100 + Math.cos(Math.PI * (1 - 1.33 / 2)) * 92}" y1="${100 - Math.sin(Math.PI * (1 - 1.33 / 2)) * 92}" x2="${100 + Math.cos(Math.PI * (1 - 1.33 / 2)) * 68}" y2="${100 - Math.sin(Math.PI * (1 - 1.33 / 2)) * 68}" stroke="${DEEP}" stroke-width="3"/><text x="100" y="92" text-anchor="middle" font-size="30" font-family="var(--serif)" fill="${col}">${cpk.toFixed(2)}</text><text x="100" y="112" text-anchor="middle" font-size="10" fill="#6B7280">Cpk · target 1.33</text></svg></div>
+    <div class="cpg"><div><span>Mean</span><b>${mu.toFixed(3)}</b></div><div><span>Std dev</span><b>${sd.toFixed(4)}</b></div><div><span>Cp</span><b>${cp.toFixed(2)}</b></div><div><span>Expected out of spec</span><b>${ppm < 1 ? '< 1' : nf(ppm)} ppm</b></div></div>
+    <p class="note">${cpk >= 1.33 ? 'Capable: the spread fits the tolerance with room to spare and the process is centred.' : cp >= 1.33 ? `The spread would fit (Cp ${cp.toFixed(2)}), but the process is off centre. Re-centring alone lifts Cpk to ${cp.toFixed(2)}.` : 'Not capable: the spread is too wide for the tolerance. Reduce variation before tightening inspection.'}</p>`; }
+function cpInit(){ $('cpL').oninput = e => { CP.lsl = +e.target.value; $('cpLv').textContent = CP.lsl.toFixed(3); cpDraw(); }; $('cpU').oninput = e => { CP.usl = +e.target.value; $('cpUv').textContent = CP.usl.toFixed(3); cpDraw(); }; segBind('cpk', v => { CP.k = v; cpDraw(); }); whenVisible($('cpC'), cpDraw); }
+
+/* ======================================================================
+   07 · CAPA BOARD
+   ====================================================================== */
+const STG = [['Contain', 'D3', 2], ['Root cause', 'D4', 14], ['Correct', 'D5–D6', 35], ['Verify', 'D7', 95], ['Closed', 'D8', 999]];
+const OWN = ['QA engineer', 'Process engineer', 'Supplier quality', 'Maintenance lead', 'Design engineer'];
+const BRD = (() => { const r = mulberry32(707), cards = []; const subs = ['Brazing joint leak', 'Brazing joint leak', 'Fan imbalance', 'Drain pan crack', 'PCB failure', 'Return bend crack', 'Flare nut leak', 'Paint peel', 'Connector loose', 'Tube expansion OD', 'Label misprint', 'Compressor mounting', 'Sensor fault', 'Carton damage', 'Panel gap', 'Drain hose blocked'];
+  for (let i = 0; i < 30; i++){ const sub = subs[i % subs.length], cat = SUB2CAT[sub], t = TAX.find(x => x[0] === cat), prod = t[4][Math.floor(r() * t[4].length)], age = Math.round(1 + r() * 80), st = age < 3 ? 0 : age < 12 ? (r() < .6 ? 1 : 0) : age < 32 ? (r() < .7 ? 2 : 1) : (r() < .75 ? 3 : 2), S = CS[cat] + (r() < .2 ? 1 : 0), O = occOf(sub), src = SRCS[Math.floor(r() * 4)], D = SRC_D[src];
+    cards.push({ id: 'CAPA-26-' + (140 + i), sub, cat, prod, plant: PLANTS[Math.floor(r() * 5)], own: OWN[Math.floor(r() * 5)], src, age, st, S, O, D, rpn: S * O * D, ap: apOf(S, O, D), cust: /OEM|Field|Incoming/.test(src) ? CUST[Math.floor(r() * 6)] : '—', moved: false }); }
+  return cards; })();
+let WEEK = 0, CLOSED = 46;
+const cardSt = c => { const due = STG[c.st][2]; return c.st === 4 ? 'done' : c.age > due ? 'late' : c.age > due * .8 ? 'soon' : 'ok'; };
+function bdDraw(){ const open = BRD.filter(c => c.st < 4), late = open.filter(c => cardSt(c) === 'late');
+  $('bdK').innerHTML = `<div class="ms"><div class="k">Open CAPAs</div><div class="v">${open.length}</div><div class="s">${open.filter(c => c.ap === 'High').length} high priority</div></div><div class="ms"><div class="k">Overdue</div><div class="v" style="color:${late.length ? BAD : OK}">${late.length}</div><div class="s">${pct(late.length / (open.length || 1))} of open</div></div><div class="ms"><div class="k">Median age</div><div class="v">${Math.round(d3.median(open, c => c.age) || 0)} d</div><div class="s">open CAPAs</div></div><div class="ms"><div class="k">Closed this year</div><div class="v">${CLOSED + BRD.filter(c => c.st === 4).length}</div><div class="s">${WEEK ? `after ${WEEK} simulated week${WEEK > 1 ? 's' : ''}` : 'to date'}</div></div>`;
+  $('bdB').innerHTML = STG.map(([n, dd, due], si) => { const ord = { late: 0, soon: 1, ok: 2, done: 3 }, cs = BRD.filter(c => c.st === si).sort((a, b) => ord[cardSt(a)] - ord[cardSt(b)] || b.rpn - a.rpn); return `<div class="col"><div class="col-h"><b>${n}</b><span>${dd}${si < 4 ? ` · due day ${due}` : ''}</span><em>${cs.length}</em></div>${cs.slice(0, si === 4 ? 5 : 7).map(c => `<button type="button" class="kc ${cardSt(c)}${c.moved ? ' mv' : ''}" data-id="${c.id}"><span class="kc-t"><b>${c.id}</b><i style="background:${APC[c.ap]}">${c.ap}</i></span><span class="kc-n">${c.sub}</span><span class="kc-m">${PSH[c.prod]} · ${c.plant} · ${c.own}</span><span class="kc-a"><span class="bar"><i style="width:${Math.min(100, c.age / Math.max(1, Math.min(95, due)) * 100)}%"></i></span>${c.age} d</span></button>`).join('')}${cs.length > (si === 4 ? 5 : 7) ? `<p class="sub">+${cs.length - (si === 4 ? 5 : 7)} more</p>` : ''}</div>`; }).join('');
+  BRD.forEach(c => c.moved = false); }
+function bdWeek(){ const r = mulberry32(900 + WEEK); WEEK++; BRD.forEach(c => { if (c.st === 4) return; c.age += 7; const due = STG[c.st][2], p = c.st === 3 ? (c.age > 60 ? .45 : .05) : c.age > due * .5 ? .55 : .25; if (r() < p){ c.st++; c.moved = true; } }); const n = 1 + Math.floor(r() * 2); for (let i = 0; i < n; i++){ const sub = pick(Object.keys(SUB2CAT)), cat = SUB2CAT[sub], t = TAX.find(x => x[0] === cat), src = SRCS[Math.floor(r() * 4)], S = CS[cat], O = occOf(sub), D = SRC_D[src]; BRD.push({ id: 'CAPA-26-' + (140 + BRD.length), sub, cat, prod: t[4][0], plant: PLANTS[Math.floor(r() * 5)], own: OWN[Math.floor(r() * 5)], src, age: Math.floor(r() * 6), st: 0, S, O, D, rpn: S * O * D, ap: apOf(S, O, D), cust: '—', moved: true }); }
+  bdDraw(); d8Opts(); }
+function bdInit(){ $('bdW').onclick = bdWeek; $('bdB').addEventListener('click', e => { const b = e.target.closest('.kc'); if (!b) return; $('d8M').value = b.dataset.id; $('m8').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); setTimeout(d8Go, reduce ? 0 : 500); }); bdDraw(); }
+
+/* ======================================================================
+   08 · 8D REPORT WRITER
+   ====================================================================== */
+function d8Opts(){ const v = $('d8M').value; $('d8M').innerHTML = BRD.filter(c => c.st < 4).sort((a, b) => b.rpn - a.rpn).map(c => `<option value="${c.id}">${c.id} · ${c.sub} · ${PSH[c.prod]} · ${c.plant} · RPN ${c.rpn}</option>`).join(''); if (v && BRD.find(c => c.id === v && c.st < 4)) $('d8M').value = v; }
+function d8Go(){ const c = BRD.find(x => x.id === $('d8M').value) || BRD[0], P = PROB.find(p => p.sub === c.sub), lib = RCA[c.sub] || [['Under investigation', 'To be defined']], past = PAST.filter(p => p.sub === c.sub), cnt = NCR.filter(r => r.sub === c.sub && r.d >= ND - 90), qty = sum(cnt.map(r => r.qty)), pl = d3.rollups(cnt, v => v.length, r => r.plant).sort((a, b) => b[1] - a[1]);
+  const data = { capa: c.id, failureMode: c.sub, category: c.cat, product: c.prod, plant: c.plant, source: c.src, customer: c.cust, ownerRole: c.own, ageDays: c.age, stage: STG[c.st][0], S: c.S, O: c.O, D: c.D, RPN: c.rpn, actionPriority: c.ap, last90Days: { records: cnt.length, units: qty, byPlant: Object.fromEntries(pl) }, verifiedCauses: P ? BONES.flatMap(b => P.b[b].filter(x => x[2] === 'v').map(x => `${b}: ${x[0]} — ${x[1]}`)) : [], fiveWhys: P ? P.why : [], similarPastCapas: past.slice(0, 3).map(p => ({ id: p.id, rootCause: p.rc, action: p.act, held: p.eff })) };
+  const rc = P ? P.rc : lib[0][0], act = P ? lib[0][1] : lib[0][1];
+  const rules = `**8D · ${c.id} · ${c.sub}, ${c.prod} · ${c.plant}**\n- **D1 Team:** ${c.own} (lead), process engineer, QA engineer, production supervisor${/OEM|Field|Incoming/.test(c.src) ? ', customer quality contact' : ''}.\n- **D2 Problem:** ${c.sub} on ${c.prod}. Is: ${pl.slice(0, 2).map(p => `${p[0]} (${p[1]})`).join(', ') || c.plant}. Is not: other plants and products with the same parts. ${cnt.length} records and ${qty} units in the last 90 days; source: ${c.src}${c.cust !== '—' ? ', ' + c.cust : ''}.\n- **D3 Containment:** 100% re-test of finished stock at the plant and the warehouse; suspect lots on hold; customer informed within 24 hours.\n- **D4 Root cause:** ${rc}${P ? ` Verified causes: ${data.verifiedCauses.map(v => v.split(' — ')[0]).join('; ')}.` : ''}\n- **D5 Corrective action:** ${act}.\n- **D6 Validation:** two-proportion test on failure rate, 28 days before against 28 days after; target at least 50% reduction at p < 0.05.\n- **D7 Prevent recurrence:** PFMEA and control plan updated; same fix checked on lines making similar parts at the other plants; lesson added to the CAPA library.${past.some(p => !p.eff) ? ` Note: ${past.find(p => !p.eff).id} on this failure mode did not hold; review why before closing.` : ''}\n- **D8 Closure:** after 90 days with no recurrence; team recognised at the plant quality review.\n**Priority:** S${c.S} × O${c.O} × D${c.D} = RPN ${c.rpn}, action priority ${c.ap}.`;
+  streamOrRules($('d8Out'), $('d8Go'), 'You are a quality manager at an Indian air-conditioner manufacturer. From the JSON only, write a concise 8D report: a bold headline with CAPA ID and failure mode, then one bullet each for D1 Team (roles only, no names), D2 Problem (with Is / Is not), D3 Containment, D4 Root cause (occurrence and escape), D5 Corrective action, D6 Validation (how effectiveness is proven with data), D7 Prevent recurrence (PFMEA, control plan, horizontal deployment), D8 Closure. End with a bold Priority line. Do not invent numbers.', JSON.stringify(data), rules); }
+function d8Init(){ d8Opts(); $('d8Go').onclick = d8Go; const b = BRD.filter(c => c.st < 4 && c.sub === 'Brazing joint leak')[0]; if (b) $('d8M').value = b.id; }
+
+/* ======================================================================
+   IMPACT · calendar heatmap and ridgeline
+   ====================================================================== */
+const CAL = (() => { const r = mulberry32(365), g = () => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }, mk = (base, slope) => d3.range(364).map(d => Math.max(0, Math.round(base + slope * d + g() * 1.1 + (d % 7 === 6 ? -1 : 0) + (r() < .03 ? 4 : 0)))); return { before: mk(2.7, .0006), after: mk(2.3, -.0045) }; })();
+function drawCal(k){ const el = $('cal'), w = Math.max(290, el.clientWidth || 560), sm = w < 480, rows = w > 1000 ? 1 : 2, wk = 52 / rows, cs = Math.min(16, Math.floor((w - 30) / wk) - 2), gap = 2, h = rows * (7 * (cs + gap) + 22) + (sm ? 52 : 34), s = svgIn(el, w, h), V = CAL[k], col = d3.scaleSequential(d3.interpolateRgb('#E8F5F1', CORAL)).domain([0, 6]), start = new Date(2025, 11, 1);
+  V.forEach((v, d) => { const wkI = Math.floor(d / 7), row = Math.floor(wkI / wk), cx = 26 + (wkI % wk) * (cs + gap), cy = 18 + row * (7 * (cs + gap) + 22) + (d % 7) * (cs + gap); s.append('rect').attr('x', cx).attr('y', cy).attr('width', cs).attr('height', cs).attr('rx', 2).attr('fill', '#F3F4F6').on('mousemove', ev => showTip(`<b>${new Date(+start + d * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b><br>${v} OEM complaints`, ev)).on('mouseleave', hideTip).transition().delay(reduce ? 0 : wkI * 14).duration(reduce ? 0 : 300).attr('fill', col(v)); });
+  for (let m = 0; m < 12; m++){ const d = Math.round(m * 30.4), wkI = Math.floor(d / 7), row = Math.floor(wkI / wk); s.append('text').attr('x', 26 + (wkI % wk) * (cs + gap)).attr('y', 12 + row * (7 * (cs + gap) + 22)).attr('font-size', 9.5).attr('fill', '#6B7280').text(new Date(2025, 11 + m, 1).toLocaleDateString('en-GB', { month: 'short' })); }
+  const tot = sum(V); s.append('text').attr('x', 26).attr('y', sm ? h - 26 : h - 6).attr('font-size', 11).attr('font-weight', 800).attr('fill', DEEP).text(`${nf(tot)} OEM complaints in the year · ${(tot / 364).toFixed(1)} a day`);
+  [0, 2, 4, 6].forEach((v, i) => { s.append('rect').attr('x', w - 110 + i * 22).attr('y', h - 16).attr('width', 12).attr('height', 12).attr('rx', 2).attr('fill', col(v)); s.append('text').attr('x', w - 104 + i * 22).attr('y', h - 19).attr('text-anchor', 'middle').attr('font-size', 8.5).attr('fill', '#6B7280').text(v + (v === 6 ? '+' : '')); }); }
+const RID = { before: { 'OEM complaint': [48, .45], 'Field return': [58, .5], 'Line rejection': [26, .55], 'Incoming inspection': [38, .5], 'Internal audit': [70, .4] }, after: { 'OEM complaint': [13, .4], 'Field return': [17, .45], 'Line rejection': [7, .5], 'Incoming inspection': [11, .45], 'Internal audit': [21, .4] } };
+function drawRid(k){ const el = $('rid'), w = Math.max(290, Math.min(el.clientWidth || 560, 640)), sm = w < 480, M = { l: sm ? 92 : 128, r: 14, t: 14, b: 30 }, rh = 46, keys = Object.keys(RID[k]), h = M.t + M.b + keys.length * rh + 30, s = svgIn(el, w, h), x = d3.scaleLinear().domain([0, 150]).range([M.l, w - M.r]), xs = d3.range(0, 151, 2);
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(6)); s.append('text').attr('x', w - M.r).attr('y', h - 2).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text('Days from opening to closing a CAPA →');
+  keys.forEach((key, i) => { const [md, sg] = RID[k][key], [bm] = RID.before[key], dens = xs.map(t => t <= 0 ? 0 : Math.exp(-((Math.log(t) - Math.log(md)) ** 2) / (2 * sg * sg)) / (t * sg)), mx = d3.max(dens), base = M.t + 30 + i * rh + rh, yy = v => base - v / mx * (rh + 22);
+    s.append('text').attr('x', M.l - 8).attr('y', base - 4).attr('text-anchor', 'end').attr('font-size', sm ? 10 : 11).attr('font-weight', 700).attr('fill', '#1F2937').text(sm ? key.replace('Incoming inspection', 'Incoming check') : key);
+    const area = d3.area().x((d, j) => x(xs[j])).y0(base).y1(d => yy(d)).curve(d3.curveBasis), p = s.append('path').datum(dens).attr('fill', k === 'after' ? 'rgba(14,107,92,.55)' : 'rgba(228,87,46,.45)').attr('stroke', k === 'after' ? PRI : CORAL).attr('stroke-width', 1.5);
+    if (reduce) p.attr('d', area); else p.attr('d', d3.area().x((d, j) => x(xs[j])).y0(base).y1(base).curve(d3.curveBasis)).transition().delay(i * 90).duration(700).attr('d', area);
+    s.append('line').attr('x1', x(md)).attr('x2', x(md)).attr('y1', base).attr('y2', base - rh * .6).attr('stroke', DEEP).attr('stroke-width', 1.5); s.append('text').attr('x', x(md) + 4).attr('y', base - rh * .45).attr('font-size', 9.5).attr('font-weight', 800).attr('fill', DEEP).text(`${md} d`);
+    if (k === 'after') s.append('line').attr('x1', x(bm)).attr('x2', x(bm)).attr('y1', base).attr('y2', base - rh * .5).attr('stroke', CORAL).attr('stroke-dasharray', '3 2'); });
+  if (k === 'after') s.append('text').attr('x', M.l).attr('y', 12).attr('font-size', 10).attr('fill', '#6B7280').text('Dashed red: median before'); }
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+function boot(){ hero(); trInit(); paInit(); fbInit(); lsInit(); spInit(); cpInit(); bdInit(); d8Init();
+  let ck = 'after', rk = 'after'; whenVisible($('cal'), () => drawCal(ck)); whenVisible($('rid'), () => drawRid(rk)); segBind('cal', v => { ck = v; drawCal(v); }); segBind('rid', v => { rk = v; drawRid(v); });
+  let rt, lw = innerWidth; window.addEventListener('resize', () => { if (innerWidth === lw) return; lw = innerWidth; clearTimeout(rt); rt = setTimeout(() => { if ($('paC').innerHTML) paDraw(); if ($('fbC').innerHTML) fbDraw(); if ($('spC').innerHTML) spDraw(); if ($('cpC').innerHTML) cpDraw(); if ($('cal').innerHTML) drawCal(ck); if ($('rid').innerHTML) drawRid(rk); }, 300); });
+  setMode(); }
+if (hasD3) boot(); else document.querySelector('#solution .wrap').insertAdjacentHTML('beforeend', '<p class="note">The interactive chapters need D3, which could not load.</p>');
+
+})();
+
+</script>
+</body>
+</html>

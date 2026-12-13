@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cables Manufacturer · R&amp;R Connect | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting turned a wires and cables manufacturer's Band E R&amp;R Connect survey tracker into a closed loop: one colour rule, clean themes, ranked HRBP calls, an action playbook and a 45-day re-survey.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#2E3192; --deep:#141A3C; --acc:#ED1C24; --bad:#E0393E; --good:#1FA971; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#1FA971; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(46,49,146,.15); --acc-15:rgba(237,28,36,.18);
+  --bg:#F5F5FA; --text:#141A3C; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(20,26,60,.06),0 8px 24px rgba(20,26,60,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#2B2F8A 0%,#141A3C 45%,#0B0F26 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FDB515}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FDB515}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FDB515;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#3A3D5C}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#3A3D5C}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FDB515;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#2B2F8A 0%,#141A3C 50%,#0B0F26 100%)}
+.hero .eyebrow,.hero .pill span{color:#FDB515}
+.hero h1 em{color:#FDB515;font-style:italic}
+.badge{color:#FDB515}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#141A3C 0%,#2E3192 38%,#FDB515 50%,#2E3192 62%,#141A3C 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E8E9F7;color:#2E3192}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FDB515;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#2E3192,#ED1C24,#3B82C4,#1FA971,#2E3192) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#F3F3FB}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#F3F3FB;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#FAFAFE}
+
+/* ---------- Client · R&R Connect ---------- */
+.cl.rr{height:40px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:center}
+h5{margin:0 0 6px;font-size:.95rem;color:var(--deep)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hk{position:relative;max-width:420px;justify-self:center;width:100%;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);padding:10px}.hk svg{display:block;width:100%;height:auto}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}.chap a.hot{background:var(--deep);color:#fff;border-color:var(--deep)}
+.chips2{display:flex;flex-wrap:wrap;gap:5px}.chips2 button{font:600 .7rem var(--sans);border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;cursor:pointer;color:var(--ink)}.chips2 button:hover{border-color:var(--pri);color:var(--pri)}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.68rem;color:var(--muted);margin-top:8px}.lgd span{display:flex;align-items:center;gap:5px}.lgd i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.star-mod{border:2px solid var(--deep);box-shadow:0 18px 50px rgba(20,26,60,.12)}
+.mono{font-family:var(--mono);white-space:nowrap}.mgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ic{display:inline-block;vertical-align:-3px;flex:none}
+details.how{margin-top:12px;border:1px dashed var(--line);border-radius:12px;padding:8px 12px;background:#FAFAFD}details.how summary{cursor:pointer;font:800 .74rem var(--sans);color:var(--pri)}details.how p{font-size:.78rem;line-height:1.6;margin:8px 0 2px;overflow-wrap:anywhere}details.how code{word-break:break-all}code{font-family:var(--mono);font-size:.72rem;background:#EEF0F8;padding:1px 5px;border-radius:4px}
+.kicon{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--c);margin-bottom:10px;box-shadow:0 6px 16px color-mix(in srgb,var(--c) 35%,transparent)}.kicon svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.flag{display:inline-block;font:800 .56rem var(--sans);letter-spacing:.04em;text-transform:uppercase;background:#FEE2E2;color:#B91C1C;border-radius:99px;padding:2px 7px;white-space:nowrap}
+.rag{display:inline-block;font:800 .6rem var(--sans);border-radius:99px;padding:2px 8px;color:#fff}.rag.rR{background:#E0393E}.rag.rA{background:#F5A524;color:#3B2A00}.rag.rG{background:#1FA971}.rag.rX{background:#9CA3AF}
+.thc{display:inline-flex;align-items:center;gap:4px;font:700 .66rem var(--sans);color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);border:1px solid color-mix(in srgb,var(--c) 35%,#fff);border-radius:99px;padding:2px 8px 2px 5px;white-space:nowrap}
+.tt-i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--c);flex:none}
+.raw{font-family:var(--mono);font-size:.68rem;background:#F3F4F6;border-radius:4px;padding:1px 5px}
+/* 01 */
+.tab.t1 td.cmt{min-width:170px;font-size:.72rem}.tab td.nil,.tab th.nil{background:repeating-linear-gradient(45deg,#FEF2F2,#FEF2F2 5px,#FDE2E2 5px,#FDE2E2 7px);min-width:80px}.tab th.nil{color:#B91C1C}
+/* 02 */
+.c2s{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;transition:opacity .3s}.c2s .rng{flex:1 1 220px}.c2s.dim{opacity:.4;pointer-events:none}
+.ms.rk{border-top:4px solid var(--c)}.ms.rk .v{color:var(--c)}
+/* 03 */
+.tgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}
+.tt{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px;overflow:hidden;animation:popin .5s both}.tt::after{content:"";position:absolute;right:-18px;top:-18px;width:60px;height:60px;border-radius:50%;background:var(--c);opacity:.09}.tt b{font:400 1.5rem var(--serif);color:var(--deep);margin-top:6px}.tt-n{font:800 .72rem var(--sans);color:var(--c)}.tt small{font-size:.62rem;color:var(--muted)}
+#c3C{min-height:300px}.c3in{width:100%;font:500 .88rem var(--sans);padding:10px 12px}
+.c3o{display:flex;gap:12px;align-items:flex-start;border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 6%,#fff);border-radius:0 12px 12px 0;padding:10px 12px;animation:popin .4s both}.c3o .tt-i{width:44px;height:44px;border-radius:12px}.c3o small{display:block;font-size:.64rem;color:var(--muted)}.c3o b{font:400 1.25rem var(--serif);color:var(--deep)}.c3o p{margin:4px 0;font-size:.82rem}.c3o small strong{font:800 .66rem var(--sans);color:var(--deep)}
+mark{border-radius:3px;padding:0 2px;color:inherit}
+@keyframes popin{from{opacity:0;transform:translateY(6px)}}
+/* 04 */
+.tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.tier{position:relative;background:#fff;border:1px solid var(--line);border-top:5px solid var(--c);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}.tier-h{display:flex;justify-content:space-between;align-items:center}.tier-h b{font:800 .8rem var(--sans);color:#fff;background:var(--c);border-radius:8px;padding:2px 9px}.tier-v{font:400 2rem var(--serif);color:var(--deep);line-height:1.1}.tier-s{font:800 .72rem var(--sans);color:var(--c)}.tier small{font-size:.64rem;color:var(--muted);line-height:1.35}
+.tier-ok{font:700 .66rem var(--sans);border-radius:99px;padding:2px 8px;align-self:flex-start;display:flex;align-items:center;gap:4px}.tier-ok.y{background:#DCFCE7;color:#166534}.tier-ok.n{background:#FEE2E2;color:#B91C1C}
+.c4x{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}.c4x .rng{flex:1 1 220px}
+.tp{display:inline-block;font:800 .62rem var(--sans);color:#fff;border-radius:6px;padding:2px 7px}
+.pbar{display:flex;align-items:center;gap:6px}.pbar i{display:block;height:7px;border-radius:99px;transition:width .5s}.pbar span{font:500 .66rem var(--mono)}
+/* 05 */
+.pbook{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.pb{display:flex;gap:9px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:9px 10px}.pb b{font:800 .76rem var(--sans);color:var(--deep)}.pb p{margin:2px 0;font-size:.7rem;line-height:1.4;color:#374151}.pb small{font-size:.62rem;color:var(--muted)}.pb .tt-i{width:30px;height:30px;border-radius:9px}
+.s5x{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px}
+.s5g{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}.mgrid.s5k{grid-template-columns:1fr 1fr;align-content:start}
+.tab.t5 td{font-size:.7rem}.tab.t5 td.fill{background:#F0FDF4;animation:fillin .5s both}@keyframes fillin{from{background:#FEF9C3}}
+.st{font:800 .6rem var(--sans);border-radius:99px;padding:2px 8px}.st.c{background:#DCFCE7;color:#166534}.st.d{background:#FEF3C7;color:#92400E}
+/* 06 */
+.s6{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
+.s6h{display:flex;gap:10px;align-items:center;margin-bottom:10px}.s6h b{display:block;font:400 1.2rem var(--serif);color:var(--deep)}.s6h small{font-size:.68rem;color:var(--muted)}
+.qv{display:flex;justify-content:space-between;gap:8px;font-size:.76rem;padding:5px 8px;border-radius:8px;background:#F6F7FB;margin-top:4px;animation:popin .4s both}.qv b{font-family:var(--mono)}
+.fx{border:1px solid var(--line);border-radius:10px;padding:7px 10px;margin-top:5px}.fx b{display:block;font-size:.78rem;color:var(--deep)}.fx small{font-size:.66rem;color:var(--muted)}
+/* 08 */
+.s8r{display:flex;gap:8px;flex-wrap:wrap}.s8r select{flex:1 1 220px;min-width:0}
+@media (max-width:980px){.pbook{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-grid,.s5g,.s6{grid-template-columns:minmax(0,1fr)}.hk{max-width:340px}.tgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.pbook{grid-template-columns:minmax(0,1fr)}.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.mgrid.three{grid-template-columns:minmax(0,1fr)}.tiers{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tier-v{font-size:1.6rem}}
+@media (prefers-reduced-motion:reduce){.tt,.c3o,.qv,.tab.t5 td.fill{animation:none}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F5F5FA}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#3A3D5C}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#F3F3FB;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FDB515}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#141A3C!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FDB515} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>R&amp;R Connect</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Wires &amp; Cables Manufacturer × Havish M Consulting · Human Resources</div>
+      <h1>From survey score to closed action <em>in 45 days</em></h1>
+      <p class="sub">The client's R&amp;R Connect survey reached every Band E employee, so close to a thousand people shared a score, a suggestion and a concern. The tracker captured all of it, but the columns for HRBP calls, actions and closure stayed empty. HMC turned the tracker into a working process: one colour rule, clean concern themes, a ranked call list, an action playbook with owners and dates, and a re-survey to check what changed.</p>
+      <div class="pills"><span class="pill"><span>Client</span>Wires &amp; Cables Manufacturer</span><span class="pill"><span>Function</span>Human Resources</span><span class="pill"><span>Theme</span>Employee Connect</span></div>
+    </div>
+    <div class="hk" aria-hidden="true"><svg viewBox="0 0 400 340" id="heroV"></svg></div>
+  </div>
+</section>
+
+<section class="kpis"><div class="wrap"><div class="kpi-grid">
+  <div class="card kpi reveal"><div class="kicon" style="--c:#2563EB"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></div><div class="label">Red and Amber employees called</div><div class="val"><span class="count" data-to="100">0</span><small>%</small></div><div class="delta">▲ from no calls logged</div></div>
+  <div class="card kpi reveal"><div class="kicon" style="--c:#E0393E"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/></svg></div><div class="label">Days to call every Red employee</div><div class="val"><span class="count" data-to="3">0</span><small>days</small></div><div class="delta">▼ from not tracked</div></div>
+  <div class="card kpi reveal"><div class="kicon" style="--c:#1FA971"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></div><div class="label">Concerns closed within SLA</div><div class="val"><span class="count" data-to="77">0</span><small>%</small></div><div class="delta">▲ from about 14%</div></div>
+  <div class="card kpi reveal"><div class="kicon" style="--c:#7C3AED"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M10 5h9v9"/></svg></div><div class="label">Red and Amber who moved up a colour</div><div class="val"><span class="count" data-to="58">0</span><small>%</small></div><div class="delta">▲ at the 45-day re-survey</div></div>
+</div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="challenge"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Challenge</div><h2>The survey worked. The follow-up did not exist.</h2><p class="lead">Every Band E employee answered. Nothing in the tracker showed what happened next.</p></div>
+  <div class="ch-grid">
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16"/></svg></div><h3>Seven empty columns</h3><p>HRBP connect, remarks, action, owner, follow-up, status and closure date: blank for every row. Nobody could say who had been called.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5M12 16h.01"/></svg></div><h3>A gap in the colour scale</h3><p>Green started at 4.1 and Amber ended at 4.0. Scores of 4.08 had no colour, so HRBPs picked one by hand.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/></svg></div><h3>42 ways to write a concern</h3><p>"Internal processes", "Internal Process", "Internal Communication &amp; Process". Counts by theme were wrong, and "Overall good" hid real concerns.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></div><h3>No order, no owner</h3><p>Hundreds of Amber employees and a handful of HRBPs. No rule for who to call first, and no owner for the fix once a concern was heard.</p></div>
+  </div></div></section>
+
+<section id="approach" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">HMC Approach</div><h2>Make the tracker do the work</h2><p class="lead">Same survey, same tracker, same HRBPs. New rules for what happens after the last response.</p></div>
+  <div class="tl reveal" aria-label="HMC approach steps">
+    <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">1 week</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">1 week</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">45 days</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Every survey</span></button>
+  </div><p class="tl-hint">Select a step to see what happened.</p>
+  <div class="card tl-panel open" id="tp0"><h3>Discover · Audit the tracker</h3><p>Read every column of the Band E tracker.</p><ul><li>Measured how full each column was.</li><li>Listed every concern label as typed.</li><li>Found the gap in the colour scale.</li></ul><p class="deliv"><b>Deliverable:</b> Tracker audit.</p></div>
+  <div class="card tl-panel" id="tp1"><h3>Design · Rules everyone can apply</h3><p>Agreed with the HR leadership team.</p><ul><li>One colour rule with no gaps.</li><li>Twelve themes, each with an owner, a standard action and an SLA.</li><li>Four call tiers with deadlines.</li></ul><p class="deliv"><b>Deliverable:</b> R&amp;R Connect playbook.</p></div>
+  <div class="card tl-panel" id="tp2"><h3>Build · A tracker that fills itself in</h3><p>Excel and Power Query first, GenAI where text needed reading.</p><ul><li>Colours and themes calculated, not typed.</li><li>Ranked call list per HRBP.</li><li>Call briefs and BU summaries drafted by GenAI.</li></ul><p class="deliv"><b>Deliverable:</b> Connect tracker and dashboard.</p></div>
+  <div class="card tl-panel" id="tp3"><h3>Adopt · 45 days of calls and fixes</h3><p>Weekly review with HRBPs and action owners.</p><ul><li>Red within 7 days, Amber with a concern within 21.</li><li>Every call logged the same day.</li><li>Re-survey on day 45.</li></ul><p class="deliv"><b>Deliverable:</b> Weekly close-out review.</p></div>
+  <div class="card tl-panel" id="tp4"><h3>Scale · Every band, every survey</h3><p>The same loop for Bands M and S next.</p><ul><li>Systemic fixes tracked like any project.</li><li>Themes compared survey to survey.</li><li>HRBP scorecards on calls and closures.</li></ul><p class="deliv"><b>Deliverable:</b> Survey calendar and scorecards.</p></div>
+</div></section>
+
+<section id="solution"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Solution · and how it works</div><h2>Eight steps from the survey to a closed case</h2><p class="lead">960 fictional Band E employees with masked codes, made-up answers and the same columns as the real tracker. Every chart reacts to the controls.</p></div>
+  <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · The tracker</a><a href="#m2">2 · Colour rule</a><a href="#m3">3 · Clean themes</a><a href="#m4" class="hot">4 · Who to call</a><a href="#m5" class="hot">5 · Act and close</a><a href="#m6">6 · Fix for many</a><a href="#m7">7 · Did it work?</a><a href="#m8">8 · GenAI briefs</a></nav>
+<div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Run the HRBP assistant on real OpenAI</h3>
+        <p class="note">Optional. Without a key, built-in rules do the work. With a key, OpenAI reads each comment, writes the HRBP call brief and drafts the leadership summary from the data on this page.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    
+
+
+  <div class="module reveal" id="m1"><div class="mod-head"><div><div class="badge">01 · The tracker as it was</div><h3>Full on the left, empty on the right</h3><p>How full each tracker column was after the survey closed. Everything the employee gave is there. Everything HR was meant to do next is blank.</p></div></div>
+    <div class="tile"><div class="chart" id="t1C"></div></div>
+    <div class="tile" style="margin-top:12px"><h5>Five rows from the tracker <span class="sub" style="display:inline">· red columns were never filled</span></h5><div class="scroll" style="max-height:none"><table class="tab t1" id="t1T"></table></div></div></div>
+
+  <div class="module reveal" id="m2"><div class="mod-head"><div><div class="badge">02 · One colour rule</div><h3>Close the gap, then colour by formula</h3><p>The original scale: Green 4.1 and above, Amber 3 to 4, Red below 3. Every score between 4.00 and 4.10 falls through. Switch to the fixed rule and move the cut-offs; the counts, the heatmap and every later chapter update.</p></div><div class="seg" role="group" aria-label="Rule"><button type="button" data-c2="orig" aria-pressed="true">Original scale</button><button type="button" data-c2="fix" aria-pressed="false">Fixed rule</button></div></div>
+    <div class="c2s dim" id="c2S"><div class="rng"><span>Green above</span><b id="c2gv">4.00</b><input type="range" id="c2g" min="3.8" max="4.3" step="0.05" value="4" aria-label="Green cut-off"></div><div class="rng"><span>Red below</span><b id="c2rv">3.00</b><input type="range" id="c2r" min="2.6" max="3.4" step="0.05" value="3" aria-label="Red cut-off"></div></div>
+    <div class="tile"><div class="chart" id="c2C"></div><p class="note" id="c2N"></p></div>
+    <div class="mgrid" id="c2K" style="margin-top:12px"></div>
+    <div class="tile" style="margin-top:12px"><h5>Share Red or Amber by business unit and band</h5><div class="chart" id="c2H"></div></div></div>
+
+  <div class="module reveal" id="m3"><div class="mod-head"><div><div class="badge">03 · Clean the concern labels</div><h3>Forty-two labels into twelve themes</h3><p>Each typed label maps to one theme. When the label is vague ("others") or says "no concern" while the comment says otherwise, the comment decides. The brighter flows are hidden concerns: the label said all was well, the employee did not.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+    <div class="mgrid" id="c3K" style="margin-bottom:12px"></div>
+    <div class="tile"><div class="chart" id="c3C"></div></div>
+    <div class="tgrid" id="c3T"></div>
+    <div class="g2" style="margin-top:12px"><div class="tile"><h5>Try it: type a comment</h5><label class="sr" for="c3In">Comment</label><input class="inp c3in" id="c3In" type="text"><div class="chips2" id="c3P" style="margin-top:8px"></div></div><div class="tile"><div id="c3Out"></div><div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn sm go" id="c3Go" type="button">✦ Ask GenAI</button></div><div class="out" id="c3AI" style="margin-top:8px" aria-live="polite"><p>The rules read the label first and the comment when the label is vague. GenAI handles Hindi, Gujarati and comments with two concerns.</p></div></div></div></div>
+
+  <div class="module reveal star-mod" id="m4"><div class="mod-head"><div><div class="badge">04 · Who to call first</div><h3>Four tiers, one ranked list, a deadline for each</h3><p>Red employees, and Amber employees with a manager, pay or career concern below 3.4, are called within a week. Within each tier, a priority score ranks people by how low the score is, how serious the theme is, and whether there are two concerns or a hidden one. Change the HRBP capacity and see which deadlines hold.</p></div></div>
+    <div class="tiers" id="c4Tiers"></div>
+    <div class="c4x"><div class="rng"><span>HRBPs making calls</span><b id="c4hv">6</b><input type="range" id="c4h" min="3" max="10" step="1" value="6" aria-label="HRBPs"></div><div class="rng"><span>Calls per HRBP per week</span><b id="c4wv">16</b><input type="range" id="c4w" min="5" max="30" step="1" value="16" aria-label="Calls per week"></div></div>
+    <div class="g2"><div class="tile"><h5>Calls still to make</h5><div class="chart" id="c4C"></div><p class="note" id="c4N"></p></div><div class="tile"><h5>Top of the call list</h5><div class="scroll" style="max-height:none"><table class="tab" id="c4Q"></table></div></div></div>
+    <details class="how"><summary>The priority score</summary><p><b>Priority = (5 − score) × 20 + theme severity × 3 + 4 if a second concern + 6 if hidden + 3 for bands E4–E5.</b> Severity runs from 10 (manager) and 8 (pay, career) down to 3 (facilities). In Excel: <code>=(5-D2)*20+XLOOKUP(H2,Themes[Theme],Themes[Severity])*3+IF(I2&lt;&gt;"",4,0)+IF(J2="Hidden",6,0)</code>, then <code>SORTBY</code> on tier and priority.</p></details></div>
+
+  <div class="module reveal star-mod" id="m5"><div class="mod-head"><div><div class="badge">05 · Connect, act, close</div><h3>Watch the tracker fill in, day by day</h3><p>Every theme has a standard action, an owner and an SLA. Press play to run the 45 days after the survey: calls, actions, follow-ups and closures, with the real tracker columns filling in. Switch to <b>Before</b> to see the same 45 days without the process.</p></div><div class="seg" role="group" aria-label="Mode"><button type="button" data-s5m="before" aria-pressed="false">Before</button><button type="button" data-s5m="after" aria-pressed="true">With the loop</button></div></div>
+    <h5>Action playbook</h5><div class="pbook" id="s5P"></div>
+    <div class="s5x"><button class="btn sm go" type="button" id="s5Go">▶ Play 45 days</button><div class="rng" style="flex:1 1 240px"><span>Timeline</span><b id="s5Dv">Day 45</b><input type="range" id="s5D" min="0" max="45" step="1" value="45" aria-label="Day"></div></div>
+    <div class="s5g"><div class="tile"><h5>From flagged to closed</h5><div class="chart" id="s5F"></div></div><div class="mgrid s5k" id="s5K"></div></div>
+    <div class="tile" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">The tracker, filled in</h5><select class="inp" id="s5Tf" aria-label="Tier"><option value="all">All tiers</option><option value="1">P1 only</option><option value="2">P2 only</option><option value="3">P3 only</option></select></div><div class="scroll" style="max-height:none;margin-top:8px"><table class="tab t5" id="s5T"></table></div></div></div>
+
+  <div class="module reveal" id="m6"><div class="mod-head"><div><div class="badge">06 · Fix it once for many</div><h3>When forty people say the same thing, fix the system</h3><p>Each bubble shows how many people in a business unit raised a theme. Large rows across many units are not individual cases: they need one fix for everyone. Click a theme to read what people suggested and the fix that came out of it.</p></div></div>
+    <div class="s6"><div class="tile"><div class="chart" id="s6C"></div></div><div class="tile s6s" id="s6S"></div></div>
+    <div class="tile" style="margin-top:12px"><h5>Systemic fixes · effort against reach <span class="sub" style="display:inline">· ring colour = status</span></h5><div class="chart" id="s6B"></div><div class="lgd" id="s6L"></div></div></div>
+
+  <div class="module reveal" id="m7"><div class="mod-head"><div><div class="badge">07 · Did it work?</div><h3>The re-survey on day 45</h3><p>The same 13 questions, asked again. Left: how colours moved between the two surveys. Right: average score by group. The biggest gains came from people whose case was closed; pay cases deferred to the April cycle barely moved.</p></div></div>
+    <div class="mgrid three" id="s7K" style="margin-bottom:12px"></div>
+    <div class="g2"><div class="tile"><h5>Colour, survey to re-survey</h5><div class="chart" id="s7C"></div></div><div class="tile"><h5>Average score by group</h5><div class="chart" id="s7S"></div></div></div></div>
+
+  <div class="module reveal" id="m8"><div class="mod-head"><div><div class="badge">08 · GenAI briefs</div><h3>A brief before every call, a summary for every leader</h3><p>GenAI drafts what an HRBP needs before the call, from the employee's answers, theme, tier and the standard action. For leaders, it writes a one-page summary per business unit. Without a key, the rules write both from the same data.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+    <div class="g2"><div class="tile"><h5>HRBP call brief</h5><div class="s8r"><select class="inp" id="s8M" aria-label="Employee"></select><button class="btn sm go" id="s8Go" type="button">✦ Write the brief</button></div><div class="out" id="s8Out" style="margin-top:10px" aria-live="polite"><p>Pick an employee from the top of the call list.</p></div></div>
+      <div class="tile"><h5>Leadership summary</h5><div class="s8r"><select class="inp" id="s8B" aria-label="Business unit"></select><button class="btn sm go" id="s8Go2" type="button">✦ Write the summary</button></div><div class="out" id="s8Out2" style="margin-top:10px" aria-live="polite"><p>Pick a business unit.</p></div></div></div></div>
+</div></section>
+
+<section id="impact" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>What changed in 45 days</h2></div>
+  <div class="dash">
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Colour mix by business unit</h3><p class="sub">Marimekko: bar width is headcount</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-mek="before" aria-pressed="false">Before</button><button type="button" data-mek="after" aria-pressed="true">After</button></div></div><div class="chart" id="mek"></div><div class="lgd" id="mekL"></div></div>
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Concerns closed within SLA</h3><p class="sub">Radial bars: one ring per theme</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-rad="before" aria-pressed="false">Before</button><button type="button" data-rad="after" aria-pressed="true">After</button></div></div><div class="chart" id="rad"></div></div>
+  </div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="compare"><div class="wrap">
+  <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How R&amp;R Connect runs now</h2></div><div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+  <div class="card reveal" style="overflow:hidden"><table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup><thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead><tbody>
+    <tr><th scope="row">Colour</th><td class="b">Scale with a gap, filled by hand</td><td class="a">One formula, no gaps</td></tr>
+    <tr><th scope="row">Concerns</th><td class="b">42 labels, hidden concerns missed</td><td class="a">12 themes, comments read for every row</td></tr>
+    <tr><th scope="row">Who to call</th><td class="b">Whoever the HRBP knew</td><td class="a">Four tiers, ranked, with deadlines</td></tr>
+    <tr><th scope="row">Action</th><td class="b">Noted in email, if at all</td><td class="a">Standard action, owner and SLA per theme</td></tr>
+    <tr><th scope="row">Common issues</th><td class="b">Handled one person at a time</td><td class="a">Systemic fixes tracked to done</td></tr>
+    <tr><th scope="row">Proof</th><td class="b">None</td><td class="a">Re-survey on day 45, colour by colour</td></tr>
+  </tbody></table></div></div></section>
+
+<section id="tools" style="padding-top:16px"><div class="wrap">
+  <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The connect stack</h2></div>
+  <div class="tchips reveal"><span class="chip"><i></i>Excel <em>XLOOKUP, SORTBY, conditional formatting</em></span><span class="chip"><i></i>Power Query <em>label cleaning and merges</em></span><span class="chip"><i></i>Microsoft Forms <em>survey and re-survey</em></span><span class="chip"><i></i>Power BI <em>BU and HRBP views</em></span><span class="chip"><i></i>Python <em>theme rules and checks</em></span><span class="chip"><i></i>D3.js <em>interactive charts</em></span><span class="chip"><i></i>OpenAI GPT-4o mini <em>comment reading, call briefs</em></span><span class="chip"><i></i>Claude <em>build and analysis</em></span></div></div></section>
+
+<section id="takeaways"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any HR team can borrow</h2></div>
+  <div class="tk-grid">
+    <div class="card tk reveal"><div class="n">01</div><h3>A survey is only half the work</h3><p>Plan the calls, actions and re-survey before the survey goes out. If the tracker has columns for them, someone must own each one.</p></div>
+    <div class="card tk reveal"><div class="n">02</div><h3>Calculate, don't type</h3><p>Colours, themes and priorities come from formulas. Typed labels drift; formulas give every HRBP the same answer.</p></div>
+    <div class="card tk reveal"><div class="n">03</div><h3>Fix the system when the same issue repeats</h3><p>One-to-one calls build trust. Changes to Saturday working, SAP approvals or increment timing move whole business units.</p></div>
+  </div></div></section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_rrc_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_rrc_key', k); else localStorage.removeItem('hmc_rrc_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Comment reading, call briefs and summaries now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_rrc_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* ======================================================================
+   CLIENT · R&R CONNECT — fictional Band E survey and connect tracker
+   ====================================================================== */
+const nf = v => Math.round(v).toLocaleString('en-IN');
+const pct = (v, d = 0) => (v * 100).toFixed(d) + '%';
+const sgn = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const R = mulberry32(2026112821), G = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const pick = a => a[Math.floor(R() * a.length)];
+const wpick = (a, w) => { let r = R() * sum(w), i = 0; while (r > w[i]){ r -= w[i]; i++; } return a[i]; };
+const PRI = '#2E3192', DEEP = '#141A3C', RED = '#ED1C24', GOLD = '#FDB515', TEAL = '#0FA3A3';
+const RC = { R: '#E0393E', A: '#F5A524', G: '#1FA971', X: '#9CA3AF' }, RN = { R: 'Red', A: 'Amber', G: 'Green', X: 'No colour' };
+/* Icons (24×24 stroke paths) */
+const IC = { rupee: 'M7 5h10M7 9h10M7 5c5 0 7 1.5 7 4s-2 4-7 4l7 6', up: 'M5 19L19 5M10 5h9v9', clip: 'M9 4h6v3H9zM7 6H5v15h14V6h-2M9 12h6M9 16h4', book: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14', users: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 1 3 2.5 3 5', gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1', chat: 'M4 5h16v10H9l-5 4zM8 9h8M8 12h5', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', cup: 'M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M11 3v2', pin: 'M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', award: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14L7 22l5-3 5 3-1.5-8', check: 'M20 6L9 17l-5-5', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z', flag: 'M5 21V4M5 4h11l-2 4 2 4H5', tool: 'M14 7a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-3 3-3-3z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', lock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4' };
+const ico = (k, c = 'currentColor', s = 18) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
+/* Twelve clean themes: key, name, colour, icon, comment pattern, severity, owner, standard action, SLA days, messy tracker labels */
+const TH = [
+ ['comp', 'Compensation', '#E11D48', 'rupee', /salary|pay\b|increment|hike|compensation|ctc|allowance|incentive|bonus|appraisal amount/i, 8, 'C&B team', 'Benchmark pay against the grade range and explain the increment cycle', 30, ['Compensation', 'Salary improvement', 'compensation', 'Salary']],
+ ['career', 'Career growth', '#7C3AED', 'up', /growth|promotion|career|role clarity|stagnant|designation|same role|next level/i, 8, 'HRBP + manager', 'Career conversation with a named next role or project', 21, ['Role clarity issues/career growth', 'Career advancement', 'Career Growth']],
+ ['pms', 'Appraisal', '#DB2777', 'clip', /rating|pms|evaluation|kpi|kra|performance review/i, 6, 'PMS team', 'Explain the rating and calibrate with the skip-level manager', 21, ['PMS - Appraisals', 'PMS', 'Appraisal']],
+ ['train', 'Training', '#0EA5E9', 'book', /training|learning|skill|course|knowledge|product knowledge/i, 4, 'L&D', 'Nominate for the next relevant programme', 30, ['Training and Development', 'Training & Development', 'T&D']],
+ ['mgr', 'Manager & team', '#F97316', 'users', /manager|boss|senior|reporting|behaviour|respect|team leader|support from/i, 10, 'HRBP (skip-level)', 'Skip-level conversation and feedback to the manager', 14, ['Manager', 'Reporting manager', 'Manager concerns']],
+ ['proc', 'Processes & systems', '#2563EB', 'gear', /process|sap|system|approval|software|portal|reimburse|documentation|paperwork|dispatch/i, 5, 'Process owner', 'Log to the process backlog and share a fix date', 30, ['Internal processes', 'Internal Process', 'Internal Communication & Process', 'Process']],
+ ['comm', 'Communication', '#14B8A6', 'chat', /communication|coordination|information|updates?\b|meeting|transparen/i, 4, 'Function head', 'Monthly team huddle and a cross-team coordination forum', 30, ['Internal communication', 'Internal Communication', 'Communication']],
+ ['wlb', 'Work-life balance', '#F59E0B', 'clock', /saturday|weekend|leave|holiday|working hours|late hours|overtime|work life|work-life|sunday/i, 7, 'Function head + HR', 'Review leave and Saturday working for the team', 30, ['Work life balance', 'Work Life Balance', 'WLB', 'Saturday off']],
+ ['admin', 'Admin & facilities', '#65A30D', 'cup', /canteen|food|transport|bus\b|facilit|uniform|washroom|accommodation|drinking water|parking/i, 3, 'Admin', 'Fix the facility issue and confirm with the employee', 7, ['Admin facilities', 'Canteen concerns', 'Admin', 'Transport']],
+ ['loc', 'Location & transfer', '#0891B2', 'pin', /location|transfer|relocat|hometown|native place|posting/i, 6, 'HRBP + function head', 'Discuss transfer options at the next manpower review', 45, ['Location', 'Transfer request']],
+ ['rr', 'Recognition', '#CA8A04', 'award', /recognition|reward|appreciat|award|motivat/i, 4, 'Function head', 'Recognise the work at the next town hall', 14, ['Reward & Recognition', 'Recognition']],
+ ['none', 'No concern', '#1FA971', 'check', null, 0, '—', 'Group connect: thank the team and share actions taken', 0, ['Overall good', 'Overall Good', 'No Concerns', 'No Concern', 'No concerns', 'others', 'Others']]];
+const TK = Object.fromEntries(TH.map(t => [t[0], { k: t[0], n: t[1], c: t[2], i: t[3], re: t[4], sev: t[5], own: t[6], act: t[7], sla: t[8], lab: t[9] }]));
+const TKEYS = TH.map(t => t[0]), CONC = TKEYS.filter(k => k !== 'none');
+const LAB2T = {}; TH.forEach(t => t[9].forEach(l => LAB2T[l] = t[0]));
+const AMBIG = new Set(['others', 'Others', 'Internal Communication & Process']);
+/* Comment banks: Q1 "one process or system you would change", Q2 "any other comment" */
+const CQ1 = { comp: ['Salary revision should be on time', 'Increment should match the market', 'Incentive payout process should be faster'], career: ['Clear career path for each band', 'Promotion criteria should be shared', 'Role clarity for new joiners'], pms: ['Appraisal rating should be transparent', 'KRA setting at the start of the year'], train: ['More product training for sales team', 'Technical training on new machines'], mgr: ['Reporting manager should give regular feedback', 'More support from senior team'], proc: ['SAP approvals take too long', 'Reimbursement process should be online', 'Dispatch coordination with plant', 'Again start SAP training for new modules', 'Faster approval for travel claims'], comm: ['Better coordination between sales and plant', 'Monthly updates from management'], wlb: ['All Saturday off', 'Second and fourth Saturday off for plant staff', 'Leave approval should be easier'], admin: ['Canteen food quality', 'Transport facility for shift staff', 'Better drinking water at the plant'], loc: ['Transfer policy for employees away from hometown'], rr: ['Recognition for good performers every quarter'], none: ['Good working place', 'Work is going well', 'NA', 'Nothing', 'Everything is fine'] };
+const CQ2 = { comp: ['Salary is not as per market', 'Have to look at yearly increment', 'Slight increase in salary will motivate'], career: ['Same role for 5 years, need growth', 'No growth in current designation'], pms: ['Rating was not explained to me', 'Appraisal process not fair'], train: ['Need more training to grow', 'Want to learn new skills'], mgr: ['Manager does not listen', 'No support from reporting manager'], proc: ['Too much paperwork', 'System is slow'], comm: ['Information does not reach the team on time', 'Need more transparency'], wlb: ['Late hours every day', 'Working on Sundays during month end'], admin: ['Canteen needs improvement', 'Bus timing is not suitable'], loc: ['Want posting near native place'], rr: ['Good work is not appreciated', 'Need motivation'], none: ['Good company', 'No comments', 'NA', 'Overall ok', 'Good work culture', 'No'] };
+const BUS = [['W&C Sales', .26, 'Sales', .15], ['FMEG Sales', .1, 'Sales', .05], ['Switches Sales', .06, 'Sales', 0], ['Waghodia plant', .22, 'Plant', -.2], ['Silvassa plant', .1, 'Plant', -.12], ['Roorkee plant', .05, 'Plant', -.3], ['Gagret plant', .04, 'Plant', -.38], ['Warehouses', .05, 'Plant', -.25], ['Corporate', .12, 'Corporate', .05]];
+const DEPT = { Sales: ['Sales', 'Sales', 'Sales', 'Marketing'], Plant: ['Manufacturing', 'Manufacturing', 'Technical Cell', 'SCM', 'Quality', 'Administration'], Corporate: ['Finance', 'Information Technology', 'Human Resources', 'Procurement', 'R&D'] };
+const BANDS = ['E1', 'E2', 'E3', 'E4', 'E5'], BANDW = [.3, .37, .14, .12, .07];
+const q13 = v => Math.round(Math.max(1.5, Math.min(5, v)) * 13) / 13;
+const N = 960;
+const EMP = (() => { const out = []; for (let i = 0; i < N; i++){ const bu = wpick(BUS, BUS.map(b => b[1])), band = wpick(BANDS, BANDW), dept = pick(DEPT[bu[2]]), lat = 4.3 + bu[3] + (band === 'E5' ? .1 : band === 'E1' ? -.05 : 0) + G() * .34 + (R() < .08 ? -.95 + G() * .3 : 0), score = q13(lat);
+  const conc = score < 3 ? 1 : score <= 4 ? .78 : .22, has = R() < conc, th = has ? wpick(CONC, CONC.map(k => ({ comp: 3.2, career: 2.2, pms: 1.3, train: 1.1, mgr: score < 3.3 ? 2.2 : .8, proc: 3.4, comm: 1.7, wlb: bu[2] === 'Plant' ? 2.2 : 1.4, admin: bu[2] === 'Plant' ? 1.6 : .3, loc: .7, rr: .7 }[k]))) : 'none';
+  const th2 = th !== 'none' && R() < .35 ? pick(CONC.filter(k => k !== th)) : 'none', hidden = th === 'none' && R() < .17 ? wpick(CONC, [3, 2, 1, 1, 1, 2, 1, 2, 1.5, .5, .5]) : null;
+  const say = hidden || th, q1 = say !== 'none' && R() < .75 ? pick(CQ1[say]) : pick(CQ1.none), q2 = say !== 'none' && R() < .7 ? pick(CQ2[say]) : pick(CQ2.none);
+  const lab1 = th === 'none' ? pick(TK.none.lab) : (th === 'proc' || th === 'comm') && R() < .25 ? 'Internal Communication & Process' : pick(TK[th].lab), lab2 = th2 === 'none' ? (R() < .55 ? '' : pick(['Overall good', 'No Concerns'])) : pick(TK[th2].lab);
+  out.push({ id: (R() < .55 ? 'E' : 'L') + String(1001 + i * 7).padStart(5, '0'), ix: i, bu: bu[0], kind: bu[2], dept, band, score, th, th2, hidden, q1, q2, lab1, lab2 }); }
+  return out; })();
+/* RAG rules: the tracker's original scale leaves 4.00–4.10 uncoloured */
+const ORIG = s => s >= 4.1 ? 'G' : s >= 3 && s <= 4 ? 'A' : s < 3 ? 'R' : 'X';
+const RULE = { g: 4.0, r: 3.0 };
+const ragOf = s => s > RULE.g ? 'G' : s >= RULE.r ? 'A' : 'R';
+const RX = mulberry32(31); EMP.forEach(e => { e.orig = ORIG(e.score); e.trk = e.orig === 'X' ? (RX() < .6 ? 'G' : 'A') : e.orig; });
+/* Clean theme: label first, comment when the label is empty, ambiguous or says "no concern" */
+function readTheme(text){ const t = text || ''; for (const k of CONC){ if (TK[k].re.test(t)) return k; } return 'none'; }
+function clean(e){ const L = LAB2T[e.lab1], fromText = readTheme(e.q1 + ' ' + e.q2); if (!L || AMBIG.has(e.lab1) || L === 'none'){ if (fromText !== 'none') return { th: fromText, how: L === 'none' && !AMBIG.has(e.lab1) ? 'hidden' : 'resolved' }; return { th: L === 'none' || !L ? 'none' : (e.lab1 === 'Internal Communication & Process' ? 'proc' : 'none'), how: 'label' }; } return { th: L, how: 'label' }; }
+EMP.forEach(e => { const c = clean(e); e.ct = c.th; e.how = c.how; e.ct2 = LAB2T[e.lab2] && LAB2T[e.lab2] !== 'none' ? LAB2T[e.lab2] : null; });
+/* Priority tiers and score */
+function tierOf(e, rag = ragOf(e.score)){ if (rag === 'R' || (rag === 'A' && ['mgr', 'comp', 'career'].includes(e.ct) && e.score < 3.4)) return 1; if (rag === 'A' && e.ct !== 'none') return 2; if (rag === 'A' || (rag === 'G' && e.how === 'hidden')) return 3; return 4; }
+const TIER = { 1: ['P1', 'Call within 7 days', '#E0393E', 7], 2: ['P2', 'Call within 21 days', '#F5A524', 21], 3: ['P3', 'Call within 30 days', '#2563EB', 30], 4: ['P4', 'Group connect', '#1FA971', 45] };
+const prioScore = e => Math.round((5 - e.score) * 20 + TK[e.ct].sev * 3 + (e.ct2 ? 4 : 0) + (e.how === 'hidden' ? 6 : 0) + (e.band >= 'E4' ? 3 : 0));
+function rank(){ EMP.forEach(e => { e.rag = ragOf(e.score); e.tier = tierOf(e); e.pr = prioScore(e); }); }
+rank();
+
+/* ======================================================================
+   SHARED CHART BITS
+   ====================================================================== */
+function axes(s, x, y, w, h, M, xl, yl, xf, yf, nx = 5){ s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove());
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(nx).tickFormat(xf || null)); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(yf || null));
+  if (xl) s.append('text').attr('x', w - M.r).attr('y', h - 3).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text(xl); if (yl) s.append('text').attr('x', M.l + 4).attr('y', M.t + 8).attr('font-size', 9.5).attr('fill', '#6B7280').text(yl); }
+const draw = p => { if (reduce) return p; const L = p.node().getTotalLength(); p.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(1100).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0).on('end', () => p.attr('stroke-dasharray', null)); return p; };
+const svgIn = (el, w, h) => d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+const W = (el, min, def) => Math.max(min, el.clientWidth || def);
+const svgIco = (g, k, x, y, s, c) => g.append('path').attr('d', IC[k]).attr('transform', `translate(${x},${y}) scale(${s / 24})`).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 2.2 * 24 / s > 3 ? 2 : 2.2).attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
+const thChip = k => `<span class="thc" style="--c:${TK[k].c}">${ico(TK[k].i, TK[k].c, 14)}${TK[k].n}</span>`;
+const ragChip = k => `<span class="rag r${k}">${RN[k]}</span>`;
+
+/* ======================================================================
+   HERO · 960 dots go from survey colour to closed
+   ====================================================================== */
+function hero(){ const s = d3.select('#heroV'), w = 400, h = 340; s.selectAll('*').remove();
+  const steps = [['flag', 'Survey'], ['eye', 'Colour'], ['phone', 'Call'], ['tool', 'Act'], ['lock', 'Close']], sx = i => 44 + i * 78;
+  s.append('line').attr('x1', sx(0)).attr('x2', sx(4)).attr('y1', 34).attr('y2', 34).attr('stroke', 'rgba(255,255,255,.18)').attr('stroke-width', 3);
+  const prog = s.append('line').attr('x1', sx(0)).attr('x2', sx(0)).attr('y1', 34).attr('y2', 34).attr('stroke', GOLD).attr('stroke-width', 3);
+  const st = s.append('g').selectAll('g').data(steps).join('g').attr('transform', (d, i) => `translate(${sx(i)},34)`); st.append('circle').attr('r', 18).attr('fill', '#1C2250').attr('stroke', 'rgba(255,255,255,.25)');
+  st.each(function (d){ svgIco(d3.select(this), d[0], -9, -9, 18, '#fff'); }); st.append('text').attr('y', 34).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 700).attr('fill', '#D7D9F5').text(d => d[1]);
+  const S = EMP.slice().sort((a, b) => a.score - b.score).filter((e, i) => i % 4 === 0), cols = 24, cs = 15, ox = (w - cols * cs) / 2 + cs / 2;
+  const dots = s.append('g').selectAll('circle').data(S).join('circle').attr('cx', (d, i) => ox + (i % cols) * cs).attr('cy', (d, i) => 112 + Math.floor(i / cols) * cs).attr('r', 5.6).attr('fill', 'rgba(255,255,255,.15)');
+  const cap = s.append('text').attr('x', w / 2).attr('y', h - 46).attr('text-anchor', 'middle').attr('font-size', 11.5).attr('font-weight', 800).attr('fill', '#fff');
+  let k = 0; const tick = () => { const i = k % 5; prog.transition().duration(reduce ? 0 : 500).attr('x2', sx(i)); st.select('circle').transition().duration(300).attr('fill', (d, j) => j <= i ? PRI : '#1C2250').attr('stroke', (d, j) => j === i ? GOLD : 'rgba(255,255,255,.25)');
+    dots.transition().delay((d, j) => reduce ? 0 : (j % cols) * 14).duration(reduce ? 0 : 420).attr('fill', d => i === 0 ? 'rgba(255,255,255,.35)' : i === 1 ? RC[d.trk] : i === 2 ? (d.tier < 4 ? '#7DD3FC' : RC.G) : i === 3 ? (d.tier < 4 ? GOLD : RC.G) : RC.G).attr('r', d => i >= 2 && d.tier < 4 ? 6.3 : 5.6);
+    const n = S.length, t = S.filter(d => d.tier < 4).length; cap.text(['Band E survey: 960 responses', `Coloured: ${S.filter(d => d.trk === 'R').length * 4} red · ${S.filter(d => d.trk === 'A').length * 4} amber`, `${t * 4} people to call, most urgent first`, 'One action per concern, with an owner and a date', 'Followed up and closed in 45 days'][i]); k++; };
+  tick(); if (!reduce) setInterval(() => { if (window.scrollY < 800 && !document.hidden) tick(); }, 2200); }
+
+/* ======================================================================
+   01 · THE TRACKER AS IT WAS
+   ====================================================================== */
+const TCOL = [['Emp code', 1, 'flag'], ['Department · BU · band', 1, 'users'], ['Survey score', 1, 'clip'], ['Q1: one process to change', .97, 'chat'], ['Q2: any other comment', .95, 'chat'], ['Risk level (RAG)', 1 - 66 / 960, 'eye'], ['Concern area 1', 1, 'flag'], ['Concern area 2', .58, 'flag'], ['HRBP connect status', 0, 'phone'], ['Connect remarks', 0, 'chat'], ['Resolution action', 0, 'tool'], ['Action owner', 0, 'users'], ['Post-resolution follow-up', 0, 'clock'], ['Final status', 0, 'check'], ['Closure date', 0, 'lock']];
+function t1Draw(){ const el = $('t1C'), w = W(el, 300, 640), sm = w < 520, rh = 24, M = { l: sm ? 150 : 210, r: 46, t: 8, b: 8 }, h = M.t + M.b + TCOL.length * rh + 18, s = svgIn(el, w, h), x = d3.scaleLinear().domain([0, 1]).range([M.l, w - M.r]);
+  TCOL.forEach(([n, f, ic], i) => { const y = M.t + i * rh + (i >= 8 ? 18 : 0), act = i >= 8, g = s.append('g'); svgIco(g, ic, M.l - (sm ? 146 : 204), y + 4, 14, act ? RED : PRI); g.append('text').attr('x', M.l - (sm ? 128 : 184)).attr('y', y + 15).attr('font-size', sm ? 10 : 11).attr('font-weight', act ? 800 : 600).attr('fill', act ? '#991B1B' : '#1F2937').text(sm ? n.replace(': one process to change', '').replace(': any other comment', '').replace('Post-resolution ', '') : n);
+    g.append('rect').attr('x', x(0)).attr('y', y + 4).attr('width', x(1) - x(0)).attr('height', rh - 8).attr('rx', 4).attr('fill', act ? 'url(#hatch)' : '#EEF0F7');
+    g.append('rect').attr('x', x(0)).attr('y', y + 4).attr('width', 0).attr('height', rh - 8).attr('rx', 4).attr('fill', i < 5 ? PRI : i < 8 ? '#6366F1' : RED).transition().delay(reduce ? 0 : i * 70).duration(reduce ? 0 : 700).attr('width', Math.max(0, x(f) - x(0)));
+    g.append('text').attr('x', w - M.r + 6).attr('y', y + 15).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', act ? RED : '#111827').text(pct(f)); });
+  const df = s.append('defs').append('pattern').attr('id', 'hatch').attr('width', 6).attr('height', 6).attr('patternUnits', 'userSpaceOnUse').attr('patternTransform', 'rotate(45)'); df.append('rect').attr('width', 6).attr('height', 6).attr('fill', '#FEF2F2'); df.append('line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 6).attr('stroke', '#FCA5A5').attr('stroke-width', 2);
+  const y8 = M.t + 8 * rh + 9; s.append('line').attr('x1', 4).attr('x2', w - 4).attr('y1', y8).attr('y2', y8).attr('stroke', RED).attr('stroke-dasharray', '5 4'); s.append('text').attr('x', w - 6).attr('y', y8 + 4).attr('text-anchor', 'end').attr('paint-order', 'stroke').attr('stroke', '#fff').attr('stroke-width', 4).attr('font-size', 10).attr('font-weight', 800).attr('fill', RED).text('The survey stops here'); }
+function t1Init(){ const S = [EMP.find(e => e.trk === 'R'), EMP.find(e => e.orig === 'X'), EMP.find(e => e.how === 'hidden'), EMP.find(e => e.lab1 === 'Internal Communication & Process'), EMP.find(e => e.trk === 'G' && e.how === 'label' && e.ct === 'none')].filter(Boolean);
+  $('t1T').innerHTML = `<thead><tr><th>Emp code</th><th>BU</th><th>Band</th><th class="r">Score</th><th>Q1 · one process to change</th><th>Q2 · comment</th><th>Risk level</th><th>Concern 1</th><th class="nil">HRBP connect</th><th class="nil">Action</th><th class="nil">Owner</th><th class="nil">Closure</th></tr></thead><tbody>${S.map(e => `<tr><td class="mono">${e.id}</td><td>${e.bu}</td><td>${e.band}</td><td class="r">${e.score.toFixed(2)}${e.orig === 'X' ? ' <span class="flag">no band</span>' : ''}</td><td class="cmt">${esc(e.q1)}</td><td class="cmt">${esc(e.q2)}</td><td>${ragChip(e.trk)}</td><td><span class="raw">${esc(e.lab1)}</span>${e.how === 'hidden' ? ' <span class="flag">comment says otherwise</span>' : ''}</td><td class="nil"></td><td class="nil"></td><td class="nil"></td><td class="nil"></td></tr>`).join('')}</tbody>`;
+  whenVisible($('t1C'), t1Draw); }
+
+/* ======================================================================
+   02 · FIX THE COLOUR RULE
+   ====================================================================== */
+let C2 = 'orig';
+function c2Draw(){ const el = $('c2C'), w = W(el, 300, 760), h = 300, M = { l: 40, r: 12, t: 26, b: 34 }, s = svgIn(el, w, h), bins = d3.rollups(EMP, v => v, e => e.score).map(([k, v]) => ({ k, v })).sort((a, b) => a.k - b.k);
+  const x = d3.scaleLinear().domain([1.5, 5.08]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, d3.max(bins, b => b.v.length) * 1.1]).range([h - M.b, M.t]), bw = Math.max(2, (x(1 / 13) - x(0)) - 2);
+  axes(s, x, y, w, h, M, 'Average survey score (13 questions, 1 to 5) →', '↑ Employees', d3.format('.1f'), null, w < 500 ? 5 : 8);
+  const col = e => C2 === 'orig' ? RC[e.orig] : RC[ragOf(e.score)];
+  if (C2 === 'orig'){ s.append('rect').attr('x', x(4.0)).attr('y', M.t).attr('width', x(4.1) - x(4.0)).attr('height', h - M.b - M.t).attr('fill', 'rgba(156,163,175,.18)'); s.append('text').attr('x', x(4.05)).attr('y', M.t - 8).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#4B5563').text('4.00–4.10: no colour'); }
+  const cuts = C2 === 'orig' ? [[3, 'Red below 3.0'], [4.1, 'Green from 4.1']] : [[RULE.r, `Red below ${RULE.r.toFixed(2)}`], [RULE.g, `Green above ${RULE.g.toFixed(2)}`]];
+  bins.forEach((b, bi) => { const st = d3.groups(b.v, e => col(e)); let y0 = 0; st.sort((a, c) => a[0] < c[0] ? -1 : 1).forEach(([c, v]) => { s.append('rect').attr('x', x(b.k) - bw / 2).attr('width', bw).attr('y', h - M.b).attr('height', 0).attr('rx', 2).attr('fill', c).on('mousemove', ev => showTip(`Score <b>${b.k.toFixed(2)}</b><br>${b.v.length} employees${C2 === 'orig' && b.v[0].orig === 'X' ? '<br>No band on the scale. In the tracker: ' + b.v.filter(e => e.trk === 'G').length + ' marked Green, ' + b.v.filter(e => e.trk === 'A').length + ' Amber' : ''}`, ev)).on('mouseleave', hideTip)
+      .transition().delay(reduce ? 0 : bi * 18).duration(reduce ? 0 : 500).attr('y', y(y0 + v.length)).attr('height', y(y0) - y(y0 + v.length)); y0 += v.length; }); });
+  cuts.forEach(([v, t], i) => { s.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', DEEP).attr('stroke-width', 1.5).attr('stroke-dasharray', '4 3'); s.append('text').attr('x', x(v) + (i ? 5 : -5)).attr('y', M.t + 12).attr('text-anchor', i ? 'start' : 'end').attr('font-size', 10).attr('font-weight', 800).attr('fill', DEEP).text(t); });
+  const n = k => EMP.filter(e => (C2 === 'orig' ? e.orig : ragOf(e.score)) === k).length;
+  $('c2K').innerHTML = [['R', 'Red'], ['A', 'Amber'], ['G', 'Green'], ['X', 'No colour']].map(([k, l]) => `<div class="ms rk" style="--c:${RC[k]}"><div class="k">${l}</div><div class="v">${n(k)}</div><div class="s">${pct(n(k) / EMP.length)} of ${EMP.length}</div></div>`).join('');
+  $('c2N').innerHTML = C2 === 'orig' ? `<b>${n('X')} employees</b> scored 4.08, between Amber (up to 4.00) and Green (from 4.10). In the tracker, HRBPs coloured ${EMP.filter(e => e.orig === 'X' && e.trk === 'G').length} of them Green and ${EMP.filter(e => e.orig === 'X' && e.trk === 'A').length} Amber, by hand.` : `One rule, no gaps: Red below ${RULE.r.toFixed(2)}, Amber up to ${RULE.g.toFixed(2)}, Green above. In Excel: <code>=IF(C2&lt;${RULE.r},"Red",IF(C2&lt;=${RULE.g},"Amber","Green"))</code>`; c2Heat(); }
+function c2Heat(){ const el = $('c2H'), bus = BUS.map(b => b[0]), w = W(el, 300, 760), sm = w < 560, M = { l: sm ? 104 : 120, r: 8, t: 26, b: 6 }, rh = 28, h = M.t + M.b + bus.length * rh, cw = (w - M.l - M.r) / 5, s = svgIn(el, w, h), cs = d3.scaleSequential(d3.interpolateRgb('#FFF7E6', '#C2410C')).domain([0, .7]);
+  BANDS.forEach((b, j) => s.append('text').attr('x', M.l + cw * (j + .5)).attr('y', 16).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', '#374151').text(b));
+  bus.forEach((bu, i) => { s.append('text').attr('x', M.l - 6).attr('y', M.t + i * rh + 18).attr('text-anchor', 'end').attr('font-size', sm ? 10 : 11).attr('font-weight', 600).attr('fill', '#1F2937').text(bu);
+    BANDS.forEach((b, j) => { const g = EMP.filter(e => e.bu === bu && e.band === b), ra = g.filter(e => (C2 === 'orig' ? e.trk : ragOf(e.score)) !== 'G').length, v = g.length ? ra / g.length : 0;
+      s.append('rect').attr('x', M.l + j * cw + 1.5).attr('y', M.t + i * rh + 1.5).attr('width', cw - 3).attr('height', rh - 3).attr('rx', 5).attr('fill', '#F3F4F6').on('mousemove', ev => showTip(`<b>${bu} · ${b}</b><br>${ra} of ${g.length} Red or Amber`, ev)).on('mouseleave', hideTip).transition().delay(reduce ? 0 : (i * 5 + j) * 10).duration(reduce ? 0 : 300).attr('fill', g.length ? cs(v) : '#F3F4F6');
+      s.append('text').attr('x', M.l + j * cw + cw / 2).attr('y', M.t + i * rh + 18).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 700).attr('pointer-events', 'none').attr('fill', v > .42 ? '#fff' : '#1F2937').text(g.length ? pct(v) : '–'); }); }); }
+function c2Init(){ segBind('c2', v => { C2 = v; $('c2S').classList.toggle('dim', v === 'orig'); c2Draw(); if (typeof refreshAll === 'function') refreshAll(); });
+  $('c2g').oninput = e => { RULE.g = +e.target.value; $('c2gv').textContent = RULE.g.toFixed(2); if (C2 === 'fix'){ c2Draw(); refreshAll(); } }; $('c2r').oninput = e => { RULE.r = +e.target.value; $('c2rv').textContent = RULE.r.toFixed(2); if (C2 === 'fix'){ c2Draw(); refreshAll(); } };
+  whenVisible($('c2C'), c2Draw); }
+
+/* ======================================================================
+   03 · CLEAN THE CONCERN LABELS
+   ====================================================================== */
+function c3Sankey(){ const el = $('c3C'), w = W(el, 300, 760), sm = w < 560, labs = d3.rollups(EMP, v => v.length, e => e.lab1).sort((a, b) => b[1] - a[1]), top = labs.slice(0, sm ? 14 : 20).map(d => d[0]), lab = e => top.includes(e.lab1) ? e.lab1 : 'Other labels';
+  const L = [...top, 'Other labels'], Rk = TKEYS, cnt = k => EMP.filter(e => lab(e) === k).length, gap = 3, h = sm ? 560 : 600, tot = EMP.length, sc = (h - 20 - gap * (L.length - 1)) / tot, sc2 = (h - 20 - 6 * (Rk.length - 1)) / tot, xL = sm ? 108 : 190, xR = w - (sm ? 124 : 170), nw = 10, s = svgIn(el, w, h);
+  const pl = {}; let y = 10; L.forEach(k => { pl[k] = { y, h: cnt(k) * sc }; y += cnt(k) * sc + gap; }); const pr = {}; y = 10; Rk.forEach(k => { const n = EMP.filter(e => e.ct === k).length; pr[k] = { y, h: n * sc2 }; y += n * sc2 + 6; });
+  const ol = {}, or = {}; L.forEach(k => ol[k] = pl[k].y); Rk.forEach(k => or[k] = pr[k].y);
+  L.forEach(a => Rk.forEach(b => { const n = EMP.filter(e => lab(e) === a && e.ct === b).length; if (!n) return; const y0 = ol[a], y1 = or[b], h0 = n * sc, h1 = n * sc2; ol[a] += h0; or[b] += h1; const x0 = xL + nw, x1 = xR, mx = (x0 + x1) / 2, hid = LAB2T[a] === 'none' && b !== 'none';
+    s.append('path').attr('d', `M${x0},${y0}C${mx},${y0} ${mx},${y1} ${x1},${y1}L${x1},${y1 + h1}C${mx},${y1 + h1} ${mx},${y0 + h0} ${x0},${y0 + h0}Z`).attr('fill', TK[b].c).attr('opacity', 0)
+      .on('mousemove', ev => showTip(`<b>${esc(a)}</b> → <b>${TK[b].n}</b><br>${n} employees${hid ? '<br><i>label said no concern; the comments did not</i>' : ''}`, ev)).on('mouseleave', hideTip).transition().delay(reduce ? 0 : 100).duration(reduce ? 0 : 800).attr('opacity', hid ? .75 : .38); }));
+  L.forEach(k => { s.append('rect').attr('x', xL).attr('y', pl[k].y).attr('width', nw).attr('height', Math.max(1, pl[k].h)).attr('fill', '#9CA3AF'); if (pl[k].h > 6 || !sm) s.append('text').attr('x', xL - 5).attr('y', pl[k].y + pl[k].h / 2 + 3.5).attr('text-anchor', 'end').attr('font-size', sm ? 8.5 : 10).attr('fill', '#374151').text(`${k.length > (sm ? 18 : 30) ? k.slice(0, sm ? 17 : 29) + '…' : k} ${cnt(k)}`); });
+  Rk.forEach(k => { const g = s.append('g'); g.append('rect').attr('x', xR).attr('y', pr[k].y).attr('width', nw).attr('height', Math.max(2, pr[k].h)).attr('rx', 2).attr('fill', TK[k].c); svgIco(g, TK[k].i, xR + 15, pr[k].y + pr[k].h / 2 - 7, 14, TK[k].c); g.append('text').attr('x', xR + 33).attr('y', pr[k].y + pr[k].h / 2 + 4).attr('font-size', sm ? 9 : 11).attr('font-weight', 800).attr('fill', '#111827').text(`${sm ? TK[k].n.split(' ')[0].replace('&', '').slice(0, 11) : TK[k].n} ${EMP.filter(e => e.ct === k).length}`); });
+  s.append('text').attr('x', xL - 5).attr('y', h - 1).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text(`${new Set(EMP.map(e => e.lab1)).size} labels typed`); s.append('text').attr('x', xR).attr('y', h - 1).attr('font-size', 9.5).attr('fill', '#6B7280').text('12 clean themes'); }
+function c3Tiles(){ $('c3T').innerHTML = TKEYS.map(k => { const g = EMP.filter(e => e.ct === k), ra = g.filter(e => e.rag !== 'G').length; return `<div class="tt" style="--c:${TK[k].c}"><span class="tt-i">${ico(TK[k].i, '#fff', 18)}</span><b>${g.length}</b><span class="tt-n">${TK[k].n}</span><small>${k === 'none' ? 'no follow-up needed' : `${ra} Red or Amber`}</small></div>`; }).join(''); }
+const C3P = ['Salary is not as per market and increment is late', 'Overall good, but SAP approvals take too long', 'All Saturday off for plant staff', 'No growth in current designation for 5 years', 'Canteen food quality should improve', 'Good company to work'];
+function c3Run(){ const t = $('c3In').value, k = readTheme(t), re = k !== 'none' ? TK[k].re : null, hlt = re ? esc(t).replace(new RegExp(re.source, 'gi'), m => `<mark style="background:${TK[k].c}33;border-bottom:2px solid ${TK[k].c}">${m}</mark>`) : esc(t);
+  $('c3Out').innerHTML = `<div class="c3o" style="--c:${TK[k].c}"><span class="tt-i">${ico(TK[k].i, '#fff', 22)}</span><div><small>Theme</small><b>${TK[k].n}</b><p>${hlt}</p><small>Owner: <strong>${TK[k].own}</strong>${k !== 'none' ? ` · SLA ${TK[k].sla} days` : ''}</small></div></div>`; }
+async function c3AI(){ const t = $('c3In').value.trim(), out = $('c3AI'), btn = $('c3Go'); if (!t) return; if (!KEY){ out.innerHTML = '<p>Add an OpenAI key above to compare: GenAI also reads Hindi, Gujarati and comments that mention two things at once.</p>'; return; }
+  btn.disabled = true; out.innerHTML = dots; try { const r = JSON.parse(await openai([{ role: 'system', content: 'Classify an employee survey comment into HR themes. Return JSON only: {"primary": one of ' + JSON.stringify(TH.map(t => t[1])) + ', "secondary": one of the same or null, "concern": true|false, "why": "one short sentence"}' }, { role: 'user', content: t }], { json: true }));
+    out.innerHTML = `<p><b>GenAI · ${esc(OAM)}:</b> ${esc(r.primary || '')}${r.secondary ? ' + ' + esc(r.secondary) : ''}${r.concern ? '' : ' (no concern)'}. ${esc(r.why || '')}</p>`; } catch (e){ out.innerHTML = `<p>GenAI unavailable (${esc(String(e.message).slice(0, 80))}).</p>`; } btn.disabled = false; }
+function c3Init(){ const hid = EMP.filter(e => e.how === 'hidden').length, res = EMP.filter(e => e.how === 'resolved').length;
+  $('c3K').innerHTML = `<div class="ms"><div class="k">Labels typed</div><div class="v">${new Set(EMP.map(e => e.lab1)).size}</div><div class="s">for one concern field</div></div><div class="ms"><div class="k">Clean themes</div><div class="v">12</div><div class="s">each with an icon, owner and SLA</div></div><div class="ms"><div class="k">Hidden concerns</div><div class="v" style="color:${RED}">${hid}</div><div class="s">"no concern" label, concern in comment</div></div><div class="ms"><div class="k">Vague labels resolved</div><div class="v">${res}</div><div class="s">"others" and two-in-one labels</div></div>`;
+  $('c3P').innerHTML = C3P.map(p => `<button type="button">${esc(p)}</button>`).join(''); $('c3P').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('c3In').value = b.textContent; c3Run(); $('c3AI').innerHTML = ''; });
+  $('c3In').value = C3P[1]; $('c3In').addEventListener('input', c3Run); $('c3Go').onclick = c3AI; c3Run(); c3Tiles(); whenVisible($('c3C'), c3Sankey); }
+
+/* ======================================================================
+   04 · WHO TO CALL FIRST
+   ====================================================================== */
+const CAP = { hr: 6, cpw: 16 };
+function c4All(){ const Q = EMP.filter(e => e.tier < 4).sort((a, b) => a.tier - b.tier || b.pr - a.pr), perDay = CAP.hr * CAP.cpw / 7; Q.forEach((e, i) => e.callDay = Math.max(1, Math.ceil((i + 1) / perDay)));
+  $('c4Tiers').innerHTML = [1, 2, 3, 4].map(t => { const g = EMP.filter(e => e.tier === t), last = t < 4 ? d3.max(g, e => e.callDay) || 0 : 0, ok = t === 4 || last <= TIER[t][3];
+    return `<div class="tier" style="--c:${TIER[t][2]}"><div class="tier-h"><b>${TIER[t][0]}</b>${ico(t === 4 ? 'users' : 'phone', TIER[t][2], 18)}</div><div class="tier-v">${g.length}</div><div class="tier-s">${TIER[t][1]}</div>${t < 4 ? `<div class="tier-ok ${ok ? 'y' : 'n'}">${ok ? ico('check', '#166534', 13) + ' done by day ' + last : '✕ last call day ' + last}</div>` : '<div class="tier-ok y">town halls and skip-levels</div>'}<small>${t === 1 ? 'Red, or Amber with a manager, pay or career concern below 3.4' : t === 2 ? 'Amber with a concern' : t === 3 ? 'Amber with no concern, Green with a hidden concern' : 'Green, no concern'}</small></div>`; }).join('');
+  c4Burn(Q); c4Queue(Q); }
+function c4Burn(Q){ const el = $('c4C'), w = W(el, 280, 560), h = 270, M = { l: 40, r: 12, t: 16, b: 30 }, s = svgIn(el, w, h), days = d3.range(0, 46), rem = days.map(d => { const o = { d }; [1, 2, 3].forEach(t => o[t] = Q.filter(e => e.tier === t && e.callDay > d).length); return o; });
+  const x = d3.scaleLinear().domain([0, 45]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, Q.length]).nice().range([h - M.b, M.t]); axes(s, x, y, w, h, M, 'Days after the survey closes →', '', null, null, 9);
+  const st = d3.stack().keys([1, 2, 3])(rem); s.selectAll('path.a').data(st).join('path').attr('fill', d => TIER[d.key][2]).attr('opacity', .85).attr('d', d3.area().x(d => x(d.data.d)).y0(h - M.b).y1(h - M.b).curve(d3.curveStepAfter)).transition().duration(reduce ? 0 : 800).attr('d', d3.area().x(d => x(d.data.d)).y0(d => y(d[0])).y1(d => y(d[1])).curve(d3.curveStepAfter));
+  [1, 2, 3].forEach(t => { const dd = TIER[t][3]; s.append('line').attr('x1', x(dd)).attr('x2', x(dd)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', TIER[t][2]).attr('stroke-width', 1.6).attr('stroke-dasharray', '5 3'); s.append('text').attr('x', x(dd) + 3).attr('y', M.t + 10 + (t - 1) * 12).attr('font-size', 9.5).attr('font-weight', 800).attr('fill', TIER[t][2]).text(`${TIER[t][0]} due`); });
+  const end = d3.max(Q, e => e.callDay); $('c4N').innerHTML = `${CAP.hr} HRBPs × ${CAP.cpw} calls a week = <b>${Math.round(CAP.hr * CAP.cpw)}</b> calls a week. All <b>${Q.length}</b> one-to-one calls done by <b>day ${end}</b>.${(() => { const need = d3.range(5, 61).find(c => { const pd = CAP.hr * c / 7; return [1, 2, 3].every(t => Math.ceil(Q.filter(e => e.tier <= t).length / pd) <= TIER[t][3]); }); return end > 30 || Q.some(e => e.callDay > TIER[e.tier][3]) ? ` <b style="color:${RED}">Deadlines missed.</b> ${CAP.hr} HRBPs need ${need} calls a week each.` : ' Every tier meets its deadline.'; })()}`; }
+function c4Queue(Q){ $('c4Q').innerHTML = `<thead><tr><th class="r">#</th><th>Emp code</th><th>BU · band</th><th class="r">Score</th><th>Tier</th><th>Theme</th><th style="min-width:110px">Priority</th><th class="r">Call by</th></tr></thead><tbody>${Q.slice(0, 12).map((e, i) => `<tr><td class="r">${i + 1}</td><td class="mono">${e.id}</td><td>${e.bu} · ${e.band}</td><td class="r"><b style="color:${RC[e.rag]}">${e.score.toFixed(2)}</b></td><td><span class="tp" style="background:${TIER[e.tier][2]}">${TIER[e.tier][0]}</span></td><td>${thChip(e.ct)}${e.how === 'hidden' ? ' <span class="flag">hidden</span>' : ''}</td><td><div class="pbar"><i style="width:${Math.min(100, e.pr)}%;background:${TIER[e.tier][2]}"></i><span>${e.pr}</span></div></td><td class="r">day ${e.callDay}</td></tr>`).join('')}</tbody>`; }
+function c4Init(){ $('c4h').oninput = e => { CAP.hr = +e.target.value; $('c4hv').textContent = CAP.hr; c4All(); if (typeof simRun === 'function') simRun(); }; $('c4w').oninput = e => { CAP.cpw = +e.target.value; $('c4wv').textContent = CAP.cpw; c4All(); if (typeof simRun === 'function') simRun(); }; whenVisible($('c4C'), c4All); c4All(); }
+
+/* ======================================================================
+   05 · CONNECT, ACT, CLOSE — simulation of the 45 days after the survey
+   ====================================================================== */
+const D0 = new Date(2026, 9, 1), dstr = d => new Date(+D0 + d * 864e5).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+const STAGES = [['Flagged', 'flag', '#64748B'], ['Called', 'phone', '#2563EB'], ['Action agreed', 'tool', '#7C3AED'], ['Action done', 'check', '#F59E0B'], ['Followed up', 'chat', '#0FA3A3'], ['Closed', 'lock', '#1FA971']];
+let DAY = 45, MODE = 'after', PLAY = null;
+function simRun(){ EMP.forEach(e => { e.sim = null; if (e.tier === 4) return; const r = mulberry32(e.ix * 7 + 501), act = r() < .12 ? 'none' : 'act', a = e.callDay + 1 + Math.floor(r() * 3), sla = TK[e.ct].sla || 14;
+    const def = e.ct === 'comp' && r() < .3, done = a + Math.round(sla * (.3 + r() * .85)), fu = done + 5 + Math.floor(r() * 5), reopen = r() < .1, close = reopen ? fu + 16 : fu + 1;
+    e.sim = act === 'none' ? { call: e.callDay, act: e.callDay, done: e.callDay, fu: e.callDay + 7, close: e.callDay + 8, none: true } : def ? { call: e.callDay, act: a, def: true } : { call: e.callDay, act: a, done, fu, close, reopen }; });
+  EMP.forEach(e => { const s = e.sim, r = mulberry32(e.ix + 9000), g = () => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    const d = !s ? .03 + g() * .12 : s.def ? .12 + g() * .15 : s.close <= 45 ? .42 + g() * .22 : s.call <= 45 ? .2 + g() * .18 : g() * .12; e.after = q13(e.score + d); e.ragA = ragOf(e.after); });
+  if ($('s5F').innerHTML) s5Draw(); if ($('s7C').innerHTML) s7Draw(); }
+const stOf = (e, t) => { const s = e.sim; if (!s) return -1; if (MODE === 'before') return mulberry32(e.ix)() < .09 && t > 10 ? 1 : 0; if (t < s.call) return 0; if (s.def) return t < s.act ? 1 : 2; if (t < s.act) return 1; if (t < s.done) return 2; if (t < s.fu) return 3; if (t < s.close) return 4; return 5; };
+function s5Draw(){ const F = EMP.filter(e => e.sim), n = F.length, counts = STAGES.map((st, i) => F.filter(e => stOf(e, DAY) >= i).length), defN = MODE === 'after' ? F.filter(e => e.sim.def && DAY >= e.sim.act).length : 0;
+  const el = $('s5F'), w = W(el, 280, 520), sm = w < 440, rh = 40, M = { l: sm ? 112 : 140, r: 52 }, h = STAGES.length * rh + 10; let s = d3.select(el).select('svg');
+  if (s.empty() || +s.attr('data-w') !== w){ s = svgIn(el, w, h).attr('data-w', w); STAGES.forEach(([nm, ic, c], i) => { const g = s.append('g').attr('transform', `translate(0,${5 + i * rh})`); g.append('circle').attr('cx', 16).attr('cy', rh / 2 - 2).attr('r', 13).attr('fill', c); svgIco(g, ic, 9, rh / 2 - 9, 14, '#fff'); g.append('text').attr('x', 36).attr('y', rh / 2 + 2).attr('font-size', sm ? 10.5 : 12).attr('font-weight', 700).attr('fill', '#1F2937').text(nm);
+    g.append('rect').attr('class', 'bg').attr('x', M.l).attr('y', 6).attr('height', rh - 16).attr('rx', 6).attr('fill', '#F1F2F8').attr('width', w - M.l - M.r); g.append('rect').attr('class', 'fg').attr('x', M.l).attr('y', 6).attr('height', rh - 16).attr('rx', 6).attr('fill', c).attr('width', 0); g.append('text').attr('class', 'vl').attr('x', w - M.r + 6).attr('y', rh / 2 + 2).attr('font-size', 12).attr('font-weight', 800).attr('fill', '#111827'); }); }
+  const x = v => (w - M.l - M.r) * v / n; s.selectAll('rect.fg').data(counts).transition().duration(reduce ? 0 : 350).attr('width', d => x(d)); s.selectAll('text.vl').data(counts).text(d => d);
+  const late = MODE === 'after' ? F.filter(e => { const st = stOf(e, DAY); return st >= 2 && st < 5 && !e.sim.def && DAY > e.sim.act + (TK[e.ct].sla || 14) + 10; }).length : 0;
+  $('s5K').innerHTML = `<div class="ms"><div class="k">Day ${DAY} · ${dstr(DAY)}</div><div class="v">${pct(counts[1] / n)}</div><div class="s">of ${n} flagged people called</div></div><div class="ms"><div class="k">Closed</div><div class="v" style="color:${RC.G}">${counts[5]}</div><div class="s">${pct(counts[5] / n)} of flagged</div></div><div class="ms"><div class="k">Deferred</div><div class="v" style="color:#B45309">${defN}</div><div class="s">pay concerns, to April cycle</div></div><div class="ms"><div class="k">Overdue actions</div><div class="v" style="color:${late ? RED : RC.G}">${late}</div><div class="s">past SLA + 10 days</div></div>`;
+  s5Table(); }
+function s5Table(){ const tf = $('s5Tf').value, rows = EMP.filter(e => e.sim && (tf === 'all' || String(e.tier) === tf)).sort((a, b) => a.tier - b.tier || b.pr - a.pr).slice(0, 10), owner = e => e.sim.none ? '—' : TK[e.ct].own === '—' ? 'HRBP' : TK[e.ct].own, GEN = /^(na|no|nothing|no comments?|overall ok|good company|good work culture|good working place|work is going well|everything is fine)\.?$/i, remark = e => e.sim.none ? 'Shared view; no action needed' : !GEN.test(e.q2.trim()) ? e.q2 : !GEN.test(e.q1.trim()) ? e.q1 : `Raised ${TK[e.ct].n.toLowerCase()} on the call`;
+  const cell = (on, html) => on ? `<td class="fill">${html}</td>` : '<td class="nil"></td>';
+  $('s5T').innerHTML = `<thead><tr><th>Emp code</th><th>BU</th><th class="r">Score</th><th>Risk level</th><th>Concern</th><th>HRBP connect status</th><th>Connect remarks</th><th>Resolution action</th><th>Action owner</th><th>Follow-up</th><th>Final status</th><th>Closure date</th></tr></thead><tbody>${rows.map(e => { const st = stOf(e, DAY), s = e.sim;
+    return `<tr><td class="mono">${e.id}</td><td>${e.bu}</td><td class="r">${e.score.toFixed(2)}</td><td>${ragChip(e.rag)}</td><td>${thChip(e.ct)}</td>${cell(st >= 1, `Connected ${MODE === 'after' ? dstr(s.call) : ''}`)}${cell(st >= 1 && MODE === 'after', esc(remark(e)))}${cell(st >= 2, s.none ? '—' : s.def ? 'Pay review in April cycle' : esc(TK[e.ct].act))}${cell(st >= 2, owner(e))}${cell(st >= 4, s.none ? 'Confirmed on the call' : s.reopen && DAY < s.close ? 'Not yet resolved, reopened' : 'Employee confirms')}${cell(st >= 5 || (s.def && st >= 2), s.def ? '<span class="st d">Deferred</span>' : '<span class="st c">Closed</span>')}${cell(st >= 5, dstr(s.close))}</tr>`; }).join('')}</tbody>`; }
+function s5Init(){ $('s5P').innerHTML = TKEYS.map(k => `<div class="pb" style="--c:${TK[k].c}"><span class="tt-i">${ico(TK[k].i, '#fff', 16)}</span><div><b>${TK[k].n}</b><p>${TK[k].act}</p><small>${k === 'none' ? ico('users', '#6B7280', 12) + ' HRBP · quarterly' : `${ico('users', '#6B7280', 12)} ${TK[k].own} · ${ico('clock', '#6B7280', 12)} ${TK[k].sla} days`}</small></div></div>`).join('');
+  $('s5D').oninput = e => { DAY = +e.target.value; $('s5Dv').textContent = `Day ${DAY}`; s5Draw(); }; $('s5Tf').onchange = s5Table;
+  segBind('s5m', v => { MODE = v; s5Draw(); }); $('s5Go').onclick = () => { if (PLAY){ clearInterval(PLAY); PLAY = null; $('s5Go').textContent = '▶ Play 45 days'; return; } DAY = 0; $('s5Go').textContent = '■ Stop'; PLAY = setInterval(() => { DAY++; $('s5D').value = DAY; $('s5Dv').textContent = `Day ${DAY}`; s5Draw(); if (DAY >= 45){ clearInterval(PLAY); PLAY = null; $('s5Go').textContent = '▶ Play 45 days'; } }, reduce ? 20 : 160); };
+  whenVisible($('s5F'), () => { s5Draw(); if (!reduce && DAY === 45) $('s5Go').click(); }); }
+
+/* ======================================================================
+   06 · FIX IT ONCE FOR MANY
+   ====================================================================== */
+const SYS = [['proc', 'SAP approvals cut from four levels to two', 'IT + Finance', 2, 'In progress'], ['wlb', 'Second and fourth Saturday off at plants', 'Plant HR', 3, 'Approved'], ['comp', 'Increment letters out before 15 April', 'C&B', 2, 'Planned'], ['career', 'Career paths published for each band', 'HR', 3, 'In progress'], ['admin', 'Canteen vendor changed at Waghodia', 'Admin', 1, 'Done'], ['comm', 'Monthly sales–plant coordination call', 'Sales ops', 1, 'Done'], ['pms', 'Every rating explained in a one-to-one', 'PMS team', 2, 'Planned'], ['train', 'Product training calendar for sales', 'L&D', 2, 'In progress'], ['loc', 'Transfer request window twice a year', 'HR', 3, 'Planned'], ['rr', 'Quarterly recognition at each plant', 'Plant heads', 1, 'Done']];
+const SYSC = { Done: '#1FA971', 'In progress': '#2563EB', Approved: '#7C3AED', Planned: '#9CA3AF' };
+let S6 = 'proc';
+const raised = (k, bu) => EMP.filter(e => (e.ct === k || e.ct2 === k) && (!bu || e.bu === bu));
+function s6Matrix(){ const el = $('s6C'), bus = BUS.map(b => b[0]), ks = CONC, w = W(el, 300, 700), sm = w < 560, M = { l: sm ? 30 : 160, r: 8, t: sm ? 86 : 96, b: 8 }, cw = (w - M.l - M.r) / bus.length, rh = 32, h = M.t + M.b + ks.length * rh, s = svgIn(el, w, h), mx = d3.max(ks.flatMap(k => bus.map(b => raised(k, b).length))), rr = d3.scaleSqrt().domain([0, mx]).range([0, Math.min(cw, rh) / 2 - 1]);
+  bus.forEach((b, j) => s.append('text').attr('transform', `translate(${M.l + cw * (j + .5) + 3},${M.t - 6}) rotate(-50)`).attr('font-size', sm ? 9 : 10.5).attr('font-weight', 600).attr('fill', '#374151').text(b));
+  ks.forEach((k, i) => { const y = M.t + i * rh + rh / 2, g = s.append('g').style('cursor', 'pointer').on('click', () => { S6 = k; s6Matrix(); s6Side(); }); if (k === S6) g.append('rect').attr('x', 2).attr('y', y - rh / 2 + 1).attr('width', w - 4).attr('height', rh - 2).attr('rx', 8).attr('fill', TK[k].c).attr('opacity', .09);
+    svgIco(g, TK[k].i, 6, y - 8, 16, TK[k].c); if (!sm) g.append('text').attr('x', 28).attr('y', y + 4).attr('font-size', 11).attr('font-weight', k === S6 ? 800 : 600).attr('fill', '#1F2937').text(TK[k].n);
+    bus.forEach((b, j) => { const n = raised(k, b).length; if (!n) return; g.append('circle').attr('cx', M.l + cw * (j + .5)).attr('cy', y).attr('r', 0).attr('fill', TK[k].c).attr('opacity', .85).on('mousemove', ev => showTip(`<b>${TK[k].n}</b> · ${b}<br>${n} employees raised it`, ev)).on('mouseleave', hideTip).transition().delay(reduce ? 0 : (i + j) * 18).duration(reduce ? 0 : 400).attr('r', rr(n));
+      if (rr(n) > 9) g.append('text').attr('x', M.l + cw * (j + .5)).attr('y', y + 3.5).attr('text-anchor', 'middle').attr('font-size', 9).attr('font-weight', 800).attr('fill', '#fff').attr('pointer-events', 'none').text(n); }); }); }
+function s6Side(){ const k = S6, g = raised(k), q = d3.rollups(g.filter(e => TK[k].re.test(e.q1)), v => v.length, e => e.q1).sort((a, b) => b[1] - a[1]).slice(0, 4), sy = SYS.filter(x => x[0] === k);
+  $('s6S').innerHTML = `<div class="s6h" style="--c:${TK[k].c}"><span class="tt-i">${ico(TK[k].i, '#fff', 20)}</span><div><b>${TK[k].n}</b><small>${g.length} employees · ${new Set(g.map(e => e.bu)).size} business units</small></div></div><h5>"One process or system I would change"</h5>${q.map(([t, n]) => `<div class="qv"><span>${esc(t)}</span><b>${n}</b></div>`).join('') || '<p class="sub">No direct suggestions; raised in comments.</p>'}<h5 style="margin-top:10px">One fix for everyone</h5>${sy.map(x => `<div class="fx"><b>${x[1]}</b><small>${x[2]} · <span style="color:${SYSC[x[4]]};font-weight:800">${x[4]}</span></small></div>`).join('')}`; }
+function s6Backlog(){ const el = $('s6B'), w = W(el, 280, 520), h = 300, M = { l: 40, r: 14, t: 18, b: 34 }, s = svgIn(el, w, h), D = SYS.map(x => ({ k: x[0], t: x[1], own: x[2], ef: x[3], st: x[4], n: raised(x[0]).length })), x = d3.scaleLinear().domain([.5, 3.5]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, d3.max(D, d => d.n) * 1.15]).range([h - M.b, M.t]);
+  axes(s, x, y, w, h, M, 'Effort →', '', v => ({ 1: 'Low', 2: 'Medium', 3: 'High' }[v] || ''), null, 3);
+  s.append('rect').attr('x', M.l).attr('y', M.t).attr('width', x(2) - M.l).attr('height', y(d3.max(D, d => d.n) * .45) - M.t).attr('fill', 'rgba(31,169,113,.08)'); s.append('text').attr('x', M.l + 8).attr('y', M.t + 16).attr('font-size', 11).attr('font-weight', 800).attr('fill', '#15803D').text('Quick wins: low effort, many helped');
+  D.forEach(d => { const grp = D.filter(o => o.ef === d.ef).sort((a, b) => a.n - b.n); d.off = grp.length > 1 ? (grp.indexOf(d) / (grp.length - 1) - .5) * .7 : 0; }); s.selectAll('g.b').data(D).join('g').attr('class', 'b').each(function (d){ const g = d3.select(this), cx = x(d.ef + d.off), cy = y(d.n); g.append('text').attr('x', cx).attr('y', cy + 25).attr('text-anchor', 'middle').attr('font-size', 9).attr('font-weight', 700).attr('fill', TK[d.k].c).text(TK[d.k].n.split(' ')[0].replace('&', '')); g.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 0).attr('fill', TK[d.k].c).attr('stroke', SYSC[d.st]).attr('stroke-width', 3).transition().duration(reduce ? 0 : 600).attr('r', 13); svgIco(g, TK[d.k].i, cx - 7, cy - 7, 14, '#fff');
+    g.on('mousemove', ev => showTip(`<b>${esc(d.t)}</b><br>${d.n} employees raised ${TK[d.k].n.toLowerCase()}<br>Owner: ${d.own} · <b>${d.st}</b>`, ev)).on('mouseleave', hideTip).style('cursor', 'pointer').on('click', () => { S6 = d.k; s6Matrix(); s6Side(); }); });
+  $('s6L').innerHTML = Object.entries(SYSC).map(([k, c]) => `<span><i style="background:#fff;border:3px solid ${c}"></i>${k} · ${SYS.filter(x => x[4] === k).length}</span>`).join(''); }
+function s6Init(){ whenVisible($('s6C'), () => { s6Matrix(); s6Side(); s6Backlog(); }); }
+
+/* ======================================================================
+   07 · DID IT WORK? the re-survey at day 45
+   ====================================================================== */
+function s7Draw(){ const el = $('s7C'), w = W(el, 280, 520), h = 300, ks = ['R', 'A', 'G'], tot = EMP.length, gap = 12, sc = (h - 40 - gap * 2) / tot, xL = w < 420 ? 70 : 96, xR = w - (w < 420 ? 70 : 96), nw = 16, s = svgIn(el, w, h);
+  const nb = k => EMP.filter(e => e.rag === k).length, na = k => EMP.filter(e => e.ragA === k).length, pos = f => { let y = 26; const o = {}; ks.forEach(k => { o[k] = { y, h: f(k) * sc }; y += f(k) * sc + gap; }); return o; }, pa = pos(nb), pb = pos(na), oa = {}, ob = {}; ks.forEach(k => { oa[k] = pa[k].y; ob[k] = pb[k].y; });
+  s.append('text').attr('x', xL).attr('y', 14).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', '#111827').text('Survey · 1 Oct'); s.append('text').attr('x', xR).attr('y', 14).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 800).attr('fill', '#111827').text('Re-survey · 15 Nov');
+  ks.forEach(a => ks.forEach(b => { const n = EMP.filter(e => e.rag === a && e.ragA === b).length; if (!n) return; const y0 = oa[a], y1 = ob[b], th = n * sc; oa[a] += th; ob[b] += th; const x0 = xL + nw / 2, x1 = xR - nw / 2, mx = (x0 + x1) / 2, up = ks.indexOf(b) > ks.indexOf(a);
+    s.append('path').attr('d', `M${x0},${y0}C${mx},${y0} ${mx},${y1} ${x1},${y1}L${x1},${y1 + th}C${mx},${y1 + th} ${mx},${y0 + th} ${x0},${y0 + th}Z`).attr('fill', up ? RC[b] : RC[a]).attr('opacity', 0).on('mousemove', ev => showTip(`<b>${n}</b> employees: ${RN[a]} → ${RN[b]}`, ev)).on('mouseleave', hideTip).transition().delay(reduce ? 0 : 150).duration(reduce ? 0 : 800).attr('opacity', up ? .7 : .22); }));
+  [[pa, nb, xL, 'end'], [pb, na, xR, 'start']].forEach(([P, f, x, an]) => ks.forEach(k => { s.append('rect').attr('x', x - nw / 2).attr('y', P[k].y).attr('width', nw).attr('height', Math.max(2, P[k].h)).attr('rx', 3).attr('fill', RC[k]); s.append('text').attr('x', an === 'end' ? x - nw / 2 - 5 : x + nw / 2 + 5).attr('y', P[k].y + P[k].h / 2 + 4).attr('text-anchor', an).attr('font-size', 11).attr('font-weight', 800).attr('fill', '#1F2937').text(`${f(k)}${w < 420 ? '' : ' ' + RN[k]}`); }));
+  const ra = EMP.filter(e => e.rag !== 'G'), upN = ra.filter(e => ['R', 'A', 'G'].indexOf(e.ragA) > ['R', 'A', 'G'].indexOf(e.rag)).length;
+  $('s7K').innerHTML = `<div class="ms"><div class="k">Red and Amber moved up</div><div class="v" style="color:${RC.G}">${pct(upN / ra.length)}</div><div class="s">${upN} of ${ra.length} up at least one colour</div></div><div class="ms"><div class="k">Red</div><div class="v" style="color:${RC.R}">${nb('R')} → ${na('R')}</div><div class="s">employees</div></div><div class="ms"><div class="k">Average score</div><div class="v">${mean(EMP.map(e => e.score)).toFixed(2)} → ${mean(EMP.map(e => e.after)).toFixed(2)}</div><div class="s">all ${EMP.length} employees</div></div>`;
+  s7Slope(); }
+function s7Slope(){ const el = $('s7S'), w = W(el, 280, 520), h = 300, M = { l: 40, r: w < 420 ? 104 : 196, t: 24, b: 30 }, s = svgIn(el, w, h), G7 = [['P1 · called within 7 days', e => e.tier === 1, TIER[1][2]], ['P2 · called within 21 days', e => e.tier === 2, TIER[2][2]], ['P3 · called within 30 days', e => e.tier === 3, TIER[3][2]], ['Closed in 45 days', e => e.sim && e.sim.close <= 45, RC.G], ['Deferred (pay)', e => e.sim && e.sim.def, '#B45309'], ['P4 · group connect only', e => e.tier === 4, '#9CA3AF']].map(([n, f, c]) => { const g = EMP.filter(f); return { n, c, a: mean(g.map(e => e.score)), b: mean(g.map(e => e.after)), k: g.length }; });
+  const y = d3.scaleLinear().domain([d3.min(G7, d => d.a) - .1, 4.7]).range([h - M.b, M.t]), x0 = M.l, x1 = w - M.r; s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.1f')));
+  [[x0, 'Survey'], [x1, 'Re-survey']].forEach(([x, t]) => { s.append('line').attr('x1', x).attr('x2', x).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', '#E5E7EB'); s.append('text').attr('x', x).attr('y', h - 10).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#374151').text(t); });
+  [RULE.r, RULE.g].forEach(v => { if (v > y.domain()[0]) { s.append('line').attr('x1', x0).attr('x2', x1).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', v === RULE.g ? RC.G : RC.R).attr('stroke-dasharray', '3 3').attr('opacity', .6); } });
+  G7.forEach((d, i) => { const p = s.append('line').attr('x1', x0).attr('y1', y(d.a)).attr('x2', x0).attr('y2', y(d.a)).attr('stroke', d.c).attr('stroke-width', 3); p.transition().delay(reduce ? 0 : i * 120).duration(reduce ? 0 : 700).attr('x2', x1).attr('y2', y(d.b));
+    s.append('circle').attr('cx', x0).attr('cy', y(d.a)).attr('r', 4.5).attr('fill', d.c); s.append('circle').attr('cx', x0).attr('cy', y(d.a)).attr('r', 5).attr('fill', '#fff').attr('stroke', d.c).attr('stroke-width', 2.5).transition().delay(reduce ? 0 : i * 120).duration(reduce ? 0 : 700).attr('cx', x1).attr('cy', y(d.b));
+    d.ly = y(d.b); });
+  const ord = G7.slice().sort((a, b) => a.ly - b.ly); for (let q = 1; q < ord.length; q++) if (ord[q].ly - ord[q - 1].ly < 13) ord[q].ly = ord[q - 1].ly + 13;
+  G7.forEach(d => { s.append('text').attr('x', x1 + 9).attr('y', d.ly + 4).attr('font-size', w < 420 ? 9 : 10.5).attr('font-weight', 700).attr('fill', d.c).text(`${w < 420 ? d.n.split(' ·')[0].replace('Closed in 45 days', 'Closed').replace('Deferred (pay)', 'Deferred') : d.n} ${sgn(d.b - d.a)}`); }); }
+
+/* ======================================================================
+   08 · GENAI: HRBP call brief and leadership summary
+   ====================================================================== */
+function s8Init(){ const L = EMP.filter(e => e.tier < 4).sort((a, b) => a.tier - b.tier || b.pr - a.pr).slice(0, 16); $('s8M').innerHTML = L.map(e => `<option value="${e.ix}">${e.id} · ${e.bu} · ${e.band} · ${TIER[e.tier][0]} · ${TK[e.ct].n}</option>`).join('');
+  $('s8B').innerHTML = BUS.map(b => `<option>${b[0]}</option>`).join('');
+  $('s8Go').onclick = () => { const e = EMP[+$('s8M').value], t = TK[e.ct], peers = EMP.filter(x => x.bu === e.bu && x.ct === e.ct).length, sy = SYS.find(x => x[0] === e.ct);
+    const data = { empCode: e.id, bu: e.bu, department: e.dept, band: e.band, surveyScore: +e.score.toFixed(2), rag: RN[e.rag], tier: TIER[e.tier][0] + ' — ' + TIER[e.tier][1], callDay: e.callDay, q1_oneProcessToChange: e.q1, q2_comment: e.q2, trackerLabel: e.lab1, cleanTheme: t.n, secondTheme: e.ct2 ? TK[e.ct2].n : null, hiddenConcern: e.how === 'hidden', peersInSameBUWithSameTheme: peers, standardAction: t.act, actionOwner: t.own, slaDays: t.sla, systemicFix: sy ? { fix: sy[1], owner: sy[2], status: sy[4] } : null };
+    const rules = `**Call brief · ${e.id} · ${e.bu}, ${e.band} · ${TIER[e.tier][0]}, call by day ${e.callDay}**\n- **Score:** ${e.score.toFixed(2)} (${RN[e.rag]}). Theme: ${t.n}${e.ct2 ? ' and ' + TK[e.ct2].n.toLowerCase() : ''}${e.how === 'hidden' ? ' (the tracker label said "' + e.lab1 + '", the comment did not)' : ''}.\n- **They wrote:** "${e.q1}"; "${e.q2}".\n- **Open with:** thank them for the honest answer, then ask what a good outcome on ${t.n.toLowerCase()} would look like in the next 30 days.\n- **Ask:** how long has this been an issue; has it been raised with the manager; is anything else affecting work.\n- **Offer:** ${t.act}. Owner: ${t.own}, within ${t.sla} days.${sy ? `\n- **Share:** ${sy[1]} (${sy[4].toLowerCase()}); ${peers} colleagues in ${e.bu} raised the same.` : ''}\n**Log in the tracker:** connect status, remarks in their words, action, owner, due date.`;
+    streamOrRules($('s8Out'), $('s8Go'), 'You are an HR business partner at an Indian cable and electricals manufacturer. From the JSON only, write a short call brief for a one-to-one with this employee: bold headline with code, BU, band, tier and call day; bullets for Score, They wrote (quote both answers), Open with, Ask (two or three questions), Offer (the standard action with owner and SLA), Share (systemic fix if any). End with a bold line on what to log in the tracker. Use the employee code, never a name. Do not invent facts.', JSON.stringify(data), rules); };
+  $('s8Go2').onclick = () => { const bu = $('s8B').value, g = EMP.filter(e => e.bu === bu), th = d3.rollups(g.filter(e => e.ct !== 'none'), v => v.length, e => e.ct).sort((a, b) => b[1] - a[1]).slice(0, 3), F = g.filter(e => e.sim), cl = F.filter(e => e.sim.close <= 45).length, df = F.filter(e => e.sim.def).length, nR = k => g.filter(e => e.rag === k).length, nA = k => g.filter(e => e.ragA === k).length;
+    const data = { businessUnit: bu, employees: g.length, survey: { red: nR('R'), amber: nR('A'), green: nR('G'), avgScore: +mean(g.map(e => e.score)).toFixed(2) }, reSurvey: { red: nA('R'), amber: nA('A'), green: nA('G'), avgScore: +mean(g.map(e => e.after)).toFixed(2) }, called: F.length, closedIn45Days: cl, deferred: df, topThemes: th.map(([k, n]) => ({ theme: TK[k].n, employees: n, systemicFix: (SYS.find(x => x[0] === k) || [])[1] || null, status: (SYS.find(x => x[0] === k) || [])[4] || null })) };
+    const rules = `**${bu}: R&R Connect, 45 days after the survey**\n- **People:** ${g.length} in Band E. Survey: ${nR('R')} Red, ${nR('A')} Amber, ${nR('G')} Green (average ${data.survey.avgScore}). Re-survey: ${nA('R')} Red, ${nA('A')} Amber, ${nA('G')} Green (average ${data.reSurvey.avgScore}).\n- **Calls:** all ${F.length} Red and Amber employees called; ${cl} cases closed, ${df} pay cases deferred to the April cycle.\n- **Top themes:** ${th.map(([k, n]) => `${TK[k].n} (${n})`).join(', ')}.\n- **Fixes for everyone:** ${th.map(([k]) => SYS.find(x => x[0] === k)).filter(Boolean).map(x => `${x[1]} (${x[4].toLowerCase()})`).join('; ') || 'none yet'}.\n**Ask of leadership:** unblock the ${th[0] ? TK[th[0][0]].n.toLowerCase() : 'top'} fix and review deferred pay cases before April.`;
+    streamOrRules($('s8Out2'), $('s8Go2'), 'You write for the CHRO of an Indian cable and electricals manufacturer. From the JSON only, write a five-line leadership summary for one business unit: bold headline; bullets for People (survey vs re-survey), Calls, Top themes, Fixes for everyone; end with a bold Ask of leadership line. Plain words, no names, no invented numbers.', JSON.stringify(data), rules); }; }
+
+/* ======================================================================
+   IMPACT · Marimekko and radial bars
+   ====================================================================== */
+function drawMek(k){ const el = $('mek'), w = Math.max(290, Math.min(el.clientWidth || 560, 640)), sm = w < 460, h = 320, M = { l: 40, r: 8, t: 10, b: sm ? 92 : 74 }, s = svgIn(el, w, h), bus = BUS.map(b => b[0]), tot = EMP.length, ks = ['R', 'A', 'X', 'G'], y = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]);
+  let x0 = M.l; const W2 = w - M.l - M.r; s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+  bus.forEach((b, i) => { const g = EMP.filter(e => e.bu === b), bw = W2 * g.length / tot; let c = 0; ks.forEach(r => { const n = g.filter(e => (k === 'before' ? e.trk : e.ragA) === r).length; if (!n) return; const f = n / g.length; s.append('rect').attr('x', x0 + 1).attr('width', Math.max(0, bw - 2)).attr('y', y(c)).attr('height', 0).attr('fill', RC[r]).on('mousemove', ev => showTip(`<b>${b}</b> · ${g.length} people<br>${RN[r]}: ${n} (${pct(f)})`, ev)).on('mouseleave', hideTip).transition().delay(reduce ? 0 : i * 60).duration(reduce ? 0 : 600).attr('y', y(c + f)).attr('height', y(c) - y(c + f)); if (r !== 'G' && f > .06 && bw > 26) s.append('text').attr('x', x0 + bw / 2).attr('y', y(c + f / 2) + 4).attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 800).attr('fill', '#fff').text(pct(f)); c += f; });
+    s.append('text').attr('transform', `translate(${x0 + bw / 2 + 3},${h - M.b + 8}) rotate(-50)`).attr('text-anchor', 'end').attr('font-size', sm ? 9 : 10).attr('fill', '#374151').text(b); x0 += bw; });
+  $('mekL').innerHTML = ['R', 'A', 'G'].map(r => `<span><i style="background:${RC[r]}"></i>${RN[r]}</span>`).join('') + (k === 'before' ? `<span><i style="background:${RC.X}"></i>Tracker colour</span>` : '') + '<span>Bar width = headcount</span>'; }
+const RADB = { comp: .08, career: .1, pms: .12, train: .2, mgr: .05, proc: .1, comm: .15, wlb: .12, admin: .35, loc: .05, rr: .18 };
+function drawRad(k){ const el = $('rad'), w = Math.max(290, Math.min(el.clientWidth || 520, 520)), h = Math.min(400, w * .9), cx = w / 2, cy = h / 2 + 6, r0 = 46, r1 = Math.min(w, h) / 2 - 18, s = svgIn(el, w, h), ks = CONC, bh = (r1 - r0) / ks.length;
+  const val = t => { if (k === 'before') return RADB[t]; const F = EMP.filter(e => e.sim && e.ct === t && !e.sim.none); return F.length ? F.filter(e => !e.sim.def && e.sim.close - e.sim.act <= (TK[t].sla || 14) + 9).length / F.length : 0; }, arc = d3.arc().cornerRadius(4);
+  ks.forEach((t, i) => { const ir = r0 + i * bh + 1.5, or = ir + bh - 3, v = val(t); s.append('path').attr('transform', `translate(${cx},${cy})`).attr('d', arc({ innerRadius: ir, outerRadius: or, startAngle: 0, endAngle: 1.5 * Math.PI })).attr('fill', '#F1F2F6');
+    s.append('path').attr('transform', `translate(${cx},${cy})`).attr('fill', TK[t].c).on('mousemove', ev => showTip(`<b>${TK[t].n}</b><br>${pct(v)} of cases closed within SLA`, ev)).on('mouseleave', hideTip).transition().delay(reduce ? 0 : i * 50).duration(reduce ? 0 : 800).attrTween('d', () => { const ip = d3.interpolate(0, v * 1.5 * Math.PI); return tt => arc({ innerRadius: ir, outerRadius: or, startAngle: 0, endAngle: ip(tt) }); });
+    s.append('text').attr('x', cx - 6).attr('y', cy - (ir + or) / 2 + 3.5).attr('text-anchor', 'end').attr('font-size', w < 420 ? 8.5 : 9.5).attr('font-weight', 700).attr('fill', '#374151').text(`${TK[t].n} ${pct(v)}`); });
+  const all = k === 'before' ? mean(Object.values(RADB)) : (() => { const F = EMP.filter(e => e.sim && !e.sim.none); return F.filter(e => !e.sim.def && e.sim.close - e.sim.act <= (TK[e.ct].sla || 14) + 9).length / F.length; })();
+  s.append('text').attr('x', cx).attr('y', cy + 4).attr('text-anchor', 'middle').attr('font-size', 22).attr('font-family', 'var(--serif)').attr('fill', DEEP).text(pct(all)); s.append('text').attr('x', cx).attr('y', cy + 20).attr('text-anchor', 'middle').attr('font-size', 9).attr('fill', '#6B7280').text('within SLA'); }
+
+/* ======================================================================
+   REFRESH AND BOOT
+   ====================================================================== */
+function refreshAll(){ rank(); c3Tiles(); c4All(); simRun(); if ($('s6C').innerHTML){ s6Matrix(); s6Side(); s6Backlog(); } }
+function boot(){ hero(); t1Init(); c2Init(); c3Init(); c4Init(); simRun(); s5Init(); s6Init(); whenVisible($('s7C'), s7Draw); s8Init();
+  let mk = 'after', rk = 'after'; whenVisible($('mek'), () => drawMek(mk)); whenVisible($('rad'), () => drawRad(rk)); segBind('mek', v => { mk = v; drawMek(v); }); segBind('rad', v => { rk = v; drawRad(v); });
+  let rt, lw = innerWidth; window.addEventListener('resize', () => { if (innerWidth === lw) return; lw = innerWidth; clearTimeout(rt); rt = setTimeout(() => { if ($('t1C').innerHTML) t1Draw(); if ($('c2C').innerHTML) c2Draw(); if ($('c3C').innerHTML) c3Sankey(); c4All(); if ($('s5F').innerHTML){ d3.select('#s5F').html(''); s5Draw(); } if ($('s6C').innerHTML){ s6Matrix(); s6Backlog(); } if ($('s7C').innerHTML) s7Draw(); if ($('mek').innerHTML) drawMek(mk); if ($('rad').innerHTML) drawRad(rk); }, 300); });
+  setMode(); }
+if (hasD3) boot(); else document.querySelector('#solution .wrap').insertAdjacentHTML('beforeend', '<p class="note">The interactive chapters need D3, which could not load.</p>');
+
+})();
+
+</script>
+</body>
+</html>

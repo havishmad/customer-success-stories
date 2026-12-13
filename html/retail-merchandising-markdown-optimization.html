@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Value Fashion Retail · Markdown Optimisation | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting used Python to measure price elasticity and search every markdown ladder for end-of-season sales at a value fashion retailer in the UAE.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#B4235A; --deep:#2A0F1F; --acc:#FF8A3D; --bad:#D14343; --good:#23915F; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#23915F; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(180,35,90,.15); --acc-15:rgba(255,138,61,.18);
+  --bg:#FBF6F8; --text:#2A0F1F; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(42,15,31,.06),0 8px 24px rgba(42,15,31,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#6E1238 0%,#2A0F1F 45%,#14060E 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FFD166}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FFD166}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FFD166;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(31,166,122,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#4A3540}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#4A3540}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FFD166;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#6E1238 0%,#2A0F1F 50%,#14060E 100%)}
+.hero .eyebrow,.hero .pill span{color:#FFD166}
+.hero h1 em{color:#FFD166;font-style:italic}
+.badge{color:#FFD166}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#2A0F1F 0%,#B4235A 38%,#FFD166 50%,#B4235A 62%,#2A0F1F 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#FBE7EE;color:#B4235A}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FFD166;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#B4235A,#FF8A3D,#3B82C4,#23915F,#B4235A) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#FCF2F6}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#FCF2F6;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#FEFAFB}
+
+/* ---------- Retail · markdown optimisation ---------- */
+.logos img.cl.lm{height:34px}@media (max-width:640px){.logos img.cl.lm{height:26px}}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:center}
+h5{margin:0 0 6px;font-size:.95rem;color:var(--deep)}
+.hk{position:relative;max-width:420px;justify-self:center;width:100%;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);padding:10px}.hk svg{display:block;width:100%;height:auto}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none}.chap a:hover{border-color:var(--pri);color:var(--pri)}.chap a.hot{background:var(--deep);color:#fff;border-color:var(--deep)}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.68rem;color:var(--muted);margin-top:8px}.lgd span{display:flex;align-items:center;gap:5px}.lgd i{width:10px;height:10px;border-radius:50%;display:inline-block}.lgd i.bar{width:3px;height:12px;border-radius:0;background:#2A0F1F}
+.star-mod{border:2px solid var(--deep);box-shadow:0 18px 50px rgba(42,15,31,.12)}
+.mgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+pre.code{background:#2A0F1F;color:#F6E8EE;border-radius:10px;padding:12px 14px;font:400 .68rem/1.55 var(--mono);overflow:auto;margin:8px 0 0;white-space:pre}pre.code .k{color:#FFD166}pre.code .c{color:#C79AB0}
+pre.con{background:#1A0A13;color:#FFD9E6;border-radius:10px;padding:12px 14px;font:400 .68rem/1.5 var(--mono);overflow:auto;margin:0;white-space:pre}
+details.how{margin-top:12px;border:1px dashed var(--line);border-radius:12px;padding:8px 12px;background:#FDFAFB}details.how summary{cursor:pointer;font:800 .74rem var(--sans);color:var(--pri)}details.how p{font-size:.78rem;line-height:1.6;margin:8px 0 2px;overflow-wrap:anywhere}code{font-family:var(--mono);font-size:.72rem;background:#F7E8EE;padding:1px 5px;border-radius:4px}
+/* 01 */
+.m1x{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.mgrid.m1k{grid-template-columns:auto repeat(3,minmax(0,1fr));margin-bottom:12px;align-items:stretch}
+.tag{position:relative;display:flex;flex-direction:column;justify-content:center;background:#FFD166;color:#2A0F1F;border-radius:10px 22px 22px 10px;padding:8px 30px 8px 14px;min-width:130px;clip-path:polygon(0 0,86% 0,100% 50%,86% 100%,0 100%)}.tag .was{font:600 .72rem var(--sans);text-decoration:line-through;opacity:.6}.tag b{font:400 1.6rem var(--serif);line-height:1.1}.tag small{font:800 .66rem var(--sans);text-transform:uppercase;letter-spacing:.06em}
+.m1g{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+/* 02 */
+.ph{font:800 .58rem var(--sans);border-radius:99px;padding:2px 8px;text-transform:uppercase;letter-spacing:.04em}.ph.i{background:#DBEAFE;color:#1E40AF}.ph.s{background:#FCE7F0;color:#9D174D}
+/* 05 */
+.m5x{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;align-items:center}.m5x .rng{flex:1 1 240px}
+/* 07 */
+.m7g{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.m7i{display:flex;flex-direction:column;gap:10px}.ins{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;background:#FCF4F7;animation:popin .5s both}.ins>span{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;font:400 1rem var(--serif)}.ins b{display:block;font-size:.84rem;color:var(--deep)}.ins p{margin:3px 0 0;font-size:.78rem;line-height:1.5}
+@keyframes popin{from{opacity:0;transform:translateY(6px)}}
+@media (max-width:980px){.hero-grid,.m1g,.m7g{grid-template-columns:minmax(0,1fr)}.hk{max-width:340px}.mgrid.m1k{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.mgrid.three{grid-template-columns:minmax(0,1fr)}.tag{min-width:0}}
+@media (prefers-reduced-motion:reduce){.ins{animation:none}}
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#FBF6F8}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#4A3540}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#FCF2F6;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FFD166}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#2A0F1F!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FFD166} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Markdown Optimisation</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Value Fashion Retailer × Havish M Consulting · Pricing</div>
+      <h1>The blanket sale cleared the stock. <em>It also gave away margin it did not need to.</em></h1>
+      <p class="sub">Every end-of-season sale at the retailer ran the same ladder: 30% off, then 50%, then 70%, for every category in every store. It cleared the shelves, but basics that would have sold anyway went at half price, and fashion lines stayed too dear for too long. HMC measured how much each category responds to price, then used Python to test every possible markdown ladder and pick the one that makes the most margin while still clearing the stock.</p>
+      <div class="pills"><span class="pill"><span>Client</span>Value Fashion Retailer (UAE)</span><span class="pill"><span>Function</span>Merchandising &amp; Pricing</span><span class="pill"><span>Theme</span>Markdown Optimisation</span></div>
+    </div>
+    <div class="hk" aria-hidden="true"><svg viewBox="0 0 400 340" id="heroV"></svg></div>
+  </div>
+</section>
+
+<section class="kpis"><div class="wrap"><div class="kpi-grid">
+  <div class="card kpi reveal"><div class="label">Extra gross margin from one clearance sale</div><div class="val"><small>AED</small><span class="count" data-to="0.70" data-dp="2">0</span><small>m</small></div><div class="delta">▲ 34% on the blanket ladder</div></div>
+  <div class="card kpi reveal"><div class="label">Average discount on units sold</div><div class="val"><span class="count" data-to="41">0</span><small>%</small></div><div class="delta">▼ from 48% under the blanket ladder</div></div>
+  <div class="card kpi reveal"><div class="label">Clearance stock sold in 8 weeks</div><div class="val"><span class="count" data-to="96">0</span><small>%</small></div><div class="delta">● at least 85% in every category</div></div>
+  <div class="card kpi reveal"><div class="label">Markdown ladders tested per category</div><div class="val"><span class="count" data-to="3003">0</span></div><div class="delta">▲ from one ladder for all</div></div>
+</div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="challenge"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Challenge</div><h2>One ladder for every category</h2><p class="lead">The sale worked on the shelf and leaked on the P&amp;L.</p></div>
+  <div class="ch-grid">
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.5"/></svg></div><h3>Same discount, different customers</h3><p>Innerwear and kids' T-shirts sell at full price; women's tops do not. A single ladder treated them the same.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div><h3>The data said "price does not matter"</h3><p>Simple charts showed deep discounts with weak sales. The discounts came late, when demand was fading anyway, so the effect of price was hidden.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Set once, never revised</h3><p>The ladder was fixed before the sale and never changed, even when week 1 sold far above or below plan.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div><h3>Judged on sell-through only</h3><p>Success meant an empty shelf. Nobody tracked how much margin each extra week at 70% cost.</p></div>
+  </div></div></section>
+
+<section id="approach" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">HMC Approach</div><h2>Measure price response, then search every ladder</h2><p class="lead">Two pieces of Python: a regression to learn elasticity, and a search to pick the plan.</p></div>
+  <div class="tl reveal" aria-label="HMC approach steps">
+    <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Discover</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">Design</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Build</span><span class="tl-dur">4 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Adopt</span><span class="tl-dur">One sale</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">Scale</span><span class="tl-dur">Every season</span></button>
+  </div><p class="tl-hint">Select a step to see what happened.</p>
+  <div class="card tl-panel open" id="tp0"><h3>Discover · What did the last sale really earn?</h3><p>Rebuilt last season's clearance from POS data.</p><ul><li>Store-week sales and prices for 12 categories.</li><li>Margin per markdown week, not only sell-through.</li><li>Agreed the salvage value of leftover stock with finance.</li></ul><p class="deliv"><b>Deliverable:</b> Clearance P&amp;L by week.</p></div>
+  <div class="card tl-panel" id="tp1"><h3>Design · Rules the stores can run</h3><p>Constraints from merchandising and operations.</p><ul><li>Seven allowed discounts: 0, 20, 30, 40, 50, 60, 70%.</li><li>Prices only go down during the sale.</li><li>At least 85% of each category sold in 8 weeks.</li></ul><p class="deliv"><b>Deliverable:</b> Markdown rulebook.</p></div>
+  <div class="card tl-panel" id="tp2"><h3>Build · Elasticity and search in Python</h3><p>NumPy for the model, statsmodels to check it.</p><ul><li>Log-log regression with store and week effects.</li><li>Exhaustive search over 3,003 ladders per category.</li><li>Weekly re-plan when actual sales come in.</li></ul><p class="deliv"><b>Deliverable:</b> Markdown planner.</p></div>
+  <div class="card tl-panel" id="tp3"><h3>Adopt · Run one sale with it</h3><p>Merchandisers approve each ladder; stores change tickets on Thursday.</p><ul><li>Weekly re-plan meeting with the actuals.</li><li>GenAI note per category for the merchandiser.</li><li>Margin tracked against the blanket ladder.</li></ul><p class="deliv"><b>Deliverable:</b> Weekly markdown review.</p></div>
+  <div class="card tl-panel" id="tp4"><h3>Scale · Every season, every brand</h3><p>Same code, new data each season.</p><ul><li>Elasticities refreshed after each sale.</li><li>Extended to store clusters for regional ladders.</li><li>Shared with the group's other fashion brands.</li></ul><p class="deliv"><b>Deliverable:</b> Season calendar.</p></div>
+</div></section>
+
+<section id="solution"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Solution · and how it works</div><h2>From last season's receipts to this season's price tickets</h2><p class="lead">Simulated data for 12 categories, 30 UAE stores and 20 weeks of last season, with made-up prices, costs and stock. Every chart runs live, and chapter 4 runs the same Python in your browser.</p></div>
+  <nav class="chap reveal" aria-label="Chapters"><a href="#m1">1 · What a markdown does</a><a href="#m2">2 · The data</a><a href="#m3" class="hot">3 · Elasticity</a><a href="#m4" class="hot">4 · Python</a><a href="#m5" class="hot">5 · Every ladder</a><a href="#m6">6 · Whole range</a><a href="#m7">7 · Insights</a><a href="#m8">8 · Re-plan weekly</a></nav>
+<div class="card aikey reveal" id="aiKey">
+      <div><h3><span class="spark">✦</span> Run the merchandiser assistant on real OpenAI</h3>
+        <p class="note">Optional. Without a key, built-in rules write the markdown notes. With a key, OpenAI reads each category's elasticity, stock and optimised price ladder on this page and writes the note for the merchandiser.</p></div>
+      <div>
+        <div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"><option value="gpt-4.1"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+        <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember"> Remember on this device</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div>
+      </div>
+    </div>
+
+    
+
+
+  <div class="module reveal" id="m1"><div class="mod-head"><div><div class="badge">01 · What a markdown does</div><h3>Past the sell-out point, extra discount is margin given away</h3><p>Pick a category and one discount for all eight weeks. Up to a point, a deeper discount sells enough extra units to pay for itself. Once the stock runs out, it only lowers the price of units that would have sold anyway. For basics that barely respond to price, margin is highest at full price. Try Innerwear and Women's tops.</p></div><select class="inp" id="m1c" aria-label="Category"></select></div>
+    <div class="m1x"><div class="rng" style="flex:1 1 260px"><span>Discount for all 8 weeks</span><b id="m1dv">30%</b><input type="range" id="m1d" min="0" max="0.7" step="0.01" value="0.3" aria-label="Discount"></div></div>
+    <div class="mgrid m1k" id="m1K"></div>
+    <div class="m1g"><div class="tile"><h5>Revenue and margin</h5><div class="chart" id="m1C"></div></div><div class="tile"><h5>Sell-through</h5><div class="chart" id="m1S"></div></div></div>
+    <p class="note" id="m1N"></p>
+    <details class="how"><summary>The demand model</summary><p>Units in week t = <b>base × fade<sup>t</sup> × (price ÷ full price)<sup>elasticity</sup></b>, capped by the stock left. With elasticity −2, a 20% cut lifts units by 0.8<sup>−2</sup> − 1 = 56%. Gross margin = clearance revenue + salvage of leftover stock − cost of the stock.</p></details></div>
+
+  <div class="module reveal" id="m2"><div class="mod-head"><div><div class="badge">02 · The data</div><h3>Last season, store by store, week by week</h3><p>Each dot is one store in one week: the shelf price and the units sold. Weeks 1–12 were in season with a few store promotions; weeks 13–20 were the sale. Switch to log scales: a straight line on log-log axes means a constant elasticity.</p></div><div style="display:flex;gap:6px;flex-wrap:wrap"><select class="inp" id="m2c" aria-label="Category"></select><div class="seg sm" role="group" aria-label="Scale"><button type="button" data-m2s="log" aria-pressed="true">Log</button><button type="button" data-m2s="lin" aria-pressed="false">Linear</button></div></div></div>
+    <div class="g2 m2g"><div class="tile"><div class="chart" id="m2C"></div><p class="note" id="m2N"></p></div><div class="tile"><h5>Sample rows</h5><div class="scroll" style="max-height:none"><table class="tab num" id="m2T"></table></div></div></div></div>
+
+  <div class="module reveal star-mod" id="m3"><div class="mod-head"><div><div class="badge">03 · Elasticity</div><h3>Remove the season, and price finally shows its effect</h3><p>Elasticity is the slope of log(units) against log(price): −2 means a 1% cut sells about 2% more. Fit a line through the raw data and the slope is far too flat, because the deepest cuts happened when demand was already falling. Subtract each store's average and each week's average first, and the true slope appears. Watch the points move.</p></div><div style="display:flex;gap:6px;flex-wrap:wrap"><select class="inp" id="m3c" aria-label="Category"></select><div class="seg sm" role="group" aria-label="Model"><button type="button" data-m3m="naive" aria-pressed="true">Naive line</button><button type="button" data-m3m="ctrl" aria-pressed="false">Store + week effects</button></div></div></div>
+    <div class="g2"><div class="tile"><div class="chart" id="m3C"></div><p class="note" id="m3N"></p></div><div class="tile"><h5>All 12 categories <span class="sub" style="display:inline">· click one</span></h5><div class="chart" id="m3F"></div><div class="lgd" id="m3L"></div></div></div>
+    <details class="how"><summary>The regression</summary><p><b>log(units<sub>s,w</sub>) = β · log(price ratio<sub>s,w</sub>) + store<sub>s</sub> + week<sub>w</sub> + error</b>. β is the elasticity. The store terms absorb that Dubai sells more than Ajman; the week terms absorb the season fading. Without them, β also picks up the fade and looks close to zero. In Excel, the naive slope is <code>=SLOPE(LN(units+0.5),LN(1-discount))</code>; the fixed-effects version needs Python or a regression add-in.</p></details></div>
+
+  <div class="module reveal star-mod" id="m4"><div class="mod-head"><div><div class="badge">04 · Python</div><h3>The regression and the search in 60 lines of NumPy</h3><p>The code below is the model on this page. <b>Run in Python</b> downloads Python into your browser, estimates all 12 elasticities, searches every ladder and checks that the answers match the charts. <b>Check with statsmodels</b> fits the same regression with the standard library.</p></div></div>
+    <div class="g2"><div class="tile"><h5>markdown.py</h5><p class="sub">NumPy only · statsmodels is used for the check</p><pre class="code" id="pyCode" style="max-height:640px"></pre></div>
+      <div class="tile"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h5 style="margin:0">Output</h5><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm go" id="pyGo" type="button">▶ Run in Python</button><button class="btn sm" id="smGo" type="button">+ Check with statsmodels</button></div></div><p class="sub">12 categories · 600 store-weeks each · 3,003 ladders each</p><pre class="con" id="pyOut" style="min-height:580px">Python output appears here. The first run downloads Python and NumPy (about 15 MB) and takes 10–20 seconds; statsmodels and pandas add about 30 MB more.</pre></div></div></div>
+
+  <div class="module reveal star-mod" id="m5"><div class="mod-head"><div><div class="badge">05 · Every ladder</div><h3>3,003 ladders, one best answer</h3><p>With seven discount steps, eight weeks and prices that only go down, there are exactly 3,003 possible ladders per category. Each dot below is one of them: how much stock it sells and how much margin it makes. The grey ring is the blanket 30 → 50 → 70 ladder; the berry ring is the best ladder that sells at least the floor. Move the salvage value and the floor and watch the best answer move.</p></div><select class="inp" id="m5c" aria-label="Category"></select></div>
+    <div class="m5x"><div class="rng"><span>Leftover stock sells to a jobber at</span><b id="m5svv">30% of cost</b><input type="range" id="m5sv" min="0" max="0.8" step="0.05" value="0.3" aria-label="Salvage value"></div><div class="rng"><span>Must sell at least</span><b id="m5msv">85%</b><input type="range" id="m5ms" min="0.6" max="1" step="0.01" value="0.85" aria-label="Sell-through floor"></div></div>
+    <div class="mgrid" id="m5K" style="margin-bottom:12px"></div>
+    <div class="tile"><div class="chart" id="m5C"></div><p class="note" id="m5N"></p></div>
+    <div class="g2" style="margin-top:12px"><div class="tile"><h5>The price ladder</h5><div class="chart" id="m5L"></div></div><div class="tile"><h5>Stock left each week</h5><div class="chart" id="m5S"></div></div></div></div>
+
+  <div class="module reveal" id="m6"><div class="mod-head"><div><div class="badge">06 · The whole range</div><h3>Twelve categories, twelve different ladders</h3><p>Each cell is one category in one week of the sale, coloured by discount. Switch between the blanket ladder and the optimised ladders. The bridge below shows where the extra margin comes from.</p></div><div class="seg" role="group" aria-label="Plan"><button type="button" data-m6="blanket" aria-pressed="false">Blanket ladder</button><button type="button" data-m6="opt" aria-pressed="true">Optimised</button></div></div>
+    <div class="mgrid" id="m6K" style="margin-bottom:12px"></div>
+    <div class="tile"><h5>Discount by week <span class="sub" style="display:inline">· right: gross margin, AED</span></h5><div class="chart" id="m6H"></div></div>
+    <div class="tile" style="margin-top:12px"><h5>Margin bridge: blanket to optimised</h5><div class="chart" id="m6B"></div></div></div>
+
+  <div class="module reveal" id="m7"><div class="mod-head"><div><div class="badge">07 · Insights</div><h3>Two numbers decide the ladder: price response and stock cover</h3><p>Each bubble is a category, sized by the cost of its stock. Across: how strongly it responds to price. Up: how many weeks the stock would last at full price. The number inside is the first-week discount the optimiser chose. Click a bubble to see its ladder.</p></div></div>
+    <div class="g2 m7g"><div class="tile"><div class="chart" id="m7C"></div></div><div class="tile m7i" id="m7I"></div></div></div>
+
+  <div class="module reveal" id="m8"><div class="mod-head"><div><div class="badge">08 · Re-plan every week</div><h3>When week 2 misses the forecast, re-run the search</h3><p>The plan is only as good as the forecast. Set how many weeks have passed and how far actual sales are from the forecast. The search re-runs for the remaining weeks with the stock that is actually left, and GenAI writes the note for the merchandiser.</p></div><span class="pill2 off aipill"><i></i>Rules</span></div>
+    <div class="m5x"><select class="inp" id="m8c" aria-label="Category"></select><div class="rng"><span>Weeks done</span><b id="m8wv">after week 2</b><input type="range" id="m8w" min="0" max="6" step="1" value="2" aria-label="Weeks done"></div><div class="rng"><span>Actual demand against forecast</span><b id="m8xv">−20%</b><input type="range" id="m8x" min="-0.4" max="0.4" step="0.05" value="-0.2" aria-label="Demand against forecast"></div></div>
+    <div class="mgrid three" id="m8K" style="margin-bottom:12px"></div>
+    <div class="g2"><div class="tile"><h5>Original plan and re-plan</h5><div class="chart" id="m8C"></div></div><div class="tile"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h5 style="margin:0">Note for the merchandiser</h5><button class="btn sm go" id="m8Go" type="button">✦ Write the note</button></div><div class="out" id="m8Out" style="margin-top:10px" aria-live="polite"><p>Set the week and the demand gap, then write the note. Without a key the rules write it from the same numbers.</p></div></div></div></div>
+</div></section>
+
+<section id="impact" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>One clearance sale, run two ways</h2></div>
+  <div class="dash">
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Units sold, week by week</h3><p class="sub">Streamgraph: one band per category</p></div><div class="seg" role="group" aria-label="Plan"><button type="button" data-strm="before" aria-pressed="false">Before</button><button type="button" data-strm="after" aria-pressed="true">After</button></div></div><div class="chart" id="strm"></div><div class="lgd" id="strmL"></div></div>
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Sell-through and margin by category</h3><p class="sub">Bullet chart: bar against the 85% floor</p></div><div class="seg" role="group" aria-label="Plan"><button type="button" data-bul="before" aria-pressed="false">Before</button><button type="button" data-bul="after" aria-pressed="true">After</button></div></div><div class="chart" id="bul"></div><div class="lgd" id="bulL"></div></div>
+  </div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="compare"><div class="wrap">
+  <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How the retailer plans a clearance sale now</h2></div><div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+  <div class="card reveal" style="overflow:hidden"><table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup><thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead><tbody>
+    <tr><th scope="row">Ladder</th><td class="b">30 → 50 → 70% for everything</td><td class="a">One ladder per category</td></tr>
+    <tr><th scope="row">Price response</th><td class="b">Assumed, or read from raw charts</td><td class="a">Elasticity with store and week effects</td></tr>
+    <tr><th scope="row">Choice</th><td class="b">Last year's ladder</td><td class="a">Best of 3,003 ladders, within the rules</td></tr>
+    <tr><th scope="row">Goal</th><td class="b">Empty shelves</td><td class="a">Most margin with at least 85% sold</td></tr>
+    <tr><th scope="row">During the sale</th><td class="b">No changes</td><td class="a">Re-planned every week from actuals</td></tr>
+    <tr><th scope="row">Communication</th><td class="b">Price list by email</td><td class="a">Note per category with the reasons</td></tr>
+  </tbody></table></div></div></section>
+
+<section id="tools" style="padding-top:16px"><div class="wrap">
+  <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The pricing analytics stack</h2></div>
+  <div class="tchips reveal"><span class="chip"><i></i>Python <em>NumPy, itertools</em></span><span class="chip"><i></i>statsmodels <em>fixed-effects regression</em></span><span class="chip"><i></i>pandas <em>store-week data</em></span><span class="chip"><i></i>Pyodide <em>Python in the browser</em></span><span class="chip"><i></i>Oracle Retail POS export <em>sales and prices</em></span><span class="chip"><i></i>Power BI <em>weekly markdown review</em></span><span class="chip"><i></i>D3.js <em>interactive charts</em></span><span class="chip"><i></i>OpenAI GPT-4o mini <em>merchandiser notes</em></span></div></div></section>
+
+<section id="takeaways"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any retailer can borrow</h2></div>
+  <div class="tk-grid">
+    <div class="card tk reveal"><div class="n">01</div><h3>Do not read elasticity off a raw chart</h3><p>Markdowns happen when demand is fading, so raw data makes price look weak. Take out store and week effects before you trust the slope.</p></div>
+    <div class="card tk reveal"><div class="n">02</div><h3>Small problems can be searched exhaustively</h3><p>Seven steps over eight weeks is only 3,003 ladders. Try them all: no solver, no black box, and the answer is provably the best within the rules.</p></div>
+    <div class="card tk reveal"><div class="n">03</div><h3>Optimise margin with a sell-through floor</h3><p>Chasing sell-through alone gives margin away; chasing margin alone leaves stock. Set the floor with finance and let the search do the rest.</p></div>
+  </div></div></section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_lmd_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_lmd_key', k); else localStorage.removeItem('hmc_lmd_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Merchandiser notes now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_lmd_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+/* ======================================================================
+   VALUE FASHION · END-OF-SEASON MARKDOWNS — simulated stores and weeks
+   ====================================================================== */
+const nf = v => Math.round(v).toLocaleString('en-US');
+const aed = v => 'AED ' + (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2) + ' m' : Math.abs(v) >= 1e4 ? (v / 1e3).toFixed(0) + 'k' : Math.round(v).toLocaleString('en-US'));
+const pct = (v, d = 0) => (v * 100).toFixed(d) + '%';
+const sgn = (v, d = 2) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const PRI = '#B4235A', DEEP = '#2A0F1F', ORG = '#FF8A3D', GOLD = '#FFD166', TEAL = '#0FA3A3', GREY = '#9CA3AF';
+/* Twelve clearance categories: full price, unit cost, stock at the start of the sale, weekly demand at full price, true elasticity, weekly fade */
+const CATS = [
+ ['wtop', "Women's tops", 49, 18, 42000, 0.32, -2.6, .9, '#B4235A'], ['kurta', "Women's kurtas", 79, 30, 18000, 0.3, -2.1, .93, '#E0457B'], ['wden', "Women's denim", 99, 38, 15000, 0.36, -1.5, .96, '#7C3AED'],
+ ['mtee', "Men's T-shirts", 35, 12, 38000, 0.5, -1.3, .97, '#2563EB'], ['mshirt', "Men's shirts", 69, 26, 21000, 0.35, -1.9, .94, '#0EA5E9'], ['mden', "Men's denim", 109, 42, 14000, 0.38, -1.4, .97, '#1E3A8A'],
+ ['ktee', "Kids' T-shirts", 25, 8, 30000, 0.55, -1, .97, '#0FA3A3'], ['kdress', "Kids' dresses", 59, 21, 16000, 0.28, -2.3, .91, '#22A06B'], ['foot', 'Footwear', 89, 33, 17000, 0.3, -1.8, .95, '#A16207'],
+ ['acc', 'Accessories', 29, 9, 26000, 0.26, -2.9, .92, '#FF8A3D'], ['linen', 'Home linen', 59, 22, 12000, 0.42, -1.2, .98, '#64748B'], ['inner', 'Innerwear', 19, 6, 24000, 0.62, -.8, .99, '#DB2777']]
+ .map(([k, n, p, c, stock, cover, el, decay, col]) => ({ k, n, p, c, stock, el, decay, col, cover, base: Math.round(stock * cover / d3.range(8).reduce((t, i) => t + Math.pow(decay, i), 0)) }));
+const CI = Object.fromEntries(CATS.map((c, i) => [c.k, i]));
+const LADDER = [0, .2, .3, .4, .5, .6, .7], WEEKS = 8, NS = 30, NW = 20;
+const BLANKET = [.3, .3, .3, .5, .5, .5, .7, .7];
+const R = mulberry32(2026112910), G = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const pois = l => { if (l > 40) return Math.max(0, Math.round(l + Math.sqrt(l) * G())); let L = Math.exp(-l), k = 0, p = 1; do { k++; p *= R(); } while (p > L); return k - 1; };
+/* Last season's sales: 30 stores × 20 weeks per category. Weeks 0–11 in season with a few store promotions; weeks 12–19 markdowns, deeper as demand fades. */
+const STORES = d3.range(NS).map(s => ({ s, f: Math.exp(G() * .35), name: ['Dubai', 'Sharjah', 'Abu Dhabi', 'Al Ain', 'Ajman', 'RAK'][s % 6] + ' ' + (Math.floor(s / 6) + 1) }));
+const season = w => w < 12 ? .75 + .25 * Math.sin(Math.PI * (w + 2) / 14) : .9 * Math.pow(.86, w - 11);
+const HIST = CATS.map(c => { const rows = []; for (let s = 0; s < NS; s++) for (let w = 0; w < NW; w++){ let d = 0; if (w < 12){ if (R() < .18) d = R() < .6 ? .1 : .2; } else d = Math.min(.7, [.2, .3, .3, .4, .4, .5, .6, .6][w - 12] + (R() < .3 ? .1 : 0) - (R() < .2 ? .1 : 0));
+    const lam = c.base / NS * STORES[s].f * season(w) * Math.pow(1 - d, c.el) * Math.exp(G() * .18); rows.push({ s, w, d, u: pois(lam) }); } return rows; });
+/* Elasticity: ln(units) on ln(price ratio). Naive = one line through everything. Controlled = store and week effects removed first (two-way demeaning; exact for this balanced panel). */
+function fitEl(rows, controlled){ const y = rows.map(r => Math.log(r.u + .5)), x = rows.map(r => Math.log(1 - r.d)); let yy = y, xx = x;
+  if (controlled){ const dm = v => { const ms = d3.range(NS).map(s => mean(rows.map((r, i) => r.s === s ? v[i] : null).filter(z => z !== null))), mw = d3.range(NW).map(w => mean(rows.map((r, i) => r.w === w ? v[i] : null).filter(z => z !== null))), m = mean(v); return v.map((z, i) => z - ms[rows[i].s] - mw[rows[i].w] + m); }; yy = dm(y); xx = dm(x); }
+  const mx = mean(xx), my = mean(yy); let sxy = 0, sxx = 0; xx.forEach((v, i) => { sxy += (v - mx) * (yy[i] - my); sxx += (v - mx) ** 2; }); const b = sxy / sxx, a = my - b * mx, res = yy.map((v, i) => v - a - b * xx[i]), dof = rows.length - (controlled ? NS + NW : 2), se = Math.sqrt(sum(res.map(r => r * r)) / dof / sxx);
+  return { b, a, se, lo: b - 1.96 * se, hi: b + 1.96 * se, x: xx, y: yy }; }
+const EL = CATS.map((c, i) => ({ naive: fitEl(HIST[i], false), ctrl: fitEl(HIST[i], true) }));
+CATS.forEach((c, i) => c.est = EL[i].ctrl.b);
+/* Clearance simulation and exhaustive search over plans where the discount only goes deeper */
+const SET = { salv: .3, minSell: .85 };
+function sim(c, plan, el = c.est, demandX = 1, start = 0, stock = c.stock){ let left = stock, rev = 0; const wk = []; for (let t = start; t < WEEKS; t++){ const d = plan[t], q = Math.min(left, c.base * demandX * Math.pow(c.decay, t) * Math.pow(1 - d, el)); rev += q * c.p * (1 - d); left -= q; wk.push({ t, d, q, rev: q * c.p * (1 - d), left }); }
+  const salvage = left * c.c * SET.salv; return { rev, salvage, left, sell: 1 - left / c.stock, margin: rev + salvage - c.stock * c.c, wk, depth: sum(wk.map(w => w.q * w.d)) / Math.max(1, sum(wk.map(w => w.q))) }; }
+const PLANS = (() => { const out = [], rec = (t, lo, cur) => { if (t === WEEKS){ out.push(cur.slice()); return; } for (let j = lo; j < LADDER.length; j++){ cur.push(LADDER[j]); rec(t + 1, j, cur); cur.pop(); } }; rec(0, 0, []); return out; })();
+function best(c, opt = {}){ const { el = c.est, demandX = 1, start = 0, stock = c.stock, fixed = null, minSell = SET.minSell } = opt; let b = null, bAny = null;
+  for (const p of PLANS){ if (fixed && start && p.slice(0, start).some((d, t) => d !== fixed[t])) continue; const r = sim(c, p, el, demandX, start, stock); if (!bAny || r.margin > bAny.r.margin) bAny = { p, r }; if (r.sell >= minSell && (!b || r.margin > b.r.margin)) b = { p, r }; }
+  return b ? { ...b, ok: true } : { ...bAny, ok: false }; }
+let OPT = CATS.map(c => best(c)), BL = CATS.map(c => ({ p: BLANKET, r: sim(c, BLANKET) }));
+function reoptimise(){ OPT = CATS.map(c => best(c)); BL = CATS.map(c => ({ p: BLANKET, r: sim(c, BLANKET) })); }
+const tot = A => ({ rev: sum(A.map(a => a.r.rev)), margin: sum(A.map(a => a.r.margin)), salvage: sum(A.map(a => a.r.salvage)), left: sum(A.map(a => a.r.left)), stock: sum(CATS.map(c => c.stock)), cost: sum(CATS.map(c => c.stock * c.c)), depth: sum(A.map((a, i) => a.r.depth * (CATS[i].stock - a.r.left))) / sum(A.map((a, i) => CATS[i].stock - a.r.left)) });
+
+/* ======================================================================
+   SHARED CHART BITS
+   ====================================================================== */
+function axes(s, x, y, w, h, M, xl, yl, xf, yf, nx = 5){ s.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat('')).call(g => g.select('.domain').remove());
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(nx).tickFormat(xf || null)); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(yf || null));
+  if (xl) s.append('text').attr('x', w - M.r).attr('y', h - 3).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text(xl); if (yl) s.append('text').attr('x', M.l + 4).attr('y', M.t - 6).attr('font-size', 9.5).attr('fill', '#6B7280').text(yl); }
+const draw = p => { if (reduce) return p; const L = p.node().getTotalLength(); p.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(1100).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0).on('end', () => p.attr('stroke-dasharray', null)); return p; };
+const svgIn = (el, w, h) => d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+const W = (el, min, def) => Math.max(min, el.clientWidth || def);
+const catOpts = sel => CATS.map((c, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${c.n}</option>`).join('');
+const dcol = d3.scaleSequential(d3.interpolateRgb('#FFF1F2', '#7A0A35')).domain([0, .7]);
+
+/* ======================================================================
+   HERO · a price tag walks down the demand curve
+   ====================================================================== */
+function hero(){ const s = d3.select('#heroV'), w = 400, h = 340, M = { l: 44, r: 18, t: 26, b: 40 }; s.selectAll('*').remove();
+  const x = d3.scaleLinear().domain([0, .7]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]);
+  s.append('g').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(7).tickFormat(d3.format('.0%'))).call(g => { g.selectAll('text').attr('fill', '#F3D5E0'); g.selectAll('line,path').attr('stroke', 'rgba(255,255,255,.3)'); });
+  s.append('text').attr('x', w - M.r).attr('y', h - 8).attr('text-anchor', 'end').attr('font-size', 10).attr('fill', '#F3D5E0').text('Discount for all 8 weeks →');
+  const c0 = CATS[0], pts = d3.range(0, .701, .01).map(d => { const r = sim(c0, Array(WEEKS).fill(d)); return { d, m: r.margin, rv: r.rev, s: r.sell }; }), mM = d3.max(pts, p => p.rv), mn = d3.min(pts, p => p.m);
+  const ym = d3.scaleLinear().domain([Math.min(0, mn), mM]).range([h - M.b, M.t]);
+  const L = [['rv', GOLD, 'Revenue'], ['m', '#fff', 'Margin']]; L.forEach(([k, c, n], i) => { draw(s.append('path').datum(pts).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 2.6).attr('d', d3.line().x(p => x(p.d)).y(p => ym(p[k])).curve(d3.curveMonotoneX))); s.append('text').attr('x', M.l + 4 + i * 80).attr('y', 14).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', c).text('— ' + n); });
+  s.append('path').datum(pts).attr('fill', 'none').attr('stroke', '#7DD3FC').attr('stroke-width', 2).attr('stroke-dasharray', '4 3').attr('d', d3.line().x(p => x(p.d)).y(p => y(p.s)).curve(d3.curveMonotoneX)); s.append('text').attr('x', M.l + 164).attr('y', 14).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#7DD3FC').text('- - Sell-through');
+  const bm = pts.reduce((a, b) => b.m > a.m ? b : a), g = s.append('g'), vl = g.append('line').attr('y1', M.t).attr('y2', h - M.b).attr('stroke', 'rgba(255,255,255,.5)').attr('stroke-dasharray', '3 3'), dot = g.append('circle').attr('r', 6).attr('fill', '#fff').attr('stroke', PRI).attr('stroke-width', 3);
+  const tag = g.append('g'); tag.append('path').attr('d', 'M0,0 L96,0 L110,16 L96,32 L0,32 Z').attr('fill', GOLD); tag.append('circle').attr('cx', 100).attr('cy', 16).attr('r', 3).attr('fill', DEEP); const t1 = tag.append('text').attr('x', 8).attr('y', 14).attr('font-size', 10).attr('font-weight', 800).attr('fill', DEEP), t2 = tag.append('text').attr('x', 8).attr('y', 27).attr('font-size', 9.5).attr('fill', DEEP);
+  let k = 0; const ds = [0, .1, .2, .3, bm.d, .5, .6, .7]; const tick = () => { const d = ds[k % ds.length], p = pts[Math.round(d * 100)], X = x(d);
+    vl.transition().duration(reduce ? 0 : 700).attr('x1', X).attr('x2', X); dot.transition().duration(reduce ? 0 : 700).attr('cx', X).attr('cy', ym(p.m)); tag.transition().duration(reduce ? 0 : 700).attr('transform', `translate(${Math.min(w - 120, X + 10)},${Math.max(M.t, ym(p.m) - 46)})`);
+    t1.text(`AED ${c0.p} → ${Math.round(c0.p * (1 - d))}`); t2.text(d === bm.d ? 'best margin' : `margin ${aed(p.m)}`); k++; };
+  tick(); if (!reduce) setInterval(() => { if (window.scrollY < 800 && !document.hidden) tick(); }, 1600); }
+
+/* ======================================================================
+   01 · WHAT A MARKDOWN DOES
+   ====================================================================== */
+let M1 = { c: 0, d: .3 };
+function m1Draw(){ const c = CATS[M1.c], pts = d3.range(0, .701, .01).map(d => { const r = sim(c, Array(WEEKS).fill(d)); return { d, rv: r.rev, m: r.margin, s: r.sell, left: r.left }; }), bR = pts.reduce((a, b) => b.rv > a.rv ? b : a), bM = pts.reduce((a, b) => b.m > a.m ? b : a), bS = pts.find(p => p.s >= .95) || pts[pts.length - 1];
+  const el = $('m1C'), w = W(el, 280, 560), h = 290, M = { l: 54, r: 12, t: 22, b: 32 }, s = svgIn(el, w, h), x = d3.scaleLinear().domain([0, .7]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([Math.min(0, d3.min(pts, p => p.m)), d3.max(pts, p => p.rv) * 1.08]).range([h - M.b, M.t]);
+  axes(s, x, y, w, h, M, 'Same discount for all 8 weeks →', 'AED', d3.format('.0%'), v => aed(v).replace('AED ', ''), 7);
+  const so = (pts.find(p => p.s >= .999) || pts[pts.length - 1]).d; if (so < .7){ s.append('rect').attr('x', x(so)).attr('y', M.t).attr('width', x(.7) - x(so)).attr('height', h - M.b - M.t).attr('fill', 'rgba(214,69,69,.08)'); s.append('text').attr('x', (x(so) + x(.7)) / 2).attr('y', h - M.b - 10).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#B91C1C').text(x(.7) - x(so) > 230 ? 'Stock gone: extra discount is given away' : 'Stock gone'); }
+  s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', '#111827');
+  [['rv', GOLD, 'Revenue', bR], ['m', PRI, 'Gross margin', bM]].forEach(([k, col, n, b]) => { draw(s.append('path').datum(pts).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 2.8).attr('d', d3.line().x(p => x(p.d)).y(p => y(p[k])).curve(d3.curveMonotoneX)));
+    s.append('circle').attr('cx', x(b.d)).attr('cy', y(b[k])).attr('r', 6).attr('fill', col).attr('stroke', '#fff').attr('stroke-width', 2); s.append('text').attr('x', x(b.d)).attr('y', y(b[k]) - 10).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', col === GOLD ? '#A16207' : col).text(`${n} peaks at ${pct(b.d)}`); });
+  const X = x(M1.d); s.append('line').attr('x1', X).attr('x2', X).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', DEEP).attr('stroke-width', 1.5).attr('stroke-dasharray', '4 3');
+  const el2 = $('m1S'), w2 = W(el2, 260, 380), s2 = svgIn(el2, w2, h), x2 = d3.scaleLinear().domain([0, .7]).range([M.l - 14, w2 - M.r]), y2 = d3.scaleLinear().domain([0, 1]).range([h - M.b, M.t]); axes(s2, x2, y2, w2, h, { ...M, l: M.l - 14 }, 'Discount →', 'Share of stock sold', d3.format('.0%'), d3.format('.0%'), 4);
+  s2.append('path').datum(pts).attr('fill', 'rgba(15,163,163,.12)').attr('d', d3.area().x(p => x2(p.d)).y0(h - M.b).y1(p => y2(p.s)).curve(d3.curveMonotoneX)); draw(s2.append('path').datum(pts).attr('fill', 'none').attr('stroke', TEAL).attr('stroke-width', 2.8).attr('d', d3.line().x(p => x2(p.d)).y(p => y2(p.s)).curve(d3.curveMonotoneX)));
+  s2.append('line').attr('x1', M.l - 14).attr('x2', w2 - M.r).attr('y1', y2(.95)).attr('y2', y2(.95)).attr('stroke', ORG).attr('stroke-dasharray', '5 3'); s2.append('circle').attr('cx', x2(bS.d)).attr('cy', y2(bS.s)).attr('r', 6).attr('fill', TEAL).attr('stroke', '#fff').attr('stroke-width', 2); s2.append('text').attr('x', x2(bS.d) + 8).attr('y', y2(bS.s) + 16).attr('font-size', 10).attr('font-weight', 800).attr('fill', TEAL).text(`95% sold at ${pct(bS.d)}`);
+  s2.append('line').attr('x1', x2(M1.d)).attr('x2', x2(M1.d)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', DEEP).attr('stroke-width', 1.5).attr('stroke-dasharray', '4 3');
+  const p = pts[Math.round(M1.d * 100)];
+  $('m1K').innerHTML = `<div class="tag"><span class="was">AED ${c.p}</span><b>AED ${(c.p * (1 - M1.d)).toFixed(0)}</b><small>${pct(M1.d)} off</small></div><div class="ms"><div class="k">Units sold</div><div class="v">${nf(c.stock - p.left)}</div><div class="s">${pct(p.s)} of ${nf(c.stock)}</div></div><div class="ms"><div class="k">Revenue</div><div class="v">${aed(p.rv)}</div><div class="s">over 8 weeks</div></div><div class="ms"><div class="k">Gross margin</div><div class="v" style="color:${p.m < 0 ? '#D64545' : PRI}">${aed(p.m)}</div><div class="s">after stock cost and salvage</div></div>`;
+  $('m1N').innerHTML = bM.d < .02 ? `${c.n} barely respond to price: margin is highest at <b>full price</b>, yet selling 95% of the stock needs <b>${pct(bS.d)}</b>. Here the trade-off is margin against leftover stock, and a flat discount handles it badly.` : `For ${c.n.toLowerCase()}, margin peaks at <b>${pct(bM.d)}</b>, the point where the stock just runs out. Below it, units are left on the shelf; above it, every extra point of discount is margin given away on units that would have sold anyway. The blanket ladder spends weeks at 50% and 70%.`; }
+function m1Init(){ $('m1c').innerHTML = catOpts(0); $('m1c').onchange = e => { M1.c = +e.target.value; m1Draw(); }; $('m1d').oninput = e => { M1.d = +e.target.value; $('m1dv').textContent = pct(M1.d); m1Draw(); }; whenVisible($('m1C'), m1Draw); }
+
+/* ======================================================================
+   02 · THE DATA
+   ====================================================================== */
+let M2 = { c: 0, log: true };
+function m2Draw(){ const c = CATS[M2.c], rows = HIST[M2.c], el = $('m2C'), w = W(el, 280, 560), h = 320, M = { l: 50, r: 12, t: 22, b: 34 }, s = svgIn(el, w, h), pr = r => c.p * (1 - r.d);
+  const x = (M2.log ? d3.scaleLog() : d3.scaleLinear()).domain(M2.log ? [c.p * .27, c.p * 1.05] : [0, c.p * 1.05]).range([M.l, w - M.r]), y = (M2.log ? d3.scaleLog() : d3.scaleLinear()).domain(M2.log ? [Math.max(1, d3.min(rows, r => r.u)), d3.max(rows, r => r.u) * 1.1] : [0, d3.max(rows, r => r.u) * 1.05]).range([h - M.b, M.t]), wc = d3.scaleSequential(d3.interpolateRgb('#93C5FD', PRI)).domain([0, 19]);
+  axes(s, x, y, w, h, M, `Shelf price, AED${M2.log ? ' (log scale)' : ''} →`, `Units sold per store-week${M2.log ? ' (log scale)' : ''}`, d3.format('.0f'), d3.format('~s'), 6);
+  const jit = mulberry32(4); s.append('g').selectAll('circle').data(rows).join('circle').attr('cx', r => x(pr(r)) + (jit() - .5) * 6).attr('cy', r => y(Math.max(M2.log ? 1 : 0, r.u))).attr('r', 0).attr('fill', r => wc(r.w)).attr('opacity', .7)
+    .on('mousemove', (ev, r) => showTip(`<b>${STORES[r.s].name}</b> · week ${r.w + 1}${r.w >= 12 ? ' (sale)' : ''}<br>AED ${pr(r).toFixed(0)} (${pct(r.d)} off) · ${r.u} units`, ev)).on('mouseleave', hideTip).transition().delay((r, i) => reduce ? 0 : i * .8).duration(reduce ? 0 : 300).attr('r', 3);
+  const lg = s.append('g').attr('transform', `translate(${w - M.r - 150},${M.t + 4})`); d3.range(0, 20, 2).forEach((v, i) => lg.append('rect').attr('x', i * 13).attr('y', 0).attr('width', 12).attr('height', 8).attr('fill', wc(v))); lg.append('text').attr('x', 0).attr('y', 20).attr('font-size', 9.5).attr('fill', '#6B7280').text('week 1'); lg.append('text').attr('x', 130).attr('y', 20).attr('text-anchor', 'end').attr('font-size', 9.5).attr('fill', '#6B7280').text('week 20');
+  $('m2T').innerHTML = `<thead><tr><th>Store</th><th class="r">Week</th><th>Phase</th><th class="r">Discount</th><th class="r">Price, AED</th><th class="r">Units</th></tr></thead><tbody>${[0, 1, 2, 13, 14, 17, 19].map(i => rows[i]).concat([rows[25 * 20 + 15]]).map(r => `<tr><td>${STORES[r.s].name}</td><td class="r">${r.w + 1}</td><td>${r.w >= 12 ? '<span class="ph s">Sale</span>' : '<span class="ph i">In season</span>'}</td><td class="r">${pct(r.d)}</td><td class="r">${pr(r).toFixed(0)}</td><td class="r">${r.u}</td></tr>`).join('')}</tbody>`;
+  $('m2N').innerHTML = `${nf(rows.length)} store-weeks for ${c.n.toLowerCase()}, ${nf(rows.length * CATS.length)} across all 12 categories. Dark dots are late weeks: the deepest discounts and the weakest demand arrive together.`; }
+function m2Init(){ $('m2c').innerHTML = catOpts(0); $('m2c').onchange = e => { M2.c = +e.target.value; m2Draw(); }; segBind('m2s', v => { M2.log = v === 'log'; m2Draw(); }); whenVisible($('m2C'), m2Draw); }
+
+/* ======================================================================
+   03 · ELASTICITY
+   ====================================================================== */
+let M3 = { c: 0, ctrl: false };
+function m3Draw(){ const c = CATS[M3.c], E = EL[M3.c], rows = HIST[M3.c], el = $('m3C'), w = W(el, 280, 560), h = 320, M = { l: 46, r: 14, t: 22, b: 34 };
+  let s = d3.select(el).select('svg'); const raw = E.naive, ctl = E.ctrl, F = M3.ctrl ? ctl : raw;
+  const x = d3.scaleLinear().domain(d3.extent(F.x)).nice().range([M.l, w - M.r]), y = d3.scaleLinear().domain(d3.extent(F.y)).nice().range([h - M.b, M.t]);
+  if (s.empty() || +s.attr('data-w') !== w || s.attr('data-c') !== String(M3.c)){ s = svgIn(el, w, h).attr('data-w', w).attr('data-c', M3.c); s.append('g').attr('class', 'ax'); s.append('g').attr('class', 'pts'); s.append('path').attr('class', 'fit'); s.append('text').attr('class', 'eq'); }
+  const ax = s.select('.ax'); ax.selectAll('*').remove(); axes(ax, x, y, w, h, M, M3.ctrl ? 'log price ratio, store and week averages removed →' : 'log(price ÷ full price) →', M3.ctrl ? 'log(units), store and week averages removed' : 'log(units)', d3.format('.1f'), d3.format('.1f'), 6);
+  const jit = mulberry32(8), jx = rows.map(() => (jit() - .5) * .025), tr = reduce ? 0 : 1000;
+  s.select('.pts').selectAll('circle').data(rows).join(en => en.append('circle').attr('r', 2.6).attr('cx', (r, i) => x(raw.x[i] + jx[i])).attr('cy', (r, i) => y(raw.y[i]))).attr('fill', r => r.w >= 12 ? PRI : '#93C5FD').attr('opacity', .55)
+    .transition().duration(tr).delay((r, i) => reduce ? 0 : (i % 60) * 4).attr('cx', (r, i) => x(F.x[i] + jx[i])).attr('cy', (r, i) => y(F.y[i]));
+  const x0 = x.domain()[0], x1 = x.domain()[1]; s.select('.fit').attr('fill', 'none').attr('stroke', DEEP).attr('stroke-width', 3).transition().duration(tr).attr('d', d3.line()([[x(x0), y(F.a + F.b * x0)], [x(x1), y(F.a + F.b * x1)]]));
+  s.select('.eq').attr('x', w - M.r - 6).attr('y', M.t + 14).attr('text-anchor', 'end').attr('font-size', 12).attr('font-weight', 800).attr('fill', DEEP).text(`slope = elasticity = ${F.b.toFixed(2)}`);
+  $('m3N').innerHTML = M3.ctrl ? `With store and week effects removed, the slope is <b>${ctl.b.toFixed(2)}</b> (95% range ${ctl.lo.toFixed(2)} to ${ctl.hi.toFixed(2)}): a 10% price cut lifts units by about <b>${pct(Math.pow(.9, ctl.b) - 1)}</b>.` : `The naive line says <b>${raw.b.toFixed(2)}</b>: price barely matters${raw.b > 0 ? ', or even that a cut lowers sales' : ''}. That is wrong. Deep discounts happen late, when everything is selling less anyway.`;
+  m3Forest(); }
+function m3Forest(){ const el = $('m3F'), w = W(el, 280, 520), sm = w < 440, rh = 26, M = { l: sm ? 100 : 120, r: 14, t: 26, b: 30 }, h = M.t + M.b + CATS.length * rh, s = svgIn(el, w, h), x = d3.scaleLinear().domain([-3.5, .7]).range([M.l, w - M.r]), ord = CATS.map((c, i) => i).sort((a, b) => EL[a].ctrl.b - EL[b].ctrl.b);
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(sm ? 5 : 8)); s.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', M.t - 6).attr('y2', h - M.b).attr('stroke', '#111827'); s.append('line').attr('x1', x(-1)).attr('x2', x(-1)).attr('y1', M.t - 6).attr('y2', h - M.b).attr('stroke', '#9CA3AF').attr('stroke-dasharray', '3 3');
+  s.append('text').attr('x', x(-1) - 4).attr('y', M.t - 10).attr('text-anchor', 'end').attr('font-size', 9.5).attr('font-weight', 700).attr('fill', '#6B7280').text('← elastic'); s.append('text').attr('x', x(-1) + 4).attr('y', M.t - 10).attr('font-size', 9.5).attr('font-weight', 700).attr('fill', '#6B7280').text('inelastic →');
+  ord.forEach((i, q) => { const c = CATS[i], E = EL[i], yy = M.t + q * rh + rh / 2, on = i === M3.c, g = s.append('g').style('cursor', 'pointer').on('click', () => { M3.c = i; $('m3c').value = i; m3Draw(); });
+    if (on) g.append('rect').attr('x', 2).attr('y', yy - rh / 2 + 1).attr('width', w - 4).attr('height', rh - 2).attr('rx', 6).attr('fill', c.col).attr('opacity', .1);
+    g.append('text').attr('x', M.l - 8).attr('y', yy + 4).attr('text-anchor', 'end').attr('font-size', sm ? 9.5 : 10.5).attr('font-weight', on ? 800 : 600).attr('fill', '#1F2937').text(c.n);
+    g.append('line').attr('x1', x(E.naive.b)).attr('x2', x(E.ctrl.b)).attr('y1', yy).attr('y2', yy).attr('stroke', '#D1D5DB').attr('stroke-dasharray', '2 2');
+    g.append('circle').attr('cx', x(E.naive.b)).attr('cy', yy).attr('r', 5).attr('fill', '#fff').attr('stroke', GREY).attr('stroke-width', 2);
+    g.append('line').attr('x1', x(E.ctrl.lo)).attr('x2', x(E.ctrl.hi)).attr('y1', yy).attr('y2', yy).attr('stroke', c.col).attr('stroke-width', 3).attr('stroke-linecap', 'round');
+    g.append('circle').attr('cx', x(E.ctrl.b)).attr('cy', yy).attr('r', 0).attr('fill', c.col).transition().delay(reduce ? 0 : q * 50).duration(reduce ? 0 : 300).attr('r', 6);
+    g.append('line').attr('x1', x(c.el)).attr('x2', x(c.el)).attr('y1', yy - 8).attr('y2', yy + 8).attr('stroke', DEEP).attr('stroke-width', 2); });
+  $('m3L').innerHTML = `<span><i style="background:#fff;border:2px solid ${GREY}"></i>Naive line</span><span><i style="background:${PRI}"></i>Store and week effects removed, with 95% range</span><span><i class="bar"></i>True value used to simulate the data</span>`; }
+function m3Init(){ $('m3c').innerHTML = catOpts(0); $('m3c').onchange = e => { M3.c = +e.target.value; m3Draw(); }; segBind('m3m', v => { M3.ctrl = v === 'ctrl'; m3Draw(); }); whenVisible($('m3C'), () => { m3Draw(); if (!reduce) setTimeout(() => { if (!M3.ctrl) document.querySelector('[data-m3m="ctrl"]').click(); }, 2200); }); }
+
+/* ======================================================================
+   04 · PYTHON (Pyodide)
+   ====================================================================== */
+const PY_SRC = `import numpy as np
+from itertools import combinations_with_replacement
+
+LADDER = np.array([0, .2, .3, .4, .5, .6, .7])   # discounts the stores can show
+WEEKS = 8                                        # length of the end-of-season sale
+SALVAGE = 0.30                                   # leftover stock sells to a jobber at 30% of cost
+
+
+def elasticity(units, disc, store, week, controlled=True):
+    """Slope of log(units) on log(price ratio).
+
+    Markdowns happen late in the season, when demand is already fading.
+    Store and week dummies take that out, so the slope measures price alone.
+    """
+    y = np.log(units + 0.5)
+    x = np.log(1 - disc)
+    cols = [x, np.ones_like(x)]
+    if controlled:
+        cols += [store == s for s in range(1, store.max() + 1)]
+        cols += [week == w for w in range(1, week.max() + 1)]
+    X = np.column_stack(cols).astype(float)
+    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    resid = y - X @ beta
+    s2 = resid @ resid / (len(y) - X.shape[1])
+    se = np.sqrt(s2 * np.linalg.inv(X.T @ X)[0, 0])
+    return beta[0], se
+
+
+def simulate(plan, c, el):
+    """Sell week by week: demand fades each week and rises with the discount."""
+    left, revenue = c["stock"], 0.0
+    for t, d in enumerate(plan):
+        q = min(left, c["base"] * c["decay"] ** t * (1 - d) ** el)
+        revenue += q * c["price"] * (1 - d)
+        left -= q
+    salvage = left * c["cost"] * SALVAGE
+    margin = revenue + salvage - c["stock"] * c["cost"]
+    return margin, 1 - left / c["stock"]
+
+
+def best_plan(c, el, min_sell=0.85):
+    """Try every plan where the discount never goes back up: 3,003 of them."""
+    best = None
+    for idx in combinations_with_replacement(range(len(LADDER)), WEEKS):
+        plan = LADDER[list(idx)]
+        margin, sell = simulate(plan, c, el)
+        if sell >= min_sell and (best is None or margin > best[0]):
+            best = (margin, sell, plan)
+    return best
+`;
+let PYO = null, SM = false;
+const pyHtml = s => esc(s).replace(/("""[\s\S]*?"""|#[^\n]*)/g, '<span class="c">$1</span>').replace(/\b(def|for|in|if|else|return|while|and|not|or|lambda|import|True|False|None|is|from|as|elif|range)\b/g, '<span class="k">$1</span>');
+async function pyLoad(log){ if (PYO) return; log('Loading Python (Pyodide 0.26) in your browser…'); if (!window.loadPyodide) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not download Pyodide')); document.head.appendChild(s); });
+  const t0 = performance.now(); PYO = await loadPyodide(); await PYO.loadPackage('numpy'); log(`Python ${PYO.runPython('import sys; sys.version.split()[0]')} and NumPy ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); PYO.setStdout({ batched: s => log(s) }); }
+const pyData = () => JSON.stringify({ cats: CATS.map((c, i) => ({ name: c.n, price: c.p, cost: c.c, stock: c.stock, base: c.base, decay: c.decay, js_el: EL[i].ctrl.b, js_margin: OPT[i].r.margin, u: HIST[i].map(r => r.u), d: HIST[i].map(r => r.d), s: HIST[i].map(r => r.s), w: HIST[i].map(r => r.w) })), blanket: BLANKET, salvage: SET.salv, min_sell: SET.minSell });
+const PY_SETUP = `
+import json, time
+D = json.loads(DATA); SALVAGE = D["salvage"]; MIN_SELL = D["min_sell"]
+def arr(c): return np.array(c["u"]), np.array(c["d"]), np.array(c["s"]), np.array(c["w"])
+`;
+async function runPy(){ const out = $('pyOut'), btn = $('pyGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; }; out.textContent = '';
+  try { await pyLoad(log); PYO.globals.set('DATA', pyData()); await PYO.runPythonAsync(PY_SRC + PY_SETUP + `t0 = time.time()
+print(f"{len(D['cats'])} categories x {len(D['cats'][0]['u']):,} store-weeks")
+print("")
+print(f"{'Category':<16}{'naive':>7}{'controlled':>12}{'95% range':>17}{'page':>7}")
+tb = to = 0
+rows = []
+for c in D["cats"]:
+    u, d, s, w = arr(c)
+    b0, _ = elasticity(u, d, s, w, controlled=False)
+    b1, se = elasticity(u, d, s, w)
+    print(f"{c['name']:<16}{b0:>7.2f}{b1:>12.2f}   {b1-1.96*se:>6.2f} to {b1+1.96*se:>5.2f}{c['js_el']:>7.2f}")
+    rows.append((c, b1))
+print("")
+print(f"{'Category':<16}{'blanket':>10}{'best':>10}  best plan, % off by week")
+for c, b1 in rows:
+    mb, sb = simulate(np.array(D["blanket"]), c, b1)
+    best = best_plan(c, b1, MIN_SELL)
+    tb += mb; to += best[0]
+    print(f"{c['name']:<16}{mb/1e3:>9.0f}k{best[0]/1e3:>9.0f}k  " + " ".join(f"{int(x*100):>2}" for x in best[2]))
+print(f"\\nGross margin, all categories: blanket AED {tb/1e6:.2f} m, optimised AED {to/1e6:.2f} m ({to/tb-1:+.0%})")
+print(f"Largest difference from the page: {max(abs(best_plan(c, b, MIN_SELL)[0] - c['js_margin']) for c, b in rows):.2f} AED")
+print(f"Done in {time.time() - t0:.1f} s")
+`); } catch (e){ log('Could not run Python here: ' + String(e.message).split('\n').slice(-3).join(' ') + '\nThe JavaScript on this page runs the same model.'); } btn.disabled = false; }
+const SM_SRC = `import pandas as pd
+import statsmodels.formula.api as smf
+
+c = D["cats"][0]
+df = pd.DataFrame({"units": c["u"], "disc": c["d"], "store": c["s"], "week": c["w"]})
+fit = smf.ols("np.log(units + 0.5) ~ np.log(1 - disc) + C(store) + C(week)", data=df).fit()`;
+async function runSm(){ const out = $('pyOut'), btn = $('smGo'); btn.disabled = true; const log = s => { out.textContent += s + '\n'; out.scrollTop = out.scrollHeight; };
+  try { await pyLoad(log); if (!SM){ log('Loading pandas and statsmodels…'); const t0 = performance.now(); await PYO.loadPackage(['pandas', 'statsmodels']); SM = true; log(`statsmodels ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`); } PYO.globals.set('DATA', pyData());
+    log('\nThe statsmodels version:\n' + SM_SRC + '\n'); await PYO.runPythonAsync(PY_SRC + PY_SETUP + SM_SRC + `
+k = "np.log(1 - disc)"
+lo, hi = fit.conf_int().loc[k]
+print(f"{c['name']}: elasticity {fit.params[k]:.3f}, 95% CI {lo:.3f} to {hi:.3f}, R-squared {fit.rsquared:.3f}")
+print(f"Same as the NumPy version: {abs(fit.params[k] - elasticity(*arr(c))[0]) < 1e-9}")
+naive = smf.ols("np.log(units + 0.5) ~ np.log(1 - disc)", data=df).fit()
+print(f"Without store and week effects: {naive.params[k]:.3f}  <- biased towards zero")`); }
+  catch (e){ log(/statsmodels|pandas|scipy|integrity|fetch/i.test(e.message) ? 'statsmodels could not be downloaded here. It needs internet access to cdn.jsdelivr.net; the NumPy version does not need it.' : 'Could not run statsmodels here: ' + String(e.message).split('\n').slice(-2).join(' ')); } btn.disabled = false; }
+function pyInit(){ $('pyCode').innerHTML = pyHtml(PY_SRC); $('pyGo').onclick = runPy; $('smGo').onclick = runSm; }
+
+/* ======================================================================
+   05 · THE OPTIMISER — every plan for one category
+   ====================================================================== */
+let M5 = 0;
+function m5Draw(){ const c = CATS[M5], all = PLANS.map(p => ({ p, r: sim(c, p) })), B = BL[M5], O = OPT[M5], el = $('m5C'), w = W(el, 280, 560), h = 330, M = { l: 56, r: 14, t: 24, b: 34 }, s = svgIn(el, w, h);
+  const x = d3.scaleLinear().domain([d3.min(all, a => a.r.sell) - .02, 1.005]).range([M.l, w - M.r]), y = d3.scaleLinear().domain(d3.extent(all, a => a.r.margin)).nice().range([h - M.b, M.t]), dep = d3.scaleSequential(d3.interpolateRgb('#FDE7EF', '#7A0A35')).domain([0, .7]);
+  axes(s, x, y, w, h, M, 'Share of stock sold →', `All ${nf(PLANS.length)} plans · gross margin, AED`, d3.format('.0%'), v => aed(v).replace('AED ', ''), 6);
+  s.append('rect').attr('x', M.l).attr('y', M.t).attr('width', Math.max(0, x(SET.minSell) - M.l)).attr('height', h - M.b - M.t).attr('fill', 'rgba(156,163,175,.14)'); s.append('line').attr('x1', x(SET.minSell)).attr('x2', x(SET.minSell)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', ORG).attr('stroke-width', 1.6).attr('stroke-dasharray', '5 3'); s.append('text').attr('x', x(SET.minSell) - 4).attr('y', h - M.b - 6).attr('text-anchor', 'end').attr('font-size', 9.5).attr('font-weight', 800).attr('fill', ORG).text(`below ${pct(SET.minSell)} sold: not allowed`);
+  const g = s.append('g'); g.selectAll('circle').data(all).join('circle').attr('cx', a => x(a.r.sell)).attr('cy', a => y(a.r.margin)).attr('r', 0).attr('fill', a => dep(mean(a.p))).attr('opacity', a => a.r.sell >= SET.minSell ? .75 : .25)
+    .on('mousemove', (ev, a) => showTip(`Plan: ${a.p.map(d => Math.round(d * 100)).join(' · ')}% off<br>Margin ${aed(a.r.margin)} · ${pct(a.r.sell)} sold`, ev)).on('mouseleave', hideTip).transition().delay((a, i) => reduce ? 0 : (i % 300) * 3).duration(reduce ? 0 : 250).attr('r', 2.4);
+  [[B, 'Blanket 30 → 50 → 70', GREY], [O, 'Best plan', PRI]].forEach(([P, n, col], i) => { const cx = x(P.r.sell), cy = y(P.r.margin); s.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 0).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 3).transition().delay(reduce ? 0 : 1100 + i * 300).duration(reduce ? 0 : 400).attr('r', 10);
+    s.append('text').attr('x', cx - 14).attr('y', cy + (i ? -14 : 22)).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 800).attr('fill', i ? PRI : '#4B5563').attr('opacity', 0).text(`${n}: ${aed(P.r.margin)}`).transition().delay(reduce ? 0 : 1300 + i * 300).attr('opacity', 1); });
+  m5Ladder(); }
+function m5Ladder(){ const c = CATS[M5], B = BL[M5], O = OPT[M5], el = $('m5L'), w = W(el, 280, 520), h = 220, M = { l: 44, r: 14, t: 22, b: 28 }, s = svgIn(el, w, h), x = d3.scaleLinear().domain([0, WEEKS]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([c.p * .25, c.p * 1.04]).range([h - M.b, M.t]);
+  axes(s, x, y, w, h, M, 'Week of the sale →', 'Shelf price, AED', d => d < WEEKS ? 'W' + (d + 1) : '', d3.format('.0f'), WEEKS);
+  [[B, GREY, 'Blanket'], [O, PRI, 'Best']].forEach(([P, col, n], i) => { const pts = P.p.map((d, t) => [t, c.p * (1 - d)]).concat([[WEEKS, c.p * (1 - P.p[WEEKS - 1])]]); draw(s.append('path').datum(pts).attr('fill', 'none').attr('stroke', col).attr('stroke-width', i ? 3.5 : 2.5).attr('stroke-dasharray', i ? null : '6 4').attr('d', d3.line().x(d => x(d[0])).y(d => y(d[1])).curve(d3.curveStepAfter)));
+    P.p.forEach((d, t) => { if (t === 0 || d !== P.p[t - 1]) s.append('text').attr('x', x(t) + 4).attr('y', y(c.p * (1 - d)) + (i ? -6 : 14)).attr('font-size', 10).attr('font-weight', 800).attr('fill', col).text(`${Math.round(d * 100)}%`); }); });
+  const el2 = $('m5S'), s2 = svgIn(el2, w, h), y2 = d3.scaleLinear().domain([0, c.stock]).range([h - M.b, M.t]); axes(s2, x, y2, w, h, M, 'Week of the sale →', 'Units left', d => 'W' + d, d3.format('~s'), WEEKS);
+  [[B, GREY], [O, PRI]].forEach(([P, col], i) => { const pts = [[0, c.stock], ...P.r.wk.map(k => [k.t + 1, k.left])]; s2.append('path').datum(pts).attr('fill', i ? 'rgba(180,35,90,.1)' : 'none').attr('d', d3.area().x(d => x(d[0])).y0(h - M.b).y1(d => y2(d[1]))); draw(s2.append('path').datum(pts).attr('fill', 'none').attr('stroke', col).attr('stroke-width', i ? 3 : 2.5).attr('stroke-dasharray', i ? null : '6 4').attr('d', d3.line().x(d => x(d[0])).y(d => y2(d[1])))); });
+  const up = O.r.margin - B.r.margin;
+  $('m5K').innerHTML = `<div class="ms"><div class="k">Gross margin</div><div class="v" style="color:${PRI}">${up >= 0 ? '+' : ''}${aed(up)}</div><div class="s">${aed(B.r.margin)} → ${aed(O.r.margin)}</div></div><div class="ms"><div class="k">Stock sold</div><div class="v">${pct(O.r.sell)}</div><div class="s">blanket ${pct(B.r.sell)}</div></div><div class="ms"><div class="k">Average discount</div><div class="v">${pct(O.r.depth)}</div><div class="s">blanket ${pct(B.r.depth)}, on units sold</div></div><div class="ms"><div class="k">Elasticity used</div><div class="v">${c.est.toFixed(2)}</div><div class="s">from chapter 3</div></div>`;
+  $('m5N').innerHTML = `Best plan for ${c.n.toLowerCase()}: <b>${O.p.map(d => Math.round(d * 100) + '%').join(' → ')}</b>. ${O.p[0] < .3 ? 'It holds price early, while demand is still there, ' : O.p[0] > .3 ? 'It starts deeper than the blanket, because this category is elastic and fading fast, ' : 'It starts like the blanket '}and ${O.p[WEEKS - 1] < .7 ? 'never needs 70%.' : 'only goes to 70% at the very end.'}${O.ok ? '' : ' <b>No plan meets the sell-through floor; this is the best it can do.</b>'}`; }
+function m5Init(){ $('m5c').innerHTML = catOpts(0); $('m5c').onchange = e => { M5 = +e.target.value; m5Draw(); };
+  const upd = () => { reoptimise(); m5Draw(); if ($('m6H').innerHTML) m6Draw(); if ($('m7C').innerHTML) m7Draw(); };
+  $('m5sv').oninput = e => { SET.salv = +e.target.value; $('m5svv').textContent = pct(SET.salv) + ' of cost'; clearTimeout(m5Init.t); m5Init.t = setTimeout(upd, 120); };
+  $('m5ms').oninput = e => { SET.minSell = +e.target.value; $('m5msv').textContent = pct(SET.minSell); clearTimeout(m5Init.t); m5Init.t = setTimeout(upd, 120); };
+  whenVisible($('m5C'), m5Draw); }
+
+/* ======================================================================
+   06 · THE WHOLE RANGE
+   ====================================================================== */
+let M6 = 'opt';
+function m6Draw(){ const A = M6 === 'opt' ? OPT : BL, el = $('m6H'), w = W(el, 300, 760), sm = w < 520, M = { l: sm ? 100 : 130, r: sm ? 70 : 120, t: 28, b: 8 }, rh = 30, h = M.t + M.b + CATS.length * rh, cw = (w - M.l - M.r) / WEEKS;
+  let s = d3.select(el).select('svg'); if (s.empty() || +s.attr('data-w') !== w){ s = svgIn(el, w, h).attr('data-w', w); d3.range(WEEKS).forEach(t => s.append('text').attr('x', M.l + cw * (t + .5)).attr('y', 18).attr('text-anchor', 'middle').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', '#374151').text('W' + (t + 1)));
+    CATS.forEach((c, i) => { s.append('text').attr('x', M.l - 8).attr('y', M.t + i * rh + 19).attr('text-anchor', 'end').attr('font-size', sm ? 9.5 : 11).attr('font-weight', 600).attr('fill', '#1F2937').text(c.n); s.append('circle').attr('cx', 8).attr('cy', M.t + i * rh + 15).attr('r', 4).attr('fill', c.col); });
+    s.append('g').attr('class', 'cells'); s.append('g').attr('class', 'tx'); s.append('g').attr('class', 'mg'); }
+  const cells = CATS.flatMap((c, i) => A[i].p.map((d, t) => ({ i, t, d, k: i * WEEKS + t })));
+  s.select('.cells').selectAll('rect').data(cells, d => d.k).join(en => en.append('rect').attr('x', d => M.l + d.t * cw + 1.5).attr('y', d => M.t + d.i * rh + 1.5).attr('width', cw - 3).attr('height', rh - 3).attr('rx', 5).attr('fill', '#fff'))
+    .on('mousemove', (ev, d) => showTip(`<b>${CATS[d.i].n}</b> · week ${d.t + 1}<br>${pct(d.d)} off · AED ${Math.round(CATS[d.i].p * (1 - d.d))}`, ev)).on('mouseleave', hideTip).transition().delay(d => reduce ? 0 : d.t * 60 + d.i * 12).duration(reduce ? 0 : 350).attr('fill', d => d.d ? dcol(d.d) : '#F3F4F6');
+  s.select('.tx').selectAll('text').data(cells, d => d.k).join('text').attr('x', d => M.l + d.t * cw + cw / 2).attr('y', d => M.t + d.i * rh + 19).attr('text-anchor', 'middle').attr('font-size', sm ? 8.5 : 10).attr('font-weight', 700).attr('pointer-events', 'none').attr('fill', d => d.d >= .4 ? '#fff' : '#374151').text(d => Math.round(d.d * 100) + (sm ? '' : '%'));
+  s.select('.mg').selectAll('text').data(CATS.map((c, i) => ({ i, m: A[i].r.margin, d: OPT[i].r.margin - BL[i].r.margin })), d => d.i).join('text').attr('x', w - M.r + 8).attr('y', d => M.t + d.i * rh + 19).attr('font-size', sm ? 9.5 : 10.5).attr('font-weight', 800).attr('fill', d => M6 === 'opt' ? PRI : '#4B5563').text(d => M6 === 'opt' && !sm ? `${aed(d.m)} (+${Math.round(d.d / 1e3)}k)` : aed(d.m).replace('AED ', ''));
+  const tb = tot(BL), to = tot(OPT), T = M6 === 'opt' ? to : tb;
+  $('m6K').innerHTML = `<div class="ms"><div class="k">Gross margin, 12 categories</div><div class="v" style="color:${PRI}">${aed(T.margin)}</div><div class="s">${M6 === 'opt' ? `+${aed(to.margin - tb.margin)} (${pct(to.margin / tb.margin - 1)}) on the blanket` : 'the blanket sale'}</div></div><div class="ms"><div class="k">Margin rate</div><div class="v">${pct(T.margin / (T.rev + T.salvage), 1)}</div><div class="s">of clearance revenue</div></div><div class="ms"><div class="k">Average discount</div><div class="v">${pct(T.depth)}</div><div class="s">weighted by units sold</div></div><div class="ms"><div class="k">Stock sold</div><div class="v">${pct(1 - T.left / T.stock)}</div><div class="s">${nf(T.left)} units to the jobber</div></div>`;
+  m6Bridge(); }
+function m6Bridge(){ const el = $('m6B'), w = W(el, 280, 760), sm = w < 520, tb = tot(BL), to = tot(OPT), steps = CATS.map((c, i) => ({ n: c.n, v: OPT[i].r.margin - BL[i].r.margin, col: c.col })).sort((a, b) => b.v - a.v), h = 300, M = { l: 54, r: 10, t: 20, b: sm ? 92 : 76 }, s = svgIn(el, w, h);
+  const bars = [{ n: 'Blanket', a: 0, b: tb.margin, t: 1 }]; let run = tb.margin; steps.forEach(st => { bars.push({ n: st.n, a: run, b: run + st.v, col: st.col }); run += st.v; }); bars.push({ n: 'Optimised', a: 0, b: to.margin, t: 2 });
+  const x = d3.scaleBand().domain(bars.map(b => b.n)).range([M.l, w - M.r]).padding(.2), y = d3.scaleLinear().domain([tb.margin * .8, to.margin * 1.04]).range([h - M.b, M.t]); s.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => (v / 1e6).toFixed(1) + 'm'));
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickSizeOuter(0)).selectAll('text').attr('transform', 'rotate(-40)').attr('text-anchor', 'end').attr('dx', '-.4em').attr('dy', '.5em').attr('font-size', sm ? 8.5 : 10);
+  bars.forEach((b, i) => { const y0 = b.t ? y(y.domain()[0]) : y(Math.max(b.a, b.b)), y1 = b.t ? y(b.b) : y(Math.min(b.a, b.b)); s.append('rect').attr('x', x(b.n)).attr('width', x.bandwidth()).attr('rx', 3).attr('y', b.t ? h - M.b : y(b.a)).attr('height', 0).attr('fill', b.t === 1 ? GREY : b.t === 2 ? PRI : b.col)
+    .transition().delay(reduce ? 0 : i * 70).duration(reduce ? 0 : 450).attr('y', b.t ? y1 : y0).attr('height', b.t ? h - M.b - y1 : Math.max(1, y1 - y0));
+    if (i && i < bars.length - 1 && i < bars.length - 1) s.append('line').attr('x1', x(bars[i - 1].n) + x.bandwidth()).attr('x2', x(b.n)).attr('y1', y(b.a)).attr('y2', y(b.a)).attr('stroke', '#9CA3AF').attr('stroke-dasharray', '2 2');
+    if (b.t || x.bandwidth() > 26) s.append('text').attr('x', x(b.n) + x.bandwidth() / 2).attr('y', (b.t ? y(b.b) : y(Math.max(b.a, b.b))) - 5).attr('text-anchor', 'middle').attr('font-size', b.t ? 11 : 9).attr('font-weight', 800).attr('fill', '#111827').text(b.t ? (b.b / 1e6).toFixed(2) + 'm' : '+' + Math.round((b.b - b.a) / 1e3) + 'k'); }); }
+function m6Init(){ segBind('m6', v => { M6 = v; m6Draw(); }); whenVisible($('m6H'), m6Draw); }
+
+/* ======================================================================
+   07 · INSIGHTS
+   ====================================================================== */
+function m7Draw(){ const el = $('m7C'), w = W(el, 280, 620), h = 360, M = { l: 50, r: 16, t: 24, b: 36 }, s = svgIn(el, w, h), D = CATS.map((c, i) => ({ c, i, el: c.est, cover: c.stock / c.base, val: c.stock * c.c, first: OPT[i].p[0], avg: OPT[i].r.depth }));
+  const x = d3.scaleLinear().domain([-3.3, -.4]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([d3.min(D, d => d.cover) * .6, d3.max(D, d => d.cover) * 1.22]).range([h - M.b, M.t]), r = d3.scaleSqrt().domain([0, d3.max(D, d => d.val)]).range([0, w < 480 ? 15 : 22]);
+  axes(s, x, y, w, h, M, 'Elasticity (more negative = more price-sensitive) →', 'Weeks of stock at full price', d3.format('.1f'), d3.format('.0f'), 6);
+  const mx = -1.6, my = d3.median(D, d => d.cover); s.append('line').attr('x1', x(mx)).attr('x2', x(mx)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', '#9CA3AF').attr('stroke-dasharray', '4 3'); s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', y(my)).attr('y2', y(my)).attr('stroke', '#9CA3AF').attr('stroke-dasharray', '4 3');
+  [['Cut early, cut once', M.l + 6, M.t + 12, 'start'], ['Hold, then go deep late', w - M.r - 6, M.t + 12, 'end'], ['Small, early markdown', M.l + 6, h - M.b - 8, 'start'], ['Hold price', w - M.r - 6, h - M.b - 8, 'end']].forEach(([t, xx, yy, an]) => s.append('text').attr('x', xx).attr('y', yy).attr('text-anchor', an).attr('font-size', 11).attr('font-weight', 800).attr('fill', DEEP).attr('opacity', .7).text(t));
+  D.forEach(d => { d.x = d.tx = x(d.el); d.y = d.ty = y(d.cover); }); const fs = d3.forceSimulation(D).force('x', d3.forceX(d => d.tx).strength(.35)).force('y', d3.forceY(d => d.ty).strength(.35)).force('c', d3.forceCollide(d => r(d.val) + (w < 480 ? 11 : 16))).stop(); for (let k = 0; k < 220; k++) fs.tick(); D.forEach(d => { d.x = Math.max(M.l + 20, Math.min(w - M.r - 20, d.x)); d.y = Math.max(M.t + 26, Math.min(h - M.b - 20, d.y)); });
+  s.append('g').selectAll('line').data(D).join('line').attr('x1', d => d.tx).attr('y1', d => d.ty).attr('x2', d => d.x).attr('y2', d => d.y).attr('stroke', d => d.c.col).attr('stroke-width', 1).attr('opacity', .5); s.append('g').selectAll('circle').data(D).join('circle').attr('cx', d => d.tx).attr('cy', d => d.ty).attr('r', 2.5).attr('fill', d => d.c.col);
+  const g = s.append('g').selectAll('g').data(D).join('g').attr('transform', d => `translate(${d.x},${d.y})`).style('cursor', 'pointer').on('click', (ev, d) => { M5 = d.i; $('m5c').value = d.i; m5Draw(); $('m5').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); })
+    .on('mousemove', (ev, d) => showTip(`<b>${d.c.n}</b><br>Elasticity ${d.el.toFixed(2)} · ${d.cover.toFixed(1)} weeks of stock<br>Stock at cost ${aed(d.val)}<br>Best plan: ${OPT[d.i].p.map(v => Math.round(v * 100)).join(' · ')}%`, ev)).on('mouseleave', hideTip);
+  g.append('circle').attr('r', 0).attr('fill', d => dcol(d.first) === dcol(0) ? '#FDE7EF' : dcol(Math.max(.15, d.first))).attr('stroke', d => d.c.col).attr('stroke-width', 2.5).transition().delay((d, i) => reduce ? 0 : i * 60).duration(reduce ? 0 : 500).attr('r', d => r(d.val));
+  g.append('text').attr('y', d => -r(d.val) - 4).attr('text-anchor', 'middle').attr('font-size', w < 480 ? 8.5 : 10).attr('font-weight', 800).attr('fill', d => d.c.col).text(d => d.c.n);
+  g.append('text').attr('dy', '.35em').attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 800).attr('fill', d => d.first >= .4 ? '#fff' : DEEP).text(d => Math.round(d.first * 100) + '%');
+  const hold = D.filter(d => d.first === 0).map(d => d.c.n), deep = D.filter(d => d.first >= .4 && d.el < -1.6).map(d => d.c.n), tb = tot(BL), to = tot(OPT);
+  $('m7I').innerHTML = [['Price-sensitive categories clear with less', `${deep.length ? deep.join(', ') + ' start' : 'The most elastic categories start'} at 40% or more, and then stay put. One firm cut moves the stock; the blanket's 70% weeks give money away.`], ['Basics should hold price', `${hold.length ? hold.join(', ') : 'Inelastic basics'} ${hold.length === 1 ? 'keeps' : 'keep'} full price for weeks: customers buy them anyway, and a discount mostly lowers revenue.`], ['One sale, twelve plans', `Across the range the average discount falls from ${pct(tb.depth)} to ${pct(to.depth)}, while ${pct(1 - to.left / to.stock)} of stock still sells.`]].map(([t, p], i) => `<div class="ins"><span>${i + 1}</span><div><b>${t}</b><p>${p}</p></div></div>`).join(''); }
+function m7Init(){ whenVisible($('m7C'), m7Draw); }
+
+/* ======================================================================
+   08 · RE-PLAN EACH WEEK, AND THE MERCHANDISER NOTE
+   ====================================================================== */
+const M8 = { c: 0, wk: 2, x: -.2 };
+function m8Run(){ const c = CATS[M8.c], O = OPT[M8.c], dx = 1 + M8.x, done = sim(c, O.p, c.est, dx, 0), left = M8.wk ? done.wk[M8.wk - 1].left : c.stock;
+  const keep = sim(c, O.p, c.est, dx, M8.wk, left), rp = best(c, { demandX: dx, start: M8.wk, stock: left, fixed: O.p }), soldSoFar = c.stock - left, revSoFar = sum(done.wk.slice(0, M8.wk).map(k => k.rev));
+  const tot1 = revSoFar + keep.rev + keep.salvage - c.stock * c.c, tot2 = revSoFar + rp.r.rev + rp.r.salvage - c.stock * c.c;
+  const el = $('m8C'), w = W(el, 280, 560), h = 250, M = { l: 44, r: 14, t: 22, b: 28 }, s = svgIn(el, w, h), x = d3.scaleLinear().domain([0, WEEKS]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([c.p * .25, c.p * 1.04]).range([h - M.b, M.t]);
+  axes(s, x, y, w, h, M, 'Week →', 'Shelf price, AED', d => d < WEEKS ? 'W' + (d + 1) : '', d3.format('.0f'), WEEKS);
+  s.append('rect').attr('x', M.l).attr('y', M.t).attr('width', x(M8.wk) - M.l).attr('height', h - M.b - M.t).attr('fill', 'rgba(156,163,175,.15)'); if (M8.wk) s.append('text').attr('x', (M.l + x(M8.wk)) / 2).attr('y', M.t + 12).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 800).attr('fill', '#6B7280').text('done');
+  [[O.p, GREY, '6 4', 'Original plan'], [rp.p, PRI, null, 'Re-plan']].forEach(([p, col, da, n], i) => { const pts = p.map((d, t) => [t, c.p * (1 - d)]).concat([[WEEKS, c.p * (1 - p[WEEKS - 1])]]); draw(s.append('path').datum(pts).attr('fill', 'none').attr('stroke', col).attr('stroke-width', i ? 3.5 : 2.5).attr('stroke-dasharray', da).attr('d', d3.line().x(d => x(d[0])).y(d => y(d[1])).curve(d3.curveStepAfter))); s.append('text').attr('x', w - M.r).attr('y', M.t + 12 + i * 14).attr('text-anchor', 'end').attr('font-size', 10.5).attr('font-weight', 800).attr('fill', col).text(`${n}: ${p.slice(M8.wk).map(d => Math.round(d * 100)).join(' · ')}%`); });
+  $('m8K').innerHTML = `<div class="ms"><div class="k">Sold by week ${M8.wk}</div><div class="v">${nf(soldSoFar)}</div><div class="s">forecast ${nf(c.stock - (M8.wk ? sim(c, O.p).wk[M8.wk - 1].left : c.stock))}</div></div><div class="ms"><div class="k">Keep the old plan</div><div class="v">${aed(tot1)}</div><div class="s">${pct(1 - keep.left / c.stock)} sold</div></div><div class="ms"><div class="k">Re-plan</div><div class="v" style="color:${PRI}">${aed(tot2)}</div><div class="s">${pct(rp.r.sell)} sold · ${tot2 - tot1 >= 0 ? '+' : ''}${aed(tot2 - tot1)}</div></div>`;
+  M8.res = { c, O, rp, soldSoFar, tot1, tot2, keep }; }
+function m8Init(){ $('m8c').innerHTML = catOpts(0); $('m8c').onchange = e => { M8.c = +e.target.value; m8Run(); };
+  $('m8w').oninput = e => { M8.wk = +e.target.value; $('m8wv').textContent = M8.wk ? `after week ${M8.wk}` : 'before the sale'; m8Run(); }; $('m8x').oninput = e => { M8.x = +e.target.value; $('m8xv').textContent = (M8.x >= 0 ? '+' : '') + pct(M8.x); m8Run(); }; whenVisible($('m8C'), m8Run);
+  $('m8Go').onclick = () => { const { c, O, rp, soldSoFar, tot1, tot2 } = M8.res, i = M8.c, E = EL[i].ctrl;
+    const data = { category: c.n, fullPriceAED: c.p, unitCostAED: c.c, stockAtStart: c.stock, elasticity: +E.b.toFixed(2), elasticity95: [+E.lo.toFixed(2), +E.hi.toFixed(2)], naiveElasticity: +EL[i].naive.b.toFixed(2), weeksDone: M8.wk, demandVsForecast: pct(M8.x), unitsSoldSoFar: Math.round(soldSoFar), originalPlanPctOff: O.p.map(d => Math.round(d * 100)), replanPctOff: rp.p.map(d => Math.round(d * 100)), marginIfKeepAED: Math.round(tot1), marginIfReplanAED: Math.round(tot2), blanketMarginAED: Math.round(BL[i].r.margin), salvageShareOfCost: SET.salv, sellThroughFloor: SET.minSell };
+    const ch = rp.p.slice(M8.wk).some((d, t) => d !== O.p[M8.wk + t]);
+    const rules = `**${c.n}: markdown note after week ${M8.wk}**\n- **Where we are:** ${nf(soldSoFar)} of ${nf(c.stock)} units sold; demand is running ${M8.x >= 0 ? 'ahead of' : 'behind'} forecast by ${pct(Math.abs(M8.x))}.\n- **Why the plan looks like this:** elasticity ${E.b.toFixed(2)} (95% range ${E.lo.toFixed(2)} to ${E.hi.toFixed(2)}): a 10% price cut lifts units by about ${pct(Math.pow(.9, E.b) - 1)}.\n- **Next weeks:** ${ch ? `move to ${rp.p.slice(M8.wk).map(d => Math.round(d * 100) + '%').join(' → ')} instead of ${O.p.slice(M8.wk).map(d => Math.round(d * 100) + '%').join(' → ')}` : `keep the plan: ${O.p.slice(M8.wk).map(d => Math.round(d * 100) + '%').join(' → ')}`}.\n- **Money:** expected gross margin ${aed(tot2)}${ch ? `, ${aed(tot2 - tot1)} more than keeping the old plan` : ''}; the blanket sale would make ${aed(BL[i].r.margin)}.\n- **Watch:** if week ${M8.wk + 1} sells ${M8.x < 0 ? 'below' : 'above'} the new forecast, re-run before the next price change.\n**Decision needed:** approve the ${ch ? 'new' : 'current'} ladder for the stores by Thursday.`;
+    streamOrRules($('m8Out'), $('m8Go'), 'You are a retail pricing analyst at a value fashion brand in the UAE. From the JSON only, write a short markdown note for the category merchandiser: bold headline; bullets for Where we are, Why the plan looks like this (explain elasticity in plain words), Next weeks (the price ladder), Money (margin comparison), Watch; end with a bold Decision needed line. Plain words, AED, no invented numbers.', JSON.stringify(data), rules); }; }
+
+/* ======================================================================
+   IMPACT · streamgraph and bullet chart
+   ====================================================================== */
+function drawStream(k){ const A = k === 'after' ? OPT : BL, el = $('strm'), w = Math.max(290, Math.min(el.clientWidth || 560, 640)), h = 320, M = { l: 10, r: 10, t: 16, b: 28 }, s = svgIn(el, w, h), rows = d3.range(WEEKS + 1).map(t => { const o = { t }; CATS.forEach((c, i) => { const wk = A[i].r.wk[Math.min(t, WEEKS - 1)]; o[c.k] = t < WEEKS ? wk.q : 0; }); return o; });
+  const st = d3.stack().keys(CATS.map(c => c.k)).offset(d3.stackOffsetWiggle).order(d3.stackOrderInsideOut)(rows), x = d3.scaleLinear().domain([0, WEEKS]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([d3.min(st, l => d3.min(l, d => d[0])), d3.max(st, l => d3.max(l, d => d[1]))]).range([h - M.b, M.t]);
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(WEEKS).tickFormat(d => d < WEEKS ? 'W' + (d + 1) : 'end'));
+  const area = d3.area().x(d => x(d.data.t)).y0(d => y(d[0])).y1(d => y(d[1])).curve(d3.curveBasis), flat = d3.area().x(d => x(d.data.t)).y0(d => y((d[0] + d[1]) / 2)).y1(d => y((d[0] + d[1]) / 2)).curve(d3.curveBasis);
+  s.selectAll('path.l').data(st).join('path').attr('class', 'l').attr('fill', d => CATS[CI[d.key]].col).attr('opacity', .88).attr('d', flat).on('mousemove', (ev, d) => { const c = CATS[CI[d.key]], i = CI[d.key]; showTip(`<b>${c.n}</b><br>${nf(c.stock - A[i].r.left)} units sold in 8 weeks · ${pct(A[i].r.sell)}`, ev); }).on('mouseleave', hideTip).transition().duration(reduce ? 0 : 900).attr('d', area);
+  const T = tot(A); s.append('text').attr('x', w - M.r).attr('y', 12).attr('text-anchor', 'end').attr('font-size', 11).attr('font-weight', 800).attr('fill', DEEP).text(`${nf(T.stock - T.left)} units · average ${pct(T.depth)} off`);
+  $('strmL').innerHTML = CATS.map(c => `<span><i style="background:${c.col}"></i>${c.n}</span>`).join(''); }
+function drawBullet(k){ const A = k === 'after' ? OPT : BL, el = $('bul'), w = Math.max(290, Math.min(el.clientWidth || 560, 640)), sm = w < 460, rh = 24, M = { l: sm ? 96 : 116, r: 54, t: 22, b: 24 }, h = M.t + M.b + CATS.length * rh, s = svgIn(el, w, h), x = d3.scaleLinear().domain([0, 1]).range([M.l, w - M.r]);
+  s.append('g').attr('class', 'axis').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.0%'))); s.append('text').attr('x', w - M.r + 6).attr('y', 14).attr('font-size', 9.5).attr('font-weight', 800).attr('fill', '#6B7280').text('margin');
+  CATS.forEach((c, i) => { const yy = M.t + i * rh, r = A[i].r, mr = r.margin / (r.rev + r.salvage); [[.6, '#F3F4F6'], [.85, '#E5E7EB'], [1, '#D1D5DB']].reverse().forEach(([v, col]) => s.append('rect').attr('x', M.l).attr('y', yy + 3).attr('width', x(v) - M.l).attr('height', rh - 6).attr('fill', col));
+    s.append('rect').attr('x', M.l).attr('y', yy + 8).attr('height', rh - 16).attr('width', 0).attr('fill', c.col).transition().delay(reduce ? 0 : i * 40).duration(reduce ? 0 : 600).attr('width', x(r.sell) - M.l);
+    s.append('line').attr('x1', x(SET.minSell)).attr('x2', x(SET.minSell)).attr('y1', yy + 2).attr('y2', yy + rh - 2).attr('stroke', DEEP).attr('stroke-width', 2.5);
+    s.append('text').attr('x', M.l - 6).attr('y', yy + rh / 2 + 4).attr('text-anchor', 'end').attr('font-size', sm ? 9 : 10.5).attr('fill', '#1F2937').text(c.n);
+    s.append('text').attr('x', w - M.r + 6).attr('y', yy + rh / 2 + 4).attr('font-size', 10.5).attr('font-weight', 800).attr('fill', mr < .2 ? '#B91C1C' : '#111827').text(pct(mr)); });
+  $('bulL').innerHTML = `<span><i style="background:${PRI}"></i>Stock sold in 8 weeks</span><span><i class="bar"></i>${pct(SET.minSell)} floor</span><span>Right: gross margin rate</span>`; }
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+function boot(){ hero(); m1Init(); m2Init(); m3Init(); pyInit(); m5Init(); m6Init(); m7Init(); m8Init();
+  let sk = 'after', bk = 'after'; whenVisible($('strm'), () => drawStream(sk)); whenVisible($('bul'), () => drawBullet(bk)); segBind('strm', v => { sk = v; drawStream(v); }); segBind('bul', v => { bk = v; drawBullet(v); });
+  let rt, lw = innerWidth; window.addEventListener('resize', () => { if (innerWidth === lw) return; lw = innerWidth; clearTimeout(rt); rt = setTimeout(() => { if ($('m1C').innerHTML) m1Draw(); if ($('m2C').innerHTML) m2Draw(); if ($('m3C').innerHTML) m3Draw(); if ($('m5C').innerHTML) m5Draw(); if ($('m6H').innerHTML) m6Draw(); if ($('m7C').innerHTML) m7Draw(); if ($('m8C').innerHTML) m8Run(); if ($('strm').innerHTML) drawStream(sk); if ($('bul').innerHTML) drawBullet(bk); }, 300); });
+  setMode(); }
+if (hasD3) boot(); else document.querySelector('#solution .wrap').insertAdjacentHTML('beforeend', '<p class="note">The interactive chapters need D3, which could not load.</p>');
+
+})();
+
+</script>
+</body>
+</html>
