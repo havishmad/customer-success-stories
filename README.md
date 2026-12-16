@@ -30,5 +30,5 @@ Or use Add → Embed Code → Embed HTML and paste:
 Any story can be linked directly, e.g. `index.html#consumer-durables-manufacturing-gantry-3d-model/video` (format: `html`, `pdf` or `video`).
 
 ## Adding a new story
-1. Add `html/<slug>.html`, `pdf/<slug>.pdf`, `video/<slug>.mp4` and `thumbs/<slug>.jpg` (640×400).
+1. Add `html/<slug>.html`, `pdf/<slug>.pdf`, `video/<slug>.mp4` and `thumbs/<slug>.jpg` (1200×600, 2:1).
 2. Add an entry to the `STORIES` array at the top of the script in `index.html` (`company` holds the industry; also org, function, title, desc, slug, base). If the function is new, add it to one of the `FAMILIES`.
