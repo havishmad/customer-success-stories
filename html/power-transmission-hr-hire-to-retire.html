@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power Transmission · Employee 360, Hire to Retire | HMC Case Study</title>
+<meta name="description" content="How Havish M Consulting joined eleven HR systems at a leading power transmission company into one employee record, from data consolidation and BRD to a hire-to-retire timeline that puts pulse, pay, comments and exit signals together.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root{
+  --pri:#3446C9; --deep:#121733; --acc:#FF7A1A; --bad:#D64545; --good:#12B886; --amb:#CF8F14; --blu:#3B82C4;
+  --ok:#12B886; --late:#CF8F14; --prog:#3B82C4; --none:#A9B4C2;
+  --pri-15:rgba(52,70,201,.15); --acc-15:rgba(255,122,26,.18);
+  --bg:#F5F6FB; --text:#121733; --muted:#5B6168; --card:#FFFFFF; --line:#E2E4E7; --chip:#EEF0F2;
+  --radius:12px; --shadow:0 1px 2px rgba(18,23,51,.06),0 8px 24px rgba(18,23,51,.08);
+  --serif:"DM Serif Display",Georgia,serif; --sans:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0;line-height:1.15}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.2rem}
+p{margin:0}
+.wrap{max-width:1260px;margin:0 auto;padding:0 24px}
+section{padding:64px 0}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--muted);max-width:800px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+.sec-head{margin-bottom:28px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logos{display:flex;align-items:center;gap:16px}
+.logos img{height:44px;width:auto;object-fit:contain}
+.logos img.cl{height:30px}
+.vdiv{width:1px;height:36px;background:var(--line)}
+.tagline{font-size:.8rem;color:var(--muted);letter-spacing:.04em}
+.tagline b{color:var(--pri);font-weight:700}
+.hero{background:radial-gradient(120% 140% at 88% 0%,#1E2A78 0%,#121733 45%,#0A0D22 100%);color:#fff;padding:76px 0 70px;position:relative;overflow:hidden}
+.hero canvas{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none}
+.hero .eyebrow{color:#FFC233}
+.hero h1{color:#fff;font-size:clamp(2.3rem,5.4vw,3.8rem);max-width:720px;position:relative;z-index:1}
+.hero h1 em{font-style:normal;color:#FFC233}
+.hero .sub{font-size:clamp(1.05rem,2vw,1.2rem);color:rgba(255,255,255,.86);max-width:640px;margin-top:18px;position:relative;z-index:1}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;position:relative;z-index:1}
+.pill{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px;font-size:.85rem;color:#fff;background:rgba(255,255,255,.06)}
+.pill span{color:#FFC233;font-weight:700;margin-right:6px}
+.kpis{margin-top:-30px;position:relative;z-index:2;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{padding:22px 20px;border-top:3px solid var(--acc)}
+.kpi .label{font-size:.82rem;color:var(--muted);font-weight:500}
+.kpi .val{font-family:var(--serif);font-size:clamp(1.9rem,4vw,2.6rem);color:var(--pri);line-height:1.1;margin-top:6px;white-space:nowrap}
+.kpi .val small{font-family:var(--sans);font-size:.9rem;color:var(--muted);margin-left:4px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;margin-top:8px;padding:2px 8px;border-radius:999px;background:rgba(255,122,26,.1);color:var(--good)}
+.footnote{font-size:.78rem;color:var(--muted);margin-top:14px}
+.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chc{padding:24px}
+.ico{width:44px;height:44px;border-radius:10px;background:var(--pri-15);display:grid;place-items:center;margin-bottom:16px}
+.ico svg{width:22px;height:22px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chc h3{margin-bottom:8px}
+.chc p{font-size:.92rem;color:#2B3150}
+.tl{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tl::before{content:"";position:absolute;left:10%;right:10%;top:27px;height:3px;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:2px;opacity:.55}
+.tl-step{position:relative;background:none;border:0;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px 8px}
+.tl-dot{width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:1.25rem;color:var(--pri);transition:all .25s;position:relative;z-index:1}
+.tl-name{font-weight:700;font-size:.95rem}
+.tl-dur{font-size:.75rem;color:var(--muted);margin-top:-8px}
+.tl-step:hover .tl-dot{border-color:var(--pri)}
+.tl-step[aria-expanded="true"] .tl-dot{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 6px var(--pri-15)}
+.tl-step:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:8px}
+.tl-panel{display:none;padding:24px 28px;margin-top:20px;border-left:4px solid var(--acc)}
+.tl-panel.open{display:block;animation:fadeUp .35s ease}
+.tl-panel h3{margin-bottom:6px}
+.tl-panel ul{margin:12px 0 0;padding-left:20px;color:#2B3150}
+.tl-panel li{margin:6px 0}
+.tl-panel .deliv{margin-top:14px;font-size:.85rem;color:var(--muted)}
+.tl-panel .deliv b{color:var(--pri)}
+.tl-hint{text-align:center;color:var(--muted);font-size:.8rem;margin-top:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px;gap:4px}
+.seg button{border:0;background:none;font:inherit;font-size:.82rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;color:var(--muted);transition:all .2s}
+.seg button[aria-pressed="true"]{background:var(--deep);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg.sm button{font-size:.76rem;padding:5px 10px}
+.mod-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.mod-head h3{font-size:1.5rem}
+.mod-head p{font-size:.88rem;color:var(--muted);max-width:720px;margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#FFC233;font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.module{margin-bottom:54px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;color:var(--deep);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.go:hover{background:#178A65;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+
+.logos img.cl{height:40px}
+.hero{background:radial-gradient(110% 140% at 85% 10%,#1E2A78 0%,#121733 50%,#0A0D22 100%)}
+.hero .eyebrow,.hero .pill span{color:#FFC233}
+.hero h1 em{color:#FFC233;font-style:italic}
+.badge{color:#FFC233}
+.kpi{border-top:3px solid var(--pri)}
+.chc p,.tl-panel ul,.tk p{color:#40454C}
+.tl::before{background:linear-gradient(90deg,var(--pri),var(--acc))}
+.module .btn.go,.btn.go{background:var(--deep);border-color:var(--deep);color:#fff}
+.module .btn.go:hover,.btn.go:hover{background:#000;color:#fff}
+.btn.sm{padding:6px 10px;font-size:.74rem}
+.btn.ai{background:linear-gradient(110deg,#121733 0%,#3446C9 38%,#FFC233 50%,#3446C9 62%,#121733 100%);background-size:260% 100%;color:#fff;border-color:transparent;animation:shim 3.2s linear infinite}
+.btn.ai:hover{color:#fff;filter:brightness(1.1)} .btn.ai[disabled]{opacity:.7;cursor:progress}
+@keyframes shim{from{background-position:130% 0}to{background-position:-130% 0}}
+.chart svg{width:100%;height:auto;display:block}
+.axis text{font-family:var(--sans);font-size:10.5px;fill:var(--muted)}
+.axis line,.axis path{stroke:var(--line)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3} .grid path{display:none}
+.ckey{display:flex;gap:12px;font-size:.72rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.ckey span{display:inline-flex;align-items:center;gap:6px}
+.ckey i{width:11px;height:11px;border-radius:3px;display:inline-block}
+h4.lbl{margin:0 0 8px;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ms{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ms .k{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.ms .v{font-family:var(--serif);font-size:1.35rem;color:var(--deep);line-height:1.15;font-variant-numeric:tabular-nums}
+.ms .v.neg{color:var(--bad)} .ms .v.pos{color:var(--good)}
+.ms .s{font-size:.68rem;color:var(--muted)} .ms .s b.neg{color:var(--bad)} .ms .s b.pos{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+select.sel,input.inp{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:600 .78rem var(--sans);background:#fff;color:var(--deep);width:100%;min-width:0}
+.note{font-size:.72rem;color:var(--muted);line-height:1.45;margin:0}
+.pill2{display:inline-flex;align-items:center;gap:6px;font:800 .62rem var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill2.off{background:#E9EDEC;color:#5B6168} .pill2.on{background:#E8EBFA;color:#3446C9}
+.pill2 i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill2.on i{animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.tag{font:800 .6rem var(--sans);letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;white-space:nowrap;display:inline-block}
+.tag.r{background:#FBE3E3;color:#9B1C1C} .tag.a{background:#FFF0CC;color:#7A5600} .tag.g{background:#DDF1E7;color:#146B48} .tag.n{background:#E9EDEC;color:#5B6168} .tag.b{background:#DFEBF7;color:#1D4F86}
+.spark{color:#FFC233;display:inline-block;animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.4;transform:scale(.8) rotate(20deg)}}
+.aikey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;padding:16px 18px;margin:0 0 32px;align-items:center;border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,#3446C9,#FF7A1A,#3B82C4,#12B886,#3446C9) border-box;background-size:100% 100%,300% 100%;animation:bord 9s linear infinite}
+@keyframes bord{to{background-position:0 0,300% 0}}
+.aikey h3{margin:0;font:400 1.35rem var(--serif);color:var(--deep)}
+.krow{display:grid;grid-template-columns:minmax(0,1.4fr) 150px auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.krow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 .78rem var(--mono);color:var(--deep);background:#fff;min-width:0;width:100%}
+.kfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.74rem}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:.74rem;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--pri)}
+.rng b{font-variant-numeric:tabular-nums;color:var(--deep)}
+.out{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.8rem;line-height:1.55;color:#2A2E33}
+.out ul{margin:4px 0 8px;padding-left:18px} .out p{margin:0 0 6px}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-right:3px;animation:blink 1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+.split{display:grid;overflow:hidden}
+.split>div{min-width:0;padding:14px}
+.side{background:#F8F8F9;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.tile h5{margin:0 0 2px;font-size:.84rem;color:var(--deep)}
+.tile .sub{font-size:.7rem;color:var(--muted);margin:0 0 6px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .g2>*{min-width:0}
+.d1{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} .d1>div+div{border-left:1px solid var(--line)}
+.sm2{grid-template-columns:300px minmax(0,1fr)} .sm2>div:first-child{border-right:1px solid var(--line)}
+.tab{width:100%;border-collapse:collapse;font-size:.74rem}
+.tab th{text-align:left;font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:6px;white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.tab td{padding:6px;border-bottom:1px solid #EEF0F2;vertical-align:middle}
+.tab td.r,.tab th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tab tbody tr[data-i]{cursor:pointer} .tab tr.on td{background:#EEF0FB}
+.scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.drop{border:1.5px dashed #C9CDD2;border-radius:10px;padding:9px;text-align:center;font-size:.72rem;color:var(--muted);background:#fff;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--pri);background:#EEF0FB;color:var(--deep)}
+.drop b{display:block;color:var(--deep);font-size:.78rem;margin-bottom:2px}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:.78rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--pri)} .chk b{display:block;color:var(--deep)} .chk span{color:var(--muted);font-size:.7rem}
+.chk.on{border-color:var(--pri);background:#F8F9FE}
+
+/* ---------- Power Transmission · Employee 360 ---------- */
+.spw{display:inline-flex;align-items:center;gap:8px;font:800 1.02rem/1 var(--sans);letter-spacing:.14em;color:#121733;white-space:nowrap}.spw i{font-style:normal;font-weight:500;color:#FF7A1A;letter-spacing:.14em}.spw::before{content:"";width:6px;height:26px;border-radius:3px;background:linear-gradient(180deg,#3446C9,#FF7A1A)}
+@media (max-width:640px){.spw{font-size:.8rem;letter-spacing:.08em}.spw i{letter-spacing:.08em}.spw::before{height:20px}}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:center}
+.hk{position:relative;width:100%;border-radius:22px;background:radial-gradient(circle at 50% 50%,rgba(255,122,26,.12),rgba(255,255,255,.02) 60%);border:1px solid rgba(255,255,255,.14);padding:10px}.hk svg{display:block;width:100%;height:auto}
+.hlab{font:800 15px var(--sans);fill:#FFC233;letter-spacing:.04em}.hsn{font:700 9.5px var(--sans);fill:#D9DDF5}
+h4{margin:0 0 6px;font:400 1.25rem/1.2 var(--serif);color:var(--deep)}h5{margin:0 0 6px;font-size:.84rem;color:var(--deep)}
+.chap{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 18px}.chap a{font:700 .72rem var(--sans);padding:7px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--deep);text-decoration:none;transition:all .2s}.chap a:hover{border-color:var(--pri);color:var(--pri)}.chap a.hot{background:var(--deep);color:#fff;border-color:var(--deep)}
+.star-mod{border:2px solid var(--pri);box-shadow:0 22px 60px rgba(52,70,201,.14)}
+.srcs{font-size:.68rem;color:var(--muted);margin-top:10px}
+.vplg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.7rem;color:var(--muted);margin-top:8px}.vplg span{display:inline-flex;align-items:center;gap:5px}.vplg i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.brow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.76rem;color:var(--muted)}.brow label{display:flex;align-items:center;gap:6px}.brow select{font:600 .78rem var(--sans);min-height:36px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 8px;color:var(--deep);max-width:100%}
+.tl6{grid-template-columns:repeat(6,1fr)}.tl6::before{left:8%;right:8%}
+.g2s{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}.g2s.mt,.mt{margin-top:16px}
+.side{padding:16px 18px;box-shadow:none;border:1px solid var(--line);min-height:120px}
+.ztag{display:inline-flex;align-items:center;gap:6px;font:700 .66rem var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);border-radius:99px;padding:4px 10px;margin-bottom:8px}
+.fch{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}.fch code{font:600 .68rem var(--mono);background:#F1F3FB;border:1px solid #E3E6F4;color:var(--deep);border-radius:6px;padding:3px 7px}
+.side>p{font-size:.8rem;color:#3B4160;margin:0 0 6px}.sgw{display:flex;align-items:center;gap:14px;margin:12px 0}.sgw>div{display:flex;flex-direction:column;font-size:.72rem;color:var(--muted)}.sgw b{font:800 1.3rem var(--mono);color:var(--deep)}
+.gauge{width:78px;height:78px;flex:none}.gv{font:800 16px var(--mono);fill:var(--deep)}
+.snt{font:700 11.5px var(--sans)}.snq{font:700 10px var(--mono)}.hubt{font:400 21px var(--serif);fill:#fff}.hubs{font:700 10px var(--sans);fill:#FFC233;letter-spacing:.08em;text-transform:uppercase}
+.snode rect{transition:fill .25s}.snode:hover rect{filter:drop-shadow(0 4px 10px rgba(18,23,51,.16))}.snode:focus{outline:none}.snode:focus-visible rect{stroke-width:3}
+/* 02 consolidation */
+.msteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.mst{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;font:700 .72rem var(--sans);color:var(--muted);cursor:pointer;text-align:left;transition:all .25s}.mst b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#EEF0FB;color:var(--pri);font-size:.7rem}
+.mst.done{color:var(--deep)}.mst.done b{background:var(--ok,#17A673);color:#fff}.mst.on{border-color:var(--pri);background:var(--pri);color:#fff}.mst.on b{background:#fff;color:var(--pri)}
+.mtxt{font-size:.82rem;color:var(--ink,#2A2E33);margin:0 0 12px;min-height:2.4em}
+.mcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;animation:rin .5s both;animation-delay:var(--d,0s);transition:border-color .3s,box-shadow .3s}
+.rcard.matched{border-color:var(--pri);box-shadow:0 0 0 3px rgba(52,70,201,.12)}
+.rch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:.8rem;color:var(--deep)}.mscore{font:700 .66rem var(--mono);background:#E8F7F0;color:#0F7A52;border-radius:99px;padding:3px 8px;white-space:nowrap}
+.rrow{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr) auto;gap:8px;align-items:center;padding:5px 0;border-top:1px dashed #E6E8F4;font-size:.74rem;color:var(--muted)}.rrow code{font:600 .72rem var(--mono);color:var(--deep);word-break:break-word}.rrow em{font-style:normal;font:700 .6rem var(--sans);color:var(--pri);background:#EEF0FB;border-radius:99px;padding:2px 7px;white-space:nowrap}
+.rrow.flash code{animation:flash 1.2s ease}
+@keyframes flash{0%{background:rgba(255,194,51,.0)}25%{background:rgba(255,194,51,.55)}100%{background:rgba(255,194,51,0)}}
+@keyframes rin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.rcard.gold{opacity:.35;filter:grayscale(1);border-style:dashed;animation:none;transition:all .6s}.rcard.gold.show{opacity:1;filter:none;border:2px solid var(--acc);box-shadow:0 14px 40px rgba(255,122,26,.18);background:linear-gradient(180deg,#FFF8F2,#fff)}.rcard.gold.show .rrow{animation:rin .45s both;animation-delay:var(--d,0s)}
+.dqn{font:700 11px var(--sans);fill:var(--deep)}.dqv{font:800 11px var(--mono);fill:var(--pri)}
+/* 03 BRD */
+.brw{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px}
+.brt-l{display:flex;flex-direction:column;gap:6px}.brt{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;font:700 .74rem var(--sans);color:var(--muted);cursor:pointer;text-align:left;transition:all .2s}.brt b{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:#EEF0FB;color:var(--pri);font-size:.66rem;flex:none}.brt.on{background:var(--deep);border-color:var(--deep);color:#fff}.brt.on b{background:var(--acc);color:#fff}
+.doc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 22px;box-shadow:0 10px 30px rgba(18,23,51,.06);position:relative;overflow:hidden}.doc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--pri),var(--acc))}
+.dochead{display:flex;justify-content:space-between;gap:10px;font:700 .64rem var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #EEF0F7;padding-bottom:8px;margin-bottom:12px}
+.doct{display:flex;flex-direction:column}.drow{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);gap:14px;padding:9px 0;border-top:1px solid #F0F1F8;font-size:.8rem;animation:rin .45s both;animation-delay:var(--d,0s)}.drow b{color:var(--deep)}.drow span{color:#3B4160}
+.ta{width:100%;font:500 .76rem/1.5 var(--mono);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--deep);background:#FBFBFE;resize:vertical}
+/* 04 model */
+.tbn{font:700 11px var(--mono)}.mflow{animation:dash 1.4s linear infinite}@keyframes dash{to{stroke-dashoffset:-20}}
+/* 05 journey */
+.stgs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}.stg{flex:1 1 auto;text-align:center;font:700 .68rem var(--sans);padding:7px 8px;border-radius:8px;background:#F1F2F9;color:#9AA0BC;transition:all .35s;position:relative}.stg.on{background:linear-gradient(135deg,var(--pri),#5B6BE0);color:#fff}.stg.ex{background:linear-gradient(135deg,#E0483E,#FF7A1A)}.stg.na{opacity:.45;text-decoration:line-through}
+.jctl{margin-bottom:10px}.jctl input[type=range]{flex:1 1 200px;accent-color:var(--acc)}
+.jw{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;align-items:start}
+.jside{padding:14px 16px}.pers{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.pers b{font:800 .95rem var(--mono);color:var(--pri)}.pers span{font-size:.72rem;color:var(--muted)}
+.jnow{display:flex;gap:10px;align-items:center}.gauge2{width:108px;flex:none}.gv2{font:800 22px var(--mono);fill:var(--deep)}.gs2{font:700 9px var(--sans);fill:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.mir2{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;flex:1}.mir2 div{display:flex;flex-direction:column}.mir2 span{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.mir2 b{font:800 .8rem var(--mono);color:var(--deep)}
+.mom{margin:10px 0;padding:10px 12px;border-radius:10px;background:linear-gradient(135deg,#FFF4EA,#FFFBF6);border:1px solid #FFD7B5;font-size:.76rem;color:#5A3A1F}.mom.new{animation:rin .4s both}.mom b{display:block;font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;color:var(--acc);margin-bottom:3px}
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.feed li{display:flex;gap:8px;font-size:.72rem;color:#3B4160}.feed i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.68rem;color:var(--c);border:1.5px solid var(--c);background:#fff}.feed b{color:var(--deep)}
+.lnl{font:700 9.5px var(--sans);fill:var(--muted);text-transform:uppercase;letter-spacing:.05em}.yrl{font:700 10px var(--mono);fill:#9AA0BC}.evi{font:800 11px var(--sans)}.tl2{font:700 9.5px var(--sans)}.vq{font:900 13px var(--serif);fill:#fff}
+.blip{animation:blip 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes blip{50%{transform:scale(1.7);opacity:.55}}
+/* 06 patterns */
+.pnl{font:700 11px var(--sans);fill:var(--deep)}.dvn{font:600 11px var(--sans);fill:var(--deep)}
+.rsk{list-style:none;margin:0 0 8px;padding:0}.rsk li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px dashed #E6E8F4;font-size:.74rem}.rsk b{color:var(--deep)}.rsk span{color:var(--muted);text-align:right}
+/* 08 privacy */
+.pvg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.pvf{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:3px;min-height:92px;animation:rin .4s both;animation-delay:var(--d,0s);transition:all .3s}.pvf span{font-size:.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.pvf b{font-size:.8rem;color:var(--deep);word-break:break-word}.pvf em{margin-top:auto;font-style:normal;font:700 .6rem var(--sans);color:#0F7A52}
+.pvf.part{background:#FFF8EF;border-color:#FFD7B5}.pvf.part em{color:var(--acc)}.pvf.hid{background:repeating-linear-gradient(135deg,#F4F5FA 0 8px,#ECEEF6 8px 16px)}.pvf.hid b{color:#A3A8C2;filter:blur(.4px)}.pvf.hid em{color:#9AA0BC}
+.sll{font:700 11px var(--sans);fill:var(--deep)}
+@media (max-width:980px){.hero-grid,.g2s,.jw{grid-template-columns:minmax(0,1fr)}.pvg{grid-template-columns:repeat(3,minmax(0,1fr))}.mcards{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.tl6{grid-template-columns:repeat(6,minmax(0,1fr))}.tl6 .tl-name{font-size:.62rem}.msteps{grid-template-columns:repeat(5,minmax(0,1fr))}.mst span{display:none}.mst{justify-content:center;padding:8px 4px}.brw{grid-template-columns:minmax(0,1fr)}.brt-l{flex-direction:row;flex-wrap:wrap}.brt{flex:1 1 40%}.drow{grid-template-columns:minmax(0,1fr);gap:2px}.pvg{grid-template-columns:repeat(2,minmax(0,1fr))}.stg{font-size:.6rem;padding:6px 4px}.doc{padding:14px}}
+@media (prefers-reduced-motion:reduce){.rcard,.drow,.pvf,.mom.new,.rcard.gold.show .rrow{animation:none}.mflow,.blip{animation:none}}
+@media print{.aikey,.brow,.seg,.chap{display:none!important}.rcard.gold{opacity:1;filter:none}}
+
+
+
+
+.qa{display:flex;gap:6px;flex-wrap:wrap}
+.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:700 .72rem var(--sans);color:var(--deep);cursor:pointer}
+.chipb:hover{border-color:var(--pri)} .chipb.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px} .dash>*{min-width:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:10px 16px;border-radius:999px;font-size:.82rem;font-weight:700;opacity:0;transition:all .3s;z-index:1200;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash>*{min-width:0}
+.chart-card{padding:22px}
+.chart-card h3{margin-bottom:4px}
+.chart-card .sub{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cmp-head{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.cmp th,.cmp td{padding:16px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.92rem;overflow-wrap:anywhere}
+.cmp thead th{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#F5F6FB}
+.cmp tbody tr:last-child td,.cmp tbody tr:last-child th{border-bottom:0}
+.cmp tbody th{font-weight:700;color:var(--pri)}
+.cmp col.c1{width:22%}
+.cmp td{transition:background .3s,opacity .3s,color .3s}
+.cmp.hl-before td.b{background:#FCEEF3;color:#7A1236}
+.cmp.hl-before td.a{opacity:.38}
+.cmp.hl-after td.a{background:#ECF8F3;color:#0E4F39;font-weight:500}
+.cmp.hl-after td.b{opacity:.38}
+.cmp.hl-after thead th.a{color:var(--acc)}
+.cmp.hl-before thead th.b{color:var(--bad)}
+.tchips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-15)}
+.chip em{font-style:normal;color:var(--muted);font-weight:400;font-size:.82rem}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tk{padding:26px}
+.tk .n{font-family:var(--serif);font-size:2.6rem;color:var(--acc);line-height:1}
+.tk h3{margin:12px 0 8px}
+.tk p{font-size:.92rem;color:#2B3150}
+footer{background:var(--deep);color:rgba(255,255,255,.75);padding:48px 0 32px;margin-top:32px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px}
+.f-brand{display:flex;align-items:center;gap:16px}
+.f-brand img{height:44px;width:auto;border-radius:6px;background:#fff;padding:4px}
+.f-brand b{display:block;color:#fff;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.copy{width:100%;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#tip{position:fixed;pointer-events:none;z-index:95;background:var(--deep);color:#fff;font-size:.8rem;line-height:1.45;padding:10px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .15s;max-width:300px}
+#tip b{color:#7DE3BE;font-weight:700}
+#tip .t{font-weight:700;font-size:.85rem;margin-bottom:2px;color:#fff}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.cmp.hl-after td.a{background:#EEF0FB;color:#0B3E44}
+.chip i{background:var(--pri);box-shadow:0 0 0 3px var(--pri-15)}
+.tk .n{color:var(--pri)}
+#tip{z-index:1300} #tip b{color:#FFC233}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.aikey,.btn.ai,.spark,.pill2.on i,.hud .rec i{animation:none!important}}
+@media (max-width:980px){.kpi-grid,.ch-grid{grid-template-columns:repeat(2,1fr)}.dash{grid-template-columns:1fr}.tk-grid{grid-template-columns:1fr}.hero canvas{width:100%;opacity:.3}
+  .d1,.sm2,.aikey,.panels{grid-template-columns:minmax(0,1fr)}.sm2>div:first-child{border-right:0;border-bottom:1px solid var(--line)}.d1>div+div{border-left:0;border-top:1px solid var(--line)}
+  .krow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.krow input[type=password]{grid-column:1/-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px} section{padding:48px 0} .hero{padding:52px 0 56px} .logos img{height:34px} .logos img.cl{height:30px} .vdiv{height:28px}
+  .kpi-grid{gap:10px} .kpi{padding:16px 14px} .ch-grid{grid-template-columns:1fr} .g2{grid-template-columns:minmax(0,1fr)}
+  .tl::before{top:19px} .tl-dot{width:40px;height:40px;font-size:1rem} .tl-name{font-size:.75rem} .tl-dur{display:none} .tl-panel{padding:18px}
+  .sx{overflow-x:auto;-webkit-overflow-scrolling:touch} .sx svg{min-width:500px} .sx table{min-width:330px} .sx.wide svg{min-width:720px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cmp th,.cmp td{padding:12px 10px;font-size:.82rem} .cmp thead th{font-size:.68rem;letter-spacing:.08em} .chart-card{padding:14px}
+  .viewport{height:470px} .vseg button{padding:5px 8px;font-size:.68rem} .legend{display:none} .hud .corner{display:none} #miniMap{display:none}
+  .hud .tl{top:104px}.hud .tr{top:104px}.hud .bl,.hud .m-hide{display:none}.dronebar{top:auto;bottom:52px;flex-wrap:nowrap;width:max-content}.dronebar .btn{padding:5px 8px;font-size:.7rem}.hud .bot{display:none}
+  .timeline{grid-template-columns:auto minmax(0,1fr)} .timeline .when{text-align:left} .panels{padding:10px} .delay{grid-template-columns:110px minmax(0,1fr) 40px}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  body{background:#fff;font-size:12px} .topbar{position:static}
+  .hero{background:#121733!important;padding:36px 0} .hero canvas{display:none}
+  .card{box-shadow:none;break-inside:avoid} section{padding:28px 0} .js .reveal{opacity:1!important;transform:none!important}
+  .seg,.vseg,.vp-tools,.dronebar,.tl-hint,.btn,#tip,.toast,.aikey,.drop{display:none!important} .tl-panel{display:block!important;margin-top:10px}
+  footer{background:#fff;color:var(--text)} footer .f-brand b{color:var(--deep)} .kpis{margin-top:16px} .scroll{max-height:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.hero h1 em{color:#FFC233} .logos img.cl{height:46px} @media (max-width:640px){.logos img.cl{height:34px}}
+@media (max-width:980px){.flow-info,.readings{grid-template-columns:minmax(0,1fr)!important}.flow-info>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:640px){.clause{font-size:1.08rem;line-height:2.1;padding:14px}.verdict{flex-direction:column;align-items:flex-start}.pipe-top .rng{min-width:0!important;max-width:none!important;width:100%}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logos">
+      <img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting">
+    </div>
+    <div class="tagline">Customer Case Study · <b>Employee 360 · Hire to Retire</b></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Power Transmission × Havish M Consulting · Human Resources</div>
+      <h1>One employee, one story: <em>stitching every HR signal from hire to retire</em></h1>
+      <p class="sub">A leading power transmission company's HR data lived in eleven systems. Numbers sat in HR MIS, payroll and attendance; words sat in pulse comments, grievances and exit interviews. Nobody could see one person's whole journey, so reasons for leaving surfaced only at the exit interview. HMC consolidated the data, wrote the requirements with HR, built one employee record and put numbers and words on the same timeline.</p>
+      <div class="pills"><span class="pill"><span>Client</span>Power transmission company</span><span class="pill"><span>Function</span>Human Resources</span><span class="pill"><span>Theme</span>Employee 360 · Hire to Retire</span></div>
+    </div>
+    <div class="hk"><svg id="heroV" role="img" aria-label="Eleven HR data sources flowing into one employee, with the hire-to-retire stages around them"></svg></div>
+  </div>
+</section>
+
+<section class="kpis"><div class="wrap"><div class="kpi-grid">
+  <div class="card kpi reveal"><div class="label">HR systems joined into one employee record</div><div class="val"><span class="count" data-to="11">0</span></div><div class="delta">▲ numbers and words together</div></div>
+  <div class="card kpi reveal"><div class="label">Employee records matched across systems</div><div class="val"><span class="count" data-to="96">0</span><small>%</small></div><div class="delta">▲ from manual fixes every month</div></div>
+  <div class="card kpi reveal"><div class="label">Minutes to answer a leadership question on people</div><div class="val"><span class="count" data-to="5">0</span><small>min</small></div><div class="delta">▼ from about two days</div></div>
+  <div class="card kpi reveal"><div class="label">Fall in regretted attrition in the first year</div><div class="val"><span class="count" data-to="22">0</span><small>%</small></div><div class="delta">▼ top performers flagged months earlier</div></div>
+</div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="challenge"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Challenge</div><h2>Plenty of HR data, no single story</h2><p class="lead">Every system answered its own question. None could say why a good engineer was about to leave.</p></div>
+  <div class="ch-grid">
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><h3>Eleven systems, three IDs</h3><p>HR MIS, payroll and learning each knew the same person by a different code. Analysts matched them by hand every month.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></div><h3>Comments nobody read</h3><p>About 40,000 survey, grievance and exit comments a year sat in exports. The reasons people gave were never counted.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></div><h3>Learning why, too late</h3><p>The first time HR heard the real reason was the exit interview, after the resignation was in.</p></div>
+    <div class="card chc reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Privacy worries</h3><p>Survey answers were promised confidential. Joining them to people needed rules everyone could trust.</p></div>
+  </div></div></section>
+
+<section id="approach" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">HMC Approach</div><h2>Consolidate first, then write it down, then build</h2><p class="lead">Fourteen weeks from scattered exports to an employee view HR uses every week.</p></div>
+  <div class="tl tl6 reveal" aria-label="HMC approach steps">
+    <button class="tl-step" aria-expanded="true" aria-controls="tp0"><span class="tl-dot">1</span><span class="tl-name">Consolidate</span><span class="tl-dur">3 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp1"><span class="tl-dot">2</span><span class="tl-name">BRD</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp2"><span class="tl-dot">3</span><span class="tl-name">Model</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp3"><span class="tl-dot">4</span><span class="tl-name">Build</span><span class="tl-dur">4 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp4"><span class="tl-dot">5</span><span class="tl-name">GenAI</span><span class="tl-dur">2 weeks</span></button>
+    <button class="tl-step" aria-expanded="false" aria-controls="tp5"><span class="tl-dot">6</span><span class="tl-name">Adopt</span><span class="tl-dur">Ongoing</span></button>
+  </div><p class="tl-hint">Select a step to see what happened.</p>
+  <div class="card tl-panel open" id="tp0"><h3>Consolidate · Find every source and clean it</h3><p>Before any dashboard, list where the data lives and how good it is.</p><ul><li>Eleven sources found, from hiring to exit interviews.</li><li>Each scored for completeness, duplicates and consistency.</li><li>IDs, dates and codes standardised; records matched into one per person.</li></ul><p class="deliv"><b>Deliverable:</b> Source inventory, quality scorecard and matched employee table.</p></div>
+  <div class="card tl-panel" id="tp1"><h3>BRD · Agree what we are building</h3><p>Workshops with the CHRO, HR business partners and managers.</p><ul><li>The questions each user needs answered.</li><li>One definition for each KPI, agreed by HR and Finance.</li><li>Privacy rules and sign-off written in before any build.</li></ul><p class="deliv"><b>Deliverable:</b> Signed business requirement document.</p></div>
+  <div class="card tl-panel" id="tp2"><h3>Model · The employee at the centre</h3><p>A star model: one employee table, with every event around it.</p><ul><li>Fact tables for hiring, pay, attendance, performance, learning and movement.</li><li>A voice table for every comment, with theme and sentiment.</li><li>A locked privacy table linking survey keys to people.</li></ul><p class="deliv"><b>Deliverable:</b> Data model and refresh pipeline.</p></div>
+  <div class="card tl-panel" id="tp3"><h3>Build · Employee 360 and dashboards</h3><p>Views for each role, built on the same model.</p><ul><li>Hire-to-retire timeline for any employee.</li><li>Patterns before an exit and a risk score.</li><li>Unit dashboards for leaders and business partners.</li></ul><p class="deliv"><b>Deliverable:</b> Employee 360 and four role dashboards.</p></div>
+  <div class="card tl-panel" id="tp4"><h3>GenAI · Read the words at scale</h3><p>GPT reads every comment and writes briefs for HR.</p><ul><li>Themes and sentiment for all survey and exit comments.</li><li>A stay-conversation brief when risk crosses the line.</li><li>Rules fallback and a monthly human review of themes.</li></ul><p class="deliv"><b>Deliverable:</b> Comment theme miner and brief writer.</p></div>
+  <div class="card tl-panel" id="tp5"><h3>Adopt · Make it a monthly habit</h3><p>Tools only help if someone acts on them.</p><ul><li>Monthly risk review in each business unit.</li><li>Business partners trained on stay conversations.</li><li>Access by role, audited every quarter.</li></ul><p class="deliv"><b>Deliverable:</b> Operating rhythm, training and access audit.</p></div>
+</div></section>
+
+<section id="solution"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">The Solution · and how it works</div><h2>From eleven exports to one employee story</h2><p class="lead">Follow the work in the order we did it: find the data, match it, agree the requirements, model it, then read each journey.</p></div>
+  <nav class="chap reveal" aria-label="Chapters"><a href="#m1" class="hot">1 · Sources</a><a href="#m2">2 · Consolidation</a><a href="#m3">3 · BRD</a><a href="#m4">4 · Data model</a><a href="#m5">5 · Hire to retire</a><a href="#m6">6 · Patterns</a><a href="#m7">7 · GenAI</a><a href="#m8">8 · Who sees what</a></nav>
+  <div class="card aikey reveal" id="aiKey">
+    <div><h3><span class="spark">✦</span> Read comments and write briefs with real OpenAI</h3><p class="note">Optional, and saved only in this browser. Without a key, built-in rules group comments and write the briefs. With a key, OpenAI does it, using only the data on this page.</p></div>
+    <div><div class="krow"><input type="password" id="apiKey" placeholder="OpenAI API key (sk-…)" autocomplete="off" spellcheck="false" aria-label="OpenAI API key"><input type="text" class="inp" id="oaModel" value="gpt-4o-mini" list="models" spellcheck="false" aria-label="OpenAI model" style="font-family:var(--mono)"><datalist id="models"><option value="gpt-4o-mini"><option value="gpt-4.1-mini"><option value="gpt-4o"></datalist><button class="btn sm go" id="keySave" type="button">Connect</button><span class="pill2 off" id="keyPill"><i></i>Rules</span></div>
+      <div class="kfoot"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="remember" checked> Remember on this browser</label><button class="btn sm" id="keyClr" type="button">Disconnect</button><span class="note" id="keyMsg">Your key goes only from this browser to OpenAI.</span></div></div>
+  </div>
+
+  <div class="module reveal" id="m1"><div class="mod-head"><div><div class="badge">01 · Where the data lives</div><h3>Eleven sources, one employee</h3><p>Line width shows how many records each source holds; the score is its data quality before cleaning. Blue sources hold numbers, orange hold words, violet hold both. Click a source to see its fields and what had to be fixed.</p></div><div class="seg sm" role="group" aria-label="Filter sources"><button type="button" data-sf="all" aria-pressed="true">All</button><button type="button" data-sf="quant" aria-pressed="false">Numbers</button><button type="button" data-sf="qual" aria-pressed="false">Words</button></div></div>
+    <div class="g2s"><div class="chart" id="srcC"></div><div class="card side" id="srcP"></div></div>
+  </div>
+
+  <div class="module reveal" id="m2"><div class="mod-head"><div><div class="badge">02 · Consolidation</div><h3>Three records, one person</h3><p>The same employee in HR MIS, payroll and the learning system, with different IDs, date formats and names for the same unit. Run the matching to watch each rule clean the records and build one golden record.</p></div><div class="brow"><button class="btn sm go" id="mtPlay" type="button">▶ Run the matching</button><button class="btn sm" id="mtReset" type="button">Reset</button></div></div>
+    <div class="msteps" id="mtSteps"></div><p class="mtxt" id="mtTxt"></p>
+    <div class="mcards" id="mtCards"></div>
+    <div class="g2s mt"><div class="rcard gold" id="mtGold"></div><div class="card side"><h5>Data quality, all 6,120 employees</h5><p class="note">Grey: before cleaning. Blue: after the golden record is built.</p><div class="chart" id="dqC"></div></div></div>
+  </div>
+
+  <div class="module reveal" id="m3"><div class="mod-head"><div><div class="badge">03 · The business requirement document</div><h3>Agree the questions before building the answers</h3><p>The BRD came out of four workshops with HR and leadership. Read it section by section, then see how GenAI turns raw workshop notes into a first draft that HR edits.</p></div></div>
+    <div class="brw"><div class="brt-l" id="brT" role="tablist" aria-label="BRD sections"></div><div class="doc" id="brD"></div></div>
+    <div class="g2s mt"><div><h5>Raw workshop notes</h5><textarea id="brN" class="ta" rows="9" aria-label="Workshop notes"></textarea><div class="brow" style="margin-top:8px"><button class="btn sm go" id="brGo" type="button">✦ Draft the BRD section</button></div></div><div><h5>First draft</h5><div class="out" id="brOut"><p class="note">Press the button to turn the notes into a requirement section.</p></div></div></div>
+  </div>
+
+  <div class="module reveal" id="m4"><div class="mod-head"><div><div class="badge">04 · The data model</div><h3>The employee at the centre of everything</h3><p>One employee table, with fact tables for every event around it, small lookup tables and a locked privacy table. Click any table to see its fields.</p></div><div class="vplg"><span style="--c:#3446C9"><i></i>Facts</span><span style="--c:#FF7A1A"><i></i>Voice</span><span style="--c:#14B8A6"><i></i>Lookups</span><span style="--c:#E0483E"><i></i>Privacy</span></div></div>
+    <div class="g2s"><div class="chart" id="mdC"></div><div class="card side" id="mdP"></div></div>
+  </div>
+
+  <div class="module star-mod reveal" id="m5"><div class="mod-head"><div><div class="badge">05 · Hire to retire</div><h3>One employee's journey: numbers and words on one timeline</h3><p>Events, pulse and pay, comments and the risk score, month by month. Pick a journey and press play; the "moment that matters" card explains what HR saw and when. Hover over any marker for detail. IDs are masked.</p></div><div class="seg sm" role="group" aria-label="Journey"><button type="button" data-per="grow" aria-pressed="false">Grows and stays</button><button type="button" data-per="early" aria-pressed="false">Leaves in year one</button><button type="button" data-per="reg" aria-pressed="true">High performer leaves</button></div></div>
+    <div class="stgs" id="jSt"></div>
+    <div class="brow jctl"><button class="btn sm go" id="jGo" type="button">▶ Play the journey</button><input type="range" id="jT" min="-2" max="52" value="0" aria-label="Month in the journey"><span class="note" id="jOut"><b>A high performer leaves.</b> Resigned at month 48 for a competitor; regretted exit.</span></div>
+    <div class="jw"><div class="chart" id="jC"></div><div class="card side jside" id="jP"></div></div>
+    <div class="vplg"><span style="--c:#3446C9"><i></i>Pulse score (1–5)</span><span style="--c:#14B8A6"><i></i>Pay vs band midpoint</span><span style="--c:#17A673"><i></i>Positive comment</span><span style="--c:#E0483E"><i></i>Negative comment</span><span style="--c:#FFC233"><i></i>Risk score</span></div>
+  </div>
+
+  <div class="module reveal" id="m6"><div class="mod-head"><div><div class="badge">06 · Workforce patterns</div><h3>What the year before an exit looks like</h3><p>Across all 1,180 exits, the twelve months before resignation, lined up and compared with people who stayed. The signals separate three to six months ahead: enough time to talk.</p></div><div class="seg sm" role="group" aria-label="Business unit"><button type="button" data-bu="all" aria-pressed="true">All units</button><button type="button" data-bu="proj" aria-pressed="false">Projects</button><button type="button" data-bu="mfg" aria-pressed="false">Manufacturing</button><button type="button" data-bu="corp" aria-pressed="false">Corporate</button></div></div>
+    <div class="chart" id="llC"></div><p class="note" id="llN"></p>
+    <div class="g2s mt"><div><h5>What raises or lowers the chance of leaving</h5><p class="note">Change in the chance of leaving within a year, in percentage points, against the average employee.</p><div class="chart" id="dvC"></div></div><div class="card side"><h5>How the risk score is built</h5><ul class="rsk"><li><b>Pulse trend</b><span>Falling over two quarters</span></li><li><b>Comment sentiment</b><span>From every survey and ticket</span></li><li><b>Pay position</b><span>Below the band midpoint</span></li><li><b>Manager change</b><span>In the last six months</span></li><li><b>Leave pattern</b><span>Unusual short leaves</span></li><li><b>Open grievances</b><span>Not resolved in 30 days</span></li></ul><p class="note">An alert at 60 asks the business partner for a conversation, not a decision. The score is never shown to the employee's colleagues.</p></div></div>
+  </div>
+
+  <div class="module reveal" id="m7"><div class="mod-head"><div><div class="badge">07 · GenAI</div><h3>Read every comment, brief every conversation</h3><p>Paste any comments to see them grouped into themes with actions, or pick a journey to get a brief for a stay conversation. Works with built-in rules, or with OpenAI if you connected a key above.</p></div><div class="seg sm" role="group" aria-label="GenAI tool"><button type="button" data-ait="cm" aria-pressed="true">Comment themes</button><button type="button" data-ait="bf" aria-pressed="false">Stay brief</button></div></div>
+    <div id="aiA" class="g2s"><div><h5>Comments, one per line</h5><textarea id="cmIn" class="ta" rows="11" aria-label="Comments"></textarea><div class="brow" style="margin-top:8px"><button class="btn sm go" id="cmGo" type="button">✦ Find the themes</button></div></div><div><h5>Themes and actions</h5><div class="out" id="cmOut"><p class="note">Press the button to group the comments.</p></div></div></div>
+    <div id="aiB" class="g2s" hidden><div><h5>Whose conversation?</h5><div class="brow"><label>Journey <select id="bfP"><option value="reg">EMP-02218 · High performer, month 37</option><option value="early">EMP-07731 · Graduate engineer, month 6</option><option value="grow">EMP-04512 · Project lead, today</option></select></label><button class="btn sm go" id="bfGo" type="button">✦ Write the brief</button></div><p class="note" style="margin-top:10px">The brief uses events, pay, pulse and comment themes up to the moment the alert fired. Comments are used to choose topics, never quoted back to the employee.</p></div><div><h5>Stay conversation brief</h5><div class="out" id="bfOut"><p class="note">Pick a journey and press the button.</p></div></div></div>
+  </div>
+
+  <div class="module reveal" id="m8"><div class="mod-head"><div><div class="badge">08 · Who sees what</div><h3>One record, four views, privacy built in</h3><p>The same employee as each role sees them. Survey answers stay confidential; managers get a prompt to talk, never the comments; analysts work on pseudonymous IDs. Groups smaller than five are never shown.</p></div><div class="seg sm" role="group" aria-label="Role"><button type="button" data-role="chro" aria-pressed="false">CHRO</button><button type="button" data-role="hrbp" aria-pressed="true">HR business partner</button><button type="button" data-role="mgr" aria-pressed="false">Line manager</button><button type="button" data-role="ana" aria-pressed="false">HR analyst</button></div></div>
+    <div class="pvg" id="pvG"></div><p class="note" id="pvN" style="margin-top:10px"></p>
+  </div>
+</div></section>
+
+<section id="impact" class="alt"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Impact</div><h2>More joiners stay, and every unit feels it</h2></div>
+  <div class="dash">
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Share of joiners still with us, by month</h3><p class="sub">Survival curve: each step down is people leaving</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-km="before" aria-pressed="false">Before</button><button type="button" data-km="after" aria-pressed="true">After</button></div></div><div class="chart" id="km"></div><p class="note" id="kmN"></p></div>
+    <div class="card chart-card reveal"><div class="chart-head"><div><h3>Employee net promoter score, by unit</h3><p class="sub">Slopegraph: each line is one business unit</p></div><div class="seg" role="group" aria-label="Period"><button type="button" data-slp="before" aria-pressed="false">Before</button><button type="button" data-slp="after" aria-pressed="true">After</button></div></div><div class="chart" id="slp"></div><p class="note" id="slpN"></p></div>
+  </div><p class="footnote">Figures indicative; validated metrics available on request.</p></div></section>
+
+<section id="compare"><div class="wrap">
+  <div class="cmp-head reveal"><div><div class="eyebrow">Before vs After</div><h2>How HR understands its people now</h2></div><div class="seg" role="group" aria-label="Highlight column"><button type="button" data-hl="before" aria-pressed="false">Before</button><button type="button" data-hl="after" aria-pressed="true">After</button></div></div>
+  <div class="card reveal" style="overflow:hidden"><table class="cmp hl-after" id="cmp"><colgroup><col class="c1"><col><col></colgroup><thead><tr><th scope="col">Dimension</th><th scope="col" class="b">Before</th><th scope="col" class="a">After</th></tr></thead><tbody>
+    <tr><th scope="row">Employee data</th><td class="b">Eleven exports, three IDs</td><td class="a">One golden record per person, refreshed daily</td></tr>
+    <tr><th scope="row">Definitions</th><td class="b">HR and Finance counted attrition differently</td><td class="a">One definition per KPI, written in the BRD</td></tr>
+    <tr><th scope="row">Comments</th><td class="b">Exported, rarely read</td><td class="a">Every comment themed and scored monthly</td></tr>
+    <tr><th scope="row">Why people leave</th><td class="b">Learned at the exit interview</td><td class="a">Signals flagged three to ten months earlier</td></tr>
+    <tr><th scope="row">Leadership questions</th><td class="b">Two days of analyst work</td><td class="a">Answered in minutes from the dashboards</td></tr>
+    <tr><th scope="row">Privacy</th><td class="b">Rules in people's heads</td><td class="a">Access by role, groups below five hidden, audited</td></tr>
+  </tbody></table></div></div></section>
+
+<section id="tools" style="padding-top:16px"><div class="wrap">
+  <div class="sec-head reveal" style="margin-bottom:20px"><div class="eyebrow">Tools &amp; Tech Used</div><h2>The Employee 360 stack</h2></div>
+  <div class="tchips reveal"><span class="chip"><i></i>Python and Power Query <em>cleaning and matching</em></span><span class="chip"><i></i>SQL star model <em>employee at the centre</em></span><span class="chip"><i></i>Power BI <em>role dashboards</em></span><span class="chip"><i></i>D3.js <em>journey timeline and patterns</em></span><span class="chip"><i></i>OpenAI GPT-4o mini <em>comment themes and briefs</em></span><span class="chip"><i></i>Excel and Microsoft Copilot <em>BRD and data dictionary</em></span><span class="chip"><i></i>Claude <em>requirements drafting and review</em></span></div></div></section>
+
+<section id="takeaways"><div class="wrap">
+  <div class="sec-head reveal"><div class="eyebrow">Key Takeaways</div><h2>What any HR team can borrow</h2></div>
+  <div class="tk-grid">
+    <div class="card tk reveal"><div class="n">01</div><h3>Clean the data before the dashboard</h3><p>A month spent matching IDs saved a year of arguing about whose number is right.</p></div>
+    <div class="card tk reveal"><div class="n">02</div><h3>Put words next to numbers</h3><p>The pulse score said something was wrong. The comments said what, months before the exit interview did.</p></div>
+    <div class="card tk reveal"><div class="n">03</div><h3>Write privacy into the requirements</h3><p>People keep answering honestly only if they trust that their answers stay confidential. Decide who sees what before you build.</p></div>
+  </div>
+  <p class="srcs" style="margin-top:18px">Employee IDs are masked and every person on this page is fictional. Records, comments, scores and outcomes are indicative or dummy data, not a client record.</p></div></section>
+<footer>
+  <div class="wrap">
+    <div class="f-brand"><img src="https://i.postimg.cc/BnD3f1Xt/HMC-ONE.jpg" alt="Havish M Consulting"><div><b>Havish M Consulting</b></div></div>
+    <div class="copy"><span>© <span id="yr">2026</span> Havish M Consulting. All rights reserved.</span><span>Figures indicative; validated metrics available on request.</span></div>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+(function(){
+"use strict";
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+$('yr').textContent = new Date().getFullYear();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasD3 = typeof d3 !== 'undefined';
+const has3 = typeof THREE !== 'undefined' && !!THREE.OrbitControls && (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e){ return false; } })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sig = z => 1 / (1 + Math.exp(-z));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const tip = $('tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.opacity = 1; const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + pad, y = ev.clientY + pad; if (x + w > innerWidth - 8) x = ev.clientX - w - pad; if (y + h > innerHeight - 8) y = ev.clientY - h - pad; tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+window.addEventListener('scroll', hideTip, { passive: true });
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 3000); }
+const onView = new Map();
+const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); const fn = onView.get(e.target); if (fn){ fn(); onView.delete(e.target); } io.unobserve(e.target); }), { threshold: .06 }) : null;
+function whenVisible(el, fn){ onView.set(el, fn); if (io) io.observe(el); else fn(); }
+document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+function countUp(el){ const to = +el.dataset.to, dp = +(el.dataset.dp || 0); if (reduce || !to){ el.textContent = to.toFixed(dp); return; } const t0 = performance.now(); (function s(t){ const p = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - p, 3); el.textContent = (to * e).toFixed(dp); if (p < 1) requestAnimationFrame(s); })(t0); }
+document.querySelectorAll('.count').forEach(el => whenVisible(el.closest('.kpi'), () => countUp(el)));
+const tlSteps = document.querySelectorAll('.tl-step');
+tlSteps.forEach(btn => btn.addEventListener('click', () => { const open = btn.getAttribute('aria-expanded') === 'true'; tlSteps.forEach(b => { b.setAttribute('aria-expanded','false'); $(b.getAttribute('aria-controls')).classList.remove('open'); }); if (!open){ btn.setAttribute('aria-expanded','true'); $(btn.getAttribute('aria-controls')).classList.add('open'); } }));
+function segBind(attr, fn){ const bs = document.querySelectorAll(`[data-${attr}]`); bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); fn(b.dataset[attr]); })); }
+const cmpT = $('cmp');
+segBind('hl', v => { cmpT.classList.toggle('hl-before', v === 'before'); cmpT.classList.toggle('hl-after', v === 'after'); });
+function md(s){ const lines = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/); let out = '', inL = false;
+  lines.forEach(l => { const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/); if (m){ if (!inL){ out += '<ul>'; inL = true; } out += '<li>' + m[1] + '</li>'; } else { if (inL){ out += '</ul>'; inL = false; } if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>'; } });
+  if (inL) out += '</ul>'; return out; }
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Downloaded ' + name); }
+const dots = '<span class="dots"><span></span><span></span><span></span></span>';
+const pc = v => Math.round(v * 100) + '%';
+
+/* ======================================================================
+   KEY
+   ====================================================================== */
+let KEY = '', OAM = 'gpt-4o-mini';
+try { const k = localStorage.getItem('hmc_e360_key'); if (k){ $('apiKey').value = k; $('remember').checked = true; } } catch (e){}
+function setMode(){ const on = !!KEY, h = `<i></i>${on ? 'Live · ' + esc(OAM) : 'Rules'}`; $('keyPill').className = 'pill2 ' + (on ? 'on' : 'off'); $('keyPill').innerHTML = h; document.querySelectorAll('.aipill').forEach(el => { el.className = 'pill2 aipill ' + (on ? 'on' : 'off'); el.innerHTML = h; }); }
+async function connect(silent){ const k = $('apiKey').value.trim(), m = $('oaModel').value.trim() || 'gpt-4o-mini'; if (!/^sk-/.test(k)){ if (!silent) $('keyMsg').innerHTML = '<span style="color:var(--bad)">That does not look like an OpenAI key.</span>'; return; }
+  $('keyMsg').textContent = 'Checking key…';
+  try { const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k } }); if (r.status === 401) throw new Error('OpenAI rejected this key (401).'); if (!r.ok) throw new Error('OpenAI returned ' + r.status + '.');
+    KEY = k; OAM = m; try { if ($('remember').checked) localStorage.setItem('hmc_e360_key', k); else localStorage.removeItem('hmc_e360_key'); } catch (e){}
+    setMode(); $('keyMsg').innerHTML = `<b style="color:var(--good)">Connected.</b> Insights now use ${esc(m)}.`; if (!silent) toast('OpenAI connected'); }
+  catch (err){ $('keyMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message || 'Could not reach OpenAI from this browser.')}</span>`; } }
+$('keySave').addEventListener('click', () => connect(false));
+$('oaModel').addEventListener('change', () => { OAM = $('oaModel').value.trim() || 'gpt-4o-mini'; setMode(); });
+$('keyClr').addEventListener('click', () => { KEY = ''; $('apiKey').value = ''; try { localStorage.removeItem('hmc_e360_key'); } catch (e){} setMode(); $('keyMsg').textContent = 'Disconnected. Built-in rules still work.'; });
+async function openai(messages, { json = false, onDelta } = {}){
+  const body = { model: OAM, messages, temperature: .3 }; if (json) body.response_format = { type:'json_object' }; if (onDelta) body.stream = true;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + KEY }, body: JSON.stringify(body) });
+  if (!r.ok){ let msg = 'OpenAI error ' + r.status; try { const j = await r.json(); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e){} throw new Error(msg); }
+  if (!onDelta){ const j = await r.json(); return j.choices[0].message.content; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', full = '';
+  for (;;){ const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+    for (const ln of parts){ const s2 = ln.trim(); if (!s2.startsWith('data:')) continue; const dd = s2.slice(5).trim(); if (dd === '[DONE]') continue; try { const j = JSON.parse(dd), t = j.choices && j.choices[0].delta && j.choices[0].delta.content; if (t){ full += t; onDelta(full); } } catch (e){} } }
+  return full; }
+async function streamOrRules(outEl, btn, sys, user, rulesText){ btn.disabled = true;
+  if (KEY){ outEl.innerHTML = dots; try { await openai([{ role:'system', content: sys }, { role:'user', content: user }], { onDelta: t => outEl.innerHTML = md(t) }); } catch (e){ toast('GenAI unavailable (' + String(e.message).slice(0, 60) + '); used built-in rules'); outEl.innerHTML = md(rulesText); } }
+  else outEl.innerHTML = md(rulesText);
+  btn.disabled = false; return outEl.innerText; }
+
+
+
+
+/* ======================================================================
+   POWER TRANSMISSION · EMPLOYEE 360 — sources, matching, BRD, model, personas
+   ====================================================================== */
+const PRI = '#3446C9', DEEP = '#121733', ORG = '#FF7A1A', GOLD = '#FFC233', OK = '#17A673', BAD = '#E0483E', VIO = '#8B5CF6', TEAL = '#14B8A6';
+/* ---------- 01 · sources ---------- */
+const SRC = [
+  ['ats', 'Hiring (ATS)', 'quant', 'Requisitions, candidates, interview scores, offer and acceptance dates', 18400, 88, 'Weekly', ['req_id', 'candidate_id', 'source_channel', 'interview_score', 'offer_date', 'join_date'], 'Candidate ID changes to employee code only after joining'],
+  ['onb', 'Onboarding', 'mixed', 'Joining checklist, buddy assigned, day-30 and day-90 check-ins with comments', 2950, 74, 'Daily', ['emp_code', 'laptop_issued_on', 'buddy_assigned', 'day30_score', 'day30_comment', 'day90_comment'], 'Check-in comments kept in a separate form tool'],
+  ['mis', 'HR MIS (core)', 'quant', 'Employee master: grade, role, location, business unit, manager, status', 6120, 93, 'Daily', ['emp_code', 'grade', 'role', 'location', 'bu', 'manager_code', 'status', 'doj', 'dol'], 'Location and BU names differ from payroll'],
+  ['pay', 'Payroll', 'quant', 'Fixed pay, allowances, revisions, band and compa-ratio', 6080, 97, 'Monthly', ['empid', 'ctc', 'band', 'band_mid', 'revision_date', 'site_allowance'], 'Employee ID without the PT prefix'],
+  ['att', 'Attendance and leave', 'quant', 'Swipes, leave by type, overtime, site postings', 1420000, 81, 'Daily', ['emp_no', 'date', 'in_time', 'out_time', 'leave_type', 'site_code'], 'Site postings in codes, not names'],
+  ['pms', 'Performance', 'mixed', 'Goals, mid-year and annual ratings, manager comments', 21500, 86, 'Half-yearly', ['emp_code', 'cycle', 'rating', 'goal_score', 'manager_comment'], 'Ratings on a 1–5 scale until 2022, then 1–4'],
+  ['lms', 'Learning (LMS)', 'quant', 'Courses, hours, certifications, safety training', 98000, 79, 'Daily', ['user_email', 'course_id', 'hours', 'completed_on', 'mandatory'], 'Keyed on email, not employee code'],
+  ['pulse', 'Pulse surveys', 'mixed', 'Quarterly 8-question pulse with an open comment', 41200, 90, 'Quarterly', ['resp_key', 'quarter', 'q1..q8', 'enps', 'comment'], 'Confidential key, linked only through a privacy table'],
+  ['eng', 'Engagement survey', 'mixed', 'Annual 45-item survey with three open questions', 15800, 92, 'Annual', ['resp_key', 'year', 'index_scores', 'open_1', 'open_2', 'open_3'], 'Reported only for groups of five or more'],
+  ['grv', 'Grievance and helpdesk', 'qual', 'Tickets, categories, resolution times, free text', 7300, 70, 'Daily', ['ticket_id', 'raised_by', 'category', 'opened', 'closed', 'text'], 'Categories chosen by the employee, often wrong'],
+  ['exit', 'Exit interviews', 'qual', 'Structured reasons plus a 20-minute conversation transcript', 1180, 66, 'On exit', ['emp_code', 'exit_date', 'primary_reason', 'rehire_eligible', 'transcript'], 'Reasons ticked from a list; real story in the transcript'] ];
+const STYPE = { quant: ['Numbers', PRI], qual: ['Words', ORG], mixed: ['Numbers and words', VIO] };
+
+/* ---------- 02 · one person, three records ---------- */
+const RECS = [
+  ['HR MIS', [['emp_code', 'PT-04512'], ['doj', '03-07-2020'], ['bu', 'Transmission Projects'], ['location', 'Gurugram'], ['grade', 'M2'], ['manager', 'PT-01178']]],
+  ['Payroll', [['empid', '4512'], ['join_dt', '2020/07/03'], ['bu', 'TP'], ['location', 'GGN'], ['band', 'B4'], ['band_mid', '₹18.2 L']]],
+  ['Learning', [['user_email', 'e04512@corp.example'], ['first_login', '07-Jul-2020'], ['dept', 'Projects – North'], ['location', 'Gurgaon'], ['hours_ytd', '46'], ['mandatory_done', 'Yes']]] ];
+const MSTEPS = [
+  ['Standardise IDs', 'Strip prefixes and pad to five digits: PT-04512, 4512 and e04512 all become 04512.', { 0: { 0: '04512' }, 1: { 0: '04512' }, 2: { 0: '04512' } }],
+  ['Standardise dates', 'Read every date format and store one: 2020-07-03.', { 0: { 1: '2020-07-03' }, 1: { 1: '2020-07-03' }, 2: { 1: '2020-07-07 (first login)' } }],
+  ['Map codes to names', 'One lookup for business units and locations: TP and Projects – North become Transmission Projects; GGN and Gurgaon become Gurugram.', { 1: { 2: 'Transmission Projects', 3: 'Gurugram' }, 2: { 2: 'Transmission Projects', 3: 'Gurugram' } }],
+  ['Match and score', 'Exact match on ID, confirmed by joining date within 7 days and same location: match score 0.98.', {}],
+  ['Build the golden record', 'Each field comes from the system that owns it, and keeps a tag showing where it came from.', {}] ];
+const GOLD_REC = [['Employee ID', '04512', 'HR MIS'], ['Joined', '2020-07-03', 'HR MIS'], ['Business unit', 'Transmission Projects', 'HR MIS'], ['Location', 'Gurugram', 'HR MIS'], ['Grade and band', 'M2 · B4', 'HR MIS + Payroll'], ['Pay vs band mid', '0.94', 'Payroll'], ['Learning hours this year', '46', 'Learning'], ['Manager', '01178', 'HR MIS']];
+const DQ = [['Completeness', 71, 97], ['Uniqueness', 83, 99], ['Consistency', 58, 95], ['Timeliness', 64, 92], ['Validity', 76, 96]];
+
+/* ---------- 03 · BRD ---------- */
+const BRD = [
+  ['Objectives', 'Why we are building this', [['One view of every employee from hire to exit, joining 11 systems.', 'Leaders asked for one answer to "who might we lose, and why?"'], ['Early warning on regretted attrition, at least three months ahead.', 'Exit interviews told the story too late.'], ['Make survey and exit comments count alongside numbers.', '40,000 comments a year were read by no one.']]],
+  ['Users and questions', 'Who uses it, for what', [['CHRO and leadership', 'Where are we losing good people, and what is driving it?'], ['HR business partners', 'Which employees in my units need a conversation this month?'], ['Managers', 'How is my team feeling, and what should I act on?'], ['HR analytics', 'Which actions moved retention, and by how much?']]],
+  ['KPIs and definitions', 'One definition for every number', [['Regretted attrition', 'Exits of employees rated in the top two bands in the last cycle, over 12 months, divided by average headcount of that group.'], ['Early attrition', 'Exits within 12 months of joining, divided by joiners in the same period.'], ['Pulse score', 'Average of eight questions on a 1–5 scale; shown only for groups of five or more.'], ['Compa-ratio', 'Fixed pay divided by the midpoint of the pay band.'], ['Risk score', '0–100, from pulse trend, comment sentiment, pay position, manager change, leave pattern and grievances.']]],
+  ['Data dictionary', 'Every field, its owner and its rule', [['emp_code', 'HR MIS · text, 5 digits after cleaning · primary key'], ['band_mid', 'Payroll · currency · refreshed each revision cycle'], ['pulse_score', 'Pulse survey · 1–5 · linked through the privacy table only'], ['comment_theme', 'Derived by GenAI · one of 8 themes · reviewed monthly'], ['exit_reason', 'Exit interview · list plus coded transcript']]],
+  ['Privacy rules', 'What each person may see', [['Survey answers stay confidential.', 'Individual answers are never shown to managers; groups below five are hidden.'], ['Pay detail by role.', 'Managers see bands, not salaries.'], ['Exit transcripts.', 'HR business partners only; summaries for everyone else.'], ['Retention.', 'Personal records kept for the period HR policy sets after exit, then anonymised.']]],
+  ['Sign-off', 'Who decides what', [['Responsible', 'HR analytics lead'], ['Accountable', 'CHRO'], ['Consulted', 'HR business partners, IT security, legal'], ['Informed', 'Business unit heads, employee council']]] ];
+const NOTES = `Workshop 14 Mar, HR leadership
+- CHRO: we only find out why people leave in the exit interview. too late
+- HRBPs say pulse comments not read, 40k a year
+- payroll and HR MIS IDs don't match, analytics team fixes by hand every month
+- want to know who is at risk 3 months before, esp top performers
+- managers should NOT see individual survey answers
+- need one definition of attrition - finance and HR numbers differ
+- site staff (projects) leave in first year a lot, why?`;
+const BRD_RULE = `**Business requirement: Employee 360 and early warning**\n**Problem.** Reasons for leaving surface only at exit. Survey comments (about 40,000 a year) go unread. IDs differ across payroll and HR MIS, so monthly reports are fixed by hand.\n**Objectives**\n1. Join HR systems into one employee record with a single ID.\n2. Flag employees at risk of leaving at least three months ahead, starting with top performers.\n3. Read survey and exit comments at scale, by theme.\n4. Explain early attrition at project sites.\n**Rules**\n- Managers never see individual survey answers; groups below five are hidden.\n- One agreed definition of attrition, used by HR and Finance.\n**Open questions**\n- Who owns the risk flag and the follow-up?\n- How long are records kept after exit?`;
+
+/* ---------- 04 · data model ---------- */
+const TABLES = [
+  ['dim_employee', 'dim', 0, 0, ['emp_key', 'emp_code', 'grade', 'role', 'bu_key', 'location_key', 'manager_key', 'doj', 'dol', 'status']],
+  ['fact_hiring', 'fact', -1, -1, ['emp_key', 'req_id', 'source_channel', 'days_to_hire', 'interview_score']],
+  ['fact_onboarding', 'fact', 0, -1, ['emp_key', 'buddy_assigned', 'day30_score', 'day90_score']],
+  ['fact_movement', 'fact', 1, -1, ['emp_key', 'date_key', 'move_type', 'from_role', 'to_role']],
+  ['fact_pay', 'fact', 1.25, 0, ['emp_key', 'date_key', 'ctc', 'band_mid', 'compa_ratio']],
+  ['fact_attendance', 'fact', 1, 1, ['emp_key', 'date_key', 'leave_days', 'overtime_hrs', 'site_key']],
+  ['fact_performance', 'fact', 0, 1, ['emp_key', 'cycle', 'rating', 'goal_score']],
+  ['fact_learning', 'fact', -1, 1, ['emp_key', 'date_key', 'course_key', 'hours']],
+  ['fact_voice', 'fact', -1.25, 0, ['emp_key*', 'date_key', 'source', 'theme_key', 'sentiment', 'text_ref']],
+  ['dim_date', 'dim', -.6, -.55, ['date_key', 'month', 'quarter', 'fy']],
+  ['dim_org', 'dim', .6, -.55, ['bu_key', 'bu', 'function', 'location']],
+  ['dim_theme', 'dim', -.6, .55, ['theme_key', 'theme', 'owner']],
+  ['privacy_map', 'sec', .6, .55, ['resp_key', 'emp_key', 'access_rule']] ];
+
+/* ---------- 05 · three journeys (dummy, masked) ---------- */
+const STAGES = ['Attract', 'Hire', 'Onboard', 'Develop', 'Perform', 'Engage', 'Reward', 'Move', 'Exit'];
+const PERS = {
+  grow: { id: 'EMP-04512', tag: 'Grows and stays', start: [2020, 6], len: 78, bu: 'Transmission Projects', role: 'Site engineer → Project lead', out: 'Still with us, now a project lead',
+    stages: { Attract: -2, Hire: 0, Onboard: 0, Develop: 4, Perform: 9, Engage: 3, Reward: 12, Move: 27, Exit: null },
+    ev: [[-2, 'hire', 'Applied through referral'], [0, 'hire', 'Joined as site engineer'], [1, 'onb', 'Buddy assigned, laptop on day 1'], [9, 'perf', 'First rating: 3 of 5'], [14, 'learn', 'Completed safety leadership course'], [21, 'perf', 'Rating 4'], [27, 'move', 'Promoted to senior engineer'], [30, 'move', 'Moved to a new site'], [33, 'perf', 'Rating 4'], [40, 'mgr', 'New manager'], [45, 'perf', 'Rating 5'], [51, 'move', 'Promoted to project lead'], [57, 'perf', 'Rating 4'], [63, 'reward', 'Pay revised to band midpoint'], [69, 'perf', 'Rating 5']],
+    voice: [[1, 'Onboarding', 'Buddy was helpful, everything ready on day one.', .8], [12, 'Pulse', 'Good learning on site, want more exposure to planning.', .5], [31, 'Pulse', 'New site is far from family, settling in slowly.', -.2], [36, 'Pulse', 'Team support has made the move easier.', .4], [48, 'Engagement', 'Clear path to lead projects; my manager pushes for my growth.', .8], [66, 'Pulse', 'Workload is high in the commissioning month, but recognised.', .2]],
+    pulse: m => 4.0 + .25 * Math.sin(m / 9) - (m > 29 && m < 36 ? .35 : 0) + (m > 50 ? .2 : 0), comp: m => m < 27 ? .97 : m < 51 ? .95 : m < 63 ? .93 : 1.0, mgrAt: [40], leave: [] },
+  early: { id: 'EMP-07731', tag: 'Leaves in the first year', start: [2025, 0], len: 13, bu: 'Transmission Projects', role: 'Graduate engineer, remote site', out: 'Resigned at month 10, left at 11',
+    stages: { Attract: -1, Hire: 0, Onboard: 0, Develop: 3, Perform: null, Engage: 2, Reward: null, Move: 2, Exit: 10 },
+    ev: [[-1, 'hire', 'Campus hire'], [0, 'hire', 'Joined'], [0, 'onb', 'Laptop arrived on day 9; no buddy'], [2, 'move', 'Posted to a remote site, 3 hours from home'], [6, 'grv', 'Ticket: site allowance not paid for 2 months'], [8, 'leave', '9 days of leave in 6 weeks'], [10, 'exit', 'Resigned'], [11, 'exit', 'Exit interview']],
+    voice: [[1, 'Onboarding', 'Laptop came after a week. Nobody told me who to ask.', -.7], [3, 'Pulse', 'Site is very far. Travel every weekend is tiring.', -.5], [6, 'Grievance', 'Site allowance not credited for two months.', -.8], [9, 'Pulse', 'Feel no one checks in on how I am doing.', -.8], [11, 'Exit interview', 'The posting and the allowance delays. I would have stayed in a city role.', -.6]],
+    pulse: m => 3.75 - m * .11, comp: m => .98, mgrAt: [], leave: [7, 8, 9] },
+  reg: { id: 'EMP-02218', tag: 'A high performer leaves', start: [2021, 2], len: 52, bu: 'Manufacturing (conductors)', role: 'Process engineer → Senior engineer', out: 'Resigned at month 48 for a competitor; regretted exit',
+    stages: { Attract: -2, Hire: 0, Onboard: 0, Develop: 3, Perform: 9, Engage: 4, Reward: 12, Move: 20, Exit: 48 },
+    ev: [[-2, 'hire', 'Hired from a competitor'], [0, 'hire', 'Joined'], [9, 'perf', 'Rating 4'], [20, 'move', 'Promoted to senior engineer'], [21, 'perf', 'Rating 5'], [24, 'reward', 'Revision below market: pay falls behind band'], [33, 'perf', 'Rating 5'], [34, 'mgr', 'New manager'], [38, 'learn', 'Asked for a leadership course; not approved'], [45, 'perf', 'Rating 5'], [46, 'leave', 'Half-day leaves on Fridays'], [48, 'exit', 'Resigned'], [50, 'exit', 'Exit interview']],
+    voice: [[6, 'Pulse', 'Great team, interesting process problems.', .7], [22, 'Engagement', 'Promotion was well deserved; want to grow into plant leadership.', .6], [27, 'Pulse', 'Revision did not match what peers outside earn.', -.4], [37, 'Pulse', 'New manager reviews everything; feel less trusted.', -.6], [41, 'Pulse', 'Workload high, no time to learn. Where does my career go from here?', -.7], [44, 'Pulse', 'No comment.', -.2], [50, 'Exit interview', 'Growth and pay. I raised both over a year ago.', -.6]],
+    pulse: m => 4.3 - (m > 26 ? .3 : 0) - (m > 35 ? .5 + (m - 35) * .04 : 0), comp: m => m < 24 ? .98 : .98 - (m - 24) * .0045, mgrAt: [34], leave: [46, 47] } };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const mLabel = (p, m) => { const t = p.start[0] * 12 + p.start[1] + m; return MON[((t % 12) + 12) % 12] + ' ' + Math.floor(t / 12); };
+function series(p){ const S = []; for (let m = 0; m <= p.len; m++){ const pl = Math.max(1, Math.min(5, p.pulse(m))), cr = p.comp(m), recentV = p.voice.filter(v => v[0] <= m && v[0] > m - 6), sent = recentV.length ? mean(recentV.map(v => v[3])) : 0, mgr = p.mgrAt.some(a => m >= a && m < a + 8), lv = p.leave.includes(m), grv = p.ev.some(e => e[1] === 'grv' && m >= e[0] && m < e[0] + 4);
+    const prev = m >= 6 ? Math.max(1, Math.min(5, p.pulse(m - 6))) : pl, trend = prev - pl;
+    const risk = Math.max(3, Math.min(96, 8 + 24 * Math.max(0, 3.9 - pl) + 22 * Math.max(0, trend) + 24 * Math.max(0, -sent) + 150 * Math.max(0, .96 - cr) + (mgr ? 10 : 0) + (lv ? 8 : 0) + (grv ? 10 : 0)));
+    S.push({ m, pulse: pl, comp: cr, sent, risk, att: 96 - (lv ? 9 : 0) - (m % 7 === 3 ? 2 : 0) }); } return S; }
+
+/* ---------- 06 · patterns before an exit (dummy) ---------- */
+const LEAD = range(13).map(i => i - 12).map(t => ({ t, lp: 3.95 + .05 * Math.cos(t) - (t > -8 ? (t + 8) * .085 : 0), sp: 3.98 + .04 * Math.sin(t), ls: .15 - (t > -7 ? (t + 7) * .07 : 0), ss: .22 + .02 * Math.cos(t), ll: 1.1 + (t > -4 ? (t + 4) * .55 : 0), sl: 1.15 + .1 * Math.sin(t) }));
+const DRV = [['Pay below band midpoint', .32], ['Manager change in the last 6 months', .27], ['Three falling pulse scores in a row', .24], ['Remote site, long commute', .18], ['No promotion in 3 years', .15], ['Grievance open over 30 days', .13], ['Internal move in the last 2 years', -.14], ['Learning hours above the median', -.12], ['Buddy assigned at joining', -.10]];
+const BUF = { all: [1, 1], proj: [1.15, .9], mfg: [.85, 1.2], corp: [.9, .8] };
+
+/* ---------- 07 · GenAI: comment themes and stay brief ---------- */
+const THEMES = { 'Pay and allowances': ['pay', 'salary', 'hike', 'revision', 'allowance', 'increment', 'bonus', 'ctc', ' earn', 'market'], 'Manager': ['manager', 'boss', 'supervisor', 'trusted', 'micromanage', 'reviews everything'], 'Growth and career': ['growth', 'promotion', 'career', 'grow', 'path', 'role', 'learn', 'course'], 'Workload': ['workload', 'hours', 'late', 'weekend', 'pressure', 'stretched', 'tiring', 'no time'], 'Site and travel': ['site', 'travel', 'commute', 'posting', 'remote', 'far', 'family', 'relocat'], 'Onboarding': ['laptop', 'induction', 'buddy', 'joining', 'onboard', 'day one', 'first week'], 'Recognition': ['recognis', 'recogniz', 'appreciat', 'thank', 'valued'], 'Team and culture': ['team', 'colleague', 'culture', 'respect', 'support'] };
+const POSW = ['good', 'great', 'helpful', 'support', 'clear', 'appreciat', 'recognis', 'deserved', 'easier', 'interesting', 'happy', 'proud', 'valued'], NEGW = ['not ', 'no ', 'never', 'far', 'tiring', 'delay', 'late', 'less', 'high', 'below', 'nobody', 'no one', 'unfair', 'stress', 'leave', 'quit', 'behind', 'without'];
+const CMTS = `New manager reviews every email; I feel less trusted than before.
+The site allowance has been delayed again this quarter.
+Good support from my team during the commissioning push.
+Revision did not match what people outside earn for the same role.
+Travel every weekend to see family is tiring.
+Laptop came after a week and I had no buddy in my first month.
+Clear growth path after the promotion, thanks to my manager.
+Workload is very high and there is no time for any learning.
+I would like a course on project planning; my request is pending.
+Recognition for the safety record was appreciated by the whole team.`;
+function themeRules(txt){ const L = txt.split('\n').map(s => s.trim()).filter(Boolean), out = {}; let pos = 0, neg = 0;
+  L.forEach(l => { const t = l.toLowerCase(), s = POSW.filter(w => t.includes(w)).length - NEGW.filter(w => t.includes(w)).length; s > 0 ? pos++ : s < 0 ? neg++ : 0; Object.entries(THEMES).forEach(([th, ws]) => { if (ws.some(w => t.includes(w))){ (out[th] = out[th] || { n: 0, s: 0, q: [] }); out[th].n++; out[th].s += s; if (out[th].q.length < 1) out[th].q.push(l); } }); });
+  const top = Object.entries(out).sort((a, b) => b[1].n - a[1].n), act = { 'Pay and allowances': 'Check pay against band midpoint for the people raising it; fix allowance delays with payroll this month.', 'Manager': 'Brief the manager on the team’s comments; agree two changes in the next one-to-one.', 'Growth and career': 'Run career conversations; approve pending course requests or explain why not.', 'Workload': 'Look at overtime and leave data for the team; rebalance in peak months.', 'Site and travel': 'Review postings for people far from home; offer rotation dates.', 'Onboarding': 'Fix day-one readiness: laptop and buddy before joining.', 'Recognition': 'Keep it going; share the example with other teams.', 'Team and culture': 'Keep it going; use the team as a buddy pool.' };
+  if (!top.length) return '_No themes found. Paste one comment per line._';
+  return `**${L.length} comments · ${pos} positive · ${neg} negative · ${L.length - pos - neg} neutral**\n\n${top.map(([th, v]) => `**${th}** · ${v.n} mention${v.n > 1 ? 's' : ''} · ${v.s > 0 ? 'mostly positive' : v.s < 0 ? 'mostly negative' : 'mixed'}\n- "${v.q[0]}"\n- Action: ${act[th]}`).join('\n\n')}`; }
+function briefRules(p, S){ const last = S[S.length - 1], risk = Math.round(last.risk), negs = p.voice.filter(v => v[3] < 0 && v[1] !== 'Exit interview').slice(-3), thm = Object.entries(THEMES).filter(([th, ws]) => negs.some(v => ws.some(w => v[2].toLowerCase().includes(w)))).map(([th]) => th);
+  return `**Stay conversation brief · ${p.id}** (${p.role}, ${p.bu})\n**Risk now:** ${risk}/100 ${risk >= 60 ? '· act this month' : risk >= 35 ? '· watch' : '· low'}\n**What the data shows**\n- Pulse ${last.pulse.toFixed(1)} of 5; pay at ${(last.comp * 100).toFixed(0)}% of band midpoint.\n${negs.length ? negs.map(v => `- ${v[1]}, ${mLabel(p, v[0])}: "${v[2]}"`).join('\n') : '- No negative comments in the last year.'}\n**Themes to raise:** ${thm.join(', ') || 'none'}\n**Suggested opening:** "I have been reading the team's feedback and I want to hear from you directly: what would make the next year better for you?"\n**Do not** quote survey comments back; they are confidential. Use them only to choose topics.`; }
+
+/* ---------- 08 · who sees what ---------- */
+const ROLES = { chro: 'CHRO', hrbp: 'HR business partner', mgr: 'Line manager', ana: 'HR analyst' };
+const FIELDS = [['Employee ID', 'EMP-02218', { chro: 1, hrbp: 1, mgr: 1, ana: 'P-8F3A21' }], ['Grade and role', 'M3 · Senior engineer', { chro: 1, hrbp: 1, mgr: 1, ana: 1 }], ['Fixed pay', '₹24.6 L', { chro: 1, hrbp: 1, mgr: 'Band B5', ana: 'Band B5' }], ['Pay vs band midpoint', '0.87', { chro: 1, hrbp: 1, mgr: 'Below midpoint', ana: 1 }], ['Performance', 'Rating 5 of 5', { chro: 1, hrbp: 1, mgr: 1, ana: 1 }], ['Own pulse answers', '2.9 of 5, falling', { chro: 0, hrbp: 0, mgr: 0, ana: 'In group averages only' }], ['Team pulse (8 people)', '3.4 of 5', { chro: 1, hrbp: 1, mgr: 1, ana: 1 }], ['Own comments', '"New manager reviews everything…"', { chro: 0, hrbp: 'Themes only: manager, growth', mgr: 0, ana: 'De-identified text' }], ['Risk score', '72 of 100', { chro: 1, hrbp: 1, mgr: 'Conversation suggested', ana: 1 }], ['Leave reasons', 'Medical (2 days)', { chro: 0, hrbp: 0, mgr: 0, ana: 0 }]];
+
+/* ---------- impact (dummy) ---------- */
+const KM = { before: range(37).map(t => ({ t, s: Math.exp(-t / 46) - (t > 2 && t < 13 ? .05 * Math.sin((t - 2) / 10 * Math.PI) : 0) })), after: range(37).map(t => ({ t, s: Math.exp(-t / 78) - (t > 2 && t < 13 ? .02 * Math.sin((t - 2) / 10 * Math.PI) : 0) })) };
+const SLOPE = [['Transmission Projects', 8, 31], ['Manufacturing', 17, 29], ['Sales and BD', 12, 22], ['Corporate functions', 24, 30], ['Services', 5, 19]];
+
+/* ======================================================================
+   HERO · eleven sources flowing into one employee, the lifecycle ring turning
+   ====================================================================== */
+function hero(){ const s = d3.select('#heroV'), W = 440, H = 360, cx = W / 2, cy = H / 2, R = 150; s.attr('viewBox', `0 0 ${W} ${H}`);
+  const ring = d3.arc().innerRadius(58).outerRadius(74).padAngle(.03).cornerRadius(4), n = STAGES.length, g = s.append('g').attr('transform', `translate(${cx},${cy})`);
+  const seg = g.selectAll('path.st').data(STAGES).join('path').attr('class', 'st').attr('d', (d, i) => ring({ startAngle: i / n * 2 * Math.PI, endAngle: (i + 1) / n * 2 * Math.PI })).attr('fill', 'rgba(255,255,255,.16)');
+  g.append('circle').attr('r', 50).attr('fill', 'rgba(255,255,255,.95)'); g.append('circle').attr('r', 15).attr('cy', -12).attr('fill', PRI); g.append('path').attr('d', 'M-22,22 Q-22,2 0,2 Q22,2 22,22 Z').attr('fill', PRI);
+  const lab = g.append('text').attr('y', 98).attr('text-anchor', 'middle').attr('class', 'hlab');
+  const P = SRC.map((sr, i) => { const a = -Math.PI / 2 + i / SRC.length * 2 * Math.PI; return { x: Math.cos(a) * R, y: Math.sin(a) * R * .92, c: STYPE[sr[2]][1], n: ['Hiring', 'Onboarding', 'HR MIS', 'Payroll', 'Attendance', 'Performance', 'Learning', 'Pulse', 'Engagement', 'Grievance', 'Exit'][i] }; });
+  const nodes = g.selectAll('g.sn').data(P).join('g').attr('class', 'sn').attr('transform', p => `translate(${p.x},${p.y})`); nodes.append('circle').attr('r', 15).attr('fill', 'rgba(255,255,255,.1)').attr('stroke', p => p.c).attr('stroke-width', 2); nodes.append('circle').attr('r', 5).attr('fill', p => p.c);
+  nodes.append('text').attr('y', p => p.y > 0 ? 28 : -21).attr('text-anchor', 'middle').attr('class', 'hsn').text(p => p.n);
+  const dots = g.append('g'); if (reduce){ seg.attr('fill', (d, i) => i < 5 ? ORG : 'rgba(255,255,255,.16)'); lab.text('Hire to retire'); return; }
+  const D = d3.range(44).map(i => ({ s: i % SRC.length, f: (i * .137) % 1 })); let t0 = performance.now();
+  (function tick(now){ const T = (now - t0) / 1000, k = Math.floor(T / .9) % n; seg.attr('fill', (d, i) => i === k ? ORG : i < k ? 'rgba(255,194,51,.55)' : 'rgba(255,255,255,.16)'); lab.text(STAGES[k]);
+    D.forEach(d => d.f = (d.f + .006) % 1); dots.selectAll('circle').data(D).join('circle').attr('r', 2.6).attr('fill', d => P[d.s].c).attr('cx', d => P[d.s].x * (1 - d.f) * (1 - .35 * d.f) + 0).attr('cy', d => P[d.s].y * (1 - d.f)).attr('opacity', d => d.f < .85 ? 1 : (1 - d.f) * 6);
+    requestAnimationFrame(tick); })(t0); }
+
+/* ======================================================================
+   01 · WHERE THE DATA LIVES · animated streams into one record
+   ====================================================================== */
+let SF = 'all', SSEL = 'mis', SVIS = false, SPATHS = [], SDRAWN = false;
+function srcDraw(){ const el = $('srcC'), w = Math.max(320, el.clientWidth || 760), small = w < 560, rh = small ? 34 : 38, h = SRC.length * rh + 20, nw = small ? 132 : 214, hx = w - (small ? 92 : 150), hw = small ? 84 : 140;
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), cy = h / 2, lw = d3.scaleLog().domain([1000, 1500000]).range([2, 12]);
+  const ln = s.append('g'), pk = s.append('g').attr('class', 'pk'); SPATHS = [];
+  SRC.forEach((sr, i) => { const y = 10 + i * rh + rh / 2, on = SF === 'all' || sr[2] === SF || (SF !== 'all' && sr[2] === 'mixed'), c = STYPE[sr[2]][1];
+    const p = ln.append('path').attr('d', `M${nw},${y} C${(nw + hx) / 2},${y} ${(nw + hx) / 2},${cy} ${hx},${cy}`).attr('fill', 'none').attr('stroke', c).attr('stroke-width', lw(sr[4])).attr('stroke-opacity', on ? (sr[0] === SSEL ? .55 : .2) : .05).attr('stroke-linecap', 'round');
+    if (!reduce && !SDRAWN) { const L = p.node().getTotalLength(); p.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(900).delay(i * 50).attr('stroke-dashoffset', 0); }
+    SPATHS.push({ node: p.node(), c, on, sel: sr[0] === SSEL, q: sr[5] });
+    const g = s.append('g').attr('transform', `translate(0,${y - 14})`).attr('class', 'snode' + (sr[0] === SSEL ? ' on' : '')).attr('opacity', on ? 1 : .35).attr('tabindex', 0).attr('role', 'button').attr('aria-label', sr[1]).style('cursor', 'pointer').on('click', () => { SSEL = sr[0]; srcDraw(); }).on('keydown', e => { if (e.key === 'Enter'){ SSEL = sr[0]; srcDraw(); } });
+    g.append('rect').attr('width', nw).attr('height', 28).attr('rx', 14).attr('fill', sr[0] === SSEL ? c : '#fff').attr('stroke', c).attr('stroke-width', 1.5);
+    g.append('circle').attr('cx', 14).attr('cy', 14).attr('r', 5).attr('fill', sr[0] === SSEL ? '#fff' : c);
+    g.append('text').attr('x', 26).attr('y', 18).attr('class', 'snt').attr('fill', sr[0] === SSEL ? '#fff' : DEEP).text(small ? sr[1].replace(/ \(.*\)/, '').replace('Attendance and leave', 'Attendance').replace('Engagement survey', 'Engagement').replace('Grievance and helpdesk', 'Grievance') : sr[1]);
+    if (!small) g.append('text').attr('x', nw - 10).attr('y', 18).attr('text-anchor', 'end').attr('class', 'snq').attr('fill', sr[0] === SSEL ? '#fff' : '#8A90A8').text(sr[5] + '%'); });
+  const hub = s.append('g').attr('transform', `translate(${hx},${cy - 60})`); hub.append('rect').attr('width', hw).attr('height', 120).attr('rx', 18).attr('fill', 'url(#hubg)'); const df = s.append('defs').append('linearGradient').attr('id', 'hubg').attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1); df.append('stop').attr('offset', 0).attr('stop-color', PRI); df.append('stop').attr('offset', 1).attr('stop-color', VIO);
+  hub.append('text').attr('x', hw / 2).attr('y', 48).attr('text-anchor', 'middle').attr('class', 'hubt').style('font-size', small ? '15px' : null).text('Employee'); hub.append('text').attr('x', hw / 2).attr('y', 72).attr('text-anchor', 'middle').attr('class', 'hubt').style('font-size', small ? '15px' : null).text('360'); hub.append('text').attr('x', hw / 2).attr('y', 96).attr('text-anchor', 'middle').attr('class', 'hubs').style('font-size', small ? '8px' : null).text('one record');
+  SDRAWN = true; const sr = SRC.find(x => x[0] === SSEL), c = STYPE[sr[2]][1], arc = d3.arc().innerRadius(30).outerRadius(40).startAngle(0).cornerRadius(5);
+  $('srcP').innerHTML = `<div class="ztag" style="--c:${c}"><b>●</b>${STYPE[sr[2]][0]}</div><h4>${esc(sr[1])}</h4><p>${esc(sr[3])}</p><div class="sgw"><svg viewBox="-44 -44 88 88" class="gauge"><path d="${arc({ endAngle: 2 * Math.PI })}" fill="#EEF0F8"/><path d="${arc({ endAngle: sr[5] / 100 * 2 * Math.PI })}" fill="${sr[5] >= 90 ? OK : sr[5] >= 78 ? GOLD : BAD}"/><text y="6" text-anchor="middle" class="gv">${sr[5]}%</text></svg><div><span>Data quality</span><b>${sr[4].toLocaleString('en-IN')}</b><span>records · refreshed ${sr[6].toLowerCase()}</span></div></div><h5>Key fields</h5><div class="fch">${sr[7].map(f => `<code>${esc(f)}</code>`).join('')}</div><h5>What had to be fixed</h5><p class="note">${esc(sr[8])}</p>`; }
+function srcLoop(){ if (!SVIS) return; const pk = d3.select('#srcC .pk'); if (pk.empty()){ requestAnimationFrame(srcLoop); return; } const t = performance.now() / 1000, D = [];
+  SPATHS.forEach((p, i) => { if (!p.on) return; const L = p.node.getTotalLength(), n = p.sel ? 5 : 2; for (let k = 0; k < n; k++){ const f = ((t * (.18 + p.q / 600)) + k / n + i * .09) % 1, q = p.node.getPointAtLength(f * L); D.push([q.x, q.y, p.c, p.sel ? 3.6 : 2.6]); } });
+  pk.selectAll('circle').data(D).join('circle').attr('cx', d => d[0]).attr('cy', d => d[1]).attr('r', d => d[3]).attr('fill', d => d[2]); requestAnimationFrame(srcLoop); }
+segBind('sf', v => { SF = v; SDRAWN = false; srcDraw(); });
+
+/* ======================================================================
+   02 · CONSOLIDATION · three records become one
+   ====================================================================== */
+let MS = -1, MTM = null;
+function mtInit(){ $('mtSteps').innerHTML = MSTEPS.map((s, i) => `<button type="button" class="mst" data-ms="${i}"><b>${i + 1}</b><span>${esc(s[0])}</span></button>`).join('');
+  $('mtSteps').querySelectorAll('[data-ms]').forEach(b => b.onclick = () => { mtStop(); mtGo(+b.dataset.ms); }); $('mtPlay').onclick = () => MTM ? mtStop() : mtPlay(); $('mtReset').onclick = () => { mtStop(); mtGo(-1); }; mtGo(-1); }
+function mtPlay(){ $('mtPlay').textContent = '■ Stop'; if (MS >= MSTEPS.length - 1) mtGo(-1); MTM = setInterval(() => { if (MS >= MSTEPS.length - 1){ mtStop(); return; } mtGo(MS + 1); }, reduce ? 600 : 1700); }
+function mtStop(){ clearInterval(MTM); MTM = null; $('mtPlay').textContent = '▶ Run the matching'; }
+function mtGo(k){ MS = k; const cur = RECS.map(r => r[1].map(f => f[1]));
+  for (let i = 0; i <= k && i < 3; i++) Object.entries(MSTEPS[i][2]).forEach(([r, fs]) => Object.entries(fs).forEach(([f, v]) => cur[r][f] = v));
+  const chg = k >= 0 && k < 3 ? MSTEPS[k][2] : {};
+  $('mtCards').innerHTML = RECS.map((r, ri) => `<div class="rcard${k >= 3 ? ' matched' : ''}" style="--d:${ri * .08}s"><div class="rch"><b>${esc(r[0])}</b>${k >= 3 ? `<span class="mscore">match 0.98</span>` : ''}</div>${r[1].map((f, fi) => `<div class="rrow${chg[ri] && chg[ri][fi] !== undefined ? ' flash' : ''}"><span>${esc(f[0])}</span><code>${esc(cur[ri][fi])}</code></div>`).join('')}</div>`).join('');
+  $('mtSteps').querySelectorAll('[data-ms]').forEach(b => { const i = +b.dataset.ms; b.classList.toggle('on', i === k); b.classList.toggle('done', i < k); });
+  $('mtTxt').innerHTML = k < 0 ? 'Three systems, one person, three different-looking records. Press run, or step through.' : `<b>Step ${k + 1}: ${esc(MSTEPS[k][0])}.</b> ${esc(MSTEPS[k][1])}`;
+  const gold = $('mtGold'); gold.classList.toggle('show', k >= 4); gold.innerHTML = `<div class="rch"><b>★ Golden record · EMP-04512</b><span class="mscore">1 of 6,120</span></div>${GOLD_REC.map((f, i) => `<div class="rrow" style="--d:${i * .06}s"><span>${esc(f[0])}</span><code>${esc(f[1])}</code><em>${esc(f[2])}</em></div>`).join('')}`;
+  dqDraw(k >= 4); }
+function dqDraw(after){ const el = $('dqC'), w = Math.max(280, el.clientWidth || 420), M = { l: 104, r: 40, t: 18, b: 24 }, rh = 34, h = M.t + M.b + DQ.length * rh, x = d3.scaleLinear().domain([40, 100]).range([M.l, w - M.r]);
+  let s = d3.select(el).select('svg'); if (s.empty()){ s = d3.select(el).append('svg').attr('width', '100%'); s.append('g').attr('class', 'axis ax'); s.append('g').attr('class', 'rows'); }
+  s.attr('viewBox', `0 0 ${w} ${h}`); s.select('.ax').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(4).tickSize(-(h - M.t - M.b)).tickFormat(v => v + '%')).call(g => g.selectAll('.tick line').attr('stroke', '#EEF0F8'));
+  const g = s.select('.rows').selectAll('g.dq').data(DQ).join(en => { const e = en.append('g').attr('class', 'dq'); e.append('text').attr('class', 'dqn'); e.append('line'); e.append('circle').attr('class', 'b'); e.append('circle').attr('class', 'a'); e.append('text').attr('class', 'dqv'); return e; });
+  g.attr('transform', (d, i) => `translate(0,${M.t + i * rh + rh / 2})`); g.select('.dqn').attr('x', M.l - 10).attr('y', 4).attr('text-anchor', 'end').text(d => d[0]);
+  const tr = sel => reduce ? sel : sel.transition().duration(700);
+  g.select('.b').attr('r', 6).attr('cx', d => x(d[1])).attr('fill', '#C5CAE0');
+  tr(g.select('line').attr('x1', d => x(d[1])).attr('stroke', PRI).attr('stroke-width', 3).attr('stroke-linecap', 'round')).attr('x2', d => x(after ? d[2] : d[1]));
+  tr(g.select('.a').attr('r', 7).attr('fill', PRI).attr('stroke', '#fff').attr('stroke-width', 2)).attr('cx', d => x(after ? d[2] : d[1])).attr('opacity', after ? 1 : 0);
+  tr(g.select('.dqv')).attr('x', d => x(after ? d[2] : d[1]) + 12).attr('y', 4); g.select('.dqv').text(d => (after ? d[2] : d[1]) + '%'); }
+
+/* ======================================================================
+   03 · THE BRD · a living requirements document
+   ====================================================================== */
+let BT = 0;
+function brdInit(){ $('brT').innerHTML = BRD.map((b, i) => `<button type="button" class="brt${i ? '' : ' on'}" data-bt="${i}"><b>${i + 1}</b><span>${esc(b[0])}</span></button>`).join('');
+  $('brT').querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { BT = +b.dataset.bt; $('brT').querySelectorAll('[data-bt]').forEach(x => x.classList.toggle('on', x === b)); brdShow(); });
+  $('brN').value = NOTES; $('brGo').onclick = () => streamOrRules($('brOut'), $('brGo'), 'You are an HR analytics consultant. Turn raw workshop notes into a short business requirement section: Problem, numbered Objectives, Rules, Open questions. Use only what the notes say. Plain English, markdown with bold labels. Under 200 words.', 'Workshop notes:\n' + $('brN').value, BRD_RULE); brdShow(); }
+function brdShow(){ const b = BRD[BT]; $('brD').innerHTML = `<div class="dochead"><span>BRD · Employee 360 · v1.3</span><span>Section ${BT + 1} of ${BRD.length}</span></div><h4>${BT + 1}. ${esc(b[0])}</h4><p class="note">${esc(b[1])}</p><div class="doct">${b[2].map((r, i) => `<div class="drow" style="--d:${i * .07}s"><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div>`).join('')}</div>`; }
+
+/* ======================================================================
+   04 · THE DATA MODEL · the employee at the centre
+   ====================================================================== */
+let TSEL = 'fact_voice';
+function mdDraw(){ const el = $('mdC'), w = Math.max(320, el.clientWidth || 700), small = w < 560, h = small ? 420 : 440, cx = w / 2, cy = h / 2, sx = small ? Math.min(118, (w - 106) / 2) : (w / 2 - 96) / 1.25, sy = (h / 2 - 40), bw = small ? 100 : 136, ew = small ? 1 : 1.2;
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%'), P = Object.fromEntries(TABLES.map(t => [t[0], [cx + (small ? Math.max(-1, Math.min(1, t[2])) : t[2]) * sx, cy + t[3] * sy]])), col = t => t[1] === 'fact' ? (t[0] === 'fact_voice' ? ORG : PRI) : t[1] === 'sec' ? BAD : TEAL;
+  const lg = s.append('g'); TABLES.slice(1).forEach((t, i) => { const [x, y] = P[t[0]], a = t[0] === TSEL; const l = lg.append('line').attr('x1', cx).attr('y1', cy).attr('x2', x).attr('y2', y).attr('stroke', a ? col(t) : '#D5D9EA').attr('stroke-width', a ? 3 : 1.6).attr('stroke-dasharray', '5 5'); if (!reduce) l.attr('class', 'mflow'); });
+  const g = s.selectAll('g.tb').data(TABLES).join('g').attr('class', 'tb').attr('transform', t => `translate(${P[t[0]][0] - (t[0] === 'dim_employee' ? bw * ew / 2 : bw / 2)},${P[t[0]][1] - 17})`).style('cursor', 'pointer').attr('tabindex', 0).attr('role', 'button').attr('aria-label', t => t[0])
+    .on('click', (e, t) => { TSEL = t[0]; mdDraw(); }).on('keydown', (e, t) => { if (e.key === 'Enter'){ TSEL = t[0]; mdDraw(); } });
+  g.append('rect').attr('width', t => t[0] === 'dim_employee' ? bw * ew : bw).attr('height', 34).attr('rx', 10).attr('fill', t => t[0] === TSEL || t[0] === 'dim_employee' ? col(t) : '#fff').attr('stroke', col).attr('stroke-width', 1.8);
+  g.append('text').attr('x', t => (t[0] === 'dim_employee' ? bw * ew : bw) / 2).attr('y', 21).attr('text-anchor', 'middle').attr('class', 'tbn').style('font-size', small ? '9.5px' : null).attr('fill', t => t[0] === TSEL || t[0] === 'dim_employee' ? '#fff' : DEEP).text(t => t[0]);
+  if (!reduce) g.attr('opacity', 0).transition().duration(400).delay((t, i) => i * 45).attr('opacity', 1);
+  const t = TABLES.find(x => x[0] === TSEL), kind = t[1] === 'fact' ? (t[0] === 'fact_voice' ? 'Fact table · words turned into themes and sentiment' : 'Fact table · events and measures over time') : t[1] === 'sec' ? 'Security table · links survey keys to people, locked down' : 'Dimension · describes people, dates, places or themes';
+  $('mdP').innerHTML = `<div class="ztag" style="--c:${col(t)}"><b>▦</b>${kind}</div><h4><code>${esc(t[0])}</code></h4><div class="fch">${t[4].map(f => `<code>${esc(f)}</code>`).join('')}</div><p class="note" style="margin-top:8px">${t[0] === 'fact_voice' ? 'Every comment from onboarding, pulse, engagement, grievance and exit lands here with a theme and a sentiment score, so words can sit on the same timeline as numbers. <b>emp_key*</b> is filled only where the survey allows it.' : t[0] === 'privacy_map' ? 'Only the platform can read this table. It lets a confidential survey answer count in a person\'s risk score without anyone seeing who said what.' : 'Every table joins to the employee through one key, so any measure can be read for a person, a team or the whole company.'}</p>`; }
+
+/* ======================================================================
+   05 · HIRE TO RETIRE · one employee, numbers and words on one timeline
+   ====================================================================== */
+let JP = 'reg', JM = 0, JTM = null, JMOM = '';
+const EVI = { hire: ['◆', PRI], onb: ['●', TEAL], perf: ['★', GOLD], learn: ['▲', VIO], move: ['↑', OK], mgr: ['⟳', ORG], reward: ['₹', OK], grv: ['!', BAD], leave: ['◐', '#8A90A8'], exit: ['✕', BAD] };
+const MOM = { grow: [[1, 'A good start: buddy and laptop on day one. Day-30 check-in 4.6 of 5.'], [31, 'Pulse dipped after the move to a far site. Risk stayed low: pay, growth and manager signals were strong.'], [51, 'Second promotion. Learning hours in the top quarter for three years running.'], [66, 'Pay brought to the band midpoint before it became a reason to look outside.']],
+  early: [[1, 'Onboarding gaps: no buddy and the laptop on day 9. The day-30 check-in flagged both.'], [3, 'Posted to a remote site, three hours from home. Pulse falling every quarter.'], [6, 'An allowance grievance on top of the falling pulse: risk crossed 60. The HR business partner got an alert four months before the resignation.'], [10, 'Resigned. The old way, HR would have learned why only at the exit interview.']],
+  reg: [[24, 'The pay revision left pay below the band midpoint, the top driver of regretted exits.'], [34, 'New manager. Six months later, pulse and comment sentiment were both falling.'], [37, 'Risk passed 60: falling pulse, negative comments about the manager and growth, pay below midpoint. Eleven months before the resignation.'], [48, 'Resigned for a competitor. The exit interview said growth and pay: the same themes the comments raised from month 27.']] };
+function jDraw(){ const p = PERS[JP], S = series(p), el = $('jC'), w = Math.max(320, el.clientWidth || 760), small = w < 560, M = { l: 10, r: 14, t: 10, b: 26 }, lanes = [['Events', 54], ['Pulse and pay', 124], ['Voice', 76], ['Risk score', 100]], gap = 12, h = M.t + M.b + d3.sum(lanes, l => l[1]) + gap * 3;
+  const x = d3.scaleLinear().domain([-2, p.len]).range([M.l + (small ? 16 : 22), w - M.r - 8]); let y0 = M.t; const Y = lanes.map(l => { const o = y0; y0 += l[1] + gap; return o; });
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('width', '100%');
+  lanes.forEach(([n, hh], i) => { s.append('rect').attr('x', M.l).attr('y', Y[i]).attr('width', w - M.l - M.r).attr('height', hh).attr('rx', 10).attr('fill', i % 2 ? '#FAFBFF' : '#F5F6FD'); s.append('text').attr('x', M.l + 8).attr('y', Y[i] + 13).attr('class', 'lnl').text(n); });
+  const ticks = d3.range(0, p.len + 1).filter(m => (p.start[1] + m) % 12 === 0); s.append('g').selectAll('g').data(ticks).join('g').each(function (m){ const g = d3.select(this); g.append('line').attr('x1', x(m)).attr('x2', x(m)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', '#E6E8F4'); g.append('text').attr('x', x(m)).attr('y', h - 8).attr('text-anchor', 'middle').attr('class', 'yrl').text(p.start[0] + Math.floor((p.start[1] + m) / 12)); });
+  const vis = m => m <= JM;
+  /* events */
+  s.append('g').selectAll('g').data(p.ev).join('g').attr('transform', e => `translate(${x(e[0])},${Y[0] + 33})`).attr('opacity', e => vis(e[0]) ? 1 : .15).each(function (e){ const g = d3.select(this), [ic, c] = EVI[e[1]]; g.append('circle').attr('r', 11).attr('fill', '#fff').attr('stroke', c).attr('stroke-width', 2); g.append('text').attr('y', 4).attr('text-anchor', 'middle').attr('class', 'evi').attr('fill', c).text(ic); })
+    .style('cursor', 'pointer').on('mousemove', (e, d) => showTip(`<b>${esc(d[2])}</b><br>${mLabel(p, d[0])}`, e)).on('mouseleave', hideTip);
+  /* pulse and pay */
+  const yp = d3.scaleLinear().domain([1.5, 5]).range([Y[1] + lanes[1][1] - 8, Y[1] + 10]), yc = d3.scaleLinear().domain([.8, 1.05]).range([Y[1] + lanes[1][1] - 8, Y[1] + 10]), Sv = S.filter(d => vis(d.m)), Q = Sv.filter(d => d.m % 3 === 0);
+  s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', yc(1)).attr('y2', yc(1)).attr('stroke', OK).attr('stroke-dasharray', '3 4').attr('stroke-opacity', .6); s.append('text').attr('x', w - M.r - 4).attr('y', yc(1) - 4).attr('text-anchor', 'end').attr('class', 'tl2').attr('fill', OK).text('band midpoint');
+  s.append('path').attr('d', d3.line().x(d => x(d.m)).y(d => yc(d.comp)).curve(d3.curveStepAfter)(Sv)).attr('fill', 'none').attr('stroke', TEAL).attr('stroke-width', 2.2);
+  s.append('path').attr('d', d3.line().x(d => x(d.m)).y(d => yp(d.pulse)).curve(d3.curveMonotoneX)(Q)).attr('fill', 'none').attr('stroke', PRI).attr('stroke-width', 2.6);
+  s.append('g').selectAll('circle').data(Q).join('circle').attr('cx', d => x(d.m)).attr('cy', d => yp(d.pulse)).attr('r', 3.6).attr('fill', PRI).attr('stroke', '#fff').on('mousemove', (e, d) => showTip(`<b>Pulse ${d.pulse.toFixed(1)} of 5</b><br>${mLabel(p, d.m)} · pay at ${(d.comp * 100).toFixed(0)}% of band midpoint`, e)).on('mouseleave', hideTip);
+  /* voice */
+  const sc = d3.scaleLinear().domain([-1, 0, 1]).range([BAD, '#F2C14E', OK]);
+  s.append('g').selectAll('g').data(p.voice).join('g').attr('transform', v => `translate(${x(v[0])},${Y[2] + lanes[2][1] / 2 - v[3] * 18})`).attr('opacity', v => vis(v[0]) ? 1 : .12).each(function (v){ const g = d3.select(this); g.append('path').attr('d', 'M-13,-10 h26 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-17 l-6,6 v-6 h-3 a4,4 0 0 1 -4,-4 v-10 a4,4 0 0 1 4,-4z').attr('fill', sc(v[3])).attr('opacity', .9); g.append('text').attr('y', 2).attr('text-anchor', 'middle').attr('class', 'vq').text('“'); })
+    .style('cursor', 'pointer').on('mousemove', (e, v) => showTip(`<b>${esc(v[1])} · ${mLabel(p, v[0])}</b><br>"${esc(v[2])}"<br>Sentiment ${v[3] > 0 ? '+' : ''}${v[3].toFixed(1)}`, e)).on('mouseleave', hideTip);
+  s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', Y[2] + lanes[2][1] / 2).attr('y2', Y[2] + lanes[2][1] / 2).attr('stroke', '#DDE0EE');
+  /* risk */
+  const yr = d3.scaleLinear().domain([0, 100]).range([Y[3] + lanes[3][1] - 6, Y[3] + 8]); s.append('defs').append('linearGradient').attr('id', 'rg').attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1).selectAll('stop').data([[0, BAD], [.45, GOLD], [1, OK]]).join('stop').attr('offset', d => d[0]).attr('stop-color', d => d[1]);
+  s.append('path').attr('d', d3.area().x(d => x(d.m)).y0(yr(0)).y1(d => yr(d.risk)).curve(d3.curveMonotoneX)(Sv)).attr('fill', 'url(#rg)').attr('opacity', .75);
+  s.append('line').attr('x1', M.l).attr('x2', w - M.r).attr('y1', yr(60)).attr('y2', yr(60)).attr('stroke', BAD).attr('stroke-dasharray', '4 3'); s.append('text').attr('x', w - M.r - 4).attr('y', yr(60) - 4).attr('text-anchor', 'end').attr('class', 'tl2').attr('fill', BAD).text('alert at 60');
+  const fl = S.find(d => d.risk >= 60); if (fl && vis(fl.m)) { s.append('circle').attr('cx', x(fl.m)).attr('cy', yr(fl.risk)).attr('r', 6).attr('fill', BAD).attr('class', 'blip'); }
+  /* cursor */
+  s.append('line').attr('x1', x(JM)).attr('x2', x(JM)).attr('y1', M.t - 4).attr('y2', h - M.b).attr('stroke', DEEP).attr('stroke-width', 1.5).attr('stroke-opacity', .5);
+  /* stages */
+  $('jSt').innerHTML = STAGES.map(st => { const m = p.stages[st], on = m != null && m <= JM; return `<span class="stg${on ? ' on' : ''}${m == null ? ' na' : ''}${st === 'Exit' && on ? ' ex' : ''}">${st}</span>`; }).join('');
+  const cur = S[Math.min(S.length - 1, Math.max(0, JM))], mm = MOM[JP].filter(x => x[0] <= JM).slice(-1)[0], feed = p.ev.map(e => [e[0], 'ev', e]).concat(p.voice.map(v => [v[0], 'v', v])).filter(x => x[0] <= JM).sort((a, b) => b[0] - a[0]).slice(0, 4);
+  const rk = Math.round(cur.risk), arc = d3.arc().innerRadius(34).outerRadius(44).startAngle(-Math.PI * .75).cornerRadius(5);
+  $('jP').innerHTML = `<div class="pers"><b>${p.id}</b><span>${esc(p.role)} · ${esc(p.bu)}</span></div><div class="jnow"><svg viewBox="-50 -48 100 80" class="gauge2"><path d="${arc({ endAngle: Math.PI * .75 })}" fill="#EEF0F8"/><path d="${arc({ endAngle: -Math.PI * .75 + rk / 100 * Math.PI * 1.5 })}" fill="${rk >= 60 ? BAD : rk >= 35 ? GOLD : OK}"/><text y="6" text-anchor="middle" class="gv2">${rk}</text><text y="22" text-anchor="middle" class="gs2">risk</text></svg><div class="mir2"><div><span>As of</span><b>${mLabel(p, Math.max(0, JM))}</b></div><div><span>Tenure</span><b>${Math.max(0, JM)} months</b></div><div><span>Pulse</span><b>${cur.pulse.toFixed(1)} of 5</b></div><div><span>Pay vs midpoint</span><b>${(cur.comp * 100).toFixed(0)}%</b></div></div></div>`
+    + (mm ? `<div class="mom${mm[1] !== JMOM ? ' new' : ''}"><b>Moment that matters</b>${esc(mm[1])}</div>` : '') + `<h5>Latest signals</h5><ul class="feed">${feed.map(f => f[1] === 'ev' ? `<li><i style="--c:${EVI[f[2][1]][1]}">${EVI[f[2][1]][0]}</i><span><b>${mLabel(p, f[0])}</b> ${esc(f[2][2])}</span></li>` : `<li><i style="--c:${sc(f[2][3])}">“</i><span><b>${esc(f[2][1])} · ${mLabel(p, f[0])}</b> "${esc(f[2][2])}"</span></li>`).join('')}</ul>`;
+  JMOM = mm ? mm[1] : '';
+  $('jT').max = p.len; $('jT').min = -2; $('jT').value = JM; }
+function jInit(){ $('jT').oninput = () => { jStop(); JM = +$('jT').value; jDraw(); }; $('jGo').onclick = () => JTM ? jStop() : jPlay(); }
+segBind('per', v => { jStop(); JP = v; JM = -2; $('jOut').innerHTML = `<b>${esc(PERS[v].tag)}.</b> ${esc(PERS[v].out)}.`; jDraw(); jPlay(); });
+function jPlay(){ const p = PERS[JP]; if (JM >= p.len) JM = -2; $('jGo').textContent = '■ Stop'; JTM = setInterval(() => { JM++; jDraw(); if (JM >= p.len) jStop(); }, reduce ? 250 : Math.max(90, 5200 / p.len)); }
+function jStop(){ clearInterval(JTM); JTM = null; $('jGo').textContent = '▶ Play the journey'; }
+
+/* ======================================================================
+   06 · PATTERNS · what the year before an exit looks like
+   ====================================================================== */
+let BU = 'all';
+segBind('bu', v => { BU = v; llDraw(); dvDraw(); });
+function llDraw(){ const el = $('llC'), w = Math.max(300, el.clientWidth || 700), small = w < 600, pw = small ? w : (w - 24) / 3, ph = 190, f = BUF[BU];
+  const panels = [['Pulse score', 'lp', 'sp', [2.8, 4.3], v => v.toFixed(1)], ['Comment sentiment', 'ls', 'ss', [-.4, .35], v => (v > 0 ? '+' : '') + v.toFixed(2)], ['Leave days a month', 'll', 'sl', [.5, 4.2], v => v.toFixed(1)]];
+  const s = d3.select(el).html('').append('svg').attr('viewBox', `0 0 ${w} ${small ? ph * 3 + 20 : ph}`).attr('width', '100%');
+  panels.forEach(([n, kl, ks, dom, fm], i) => { const ox = small ? 0 : i * (pw + 12), oy = small ? i * (ph + 10) : 0, M = { l: 34, r: 8, t: 22, b: 24 }, x = d3.scaleLinear().domain([-12, 0]).range([ox + M.l, ox + pw - M.r]), y = d3.scaleLinear().domain(dom).range([oy + ph - M.b, oy + M.t]);
+    const adj = d => kl === 'lp' ? 3.95 - (3.95 - d[kl]) * f[0] : kl === 'ls' ? d[kl] * (d[kl] < 0 ? f[0] : 1) : 1.1 + (d[kl] - 1.1) * f[0];
+    s.append('rect').attr('x', ox).attr('y', oy).attr('width', pw).attr('height', ph).attr('rx', 12).attr('fill', '#FAFBFF').attr('stroke', '#ECEEF7');
+    s.append('rect').attr('x', x(-6)).attr('y', oy + M.t).attr('width', x(-3) - x(-6)).attr('height', ph - M.t - M.b).attr('fill', 'rgba(255,122,26,.08)');
+    s.append('text').attr('x', ox + 10).attr('y', oy + 15).attr('class', 'pnl').text(n);
+    s.append('g').attr('class', 'axis').attr('transform', `translate(0,${oy + ph - M.b})`).call(d3.axisBottom(x).tickValues([-12, -9, -6, -3, 0]).tickSize(3).tickFormat(v => v ? v + 'm' : 'exit'));
+    s.append('g').attr('class', 'axis').attr('transform', `translate(${ox + M.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(3).tickFormat(fm));
+    const lS = s.append('path').attr('d', d3.line().x(d => x(d.t)).y(d => y(d[ks])).curve(d3.curveMonotoneX)(LEAD)).attr('fill', 'none').attr('stroke', '#9AA3C7').attr('stroke-width', 2).attr('stroke-dasharray', '5 4');
+    const lL = s.append('path').attr('d', d3.line().x(d => x(d.t)).y(d => y(adj(d))).curve(d3.curveMonotoneX)(LEAD)).attr('fill', 'none').attr('stroke', BAD).attr('stroke-width', 2.8);
+    if (!reduce){ const L = lL.node().getTotalLength(); lL.attr('stroke-dasharray', L).attr('stroke-dashoffset', L).transition().duration(1100).attr('stroke-dashoffset', 0); } });
+  $('llN').innerHTML = `Red: people who resigned, lined up on their exit month. Grey: people who stayed, over the same months. The shaded band, 3 to 6 months before exit, is when signals separate clearly enough to act.${BU === 'proj' ? ' In Projects, the drop starts earlier and is sharper: site postings and allowances.' : BU === 'mfg' ? ' In Manufacturing, the drop is gentler but pay matters more.' : ''}`; }
+function dvDraw(){ const el = $('dvC'), w = Math.max(300, el.clientWidth || 460), M = { l: w < 480 ? 150 : 220, r: 30, t: 8, b: 24 }, rh = 28, h = M.t + M.b + DRV.length * rh, f = BUF[BU], D = DRV.map(([n, v], i) => [n, v * (i === 0 ? f[1] : i === 3 ? f[0] : 1)]).sort((a, b) => b[1] - a[1]), x = d3.scaleLinear().domain([-.2, .42]).range([M.l, w - M.r]);
+  let s = d3.select(el).select('svg'); if (s.empty()){ s = d3.select(el).append('svg').attr('width', '100%'); s.append('g').attr('class', 'axis ax'); s.append('line').attr('class', 'z'); s.append('g').attr('class', 'bars'); }
+  s.attr('viewBox', `0 0 ${w} ${h}`); s.select('.ax').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).ticks(4).tickSize(3).tickFormat(v => v > 0 ? '+' + Math.round(v * 100) : Math.round(v * 100)));
+  s.select('.z').attr('x1', x(0)).attr('x2', x(0)).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', DEEP).attr('stroke-opacity', .4);
+  const g = s.select('.bars').selectAll('g.dv').data(D, d => d[0]).join(en => { const e = en.append('g').attr('class', 'dv'); e.append('rect'); e.append('text').attr('class', 'dvn'); return e; });
+  (reduce ? g : g.transition().duration(500)).attr('transform', (d, i) => `translate(0,${M.t + i * rh})`);
+  (reduce ? g.select('rect') : g.select('rect').transition().duration(500)).attr('x', d => x(Math.min(0, d[1]))).attr('width', d => Math.abs(x(d[1]) - x(0))).attr('y', 5).attr('height', rh - 10).attr('rx', 5).attr('fill', d => d[1] > 0 ? BAD : OK);
+  g.select('.dvn').attr('x', M.l - 8).attr('y', rh / 2 + 4).attr('text-anchor', 'end').text(d => d[0]); }
+
+/* ======================================================================
+   07 · GenAI · comment themes and a stay-conversation brief
+   ====================================================================== */
+function aiInit(){ $('cmIn').value = CMTS;
+  $('cmGo').onclick = () => streamOrRules($('cmOut'), $('cmGo'), 'You analyse employee comments for an HR team. Group them into at most six themes. For each theme give the count, overall sentiment, one short quote copied exactly from the input, and one practical action for HR or the manager. Start with a one-line count of positive, negative and neutral comments. Never identify or guess who wrote a comment. Markdown with bold theme names. Under 230 words.', 'Comments, one per line:\n' + $('cmIn').value, themeRules($('cmIn').value));
+  $('bfGo').onclick = () => { const k = $('bfP').value, p = PERS[k], S = series(p), at = k === 'grow' ? p.len : MOM[k][2][0], cur = S[at], ctx = `Employee ${p.id}, ${p.role}, ${p.bu}. As of ${mLabel(p, at)}: pulse ${cur.pulse.toFixed(1)}/5, pay ${(cur.comp * 100).toFixed(0)}% of band midpoint, risk ${Math.round(cur.risk)}/100.\nEvents: ${p.ev.filter(e => e[0] <= at).map(e => mLabel(p, e[0]) + ' ' + e[2]).join('; ')}\nComments (confidential, for theme only): ${p.voice.filter(v => v[0] <= at && v[1] !== 'Exit interview').map(v => v[1] + ': ' + v[2]).join(' | ')}`;
+    streamOrRules($('bfOut'), $('bfGo'), 'You prepare a one-page stay-conversation brief for an HR business partner. Sections: Risk now, What the data shows (3 bullets), Themes to raise, Suggested opening line, One thing not to do. Never quote confidential survey comments back to the employee; use them only to choose topics. Plain English, markdown. Under 200 words.', ctx, briefRules(p, S.slice(0, at + 1))); }; }
+segBind('ait', v => { $('aiA').hidden = v !== 'cm'; $('aiB').hidden = v !== 'bf'; });
+
+/* ======================================================================
+   08 · WHO SEES WHAT
+   ====================================================================== */
+let RL = 'hrbp';
+segBind('role', v => { RL = v; pvDraw(); });
+function pvDraw(){ $('pvG').innerHTML = FIELDS.map(([n, v, r], i) => { const a = r[RL], show = a === 1, part = typeof a === 'string'; return `<div class="pvf${show ? '' : part ? ' part' : ' hid'}" style="--d:${i * .04}s"><span>${esc(n)}</span><b>${show ? esc(v) : part ? esc(a) : 'Hidden'}</b><em>${show ? 'Full' : part ? 'Limited' : 'Not visible'}</em></div>`; }).join('');
+  const n = FIELDS.filter(f => f[2][RL] === 1).length, l = FIELDS.filter(f => typeof f[2][RL] === 'string').length; $('pvN').innerHTML = `<b>${ROLES[RL]}</b> sees ${n} fields in full, ${l} in limited form and ${FIELDS.length - n - l} not at all. ${RL === 'mgr' ? 'Managers act on a prompt to talk, never on someone\'s survey answers.' : RL === 'ana' ? 'Analysts work on pseudonymous IDs; text is de-identified before they see it.' : RL === 'chro' ? 'Leaders see the picture; individual voice stays confidential.' : 'Business partners see themes, not quotes, so they can choose what to talk about.'} Leave reasons are hidden from everyone on this screen.`; }
+
+/* ======================================================================
+   IMPACT · survival curve, slopegraph
+   ====================================================================== */
+let KMM = 'after';
+function kmDraw(anim){ const el = $('km'), w = Math.max(300, el.clientWidth || 520), h = 280, M = { l: 40, r: 16, t: 16, b: 30 }, x = d3.scaleLinear().domain([0, 36]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([.5, 1]).range([h - M.b, M.t]);
+  let s = d3.select(el).select('svg'); if (s.empty()){ s = d3.select(el).append('svg').attr('width', '100%'); ['axis ax', 'axis ay', 'oth', 'band', 'ln', 'mk'].forEach(c => s.append(c === 'oth' || c === 'ln' || c === 'band' ? 'path' : 'g').attr('class', c)); }
+  s.attr('viewBox', `0 0 ${w} ${h}`); s.select('.ax').attr('transform', `translate(0,${h - M.b})`).call(d3.axisBottom(x).tickValues([0, 6, 12, 18, 24, 30, 36]).tickSize(3).tickFormat(v => v + 'm'));
+  s.select('.ay').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w - M.l - M.r)).tickFormat(d3.format('.0%'))).call(g => g.selectAll('.tick line').attr('stroke', '#EEF0F8'));
+  const D = KM[KMM], O = KM[KMM === 'after' ? 'before' : 'after'], L = d3.line().x(d => x(d.t)).y(d => y(d.s)).curve(d3.curveStepAfter), col = KMM === 'after' ? PRI : ORG;
+  s.select('.oth').attr('d', L(O)).attr('fill', 'none').attr('stroke', '#C9CDE0').attr('stroke-width', 1.6).attr('stroke-dasharray', '4 4');
+  const tr = sel => anim && !reduce ? sel.transition().duration(700) : sel;
+  tr(s.select('.band')).attr('d', d3.area().x(d => x(d.t)).y0(d => y(Math.max(.5, d.s - .025 - d.t * .0008))).y1(d => y(Math.min(1, d.s + .025 + d.t * .0008))).curve(d3.curveStepAfter)(D)).attr('fill', col).attr('fill-opacity', .12);
+  tr(s.select('.ln')).attr('d', L(D)).attr('fill', 'none').attr('stroke', col).attr('stroke-width', 3);
+  const r12 = D[12].s, r24 = D[24].s, mk = s.select('.mk').html(''); [[12, r12], [24, r24]].forEach(([t, v]) => { mk.append('circle').attr('cx', x(t)).attr('cy', y(v)).attr('r', 5).attr('fill', col).attr('stroke', '#fff').attr('stroke-width', 2); mk.append('text').attr('x', x(t) + 7).attr('y', y(v) - 7).attr('class', 'tl2').attr('fill', col).text(Math.round(v * 100) + '%'); });
+  $('kmN').innerHTML = KMM === 'after' ? `Joiners since the 360 view: <b>${Math.round(r12 * 100)}%</b> still with us after a year, against ${Math.round(KM.before[12].s * 100)}% before. The grey dashes are the earlier cohort.` : `Joiners before the 360 view: <b>${Math.round(r12 * 100)}%</b> still with us after a year, with a steep drop in the first months.`; }
+segBind('km', v => { KMM = v; kmDraw(true); });
+let SLM = 'after';
+function slDraw(anim){ const el = $('slp'), w = Math.max(300, el.clientWidth || 520), small = w < 480, h = 280, M = { l: small ? 112 : 160, r: small ? 112 : 160, t: 26, b: 20 }, x0 = M.l, x1 = w - M.r, y = d3.scaleLinear().domain([0, 35]).range([h - M.b, M.t]), af = SLM === 'after';
+  let s = d3.select(el).select('svg'); if (s.empty()){ s = d3.select(el).append('svg').attr('width', '100%'); s.append('g').attr('class', 'hd'); s.append('g').attr('class', 'rows'); }
+  s.attr('viewBox', `0 0 ${w} ${h}`); const hd = s.select('.hd').html(''); [[x0, 'Before'], [x1, 'After']].forEach(([xx, t]) => { hd.append('line').attr('x1', xx).attr('x2', xx).attr('y1', M.t).attr('y2', h - M.b).attr('stroke', '#E3E6F2'); hd.append('text').attr('x', xx).attr('y', 14).attr('text-anchor', 'middle').attr('class', 'pnl').text(t + ' · eNPS'); });
+  const g = s.select('.rows').selectAll('g.sl').data(SLOPE, d => d[0]).join(en => { const e = en.append('g').attr('class', 'sl'); e.append('line'); e.append('circle').attr('class', 'c0'); e.append('circle').attr('class', 'c1'); e.append('text').attr('class', 't0'); e.append('text').attr('class', 't1'); return e; });
+  const c = (d, i) => d3.schemeTableau10[i], dodge = k => { const o = SLOPE.map((d, i) => ({ i, y: y(d[k]) })).sort((a, b) => a.y - b.y); for (let j = 1; j < o.length; j++) if (o[j].y - o[j - 1].y < 15) o[j].y = o[j - 1].y + 15; const r = []; o.forEach(q => r[q.i] = q.y); return r; }, L0 = dodge(1), L1 = dodge(2); const tr = sel => anim && !reduce ? sel.transition().duration(800) : sel;
+  g.select('.c0').attr('cx', x0).attr('cy', d => y(d[1])).attr('r', 5).attr('fill', c);
+  g.select('.t0').attr('x', x0 - 9).attr('y', (d, i) => L0[i] + 4).attr('text-anchor', 'end').attr('class', 't0 sll').text(d => `${small ? d[0].split(' ')[0] : d[0]} ${d[1]}`);
+  tr(g.select('line').attr('x1', x0).attr('y1', d => y(d[1])).attr('stroke', c).attr('stroke-width', 2.5)).attr('x2', d => af ? x1 : x0).attr('y2', d => y(af ? d[2] : d[1]));
+  tr(g.select('.c1').attr('r', 5).attr('fill', c)).attr('cx', d => af ? x1 : x0).attr('cy', d => y(af ? d[2] : d[1])).attr('opacity', af ? 1 : 0);
+  tr(g.select('.t1')).attr('x', x1 + 9).attr('y', (d, i) => L1[i] + 4).attr('opacity', af ? 1 : 0); g.select('.t1').attr('class', 't1 sll').text(d => `${d[2]}${small ? '' : ' ' + d[0].split(' ')[0]}`);
+  $('slpN').innerHTML = af ? `eNPS rose in every unit; Projects and Services, where early exits were worst, rose most.` : `eNPS by business unit before the programme. Press After to see where each one went.`; }
+segBind('slp', v => { SLM = v; slDraw(true); });
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+(function boot(){
+  try { if ($('apiKey').value) connect(true); } catch (e){}
+  const run = (f, n) => { try { f(); } catch (e){ console.error(n, e); } };
+  run(brdInit, 'brd'); run(aiInit, 'ai'); run(pvDraw, 'pv');
+  if (!hasD3){ document.querySelectorAll('.chart').forEach(c => c.innerHTML = '<p class="note">Charts need D3, which did not load. Check your connection.</p>'); return; }
+  run(hero, 'hero'); run(mtInit, 'mt'); run(jInit, 'j');
+  new IntersectionObserver(es => { const v = es[0].isIntersecting; if (v && !SVIS){ SVIS = true; if (!reduce) requestAnimationFrame(srcLoop); } else if (!v) SVIS = false; }, { rootMargin: '80px' }).observe($('srcC'));
+  whenVisible($('srcC'), () => srcDraw()); whenVisible($('mdC'), () => mdDraw()); whenVisible($('jC'), () => { JM = -2; jDraw(); jPlay(); }); whenVisible($('llC'), () => { llDraw(); dvDraw(); }); whenVisible($('km'), () => kmDraw(true)); whenVisible($('slp'), () => slDraw(true));
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { [['srcC', srcDraw], ['mdC', mdDraw], ['jC', jDraw], ['llC', () => { llDraw(); dvDraw(); }], ['km', () => kmDraw(false)], ['slp', () => slDraw(false)], ['dqC', () => dqDraw(MS >= 4)]].forEach(([id, f]) => { if ($(id).querySelector('svg')) f(); }); }, 200); });
+})();
+
+
+})();
+
+</script>
+</body>
+</html>
